@@ -1,4 +1,4 @@
-import type { IndicatorDrawing, IndicatorMarkerShape } from '@tradecanvas/commons';
+import type { IndicatorDrawing, IndicatorMarkerShape, LineStyle } from '@tradecanvas/commons';
 import type { ScriptDrawings } from './drawings.js';
 import { colorColumn, flagColumn, floatColumn, type Column } from './Column.js';
 import type {
@@ -36,6 +36,7 @@ export interface ShapeDeclaration {
 export interface LevelDeclaration {
   readonly price: number;
   readonly color?: string;
+  readonly lineStyle?: LineStyle;
   readonly title?: string;
 }
 

@@ -261,3 +261,25 @@ describe('scriptIndicator: areas and bars painted', () => {
   });
 });
 
+describe('scriptIndicator: hline looks', () => {
+  it('hands the colour, dash and title of an hline to the pane as the level look, and none for a plain one', () => {
+    const banded = defineScript({
+      id: 'banded',
+      name: 'Banded',
+      setup({ plot, hline }) {
+        hline(70, { color: '#ef4444', lineStyle: 'solid', title: 'Overbought' });
+        hline(50);
+        hline(30, { color: '#22c55e' });
+        const line = plot('x');
+        return (bar) => { line.set(bar.close); };
+      },
+    });
+    const descriptor = scriptIndicator(banded).descriptor;
+    expect(descriptor.levels).toEqual([70, 50, 30]);
+    expect(descriptor.levelLooks).toEqual([
+      { price: 70, color: '#ef4444', lineStyle: 'solid', title: 'Overbought' },
+      { price: 30, color: '#22c55e' },
+    ]);
+  });
+});
+

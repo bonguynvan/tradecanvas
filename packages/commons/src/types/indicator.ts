@@ -208,6 +208,13 @@ export interface IndicatorDescriptor {
   scale?: IndicatorScale;
   /** Default horizontal reference levels (RSI 30 / 70), drawn by the chart and editable per instance. */
   levels?: readonly number[];
+  /**
+   * How some of its levels are drawn, by price (the first look of a price):
+   * a colour (then whole, not faint), a dash, a name. A level without one,
+   * or one the viewer moved off its price, is drawn faint and dashed in the
+   * axis colour.
+   */
+  levelLooks?: readonly IndicatorLevelLook[];
   /** How its parameters are edited, by parameter name. */
   inputs?: Readonly<Record<string, IndicatorInputSpec>>;
   /**
@@ -245,6 +252,17 @@ export interface IndicatorDescriptor {
    * without, every field (these too) counts as a line on the scale.
    */
   alertConditions?: readonly IndicatorAlertCondition[];
+}
+
+/** How one of an indicator's levels is drawn (`IndicatorDescriptor.levelLooks`). */
+export interface IndicatorLevelLook {
+  /** The level it is the look of. */
+  price: number;
+  color?: string;
+  /** Default `'dashed'`. Without a colour, in the axis colour, faint. */
+  lineStyle?: LineStyle;
+  /** Its name ("Overbought"): not drawn, and not shown in the indicator settings yet. */
+  title?: string;
 }
 
 /** A moment an indicator says, which a viewer can be told of (`IndicatorDescriptor.alertConditions`). */

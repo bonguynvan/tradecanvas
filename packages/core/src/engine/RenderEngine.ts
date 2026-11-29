@@ -1,6 +1,7 @@
 import { chartFont } from '../ui/chartType.js';
 import { LayerType } from '@tradecanvas/commons';
-import type { Size, ViewportState, Theme, DataSeries, Rect, PaneStyle } from '@tradecanvas/commons';
+import type { Size, ViewportState, Theme, DataSeries, Rect, PaneStyle, IndicatorLevelLook } from '@tradecanvas/commons';
+import { levelStrokes } from './levelLooks.js';
 import { priceToY, yToPrice, xToBarIndex, barIndexToX } from '../viewport/ScaleMapping.js';
 import { DARK_PRICE_LIMITS, LIGHT_PRICE_LIMITS, PRICE_AXIS_WIDTH, autoPricePrecision, contrastRatio, formatPrice, inkOn, lineDash, priceTagText, readableOn } from '@tradecanvas/commons';
 import { priceScaleText, stepTicks } from '../axis/PriceAxis.js';
@@ -452,7 +453,8 @@ export class FrameRenderer {
       for (const id of ids) {
         // Not drawn (switched off, or not on this interval): its levels go with it.
         const levels = indicatorEngine.isShown(id) ? indicatorEngine.getLevels(id) : [];
-        if (levels.length > 0) steps.push((c) => this.renderLevels(c, levels, viewport, theme));
+        const looks = indicatorEngine.getLevelLooks(id);
+        if (levels.length > 0) steps.push((c) => this.renderLevels(c, levels, viewport, theme, looks));
       }
       for (const id of ids) steps.push((c) => indicatorEngine.renderPanel(c, id, viewport));
       out.push({
@@ -617,21 +619,23 @@ export class FrameRenderer {
   }
 
   /** An indicator's reference levels (RSI 30 / 70): faint dashed lines across its pane, under the plots. */
-  private renderLevels(c: CanvasRenderingContext2D, levels: readonly number[], viewport: ViewportState, theme: Theme): void {
+  private renderLevels(c: CanvasRenderingContext2D, levels: readonly number[], viewport: ViewportState, theme: Theme, looks?: readonly IndicatorLevelLook[]): void {
     if (levels.length === 0) return;
     const { chartRect } = viewport;
-    c.save();
-    c.strokeStyle = theme.axisLabel;
-    c.globalAlpha = 0.45;
-    c.lineWidth = 1;
-    c.setLineDash([4, 4]);
-    c.beginPath();
-    for (const level of levels) {
-      const y = Math.round(priceToY(level, viewport)) + 0.5;
-      hLine(c, chartRect.x, chartRect.x + chartRect.width, y);
+    for (const stroke of levelStrokes(levels, looks, theme)) {
+      c.save();
+      c.strokeStyle = stroke.color;
+      c.globalAlpha = stroke.alpha;
+      c.lineWidth = 1;
+      c.setLineDash(stroke.dash);
+      c.beginPath();
+      for (const level of stroke.prices) {
+        const y = Math.round(priceToY(level, viewport)) + 0.5;
+        hLine(c, chartRect.x, chartRect.x + chartRect.width, y);
+      }
+      c.stroke();
+      c.restore();
     }
-    c.stroke();
-    c.restore();
   }
 
   /** Panel Y-axes: axis line, ticks and value labels. */

@@ -1,4 +1,5 @@
 import type {
+  IndicatorLevelLook,
   DataSeries,
   IndicatorCategory,
   IndicatorConfig,
@@ -89,6 +90,8 @@ export interface IndicatorDefinition<D extends Record<string, DefinedIndicatorIn
   scale?: IndicatorScale;
   /** Levels drawn across its pane (30 and 70). */
   levels?: readonly number[];
+  /** How some of its levels are drawn, by price: a colour, a dash (`IndicatorDescriptor.levelLooks`). */
+  levelLooks?: readonly IndicatorLevelLook[];
   /**
    * Moments it says, which a viewer can set an alert on: each the key of a
    * line `calculate` returns, `true` on the bars it holds (held as 1, and 0
@@ -156,6 +159,7 @@ class DefinedIndicator<D extends Record<string, DefinedIndicatorInput>> extends 
       ...(definition.fills ? { fills: definition.fills.map((fill) => ({ ...fill })) } : {}),
       ...(definition.scale ? { scale: { ...definition.scale } } : {}),
       ...(definition.levels ? { levels: [...definition.levels] } : {}),
+      ...(definition.levelLooks ? { levelLooks: definition.levelLooks.map((look) => ({ ...look })) } : {}),
       ...(definition.alertConditions ? { alertConditions: definition.alertConditions.map((condition) => ({ ...condition })) } : {}),
       ...(names.length > 0 ? { inputs: Object.fromEntries(names.map((name) => [name, specOf(inputs[name])])) } : {}),
     };

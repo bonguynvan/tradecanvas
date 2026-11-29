@@ -3,6 +3,7 @@ import type {
   IndicatorConfig,
   IndicatorDescriptor,
   IndicatorFill,
+  IndicatorLevelLook,
   IndicatorMarkerPosition,
   IndicatorOutput,
   IndicatorPlot,
@@ -12,7 +13,7 @@ import type {
 import { fadeBy } from '@tradecanvas/commons';
 import { IndicatorBase, IndicatorValueMap } from '@tradecanvas/core';
 import type { Script, ScriptInputs, ShapePosition } from './defineScript.js';
-import type { BarColors, ScriptDeclarations, ScriptOutput } from './outputs.js';
+import type { BarColors, LevelDeclaration, ScriptDeclarations, ScriptOutput } from './outputs.js';
 import { ScriptRun } from './ScriptRun.js';
 
 /** The colours of plots that name none, in order. */
@@ -159,6 +160,7 @@ class ScriptIndicator extends IndicatorBase {
       ...(fills && fills.length > 0 ? { fills } : {}),
       ...(script.shortName !== undefined ? { shortName: script.shortName } : {}),
       ...(declared.levels.length > 0 ? { levels: declared.levels.map((level) => level.price) } : {}),
+      ...levelLooksOf(declared.levels),
       ...(names.length > 0 ? { inputs: Object.fromEntries(names.map((name) => { const { default: _start, ...spec } = inputs[name]; return [name, spec]; })) } : {}),
       ...(colors.length > 0 ? { defaultStyle: { colors } } : {}),
       ...(declared.alertConditions.length > 0
@@ -207,6 +209,19 @@ class ScriptIndicator extends IndicatorBase {
     out.meta = { ...out.meta, errors: output.errors };
     for (let i = from; i < data.length; i++) this.writePoint(out, data, i, pointAt(output, i));
   }
+}
+
+/** The hlines given a colour, a dash or a name, as the pane's level looks. */
+function levelLooksOf(levels: readonly LevelDeclaration[]): { levelLooks?: IndicatorLevelLook[] } {
+  const looks = levels
+    .filter((level) => level.color !== undefined || level.lineStyle !== undefined || level.title !== undefined)
+    .map(({ price, color, lineStyle, title }) => ({
+      price,
+      ...(color !== undefined ? { color } : {}),
+      ...(lineStyle !== undefined ? { lineStyle } : {}),
+      ...(title !== undefined ? { title } : {}),
+    }));
+  return looks.length > 0 ? { levelLooks: looks } : {};
 }
 
 /**

@@ -124,6 +124,7 @@ function fakeIndicators(overlays: ((c: CanvasRenderingContext2D) => void)[], pan
     isVisible: () => true,
     isShown: () => true,
     getLevels: () => [30, 70],
+    getLevelLooks: () => undefined,
     peekOutput: () => null,
     renderPanel: (c: CanvasRenderingContext2D, id: string, _viewport: unknown, layer?: string) => (layer === 'background' ? undefined : panes[id]?.(c)),
   } as unknown as RenderContext['indicatorEngine'];
@@ -449,6 +450,31 @@ describe('RenderEngine — a GPU layer under the scene', () => {
     runFrame();
     expect(calls.filter(([, c]) => c === sceneCtx()).map(([name]) => name)).toEqual(['series', 'compare', 'ema', 'bands']);
     expect(gpu.render).toHaveBeenCalledWith(expect.objectContaining({ recorded: null }));
+  });
+
+  it('draws a pane’s levels in their looks: plain first, faint and dashed, then each look whole', () => {
+    const { ctx } = makeContext();
+    ctx.indicatorEngine = {
+      ...fakeIndicators([], { rsi: () => {} }),
+      getLevels: () => [30, 50, 70],
+      getLevelLooks: () => [{ price: 70, color: '#ef4444', lineStyle: 'solid' }, { price: 30, color: '#22c55e' }],
+    } as unknown as RenderContext['indicatorEngine'];
+    ctx.panels = [{ instanceId: 'rsi', rect: { x: 0, y: 200, width: 300, height: 100 }, viewport: ctx.viewport }];
+    engine.setRenderContext(ctx);
+    const scene = engine.layerManager.getLayer(LayerType.Main)!.ctx;
+    const strokes: [unknown, number, number[]][] = [];
+    const dash = scene.setLineDash.bind(scene);
+    scene.setLineDash = (d: number[]) => {
+      strokes.push([scene.strokeStyle, scene.globalAlpha, [...d]]);
+      dash(d);
+    };
+    engine.start();
+    runFrame();
+    expect(strokes.filter(([, , d]) => d.length === 0 || d.join() === '4,4').slice(-3)).toEqual([
+      [ctx.theme.axisLabel, 0.45, [4, 4]],
+      ['#22c55e', 1, [4, 4]],
+      ['#ef4444', 1, []],
+    ]);
   });
 
   it('draws no levels in the pane of an indicator not shown on this interval', () => {
