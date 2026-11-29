@@ -176,9 +176,61 @@ run.output.plots[0].values`}</code></pre>
   <code>'1w'</code>, <code>'1M'</code>. Debe ser superior a las barras del gráfico. Otros símbolos aún no se leen.
 </p>
 
+<h2>Límites</h2>
+<p>
+  Una ejecución detiene el script en la barra que supera uno de sus límites, y su error dice cuál
+  (<code>limit: 'loop'</code>, <code>'array'</code> o <code>'time'</code>).
+</p>
+<ul>
+  <li><strong>Pasos de bucle.</strong> <code>loop()</code>, llamado una vez en cada vuelta de un bucle, cuenta los pasos de una barra; pasado un millón (<code>loopSteps</code>) la barra se detiene, así que un bucle que nunca termina no cuelga el gráfico.</li>
+  <li><strong>Listas.</strong> Un <code>state.array</code> guarda como mucho 100.000 números (<code>arraySize</code>). Una lista que recibe un número en cada barra y nunca se recorta necesita un <code>arraySize</code> mayor en un gráfico más largo, o un <code>shift()</code> para mantenerla corta.</li>
+  <li><strong>Tiempo.</strong> Con <code>runMs</code> definido, un <code>load</code>, <code>tick</code> o <code>next</code> que pasa de esos ms se detiene en la barra recién terminada.</li>
+</ul>
+<pre><code>{`setup({ plot, prices, loop }) {
+  const line = plot('Bars since a higher close')
+  return () => {
+    let n = 0
+    while (n < 500 && prices.close.at(n + 1) <= prices.close.at(0)) {
+      loop()
+      n++
+    }
+    line.set(n)
+  }
+}
+
+chart.registerIndicator(scriptIndicator(script, { limits: { loopSteps: 10_000, runMs: 200 } }))`}</code></pre>
+<p>
+  La ejecución de un intervalo superior respeta los mismos pasos de bucle y tamaños de lista; su tiempo cuenta en
+  el del script. Un script que captura el error y sigue se detiene igualmente. Una barra que nunca vuelve (un bucle sin
+  <code>loop()</code> dentro) no se puede detener en el propio hilo de la página: para eso hace falta un worker.
+</p>
+
+<h2>En un worker</h2>
+<p>
+  Un script puede ejecutarse en un worker, para que una barra que nunca vuelve no cuelgue la página. El módulo del
+  worker sirve los scripts, y la página registra cada uno con <code>scriptWorkerIndicator</code>:
+</p>
+<pre><code>{`// scripts.worker.ts
+import { serveScripts } from '@tradecanvas/script'
+import { emaCross } from './emaCross'
+serveScripts([emaCross])
+
+// the page
+chart.registerIndicator(scriptWorkerIndicator(emaCross, {
+  spawn: () => new Worker(new URL('./scripts.worker.ts', import.meta.url), { type: 'module' }),
+  timeoutMs: 5000,
+}))`}</code></pre>
+<p>
+  La página envía las barras una vez y luego una barra por tick, y dibuja los puntos que devuelve el worker; hasta
+  la primera respuesta el indicador no dibuja nada. Un worker que no responde a una petición en <code>timeoutMs</code> (5
+  segundos si no se define, incluida la primera carga de las barras) se detiene: el script en el que se colgó lo indica
+  (<code>limit: 'time'</code>) y vuelve a cargarse solo con otras entradas u otras barras; los demás vuelven a cargarse en un
+  worker nuevo. La ejecución de un indicador eliminado se va con él, y el worker cuando ya no ejecuta nada. El setup también
+  se ejecuta una vez en la página, para saber qué dibuja el script.
+</p>
+
 <h2>Lo que aún no está</h2>
 <ul>
   <li>Otros símbolos en <code>request.security</code>.</li>
-  <li>Un script ejecutado en un worker, con límites de bucles, tiempo y memoria. Los scripts son código de confianza, como los plugins.</li>
   <li>Código fuente de Pine Script: está previsto un compilador a estos scripts.</li>
 </ul>

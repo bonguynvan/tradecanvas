@@ -174,9 +174,60 @@ run.output.plots[0].values`}</code></pre>
   <code>'1w'</code>、<code>'1M'</code>。チャートのバーより上位でなければなりません。他のシンボルはまだ読めません。
 </p>
 
+<h2>制限</h2>
+<p>
+  実行は、制限のどれかを超えたバーでスクリプトを止め、そのエラーがどの制限かを示します（<code>limit: 'loop'</code>、
+  <code>'array'</code>、<code>'time'</code>）。
+</p>
+<ul>
+  <li><strong>ループのステップ数。</strong>ループを一周するたびに一度呼ぶ <code>loop()</code> が、1本のバーのステップを数えます。100万（<code>loopSteps</code>）を超えるとそのバーは止まるので、終わらないループでもチャートは固まりません。</li>
+  <li><strong>リスト。</strong><code>state.array</code> が持てる数は最大 100,000 個です（<code>arraySize</code>）。バーごとに数を追加して一度も削らないリストは、長いチャートではより大きな <code>arraySize</code> が必要です。または <code>shift()</code> で短く保ちます。</li>
+  <li><strong>時間。</strong><code>runMs</code> を設定すると、<code>load</code>、<code>tick</code>、<code>next</code> がその ms を超えたとき、終わったばかりのバーで止まります。</li>
+</ul>
+<pre><code>{`setup({ plot, prices, loop }) {
+  const line = plot('Bars since a higher close')
+  return () => {
+    let n = 0
+    while (n < 500 && prices.close.at(n + 1) <= prices.close.at(0)) {
+      loop()
+      n++
+    }
+    line.set(n)
+  }
+}
+
+chart.registerIndicator(scriptIndicator(script, { limits: { loopSteps: 10_000, runMs: 200 } }))`}</code></pre>
+<p>
+  上位の時間足の実行も同じループのステップ数とリストの大きさに従い、その時間はスクリプトの時間に含まれます。
+  エラーを捕まえて続行するスクリプトも同じように止められます。戻らないバー（中に <code>loop()</code> のないループ）は、
+  ページ自身のスレッドでは止められません。それにはワーカーが必要です。
+</p>
+
+<h2>ワーカーで実行する</h2>
+<p>
+  スクリプトはワーカーで実行できるので、戻らないバーがあってもページは固まりません。ワーカーのモジュールが
+  スクリプトを提供し、ページは <code>scriptWorkerIndicator</code> でそれぞれを登録します：
+</p>
+<pre><code>{`// scripts.worker.ts
+import { serveScripts } from '@tradecanvas/script'
+import { emaCross } from './emaCross'
+serveScripts([emaCross])
+
+// the page
+chart.registerIndicator(scriptWorkerIndicator(emaCross, {
+  spawn: () => new Worker(new URL('./scripts.worker.ts', import.meta.url), { type: 'module' }),
+  timeoutMs: 5000,
+}))`}</code></pre>
+<p>
+  ページはバーを一度送り、その後はティックごとに1本ずつ送り、ワーカーが返す点を描きます。最初の答えが届くまで
+  インジケーターは何も描きません。1つのリクエストに <code>timeoutMs</code>（未設定なら5秒。最初のバーの読み込みも含む）以内に
+  答えないワーカーは止められます。固まる原因となったスクリプトはそれを示し（<code>limit: 'time'</code>）、入力かバーが変わったとき
+  だけ再び読み込まれます。他のスクリプトは新しいワーカーで再び読み込まれます。削除されたインジケーターの実行も一緒に消え、
+  何も実行しなくなったワーカーは止められます。setup もページで一度実行され、スクリプトが何を描くかを知ります。
+</p>
+
 <h2>まだないもの</h2>
 <ul>
   <li><code>request.security</code> での他のシンボル。</li>
-  <li>ループ、時間、メモリに制限を設けたワーカーでのスクリプト実行。スクリプトは、プラグインと同じく信頼できるコードです。</li>
   <li>Pine Script のソース：これらのスクリプトへのコンパイラーを予定しています。</li>
 </ul>

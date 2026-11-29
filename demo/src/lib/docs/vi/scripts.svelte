@@ -176,9 +176,60 @@ run.output.plots[0].values`}</code></pre>
   <code>'1w'</code>, <code>'1M'</code>. Nó phải cao hơn interval các bar của biểu đồ. Hiện chưa đọc được symbol khác.
 </p>
 
+<h2>Giới hạn</h2>
+<p>
+  Run dừng script ở bar vượt quá một trong các giới hạn, và lỗi cho biết giới hạn nào
+  (<code>limit: 'loop'</code>, <code>'array'</code> hoặc <code>'time'</code>).
+</p>
+<ul>
+  <li><strong>Số bước lặp.</strong> <code>loop()</code>, gọi một lần mỗi vòng lặp, đếm số bước của một bar; quá một triệu (<code>loopSteps</code>) thì bar đó dừng, nên một vòng lặp không bao giờ kết thúc cũng không làm treo chart.</li>
+  <li><strong>Danh sách.</strong> Một <code>state.array</code> chứa tối đa 100.000 số (<code>arraySize</code>). Danh sách thêm một số mỗi bar mà không bao giờ cắt bớt thì cần <code>arraySize</code> lớn hơn trên chart dài hơn, hoặc một <code>shift()</code> để giữ nó ngắn.</li>
+  <li><strong>Thời gian.</strong> Khi đặt <code>runMs</code>, một lần <code>load</code>, <code>tick</code> hoặc <code>next</code> chạy quá chừng ấy ms thì dừng ở bar vừa xong.</li>
+</ul>
+<pre><code>{`setup({ plot, prices, loop }) {
+  const line = plot('Bars since a higher close')
+  return () => {
+    let n = 0
+    while (n < 500 && prices.close.at(n + 1) <= prices.close.at(0)) {
+      loop()
+      n++
+    }
+    line.set(n)
+  }
+}
+
+chart.registerIndicator(scriptIndicator(script, { limits: { loopSteps: 10_000, runMs: 200 } }))`}</code></pre>
+<p>
+  Run của interval cao hơn giữ cùng giới hạn bước lặp và kích thước danh sách; thời gian của nó tính vào
+  thời gian của script. Script bắt lỗi rồi chạy tiếp vẫn bị dừng. Một bar không bao giờ trả về (vòng lặp không có
+  <code>loop()</code> bên trong) thì không dừng được trên luồng của chính trang: việc đó cần worker.
+</p>
+
+<h2>Trong worker</h2>
+<p>
+  Script có thể chạy trong worker, để một bar không bao giờ trả về cũng không làm treo trang. Module của worker
+  phục vụ các script, còn trang đăng ký từng script qua <code>scriptWorkerIndicator</code>:
+</p>
+<pre><code>{`// scripts.worker.ts
+import { serveScripts } from '@tradecanvas/script'
+import { emaCross } from './emaCross'
+serveScripts([emaCross])
+
+// the page
+chart.registerIndicator(scriptWorkerIndicator(emaCross, {
+  spawn: () => new Worker(new URL('./scripts.worker.ts', import.meta.url), { type: 'module' }),
+  timeoutMs: 5000,
+}))`}</code></pre>
+<p>
+  Trang gửi các bar một lần, sau đó mỗi tick một bar, và vẽ các điểm worker gửi về; trước câu trả lời đầu
+  tiên, chỉ báo không vẽ gì. Worker không trả lời một request trong <code>timeoutMs</code> (5 giây nếu không đặt, tính cả
+  lần load bar đầu tiên) thì bị dừng: script gây treo báo lỗi (<code>limit: 'time'</code>) và chỉ load lại khi đổi input
+  hoặc đổi bar; các script khác load lại trong worker mới. Chỉ báo bị xoá thì run của nó cũng đi theo, và worker dừng khi
+  không còn chạy gì. Setup cũng chạy một lần trên trang, để biết script vẽ những gì.
+</p>
+
 <h2>Những gì chưa có</h2>
 <ul>
   <li>Symbol khác trong <code>request.security</code>.</li>
-  <li>Chạy script trong worker, có giới hạn vòng lặp, thời gian và bộ nhớ. Script là code bạn tin tưởng, giống như plugin.</li>
   <li>Mã nguồn Pine Script: một trình biên dịch sang các script này đang được lên kế hoạch.</li>
 </ul>

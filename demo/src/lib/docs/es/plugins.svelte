@@ -250,6 +250,49 @@ revisesBefore(config) { return config.params.strength }`}</code></pre>
   se recalculen desde ahí. Omítelo cuando solo cambian las barras a partir de <code>from</code>.
 </p>
 
+<h3>Salidas que llegan después: connect</h3>
+<p>
+  Un indicador calculado en otro lugar (en un worker, en un servidor) no puede responder a <code>calculate()</code>
+  de inmediato. <code>connect(host)</code> se llama una vez por cada gráfico en el que está registrado el plugin:
+  en <code>calculate()</code>, devuelva lo que tiene (al principio una salida vacía) y envíe las barras; cuando llegue la
+  respuesta, llame a <code>host.recompute(config)</code> con el config de la instancia. El gráfico vuelve a ejecutar
+  <code>calculate()</code>, que ahora devuelve la respuesta, recalcula los indicadores que la leen y dibuja. Un config que
+  ese gráfico no tiene se ignora, así que llamar a todos los hosts es seguro. La función que devuelve <code>connect</code> se
+  llama cuando el gráfico suelta el plugin, y <code>release(config)</code>, si existe, cuando se elimina una instancia o se
+  destruye su gráfico.
+</p>
+<pre><code>{`connect(host) {
+  this.hosts.add(host)
+  return () => this.hosts.delete(host)
+}
+
+calculate(data, config) {
+  // The bars are the same array as ticks come: tell them apart by their length and last close.
+  const asked = data.length + ':' + data.at(-1)?.close
+  const entry = this.entries.get(config)
+  if (entry?.asked === asked) return entry.output
+  // Asked once for these bars; what was drawn stays till the answer comes.
+  const next = { asked, output: entry?.output ?? { values: new Map(), series: data.map(() => null) } }
+  this.entries.set(config, next)
+  this.ask(data, config).then((output) => {
+    if (this.entries.get(config) !== next) return
+    next.output = output
+    for (const host of this.hosts) host.recompute(config)
+  })
+  return next.output
+}
+
+release(config) {
+  this.entries.delete(config)
+}`}</code></pre>
+<p>
+  Una imagen dibujada sin página (<code>renderPriceChart</code>) dibuja lo que <code>calculate()</code> devuelve en
+  el momento; no espera una salida que llega después.
+</p>
+<p>
+  <code>@tradecanvas/script</code> ejecuta así un script en un worker (<code>scriptWorkerIndicator</code>).
+</p>
+
 <h3>Dibujarlo</h3>
 <p>
   El <code>render()</code> de <code>IndicatorBase</code> dibuja los <code>plots</code> y los <code>fills</code> en la escala

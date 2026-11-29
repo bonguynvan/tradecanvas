@@ -247,6 +247,46 @@ revisesBefore(config) { return config.params.strength }`}</code></pre>
   합니다. <code>from</code> 이후의 봉만 바뀐다면 생략하세요.
 </p>
 
+<h3>나중에 오는 출력: connect</h3>
+<p>
+  다른 곳(워커, 서버)에서 계산되는 지표는 <code>calculate()</code>에 바로 답할 수 없습니다.
+  <code>connect(host)</code>는 플러그인이 등록된 차트마다 한 번 호출됩니다. <code>calculate()</code>는 가진 것(처음에는 빈 출력)을
+  반환하고 바를 보내며, 답이 오면 그 인스턴스의 config로 <code>host.recompute(config)</code>를 호출합니다. 그러면 차트가
+  <code>calculate()</code>를 다시 실행하고(이제 답을 반환합니다), 이를 읽는 지표를 다시 계산한 뒤 그립니다. 차트가 갖고 있지 않은
+  config는 건너뛰므로 모든 host를 호출해도 안전합니다. <code>connect</code>가 반환하는 함수는 차트가 플러그인을 놓을 때 호출되고,
+  <code>release(config)</code>가 있으면 인스턴스가 제거되거나 그 차트가 파기될 때 호출됩니다.
+</p>
+<pre><code>{`connect(host) {
+  this.hosts.add(host)
+  return () => this.hosts.delete(host)
+}
+
+calculate(data, config) {
+  // The bars are the same array as ticks come: tell them apart by their length and last close.
+  const asked = data.length + ':' + data.at(-1)?.close
+  const entry = this.entries.get(config)
+  if (entry?.asked === asked) return entry.output
+  // Asked once for these bars; what was drawn stays till the answer comes.
+  const next = { asked, output: entry?.output ?? { values: new Map(), series: data.map(() => null) } }
+  this.entries.set(config, next)
+  this.ask(data, config).then((output) => {
+    if (this.entries.get(config) !== next) return
+    next.output = output
+    for (const host of this.hosts) host.recompute(config)
+  })
+  return next.output
+}
+
+release(config) {
+  this.entries.delete(config)
+}`}</code></pre>
+<p>
+  페이지 없이 그리는 그림(<code>renderPriceChart</code>)은 <code>calculate()</code>가 바로 반환하는 것을 그리며, 나중에 오는 출력을 기다리지 않습니다.
+</p>
+<p>
+  <code>@tradecanvas/script</code>는 이 방식으로 스크립트를 워커에서 실행합니다(<code>scriptWorkerIndicator</code>).
+</p>
+
 <h3>그리기</h3>
 <p>
   <code>IndicatorBase</code>의 <code>render()</code>가 <code>plots</code>와 <code>fills</code>를 패널 눈금에 맞춰
