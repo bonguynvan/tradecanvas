@@ -201,6 +201,7 @@ export const ZH_HANT_MESSAGES: WidgetMessages = {
   'nav.zoomOut': '縮小',
   'nav.scrollLeft': '向左捲動',
   'nav.scrollRight': '向右捲動',
+  'nav.latest': '跳到最新K線',
   'nav.reset': '重設圖表檢視',
 
   // Screen readers

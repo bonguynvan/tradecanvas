@@ -201,6 +201,7 @@ export const PL_MESSAGES: WidgetMessages = {
   'nav.zoomOut': 'Pomniejsz',
   'nav.scrollLeft': 'Przewiń w lewo',
   'nav.scrollRight': 'Przewiń w prawo',
+  'nav.latest': 'Przejdź do ostatniej świecy',
   'nav.reset': 'Resetuj widok wykresu',
 
   // Screen readers

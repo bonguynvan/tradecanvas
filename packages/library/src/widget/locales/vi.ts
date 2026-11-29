@@ -204,6 +204,7 @@ export const VI_MESSAGES: WidgetMessages = {
   'nav.zoomOut': 'Thu nhỏ',
   'nav.scrollLeft': 'Cuộn sang trái',
   'nav.scrollRight': 'Cuộn sang phải',
+  'nav.latest': 'Về nến mới nhất',
   'nav.reset': 'Đặt lại khung nhìn',
 
   // Screen readers

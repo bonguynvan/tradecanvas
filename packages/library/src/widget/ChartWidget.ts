@@ -830,6 +830,7 @@ export class ChartWidget {
       zoomIn: () => this.chart.zoomIn(),
       zoomOut: () => this.chart.zoomOut(),
       scroll: (direction) => this.chart.scrollBars(direction * Math.max(1, Math.round(this.visibleBarCount / 10))),
+      latest: () => this.chart.scrollToEnd(),
       reset: () => this.resetView(),
       plotRect: () => this.chart.getPlotRect(),
     }, this.t);

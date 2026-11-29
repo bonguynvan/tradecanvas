@@ -8,6 +8,8 @@ export interface ChartNavActions {
   zoomOut: () => void;
   /** Scroll a step toward later (1) or earlier (-1) bars. */
   scroll: (direction: 1 | -1) => void;
+  /** To the latest bar, the zoom kept. */
+  latest: () => void;
   /** Back to the whole chart, scaled to fit. */
   reset: () => void;
   /** The plot area in the host, where the buttons sit (centred on its bottom). */
@@ -23,7 +25,7 @@ const MIN_ZONE_PX = 80;
 
 /**
  * Navigation over the chart: zoom out and in, scroll earlier and later
- * (held, it keeps going), reset. It shows while a mouse or pen is near the
+ * (held, it keeps going), go to the latest bar, reset. It shows while a mouse or pen is near the
  * plot's bottom edge, out of the way of the data above, or while one of
  * its buttons has focus; touch has its own gestures.
  */
@@ -72,6 +74,7 @@ export class WidgetChartNav {
       ['zoomIn', 'plus', t('nav.zoomIn'), 'navigation.zoom'],
       ['scrollLeft', 'chevronLeft', t('nav.scrollLeft'), 'navigation.scroll'],
       ['scrollRight', 'chevronRight', t('nav.scrollRight'), 'navigation.scroll'],
+      ['latest', 'toLatest', t('nav.latest'), 'navigation.scroll'],
       ['reset', 'reset', t('nav.reset'), 'navigation.reset'],
     ];
     for (const [action, icon, label, feature] of buttons) {
@@ -101,6 +104,7 @@ export class WidgetChartNav {
         btn.addEventListener('click', () => {
           if (action === 'zoomIn') actions.zoomIn();
           else if (action === 'zoomOut') actions.zoomOut();
+          else if (action === 'latest') actions.latest();
           else actions.reset();
         });
       }

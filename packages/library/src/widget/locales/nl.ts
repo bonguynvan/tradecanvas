@@ -201,6 +201,7 @@ export const NL_MESSAGES: WidgetMessages = {
   'nav.zoomOut': 'Uitzoomen',
   'nav.scrollLeft': 'Naar links scrollen',
   'nav.scrollRight': 'Naar rechts scrollen',
+  'nav.latest': 'Naar de laatste kaars',
   'nav.reset': 'Grafiekweergave herstellen',
 
   // Screen readers

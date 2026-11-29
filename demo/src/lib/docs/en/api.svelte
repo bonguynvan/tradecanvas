@@ -1152,7 +1152,7 @@ widget.toggleSymbolInfo(true)`}</code></pre>
 
 <h3>Navigation, undo and direction</h3>
 <p>
-  Buttons over the chart — zoom out and in, scroll earlier and later (held, they keep going), reset —
+  Buttons over the chart — zoom out and in, scroll earlier and later (held, they keep going), go to the latest bar, reset —
   show while the mouse is near the plot's bottom edge, out of the way of the data, or while one has focus
   (<code>navigation: false</code> leaves them out). Settings changes and
   chart type changes are undone with Ctrl/Cmd+Z, with drawings and indicators. In Arabic, Hebrew,

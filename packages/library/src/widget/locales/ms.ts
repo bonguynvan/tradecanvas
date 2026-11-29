@@ -204,6 +204,7 @@ export const MS_MESSAGES: WidgetMessages = {
   'nav.zoomOut': 'Zum keluar',
   'nav.scrollLeft': 'Tatal ke kiri',
   'nav.scrollRight': 'Tatal ke kanan',
+  'nav.latest': 'Pergi ke bar terkini',
   'nav.reset': 'Tetapkan semula paparan carta',
 
   // Screen readers

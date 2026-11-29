@@ -201,6 +201,7 @@ export const JA_MESSAGES: WidgetMessages = {
   'nav.zoomOut': '縮小',
   'nav.scrollLeft': '左へスクロール',
   'nav.scrollRight': '右へスクロール',
+  'nav.latest': '最新の足へ移動',
   'nav.reset': 'チャートの表示をリセット',
 
   // Screen readers
