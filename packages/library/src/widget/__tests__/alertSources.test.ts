@@ -30,14 +30,14 @@ describe('alertSources: what an alert can watch', () => {
 describe('isConditionAlert', () => {
   const sources = alertSources('Price', [{ instanceId: 'x', descriptor: { name: 'X', alertConditions: [{ key: 'up', title: 'Up' }] }, point: { v: 1, up: 0 } }]);
 
-  it('reads the sources while the indicator is on the chart', () => {
-    expect(isConditionAlert({ channel: 'x:up', condition: 'crossingUp', price: 0.5 }, sources)).toBe(true);
-    expect(isConditionAlert({ channel: 'x:v', condition: 'crossingUp', price: 0.5 }, sources)).toBe(false);
+  it('reads the alert itself: made on a condition, it says so, its indicator there or gone', () => {
+    expect(isConditionAlert({ channel: 'gone:up', whenTrue: true }, sources)).toBe(true);
+    // A line alert crossing up 0.5 on a 0..1 line is a line alert still.
+    expect(isConditionAlert({ channel: 'gone:v' }, sources)).toBe(false);
   });
 
-  it('reads the alert itself once its indicator is gone, so its words stay the condition\u2019s name', () => {
-    expect(isConditionAlert({ channel: 'gone:up', condition: 'crossingUp', price: 0.5 }, sources)).toBe(true);
-    expect(isConditionAlert({ channel: 'gone:v', condition: 'crossing', price: 55 }, sources)).toBe(false);
-    expect(isConditionAlert({ channel: 'price', condition: 'crossingUp', price: 0.5 }, sources)).toBe(false);
+  it('reads the sources for an alert set on a condition field by code', () => {
+    expect(isConditionAlert({ channel: 'x:up' }, sources)).toBe(true);
+    expect(isConditionAlert({ channel: 'x:v' }, sources)).toBe(false);
   });
 });

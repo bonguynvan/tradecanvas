@@ -124,7 +124,7 @@ describe('alerts panel: the conditions of an indicator', () => {
   it('adds an alert that fires as the condition turns true, with its own message unless one is typed', () => {
     choose('.tcw-alerts-source', 'cross:a0');
     submit();
-    expect(added[0]).toEqual({ price: 0.5, condition: 'crossingUp', message: 'Fast crossed over slow', channel: 'cross:a0', label: 'EMA Cross: Cross up', options: {} });
+    expect(added[0]).toEqual({ price: 0.5, condition: 'crossingUp', message: 'Fast crossed over slow', channel: 'cross:a0', label: 'EMA Cross: Cross up', options: { whenTrue: true } });
     choose('.tcw-alerts-source', 'cross:a0');
     $<HTMLInputElement>('.tcw-alerts-message').value = 'Mine';
     submit();

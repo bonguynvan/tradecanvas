@@ -117,3 +117,12 @@ describe('an alert on a condition an indicator says', () => {
   });
 });
 
+describe('an alert made on a condition', () => {
+  it('keeps saying so in a saved layout', () => {
+    const sma = chart.addIndicator('sma', { period: 5 })!;
+    chart.addAlert(0.5, 'crossingUp', 'up', `${sma}:value`, 'SMA: up', { whenTrue: true });
+    chart.loadState(chart.saveState()!);
+    expect(chart.getAlerts().map((a) => a.whenTrue)).toEqual([true]);
+  });
+});
+

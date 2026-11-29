@@ -436,6 +436,7 @@ export class WidgetAlertsPanel {
     let price = Number.NaN;
     if (whenTrue) {
       price = CONDITION_LEVEL;
+      options.whenTrue = true;
     } else if (MOVES.includes(condition)) {
       options.percent = Number(this.percentInput.value);
       options.bars = Number(this.barsInput.value);

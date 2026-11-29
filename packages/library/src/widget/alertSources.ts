@@ -7,21 +7,18 @@ export const CONDITION_LEVEL = 0.5;
 /** An alert as it says what it watches. */
 interface WatchingAlert {
   channel?: string;
-  condition: string;
-  price: number;
-  target?: string;
+  /** Set on an alert made on a condition, and kept with it (`AlertOptions.whenTrue`). */
+  whenTrue?: boolean;
 }
 
 /**
- * Whether an alert is on one of an indicator's own conditions: told so by
- * the sources while its indicator is on the chart, and by its shape (crossing
- * up to the condition's level on an indicator's field, nothing compared)
- * once it is gone, so its words stay the condition's name.
+ * Whether an alert is on one of an indicator's own conditions: it says so
+ * itself (made on one, kept so in a layout and once its indicator is
+ * gone), or its source is one (an alert set on the field by code).
  */
 export function isConditionAlert(alert: WatchingAlert, sources: readonly AlertSource[]): boolean {
-  const source = sources.find((s) => s.channel === alert.channel);
-  if (source) return source.kind === 'condition';
-  return !!alert.channel && alert.channel !== 'price' && !alert.target && alert.condition === 'crossingUp' && alert.price === CONDITION_LEVEL;
+  if (alert.whenTrue) return true;
+  return sources.some((s) => s.channel === alert.channel && s.kind === 'condition');
 }
 
 /** An indicator on the chart, as the alert form reads it. */
