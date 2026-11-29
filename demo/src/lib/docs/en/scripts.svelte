@@ -205,9 +205,31 @@ chart.registerIndicator(scriptIndicator(script, { limits: { loopSteps: 10_000, r
   <code>loop()</code> in it) cannot be stopped on the page's own thread: that takes a worker.
 </p>
 
+<h2>In a worker</h2>
+<p>
+  A script can run in a worker, so a bar that never returns cannot hang the page. The worker's module serves the
+  scripts, and the page registers each through <code>scriptWorkerIndicator</code>:
+</p>
+<pre><code>{`// scripts.worker.ts
+import { serveScripts } from '@tradecanvas/script'
+import { emaCross } from './emaCross'
+serveScripts([emaCross])
+
+// the page
+chart.registerIndicator(scriptWorkerIndicator(emaCross, {
+  spawn: () => new Worker(new URL('./scripts.worker.ts', import.meta.url), { type: 'module' }),
+  timeoutMs: 5000,
+}))`}</code></pre>
+<p>
+  The page sends the bars once, then one bar a tick, and draws the points the worker sends back; until the first
+  answer the indicator draws nothing. A worker that does not answer one request within <code>timeoutMs</code> (5 seconds
+  unless set, the first load of the bars included) is stopped: the script it hung on says so (<code>limit: 'time'</code>)
+  and loads again only for other inputs or other bars; the others load again in a new worker. A removed indicator's
+  run goes with it, and the worker once it runs nothing. The setup also runs once on the page, to know what the script draws.
+</p>
+
 <h2>What is not there yet</h2>
 <ul>
   <li>Other symbols in <code>request.security</code>.</li>
-  <li>A script run in a worker, which can be stopped from outside. Until then, scripts are code you trust, as plugins are.</li>
   <li>Pine Script source: a compiler to these scripts is planned.</li>
 </ul>

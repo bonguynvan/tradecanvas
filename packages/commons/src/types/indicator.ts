@@ -516,6 +516,30 @@ export interface IndicatorPlugin {
     style: ResolvedIndicatorStyle,
     context: IndicatorRenderContext,
   ): void;
+  /**
+   * For a plugin whose outputs come later than `calculate` returns (computed
+   * in a worker, or on a server): called once for each chart it is
+   * registered with. When an output is in, `host.recompute(config)` has that
+   * chart calculate the instance again (its `calculate` then returns what
+   * came) with the indicators that read it, and draw them. What it returns,
+   * if a function, is called when the chart lets the plugin go.
+   */
+  connect?(host: IndicatorPluginHost): (() => void) | void;
+  /**
+   * An instance is gone: removed, or its chart destroyed. A plugin that
+   * keeps something an instance (a run in a worker) lets it go.
+   */
+  release?(config: IndicatorConfig): void;
+}
+
+/** A chart, as a plugin whose outputs come later sees it (`connect`). */
+export interface IndicatorPluginHost {
+  /**
+   * Calculate again the instance `config` is the config of, and the
+   * indicators that read it, and draw them. A config this chart holds no
+   * instance with (another chart's, one removed) is passed over.
+   */
+  recompute(config: IndicatorConfig): void;
 }
 
 /** What an indicator's `render` is given besides its values: the chart's theme. */

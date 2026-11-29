@@ -54,3 +54,8 @@ export { scriptIndicator } from './scriptIndicator.js';
 export type { ScriptIndicatorOptions } from './scriptIndicator.js';
 export { DEFAULT_LIMITS, ScriptLimitError } from './limits.js';
 export type { ScriptLimit, ScriptLimits } from './limits.js';
+export { scriptWorkerIndicator } from './worker/scriptWorkerIndicator.js';
+export type { ScriptWorkerLike, ScriptWorkerOptions } from './worker/scriptWorkerIndicator.js';
+export { createScriptHandler, serveScripts } from './worker/serveScripts.js';
+export type { ScriptWorkerPost, ScriptWorkerScope } from './worker/serveScripts.js';
+export type { ScriptWorkerRequest, ScriptWorkerResponse } from './worker/messages.js';

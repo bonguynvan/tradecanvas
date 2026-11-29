@@ -1,0 +1,315 @@
+import type {
+  DataSeries,
+  IndicatorConfig,
+  IndicatorDescriptor,
+  IndicatorOutput,
+  IndicatorPlugin,
+  IndicatorPluginHost,
+  IndicatorValue,
+} from '@tradecanvas/commons';
+import { IndicatorBase, IndicatorValueMap } from '@tradecanvas/core';
+import type { Script, ScriptInputs } from '../defineScript.js';
+import { limitsOf, type ScriptLimits } from '../limits.js';
+import type { ScriptError } from '../outputs.js';
+import { describeScript, paramsKey, runOptionsOf } from '../scriptIndicator.js';
+import type { ScriptWorkerRequest, ScriptWorkerResponse } from './messages.js';
+
+/** How long a request may go unanswered by default, in ms. */
+const DEFAULT_TIMEOUT_MS = 5000;
+
+/** What the page's side needs of a worker: `Worker` is one. */
+export interface ScriptWorkerLike {
+  postMessage(message: unknown): void;
+  addEventListener(type: 'message', listener: (event: MessageEvent) => void): void;
+  terminate(): void;
+}
+
+export interface ScriptWorkerOptions {
+  /**
+   * Start the worker that serves the script (its module calls
+   * `serveScripts`). Called when first needed, and again after a worker
+   * was stopped.
+   */
+  spawn: () => ScriptWorkerLike;
+  /**
+   * How long one request may go unanswered, in ms, the first load of the
+   * bars among them, before the worker is stopped and the script it hung
+   * on with it: a bar that never returns is stopped this way. Default 5000.
+   */
+  timeoutMs?: number;
+  /** How far each run may go in the worker: loop steps a bar, numbers a list, ms a run. */
+  limits?: ScriptLimits;
+}
+
+/** One instance's run in the worker, and the output the chart draws of it. */
+interface Entry {
+  readonly run: number;
+  readonly config: IndicatorConfig;
+  /** The inputs and the clock it was loaded with. */
+  readonly key: string;
+  /** The bars it was loaded with, by identity: other bars load it again. */
+  readonly bars: DataSeries;
+  /** What the chart draws: the instance's last output, kept while it loads again, till the first answer. */
+  readonly output: IndicatorOutput;
+  /** The bars the worker's run holds once what was sent is done. */
+  length: number;
+  /** The bars as last sent; empty: load again at the next computation. */
+  sent: string;
+  /** Stopped: by a worker that hung on it, or one that could not run it. Loaded again only for other inputs or bars. */
+  stopped: boolean;
+}
+
+/** How the bars stand for what was sent: how many, and the last one. */
+function sentOf(data: DataSeries): string {
+  const last = data[data.length - 1];
+  return last ? `${data.length}|${last.time}|${last.open}|${last.high}|${last.low}|${last.close}|${last.volume ?? 0}` : '0';
+}
+
+/** What an instance is loaded with besides the bars: its inputs and the exchange's clock. */
+function keyOf(config: IndicatorConfig): string {
+  return `${paramsKey(config.params)}|${config.exchangeTimeZone ?? ''}|${config.sessionStart ?? ''}`;
+}
+
+function emptyOutput(length: number): IndicatorOutput {
+  return { values: new IndicatorValueMap(), series: new Array(length).fill(null), meta: { errors: [] } };
+}
+
+/** `output` cut or padded to `length` bars: drawn as it was while the bars load again. */
+function resized(output: IndicatorOutput, length: number): IndicatorOutput {
+  const series = output.series!;
+  if (series.length > length) series.length = length;
+  while (series.length < length) series.push(null);
+  return output;
+}
+
+class ScriptWorkerIndicator extends IndicatorBase {
+  readonly descriptor: IndicatorDescriptor;
+  private worker: ScriptWorkerLike | null = null;
+  private readonly hosts = new Set<IndicatorPluginHost>();
+  /** Each instance's run, by its config: a config is one instance on one chart. */
+  private readonly entries = new WeakMap<IndicatorConfig, Entry>();
+  /** The runs in the worker, by number. */
+  private readonly runs = new Map<number, Entry>();
+  /** The run of each request not yet answered, in the order sent: the worker answers in that order. */
+  private pending: number[] = [];
+  /** The instances whose answers came this task: the chart is asked once for each. */
+  private readonly due = new Set<Entry>();
+  private nextRun = 1;
+  private nextSeq = 1;
+  private timer: ReturnType<typeof setTimeout> | null = null;
+  private readonly timeoutMs: number;
+
+  constructor(
+    private readonly script: Script<ScriptInputs>,
+    private readonly options: ScriptWorkerOptions,
+  ) {
+    super();
+    this.descriptor = describeScript(script);
+    this.timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  }
+
+  connect(host: IndicatorPluginHost): () => void {
+    this.hosts.add(host);
+    return () => {
+      this.hosts.delete(host);
+    };
+  }
+
+  /** The instance is gone: its run goes, and the worker once it runs nothing. */
+  release(config: IndicatorConfig): void {
+    const entry = this.entries.get(config);
+    if (!entry) return;
+    this.entries.delete(config);
+    this.drop(entry);
+    if (this.runs.size === 0) this.stopWorker();
+  }
+
+  /**
+   * The worker's output for these bars when it has come, or is coming (a
+   * tick sent meanwhile); otherwise the bars are sent to be run, and what
+   * was drawn stays till the worker answers.
+   */
+  calculate(data: DataSeries, config: IndicatorConfig): IndicatorOutput {
+    const entry = this.entries.get(config);
+    const current = entry && entry.key === keyOf(config) && entry.bars === data;
+    if (current && (entry.stopped || (entry.sent !== '' && entry.sent === sentOf(data)))) return entry.output;
+    return this.load(data, config, entry).output;
+  }
+
+  /** A tick, or new bars, sent to the worker one bar each; the output stays as it is till the answer comes. */
+  update(data: DataSeries, config: IndicatorConfig, prev: IndicatorOutput, from: number): IndicatorOutput | null {
+    const entry = this.entries.get(config);
+    if (!entry || entry.output !== prev || entry.stopped || entry.key !== keyOf(config) || entry.bars !== data || entry.sent === '') return null;
+    if (from < entry.length - 1 || from > entry.length || data.length < entry.length) {
+      // An older bar changed, or bars went missing: the full computation that follows loads them again.
+      entry.sent = '';
+      return null;
+    }
+    for (let i = from; i < data.length; i++) {
+      const type = i === entry.length - 1 ? 'tick' : 'next';
+      this.send(entry, { type, run: entry.run, seq: this.nextSeq++, bar: data[i] });
+      if (type === 'next') entry.length = i + 1;
+    }
+    resized(prev, data.length);
+    entry.sent = sentOf(data);
+    return prev;
+  }
+
+  private load(data: DataSeries, config: IndicatorConfig, before: Entry | undefined): Entry {
+    if (before) this.drop(before);
+    const entry: Entry = {
+      run: this.nextRun++,
+      config,
+      key: keyOf(config),
+      bars: data,
+      output: before ? resized(before.output, data.length) : emptyOutput(data.length),
+      length: data.length,
+      sent: sentOf(data),
+      stopped: false,
+    };
+    this.entries.set(config, entry);
+    this.runs.set(entry.run, entry);
+    this.send(entry, {
+      type: 'load',
+      run: entry.run,
+      seq: this.nextSeq++,
+      script: this.script.id,
+      params: { ...config.params },
+      options: runOptionsOf(config, this.options.limits),
+      bars: data.map((bar) => ({ ...bar })),
+    });
+    return entry;
+  }
+
+  /** Forget a run here and in the worker. */
+  private drop(entry: Entry): void {
+    if (!this.runs.delete(entry.run)) return;
+    this.worker?.postMessage({ type: 'drop', run: entry.run } satisfies ScriptWorkerRequest);
+  }
+
+  private send(entry: Entry, request: ScriptWorkerRequest): void {
+    this.pending.push(entry.run);
+    this.ensureWorker().postMessage(request);
+    if (this.pending.length === 1) this.armTimer();
+  }
+
+  private ensureWorker(): ScriptWorkerLike {
+    if (this.worker) return this.worker;
+    const worker = this.options.spawn();
+    worker.addEventListener('message', (event) => {
+      if (this.worker === worker) this.receive(event.data as ScriptWorkerResponse);
+    });
+    this.worker = worker;
+    return worker;
+  }
+
+  private stopWorker(): void {
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = null;
+    this.pending = [];
+    this.worker?.terminate();
+    this.worker = null;
+  }
+
+  /** The oldest request has `timeoutMs` from now to be answered. */
+  private armTimer(): void {
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = setTimeout(() => this.timedOut(), this.timeoutMs);
+  }
+
+  private receive(response: ScriptWorkerResponse): void {
+    // Answered in the order sent: the oldest request is done, and the next has its own time.
+    this.pending.shift();
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = null;
+    if (this.pending.length > 0) this.armTimer();
+    const entry = this.runs.get(response.run);
+    if (!entry) return;
+    if (response.type === 'patch') this.apply(entry, response.from, response.points, response.palette, response.drawings, response.errors);
+    else this.stop(entry, { bar: Math.max(0, entry.length - 1), message: response.message });
+    this.recompute(entry);
+  }
+
+  private apply(entry: Entry, from: number, points: (IndicatorValue | null)[], palette: string[], drawings: IndicatorOutput['drawings'], errors: ScriptError[]): void {
+    const out = entry.output;
+    const series = out.series!;
+    if (from === 0) {
+      // A load's answer: what was drawn while it ran goes.
+      out.values.clear();
+      series.fill(null);
+    }
+    for (let k = 0; k < points.length; k++) {
+      const i = from + k;
+      // A point of a bar the chart no longer holds is passed over: the next load brings the bars as they are.
+      if (i >= entry.bars.length) break;
+      while (series.length <= i) series.push(null);
+      this.writePoint(out, entry.bars, i, points[k]);
+    }
+    out.palette = palette;
+    out.drawings = drawings ?? [];
+    out.meta = { ...out.meta, errors };
+  }
+
+  /**
+   * The worker did not answer in time. It answers in order, so it hung on
+   * the oldest request: that run is stopped, the worker with it, and the
+   * other runs load again in a new one.
+   */
+  private timedOut(): void {
+    this.timer = null;
+    const hung = this.pending[0];
+    this.stopWorker();
+    const runs = [...this.runs.values()];
+    this.runs.clear();
+    for (const entry of runs) {
+      if (entry.run === hung) {
+        this.stop(entry, { bar: Math.max(0, entry.length - 1), message: `the script did not answer within ${this.timeoutMs} ms, and was stopped`, limit: 'time' });
+      } else {
+        entry.sent = '';
+      }
+      this.recompute(entry);
+    }
+  }
+
+  private stop(entry: Entry, error: ScriptError): void {
+    entry.stopped = true;
+    this.runs.delete(entry.run);
+    entry.output.meta = { ...entry.output.meta, errors: [error] };
+  }
+
+  /** Ask the chart to compute the instance again, once for all the answers that came this task. */
+  private recompute(entry: Entry): void {
+    if (this.due.size === 0) queueMicrotask(() => this.flush());
+    this.due.add(entry);
+  }
+
+  private flush(): void {
+    const due = [...this.due];
+    this.due.clear();
+    for (const entry of due) {
+      // An instance let go, or loaded again since, is passed over.
+      if (this.entries.get(entry.config) !== entry) continue;
+      for (const host of this.hosts) host.recompute(entry.config);
+    }
+  }
+}
+
+/**
+ * A script as an indicator run in a worker: the page sends it the bars,
+ * one bar each on a tick, and draws what it answers. A worker that does
+ * not answer within `timeoutMs` is stopped, so a script that never returns
+ * cannot hang the page. The worker's module serves the same script
+ * (`serveScripts`); the setup runs here too, once, to know what it draws.
+ *
+ * ```ts
+ * chart.registerIndicator(scriptWorkerIndicator(emaCross, {
+ *   spawn: () => new Worker(new URL('./scripts.worker.ts', import.meta.url), { type: 'module' }),
+ * }))
+ * ```
+ */
+export function scriptWorkerIndicator(script: Script<ScriptInputs>, options: ScriptWorkerOptions): IndicatorPlugin {
+  // A bad limit is refused here, as the indicator is made.
+  if (options.limits) limitsOf(options.limits);
+  if (options.timeoutMs !== undefined && !(options.timeoutMs > 0)) throw new RangeError(`scriptWorkerIndicator: timeoutMs must be a positive number, not ${options.timeoutMs}`);
+  return new ScriptWorkerIndicator(script, options);
+}

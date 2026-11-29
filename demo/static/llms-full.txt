@@ -1717,6 +1717,62 @@ class SwingHighs extends IndicatorBase {
 export const swingHighs = new SwingHighs();
 ```
 
+### Outputs that come later: `connect`
+
+An indicator computed elsewhere (a worker, a server) returns what it has
+from `calculate`, sends the bars off, and calls `host.recompute(config)`
+when the answer is in: the chart runs `calculate` again (which now returns
+it), recomputes the indicators reading it, and draws. `connect` is called
+once a chart; a config that chart does not hold is passed over. `release`
+is called when an instance is removed or its chart destroyed. A picture
+drawn with no page (`renderPriceChart`) does not wait for it.
+
+```ts
+import { IndicatorBase } from '@tradecanvas/chart';
+import type { DataSeries, IndicatorConfig, IndicatorDescriptor, IndicatorOutput, IndicatorPluginHost } from '@tradecanvas/chart';
+
+declare function askServer(data: DataSeries, config: IndicatorConfig): Promise<IndicatorOutput>;
+
+class ServerSignal extends IndicatorBase {
+  readonly descriptor: IndicatorDescriptor = {
+    id: 'serverSignal',
+    name: 'Server signal',
+    placement: 'panel',
+    defaultConfig: {},
+    plots: [{ key: 'value', title: 'Signal', color: 0 }],
+  };
+  private hosts = new Set<IndicatorPluginHost>();
+  private entries = new WeakMap<IndicatorConfig, { asked: string; output: IndicatorOutput }>();
+
+  connect(host: IndicatorPluginHost): () => void {
+    this.hosts.add(host);
+    return () => this.hosts.delete(host);
+  }
+
+  calculate(data: DataSeries, config: IndicatorConfig): IndicatorOutput {
+    // The bars are the same array as ticks come: tell them apart by their length and last close.
+    const asked = `${data.length}:${data.at(-1)?.close}`;
+    const entry = this.entries.get(config);
+    if (entry?.asked === asked) return entry.output;
+    // Asked once for these bars; what was drawn stays till the answer comes.
+    const next = { asked, output: entry?.output ?? { values: new Map(), series: data.map(() => null) } };
+    this.entries.set(config, next);
+    void askServer(data, config).then((output) => {
+      if (this.entries.get(config) !== next) return;
+      next.output = output;
+      for (const host of this.hosts) host.recompute(config);
+    });
+    return next.output;
+  }
+
+  release(config: IndicatorConfig): void {
+    this.entries.delete(config);
+  }
+}
+
+export const serverSignal = new ServerSignal();
+```
+
 ### Drawing more than its plots
 
 `IndicatorBase.render` draws the descriptor's `plots` and `fills`. Override
