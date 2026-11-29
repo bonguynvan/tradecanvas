@@ -27,7 +27,8 @@ export type {
   ShapePosition,
 } from './defineScript.js';
 export { ScriptRun } from './ScriptRun.js';
-export type { UpdateKind } from './ScriptRun.js';
+export type { ScriptRunOptions, UpdateKind } from './ScriptRun.js';
+export type { SecurityOptions, SecuritySetup, SecuritySetupApi } from './security.js';
 export type {
   AlertConditionDeclaration,
   AlertConditionOutput,

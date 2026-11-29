@@ -16,6 +16,8 @@ export { renderPlots, paneValueRange, paneLogRange, drawnKeys, plotColor, plotSh
 export type { BarColoring } from './plots.js';
 export { renderIndicatorDrawings } from './indicatorDrawings.js';
 export { barShapeOf, paintBars } from './barPaint.js';
+export { periodKeyer } from './periods.js';
+export type { PeriodKeyer, PeriodAnchor } from './periods.js';
 export type { BarShape } from './barPaint.js';
 export type { PaneRangeOptions } from './plots.js';
 export { inputSource, sourceParam, priceSourceBars, lineSourceBars, alignOutput } from './sources.js';

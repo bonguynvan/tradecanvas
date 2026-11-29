@@ -1,6 +1,8 @@
 import type { IndicatorInputSpec, IndicatorMarkerShape } from '@tradecanvas/commons';
 import type { ScriptArray, ScriptSeries, Var } from './state.js';
 import type { DrawingLimits, ScriptDrawings } from './drawings.js';
+import type { SecurityOptions, SecuritySetup } from './security.js';
+import type { TimeFrame } from '@tradecanvas/commons';
 
 export type ScriptInputValue = number | string | boolean;
 
@@ -152,6 +154,19 @@ export interface ScriptSetup<V> {
    * reach a shape made since in its place.
    */
   drawings(limits?: DrawingLimits): ScriptDrawings;
+  /** Data the chart's bars do not hold as they are. */
+  readonly request: {
+    /**
+     * A value of a higher interval of the same symbol (`'1h'` on a 5-minute
+     * chart), a chart bar at a time: `setup` makes the sums of that
+     * interval's bars and returns their value a bar. Each chart bar reads
+     * the value of the last bar of the higher interval that closed before
+     * its own; with `{ live: true }`, the forming one's as it was then (it
+     * repaints). Neither reads a bar after the chart's own. Made in setup,
+     * called on every bar.
+     */
+    security(interval: TimeFrame, setup: SecuritySetup, options?: SecurityOptions): (bar: ScriptBar) => number;
+  };
   /** A level drawn across the pane. */
   hline(price: number, options?: HlineOptions): void;
   readonly state: {

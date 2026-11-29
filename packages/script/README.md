@@ -60,6 +60,10 @@ chart.addIndicator('emaCross');
 
 `alertCondition(title, { message })` in `setup` says a moment (`.set(true)` on the bars it holds). The widget's alert form lists it as "<name>: <title>", and an alert set on it fires as it turns true.
 
+## Higher intervals
+
+`request.security('1h', () => { const avg = ta.sma(20); return (bar) => avg(bar.close); })` in `setup` gives a function to call on every bar: the value of that interval's bars, made of the chart's own (a resample of them, days cut on the exchange's clock). A bar reads the value of the last bar of the higher interval that closed before its own, which never changes after; with `{ live: true }`, the forming bar's as it was then, which repaints. Neither reads a bar after the chart's own. Same symbol only, for now.
+
 ## Not drawn yet
 
 An `hline`'s colour and title (its price is drawn as a level).
