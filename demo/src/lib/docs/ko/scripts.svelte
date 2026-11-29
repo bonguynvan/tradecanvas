@@ -175,9 +175,60 @@ run.output.plots[0].values`}</code></pre>
   <code>'1w'</code>, <code>'1M'</code>. 차트의 봉보다 상위여야 합니다. 다른 종목은 아직 읽지 않습니다.
 </p>
 
+<h2>제한</h2>
+<p>
+  실행은 제한 중 하나를 넘은 바에서 스크립트를 멈추고, 오류가 어떤 제한인지 알려 줍니다(<code>limit: 'loop'</code>,
+  <code>'array'</code> 또는 <code>'time'</code>).
+</p>
+<ul>
+  <li><strong>루프 단계.</strong> 루프를 한 번 돌 때마다 한 번 호출하는 <code>loop()</code>가 한 바의 단계를 셉니다. 백만(<code>loopSteps</code>)을 넘으면 그 바가 멈추므로, 끝나지 않는 루프도 차트를 멈추게 하지 않습니다.</li>
+  <li><strong>리스트.</strong> <code>state.array</code>는 최대 100,000개의 숫자를 담습니다(<code>arraySize</code>). 바마다 숫자를 추가하고 줄이지 않는 리스트는 더 긴 차트에서 더 큰 <code>arraySize</code>가 필요하거나, <code>shift()</code>로 짧게 유지해야 합니다.</li>
+  <li><strong>시간.</strong> <code>runMs</code>를 설정하면 <code>load</code>, <code>tick</code>, <code>next</code>가 그 ms를 넘었을 때 방금 끝난 바에서 멈춥니다.</li>
+</ul>
+<pre><code>{`setup({ plot, prices, loop }) {
+  const line = plot('Bars since a higher close')
+  return () => {
+    let n = 0
+    while (n < 500 && prices.close.at(n + 1) <= prices.close.at(0)) {
+      loop()
+      n++
+    }
+    line.set(n)
+  }
+}
+
+chart.registerIndicator(scriptIndicator(script, { limits: { loopSteps: 10_000, runMs: 200 } }))`}</code></pre>
+<p>
+  상위 시간 단위의 실행도 같은 루프 단계와 리스트 크기를 지키며, 그 시간은 스크립트의 시간에 포함됩니다.
+  오류를 잡고 계속하는 스크립트도 똑같이 멈춥니다. 돌아오지 않는 바(<code>loop()</code>가 없는 루프)는 페이지 자체의
+  스레드에서는 멈출 수 없습니다. 그러려면 워커가 필요합니다.
+</p>
+
+<h2>워커에서 실행하기</h2>
+<p>
+  스크립트를 워커에서 실행하면 돌아오지 않는 바가 있어도 페이지가 멈추지 않습니다. 워커의 모듈이 스크립트를
+  제공하고, 페이지는 <code>scriptWorkerIndicator</code>로 각 스크립트를 등록합니다:
+</p>
+<pre><code>{`// scripts.worker.ts
+import { serveScripts } from '@tradecanvas/script'
+import { emaCross } from './emaCross'
+serveScripts([emaCross])
+
+// the page
+chart.registerIndicator(scriptWorkerIndicator(emaCross, {
+  spawn: () => new Worker(new URL('./scripts.worker.ts', import.meta.url), { type: 'module' }),
+  timeoutMs: 5000,
+}))`}</code></pre>
+<p>
+  페이지는 바를 한 번 보낸 뒤 틱마다 바 하나씩 보내고, 워커가 돌려주는 점을 그립니다. 첫 답이 오기 전에는 지표가
+  아무것도 그리지 않습니다. 요청 하나에 <code>timeoutMs</code>(설정하지 않으면 5초, 첫 바 로드 포함) 안에 답하지 않는 워커는
+  멈춥니다. 멈추게 한 스크립트는 이를 알리고(<code>limit: 'time'</code>) 입력이나 바가 바뀔 때만 다시 로드되며, 다른 스크립트는
+  새 워커에서 다시 로드됩니다. 제거된 지표의 실행도 함께 사라지고, 아무것도 실행하지 않는 워커는 멈춥니다. setup도 페이지에서
+  한 번 실행되어 스크립트가 무엇을 그리는지 알아냅니다.
+</p>
+
 <h2>아직 없는 것</h2>
 <ul>
   <li><code>request.security</code>에서 다른 종목 읽기.</li>
-  <li>루프, 시간, 메모리 한도를 둔 워커 안의 스크립트 실행. 스크립트는 플러그인처럼 신뢰하는 코드입니다.</li>
   <li>Pine Script 소스: 이 스크립트로 변환하는 컴파일러가 계획되어 있습니다.</li>
 </ul>

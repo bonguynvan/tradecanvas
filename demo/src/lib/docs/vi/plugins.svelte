@@ -248,6 +248,48 @@ revisesBefore(config) { return config.params.strength }`}</code></pre>
   đó. Bỏ hàm này đi khi chỉ các nến từ <code>from</code> trở đi thay đổi.
 </p>
 
+<h3>Kết quả về sau: connect</h3>
+<p>
+  Một chỉ báo được tính ở nơi khác (trong worker, trên server) không trả lời <code>calculate()</code> ngay được.
+  <code>connect(host)</code> được gọi một lần cho mỗi chart mà plugin được đăng ký vào: <code>calculate()</code> trả về
+  những gì đang có (lúc đầu là output rỗng) và gửi các nến đi; khi có kết quả, gọi <code>host.recompute(config)</code>
+  với config của instance đó. Chart khi đó chạy lại <code>calculate()</code>, lúc này trả về kết quả, tính lại các chỉ
+  báo đọc nó, rồi vẽ. Config mà chart không giữ thì bị bỏ qua, nên gọi mọi host đều an toàn. Hàm mà <code>connect</code>
+  trả về được gọi khi chart thả plugin ra; <code>release(config)</code>, nếu có, được gọi khi một instance bị xoá hoặc
+  chart của nó bị destroy.
+</p>
+<pre><code>{`connect(host) {
+  this.hosts.add(host)
+  return () => this.hosts.delete(host)
+}
+
+calculate(data, config) {
+  // The bars are the same array as ticks come: tell them apart by their length and last close.
+  const asked = data.length + ':' + data.at(-1)?.close
+  const entry = this.entries.get(config)
+  if (entry?.asked === asked) return entry.output
+  // Asked once for these bars; what was drawn stays till the answer comes.
+  const next = { asked, output: entry?.output ?? { values: new Map(), series: data.map(() => null) } }
+  this.entries.set(config, next)
+  this.ask(data, config).then((output) => {
+    if (this.entries.get(config) !== next) return
+    next.output = output
+    for (const host of this.hosts) host.recompute(config)
+  })
+  return next.output
+}
+
+release(config) {
+  this.entries.delete(config)
+}`}</code></pre>
+<p>
+  Ảnh vẽ không cần trang (<code>renderPriceChart</code>) vẽ ngay những gì <code>calculate()</code> trả về; nó
+  không chờ output đến sau.
+</p>
+<p>
+  <code>@tradecanvas/script</code> chạy script trong worker theo cách này (<code>scriptWorkerIndicator</code>).
+</p>
+
 <h3>Vẽ chỉ báo</h3>
 <p>
   <code>render()</code> của <code>IndicatorBase</code> vẽ <code>plots</code> và <code>fills</code> theo thang của

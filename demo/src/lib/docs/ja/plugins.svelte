@@ -249,6 +249,46 @@ revisesBefore(config) { return config.params.strength }`}</code></pre>
   そこから再計算されます。<code>from</code> 以降のバーしか変わらない場合は省略します。
 </p>
 
+<h3>あとから届く出力：connect</h3>
+<p>
+  別の場所（ワーカーやサーバー）で計算されるインジケーターは、<code>calculate()</code> にすぐ答えられません。
+  <code>connect(host)</code> は、プラグインが登録されたチャートごとに一度呼ばれます。<code>calculate()</code> は手元にあるもの
+  （最初は空の出力）を返してバーを送り、答えが届いたらそのインスタンスの config で <code>host.recompute(config)</code> を呼びます。
+  するとチャートは <code>calculate()</code> を再び実行し（今度は答えが返ります）、それを読むインジケーターを再計算して描画します。
+  そのチャートが持たない config は無視されるので、すべての host を呼んでも安全です。<code>connect</code> が返す関数はチャートが
+  プラグインを手放すときに呼ばれ、<code>release(config)</code> があれば、インスタンスが削除されたときやそのチャートが破棄されたときに呼ばれます。
+</p>
+<pre><code>{`connect(host) {
+  this.hosts.add(host)
+  return () => this.hosts.delete(host)
+}
+
+calculate(data, config) {
+  // The bars are the same array as ticks come: tell them apart by their length and last close.
+  const asked = data.length + ':' + data.at(-1)?.close
+  const entry = this.entries.get(config)
+  if (entry?.asked === asked) return entry.output
+  // Asked once for these bars; what was drawn stays till the answer comes.
+  const next = { asked, output: entry?.output ?? { values: new Map(), series: data.map(() => null) } }
+  this.entries.set(config, next)
+  this.ask(data, config).then((output) => {
+    if (this.entries.get(config) !== next) return
+    next.output = output
+    for (const host of this.hosts) host.recompute(config)
+  })
+  return next.output
+}
+
+release(config) {
+  this.entries.delete(config)
+}`}</code></pre>
+<p>
+  ページなしで描く画像（<code>renderPriceChart</code>）は <code>calculate()</code> がすぐ返すものを描き、あとから届く出力は待ちません。
+</p>
+<p>
+  <code>@tradecanvas/script</code> はこの方法でスクリプトをワーカーで実行します（<code>scriptWorkerIndicator</code>）。
+</p>
+
 <h3>描画</h3>
 <p>
   <code>IndicatorBase</code> の <code>render()</code> は <code>plots</code> と <code>fills</code> をペインのスケールで

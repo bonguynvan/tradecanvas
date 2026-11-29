@@ -174,9 +174,58 @@ run.output.plots[0].values`}</code></pre>
   <code>'1w'</code>、<code>'1M'</code>。它必须高于图表的K线周期。目前还不能读取其他品种。
 </p>
 
+<h2>限制</h2>
+<p>
+  运行会在超出某项限制的那根K线处停止脚本，错误会说明是哪一项（<code>limit: 'loop'</code>、<code>'array'</code>
+  或 <code>'time'</code>）。
+</p>
+<ul>
+  <li><strong>循环步数。</strong><code>loop()</code> 在每次循环时调用一次，统计一根K线的步数；超过一百万（<code>loopSteps</code>）时该K线停止，因此永不结束的循环不会卡住图表。</li>
+  <li><strong>列表。</strong>一个 <code>state.array</code> 最多保存 100,000 个数（<code>arraySize</code>）。每根K线添加一个数且从不截短的列表，在更长的图表上需要更大的 <code>arraySize</code>，或用 <code>shift()</code> 保持其长度。</li>
+  <li><strong>时间。</strong>设置 <code>runMs</code> 后，一次 <code>load</code>、<code>tick</code> 或 <code>next</code> 超过该毫秒数时，就在刚完成的那根K线处停止。</li>
+</ul>
+<pre><code>{`setup({ plot, prices, loop }) {
+  const line = plot('Bars since a higher close')
+  return () => {
+    let n = 0
+    while (n < 500 && prices.close.at(n + 1) <= prices.close.at(0)) {
+      loop()
+      n++
+    }
+    line.set(n)
+  }
+}
+
+chart.registerIndicator(scriptIndicator(script, { limits: { loopSteps: 10_000, runMs: 200 } }))`}</code></pre>
+<p>
+  更高周期的运行遵守相同的循环步数和列表大小；它的时间计入脚本的时间。捕获错误后继续执行的脚本同样会被停止。
+  永不返回的K线（循环中没有 <code>loop()</code>）无法在页面自身的线程上停止：这需要 worker。
+</p>
+
+<h2>在 worker 中运行</h2>
+<p>
+  脚本可以在 worker 中运行，这样永不返回的K线也不会卡住页面。worker 的模块提供这些脚本，页面通过
+  <code>scriptWorkerIndicator</code> 注册每个脚本：
+</p>
+<pre><code>{`// scripts.worker.ts
+import { serveScripts } from '@tradecanvas/script'
+import { emaCross } from './emaCross'
+serveScripts([emaCross])
+
+// the page
+chart.registerIndicator(scriptWorkerIndicator(emaCross, {
+  spawn: () => new Worker(new URL('./scripts.worker.ts', import.meta.url), { type: 'module' }),
+  timeoutMs: 5000,
+}))`}</code></pre>
+<p>
+  页面先发送一次全部K线，之后每个 tick 发送一根，并绘制 worker 返回的点；在第一次回答之前，指标不绘制任何内容。
+  worker 在 <code>timeoutMs</code>（未设置时为 5 秒，包括第一次加载K线）内没有回答某个请求时会被停止：卡住它的脚本会报告此事
+  （<code>limit: 'time'</code>），并且只有在输入或K线改变时才重新加载；其他脚本在新的 worker 中重新加载。被移除的指标，其运行也随之移除；
+  worker 不再运行任何内容时也会被停止。setup 也会在页面上运行一次，以了解脚本绘制什么。
+</p>
+
 <h2>尚未提供的功能</h2>
 <ul>
   <li><code>request.security</code> 中的其他品种。</li>
-  <li>在 worker 中运行脚本，并限制循环、时间和内存。脚本和插件一样，是你信任的代码。</li>
   <li>Pine Script 源码：计划提供一个编译成这类脚本的编译器。</li>
 </ul>

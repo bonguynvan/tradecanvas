@@ -238,6 +238,45 @@ revisesBefore(config) { return config.params.strength }`}</code></pre>
   也从那里重新计算。如果只有从 <code>from</code> 开始的K线会变化，就不要实现它。
 </p>
 
+<h3>稍后到达的输出：connect</h3>
+<p>
+  在别处计算的指标（在 worker 中、在服务器上）无法立即回答 <code>calculate()</code>。插件每注册到一个图表，
+  <code>connect(host)</code> 就被调用一次：<code>calculate()</code> 先返回已有的内容（起初为空输出）并把K线发送出去；结果到达后，
+  用该实例的 config 调用 <code>host.recompute(config)</code>。图表随后再次运行 <code>calculate()</code>，此时它返回结果，
+  图表重新计算读取它的指标并绘制。图表不持有的 config 会被跳过，因此调用每个 host 都是安全的。<code>connect</code>
+  返回的函数在图表释放该插件时被调用；如果有 <code>release(config)</code>，它在实例被移除或其图表被销毁时被调用。
+</p>
+<pre><code>{`connect(host) {
+  this.hosts.add(host)
+  return () => this.hosts.delete(host)
+}
+
+calculate(data, config) {
+  // The bars are the same array as ticks come: tell them apart by their length and last close.
+  const asked = data.length + ':' + data.at(-1)?.close
+  const entry = this.entries.get(config)
+  if (entry?.asked === asked) return entry.output
+  // Asked once for these bars; what was drawn stays till the answer comes.
+  const next = { asked, output: entry?.output ?? { values: new Map(), series: data.map(() => null) } }
+  this.entries.set(config, next)
+  this.ask(data, config).then((output) => {
+    if (this.entries.get(config) !== next) return
+    next.output = output
+    for (const host of this.hosts) host.recompute(config)
+  })
+  return next.output
+}
+
+release(config) {
+  this.entries.delete(config)
+}`}</code></pre>
+<p>
+  无页面绘制的图片（<code>renderPriceChart</code>）立即绘制 <code>calculate()</code> 返回的内容，不会等待稍后到达的输出。
+</p>
+<p>
+  <code>@tradecanvas/script</code> 就是这样在 worker 中运行脚本的（<code>scriptWorkerIndicator</code>）。
+</p>
+
 <h3>绘制</h3>
 <p>
   <code>IndicatorBase</code> 的 <code>render()</code> 按窗格的坐标绘制 <code>plots</code> 和 <code>fills</code>，
