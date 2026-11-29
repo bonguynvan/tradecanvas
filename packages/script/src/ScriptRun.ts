@@ -215,7 +215,16 @@ export class ScriptRun {
   /** Bar `i` as its prices now stand. */
   private barAt(i: number): ScriptBar {
     const p = this.prices;
-    return { index: i, time: p.time.get(i), open: p.open.get(i), high: p.high.get(i), low: p.low.get(i), close: p.close.get(i), volume: p.volume.get(i) };
+    return {
+      index: i,
+      time: p.time.get(i),
+      open: p.open.get(i),
+      high: p.high.get(i),
+      low: p.low.get(i),
+      close: p.close.get(i),
+      volume: p.volume.get(i),
+      live: this.scope.live && i === this.count - 1,
+    };
   }
 
   private runBar(i: number): void {

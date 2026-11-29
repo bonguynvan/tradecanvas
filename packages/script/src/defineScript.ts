@@ -29,6 +29,11 @@ export interface ScriptBar {
   readonly low: number;
   readonly close: number;
   readonly volume: number;
+  /**
+   * The live bar: the last, run again on each tick until the next bar
+   * comes. False on the bars that closed before it.
+   */
+  readonly live: boolean;
 }
 
 /** A price of the bars, read back from the bar being run. */

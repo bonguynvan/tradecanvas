@@ -91,6 +91,23 @@ chart.addIndicator('emaCross', { fast: 12 })`}</code></pre>
   }
 }`}</code></pre>
 
+<h2>The ta sums</h2>
+<p>Each is made in <code>setup</code> with its settings, then given a value each bar.</p>
+<ul>
+  <li><strong>Averages:</strong> <code>sma</code>, <code>ema</code>, <code>rma</code>, <code>wma</code>, <code>vwma</code> (value, volume), <code>hma</code>, <code>alma(period, offset, sigma)</code>, <code>swma</code> (four values, weighted 1, 2, 2, 1), <code>linreg(period, offset)</code>.</li>
+  <li><strong>Over a window:</strong> <code>sum</code>, <code>stdev</code>, <code>variance</code>, <code>dev</code> (mean distance from the mean), <code>median</code>, <code>percentileNearestRank(period, percentage)</code>, <code>percentileLinearInterpolation(period, percentage)</code>, <code>percentrank</code> (the share of the bars before at or under this one), <code>correlation</code> (two values), <code>highest</code>, <code>lowest</code>, <code>highestbars</code> and <code>lowestbars</code> (how many bars back the extreme is, 0 or less).</li>
+  <li><strong>Running:</strong> <code>cum</code> (the total so far), <code>change</code>, <code>mom</code>, <code>roc</code>, <code>barssince</code>, <code>valuewhen</code>.</li>
+  <li><strong>Oscillators:</strong> <code>rsi</code>, <code>macd</code>, <code>bb</code>, <code>stoch</code> (value, high, low: the raw %K), <code>mfi</code> (value, volume).</li>
+  <li><strong>Of the bars:</strong> <code>tr</code>, <code>atr</code>, <code>supertrend</code>, <code>sar(start, increment, max)</code>, <code>obv</code> (close, volume).</li>
+  <li><strong>Events:</strong> <code>crossover</code>, <code>crossunder</code>, <code>cross</code>, <code>rising(period)</code> and <code>falling(period)</code> (over, or under, every one of the bars before), <code>pivothigh</code>, <code>pivotlow</code>.</li>
+</ul>
+<p>
+  ALMA, <code>linreg</code>, the stochastic, MFI, OBV and <code>sar</code> give the values of the built-in indicators
+  (ALMA, LSMA, Stochastic, MFI, OBV, Parabolic SAR); <code>sar</code> starts on the second bar, its first trend read
+  from the first two closes. A window with a missing value in it gives none; <code>cum</code> passes over one.
+  <code>bar.live</code> is true on the live bar, the last one, which a tick runs again.
+</p>
+
 <h2>Running a script without a chart</h2>
 <p>
   <code>ScriptRun</code> runs a script on bars of your own, in a test, a worker or a server. Its output holds a

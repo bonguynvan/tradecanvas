@@ -57,7 +57,7 @@ export function rma(period: number): Step {
 }
 
 /** The last `period` values, oldest first, or null when one of them is missing. */
-function windowOf(ring: Ring, p: number): number[] | null {
+export function windowOf(ring: Ring, p: number): number[] | null {
   if (ring.given < p) return null;
   const values: number[] = new Array(p);
   for (let k = 0; k < p; k++) {
