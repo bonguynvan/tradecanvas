@@ -99,6 +99,16 @@ export interface BackgroundHandle {
   set(color?: string): void;
 }
 
+export interface AlertConditionOptions {
+  /** What the alert says when it fires, unless the viewer writes their own. */
+  message?: string;
+}
+
+export interface AlertConditionHandle {
+  /** Whether the condition holds on this bar; returns it. */
+  set(on: boolean): boolean;
+}
+
 export interface HlineOptions {
   color?: string;
   title?: string;
@@ -117,6 +127,12 @@ export interface ScriptSetup<V> {
   fill(a: PlotHandle, b: PlotHandle, options?: FillOptions): FillHandle;
   /** A colour behind the bars it is set on, the pane's whole height. */
   bgcolor(options?: BackgroundOptions): BackgroundHandle;
+  /**
+   * A moment the script says, which a viewer can set an alert on: the
+   * widget's alert form lists it as "<name>: <title>", and the alert fires
+   * as it turns true. `.set(true)` on the bars it holds.
+   */
+  alertCondition(title: string, options?: AlertConditionOptions): AlertConditionHandle;
   /**
    * Labels, lines and boxes the script draws on its bars (`label()`,
    * `line()`, `box()`), each a handle to change or take away later; past

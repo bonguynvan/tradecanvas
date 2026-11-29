@@ -30,6 +30,7 @@ const backgroundKey = (i: number) => `bg${i}`;
 /** The field that holds a bar's colour, by its place in the output's palette. */
 const colorKey = (key: string) => `${key}c`;
 const fillColorKey = (i: number) => `f${i}c`;
+const conditionKey = (i: number) => `a${i}`;
 
 /**
  * Where a script's mark goes on the chart: over and under a bar on the
@@ -70,6 +71,10 @@ function pointAt(output: ScriptOutput, i: number): IndicatorValue | null {
     withColor(point, colorKey(backgroundKey(k)), background.colors, i);
   });
   output.fills.forEach((fill, k) => withColor(point, fillColorKey(k), fill.colors, i));
+  // A condition is 1 or 0 on every bar: an alert sees it turn true.
+  output.alertConditions.forEach((condition, k) => {
+    point[conditionKey(k)] = condition.on[i] === 1 ? 1 : 0;
+  });
   for (const _ in point) return point;
   return null;
 }
@@ -142,6 +147,9 @@ class ScriptIndicator extends IndicatorBase {
       ...(declared.levels.length > 0 ? { levels: declared.levels.map((level) => level.price) } : {}),
       ...(names.length > 0 ? { inputs: Object.fromEntries(names.map((name) => { const { default: _start, ...spec } = inputs[name]; return [name, spec]; })) } : {}),
       ...(colors.length > 0 ? { defaultStyle: { colors } } : {}),
+      ...(declared.alertConditions.length > 0
+        ? { alertConditions: declared.alertConditions.map((condition, i) => ({ key: conditionKey(i), ...condition })) }
+        : {}),
       readsExchangeTimeZone: false,
     };
   }

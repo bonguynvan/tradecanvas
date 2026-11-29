@@ -36,6 +36,12 @@ export interface AlertOptions {
   onBarClose?: boolean;
   /** When it stops (ms since the epoch): past it, it is `expired` and fires no more. */
   expiresAt?: number;
+  /**
+   * On one of an indicator's own conditions (its `alertConditions`): it
+   * fires as the condition turns true, and its words are the condition's
+   * name. Kept with the alert, so they stay so once the indicator is gone.
+   */
+  whenTrue?: boolean;
 }
 
 /** The most bars a move may be measured over. */
@@ -70,6 +76,8 @@ export interface PriceAlert {
   expiresAt?: number;
   /** It reached `expiresAt` without being taken down: it fires no more. */
   expired?: boolean;
+  /** See {@link AlertOptions}. */
+  whenTrue?: boolean;
 }
 
 /** A plain level on the price: the only alerts with a line of their own on the chart. */
@@ -549,7 +557,7 @@ export class AlertManager extends Emitter<AlertEvents> {
         message: a.message, triggered: a.triggered, repeating: a.repeating,
         channel: a.channel, label: a.label, drawingId: a.drawingId,
         target: a.target, percent: a.percent, bars: a.bars, onBarClose: a.onBarClose,
-        expiresAt: a.expiresAt, expired: a.expired,
+        expiresAt: a.expiresAt, expired: a.expired, whenTrue: a.whenTrue,
       }));
       localStorage.setItem(key, JSON.stringify(data));
     } catch { /* storage unavailable or full */ }
@@ -635,6 +643,7 @@ function checkedOptions(condition: AlertCondition, channel: string, options: Ale
   }
   if (options.onBarClose) out.onBarClose = true;
   if (options.expiresAt !== undefined && Number.isFinite(options.expiresAt)) out.expiresAt = options.expiresAt;
+  if (options.whenTrue) out.whenTrue = true;
   return out;
 }
 
@@ -646,5 +655,6 @@ export function readAlertOptions(raw: Record<string, unknown>): AlertOptions {
   if (typeof raw.bars === 'number' && Number.isInteger(raw.bars)) out.bars = raw.bars;
   if (raw.onBarClose === true) out.onBarClose = true;
   if (typeof raw.expiresAt === 'number' && Number.isFinite(raw.expiresAt)) out.expiresAt = raw.expiresAt;
+  if (raw.whenTrue === true) out.whenTrue = true;
   return out;
 }

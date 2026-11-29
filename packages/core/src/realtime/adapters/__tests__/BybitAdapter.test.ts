@@ -1,9 +1,10 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import {
   parseBybitWsMessage,
   parseBybitRestKlines,
   parseBybitRestRow,
   bybitInterval,
+  BybitAdapter,
 } from '../BybitAdapter.js';
 
 describe('BybitAdapter parsing', () => {
@@ -76,3 +77,42 @@ describe('BybitAdapter parsing', () => {
     expect(bybitInterval('1d')).toBe('D');
   });
 });
+
+/** A socket that only remembers the address it was opened on. */
+class FakeSocket {
+  static all: FakeSocket[] = [];
+  readyState = 0;
+  onopen: (() => void) | null = null;
+  onmessage: ((e: { data: string }) => void) | null = null;
+  onclose: (() => void) | null = null;
+  onerror: (() => void) | null = null;
+  constructor(public url: string) {
+    FakeSocket.all.push(this);
+  }
+  send(): void {}
+  close(): void {}
+}
+
+describe('BybitAdapter: the stream of its category', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    FakeSocket.all = [];
+  });
+
+  const opened = (options: ConstructorParameters<typeof BybitAdapter>[0]) => {
+    vi.stubGlobal('WebSocket', FakeSocket);
+    new BybitAdapter(options).connect({ symbol: 'BTCUSDT', timeframe: '1m' });
+    return FakeSocket.all.at(-1)!.url;
+  };
+
+  it('opens the public stream of its category: spot, linear or inverse (#514)', () => {
+    expect(opened({})).toBe('wss://stream.bybit.com/v5/public/spot');
+    expect(opened({ category: 'linear' })).toBe('wss://stream.bybit.com/v5/public/linear');
+    expect(opened({ category: 'inverse' })).toBe('wss://stream.bybit.com/v5/public/inverse');
+  });
+
+  it('opens the address it is given, whatever its category', () => {
+    expect(opened({ category: 'linear', wsBase: 'wss://proxy/bybit' })).toBe('wss://proxy/bybit');
+  });
+});
+
