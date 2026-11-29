@@ -176,9 +176,37 @@ run.output.plots[0].values`}</code></pre>
   <code>'1w'</code>, <code>'1M'</code>. It must be higher than the chart's bars. Other symbols are not read yet.
 </p>
 
+<h2>Limits</h2>
+<p>
+  A run stops a script at the bar that goes past one of its limits, and its error says which
+  (<code>limit: 'loop'</code>, <code>'array'</code> or <code>'time'</code>).
+</p>
+<ul>
+  <li><strong>Loop steps.</strong> <code>loop()</code>, called once each time round a loop, counts a bar's steps; past a million (<code>loopSteps</code>) the bar stops, so a loop that never ends does not hang the chart.</li>
+  <li><strong>Lists.</strong> A <code>state.array</code> holds at most 100,000 numbers (<code>arraySize</code>).</li>
+  <li><strong>Time.</strong> With <code>runMs</code> set, a <code>load</code>, <code>tick</code> or <code>next</code> past that many ms after a bar stops there.</li>
+</ul>
+<pre><code>{`setup({ plot, prices, loop }) {
+  const line = plot('Bars since a higher close')
+  return () => {
+    let n = 0
+    while (n < 500 && prices.close.at(n + 1) <= prices.close.at(0)) {
+      loop()
+      n++
+    }
+    line.set(n)
+  }
+}
+
+chart.registerIndicator(scriptIndicator(script, { limits: { loopSteps: 10_000, runMs: 200 } }))`}</code></pre>
+<p>
+  A script that catches the error and goes on is stopped all the same. A bar that never returns (a loop with no
+  <code>loop()</code> in it) cannot be stopped on the page's own thread: that takes a worker.
+</p>
+
 <h2>What is not there yet</h2>
 <ul>
   <li>Other symbols in <code>request.security</code>.</li>
-  <li>A script run in a worker, with limits on loops, time and memory. Scripts are code you trust, as plugins are.</li>
+  <li>A script run in a worker, which can be stopped from outside. Until then, scripts are code you trust, as plugins are.</li>
   <li>Pine Script source: a compiler to these scripts is planned.</li>
 </ul>

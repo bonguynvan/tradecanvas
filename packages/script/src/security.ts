@@ -2,6 +2,7 @@ import type { OHLCBar, TimeFrame } from '@tradecanvas/commons';
 import { timeframeToMs } from '@tradecanvas/commons';
 import { periodKeyer } from '@tradecanvas/core';
 import { defineScript, type ScriptBar, type ScriptPrices } from './defineScript.js';
+import { ScriptLimitError, type ScriptLimits } from './limits.js';
 import { ScriptRun } from './ScriptRun.js';
 import type { ScriptArray, ScriptSeries, Var } from './state.js';
 
@@ -37,6 +38,8 @@ export interface SecurityContext {
   /** The exchange's zone and the trading day's start, for days and longer. */
   exchangeTimeZone?: string;
   sessionStart?: number;
+  /** The script's limits, which the higher interval's run keeps to as well. */
+  limits?: ScriptLimits;
 }
 
 interface Bucket {
@@ -96,7 +99,7 @@ export function securityOf(
         results[bar.index] = onBar(bar);
       };
     },
-  }));
+  }), {}, context.limits ? { limits: context.limits } : {});
   let keyOf: ((time: number) => number) | null = null;
   let lastIndex = -1;
   let key = Number.NaN;
@@ -115,7 +118,9 @@ export function securityOf(
     // Not fresh, or added already by the call that threw: the bar again, as a tick.
     else sub.tick(higher);
     const error = sub.errors[0];
-    if (error) throw new Error(`request.security('${interval}'), on its bar ${error.bar}: ${error.message}`);
+    if (!error) return;
+    const message = `request.security('${interval}'), on its bar ${error.bar}: ${error.message}`;
+    throw error.limit ? new ScriptLimitError(error.limit, message) : new Error(message);
   };
 
   /** The keyer, made at the first bar, once the chart's spacing says the interval is higher. */

@@ -68,10 +68,20 @@ chart.addIndicator('emaCross');
 
 `hline(70, { color: '#ef4444', lineStyle: 'solid', title: 'Overbought' })` in `setup` draws a level across the pane in a colour and dash of its own; without a colour it is faint and dashed, as the chart's levels are. The title is not drawn.
 
+## Limits
+
+A run stops a script at the bar that goes past one of its limits, and says which in `errors` (`limit: 'loop' | 'array' | 'time'`):
+
+- **Loop steps**: `loop()`, called once each time round a loop, counts the bar's steps; past a million (`loopSteps`) the bar stops, so a loop that never ends does not hang the chart.
+- **Lists**: a `state.array` holds at most 100,000 numbers (`arraySize`).
+- **Time**: with `runMs` set, a `load`, `tick` or `next` that is past that many ms after a bar stops there.
+
+Set them with `new ScriptRun(script, params, { limits: { loopSteps: 10_000, runMs: 200 } })`, or `scriptIndicator(script, { limits })`. A script that catches the error and goes on is stopped all the same. A bar that never returns, a loop without `loop()`, is not stopped on the page's thread: that needs a worker.
+
 ## Not there yet
 
 - Other symbols in `request.security`.
-- A script run in a worker, with limits on loops, time and memory: scripts are code you trust, as plugins are.
+- A script run in a worker, which can be stopped from outside: until then, scripts are code you trust, as plugins are.
 - Pine Script source: a compiler to these scripts is planned.
 
 The guide: [tradecanvas.dev/docs/scripts](https://tradecanvas.dev/docs/scripts).

@@ -51,3 +51,6 @@ export type { BoxProps, DrawingHandle, DrawingLimits, LabelProps, LineProps, Scr
 export { ta } from './ta/index.js';
 export type { BandsValue, BarPrices, MacdValue, ScriptTa, Step, SupertrendValue } from './ta/index.js';
 export { scriptIndicator } from './scriptIndicator.js';
+export type { ScriptIndicatorOptions } from './scriptIndicator.js';
+export { DEFAULT_LIMITS, ScriptLimitError } from './limits.js';
+export type { ScriptLimit, ScriptLimits } from './limits.js';

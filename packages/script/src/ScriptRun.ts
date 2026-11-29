@@ -6,6 +6,7 @@ import { currentScope, inScope, type Scope } from './scope.js';
 import { arrayOf, keep, seriesOf } from './state.js';
 import { ScriptDrawings } from './drawings.js';
 import { securityOf } from './security.js';
+import { limitsOf, overLimit, ScriptLimitError, type ScriptLimits } from './limits.js';
 
 const PRICES = ['time', 'open', 'high', 'low', 'close', 'volume'] as const;
 type Price = (typeof PRICES)[number];
@@ -16,6 +17,8 @@ export interface ScriptRunOptions {
   exchangeTimeZone?: string;
   /** Minutes after midnight the trading day starts at (a 17:00 open: 1020); unset: midnight. */
   sessionStart?: number;
+  /** How far the run may go: loop steps a bar, numbers a list, ms a run. */
+  limits?: ScriptLimits;
 }
 
 /** What `update` did with a bar: ran the live bar again, ran a new bar, or nothing (an older bar: load the bars again). */
@@ -46,12 +49,16 @@ export class ScriptRun {
 
   /** The bars loaded last: what a higher interval reads the bars' clock from. */
   private loaded: readonly OHLCBar[] = [];
+  private readonly limits: Readonly<Required<ScriptLimits>>;
+  /** When the `load`, `tick` or `next` running began, by `performance.now()`. */
+  private began = 0;
 
   constructor(
     private readonly script: Script<ScriptInputs>,
     private readonly params: Readonly<Record<string, unknown>> = {},
     private readonly options: ScriptRunOptions = {},
   ) {
+    this.limits = limitsOf(options.limits);
     this.start();
   }
 
@@ -74,6 +81,7 @@ export class ScriptRun {
     this.loaded = bars;
     if (!this.fresh) this.start();
     this.fresh = false;
+    this.clockIn();
     for (let i = 0; i < bars.length; i++) {
       if (i === bars.length - 1) this.goLive();
       this.write(i, bars[i]);
@@ -86,6 +94,7 @@ export class ScriptRun {
   tick(bar: OHLCBar): void {
     if (this.count === 0) return this.load([bar]);
     this.fresh = false;
+    this.clockIn();
     const i = this.count - 1;
     this.write(i, bar);
     for (const unit of this.scope.units) unit.rollback();
@@ -104,6 +113,7 @@ export class ScriptRun {
   next(bar: OHLCBar): void {
     if (this.count === 0) return this.load([bar]);
     this.fresh = false;
+    this.clockIn();
     this.goLive();
     const i = this.count;
     this.write(i, bar);
@@ -131,7 +141,7 @@ export class ScriptRun {
 
   /** Begin again from no bars: a new setup, new state. */
   private start(): void {
-    const scope: Scope = { units: [], live: false, bar: 0, clearers: [] };
+    const scope: Scope = { units: [], live: false, bar: 0, clearers: [], limits: this.limits, steps: 0, breach: null };
     this.scope = scope;
     this.prices = Object.fromEntries(PRICES.map((p) => [p, floatColumn()])) as Record<Price, Column<Float64Array>>;
     this.outputs = new Outputs(scope);
@@ -144,6 +154,9 @@ export class ScriptRun {
       inputs: inputs as never,
       prices: this.priceSeries(),
       plot: (title, options) => this.outputs.plot(title, options),
+      loop: () => {
+        if (++scope.steps > scope.limits.loopSteps) overLimit(scope, 'loop', `a bar takes at most ${scope.limits.loopSteps} loop steps`);
+      },
       shape: (title, options) => this.outputs.shape(title, options),
       fill: (a, b, options) => this.outputs.fill(a, b, options),
       bgcolor: (options) => this.outputs.bgcolor(options),
@@ -154,7 +167,7 @@ export class ScriptRun {
         security: (interval, setup, options) => {
           // Only in setup: its run belongs to the script.
           currentScope('request.security');
-          const context = { timeline: () => this.loaded, barAt: (i: number) => this.barAt(i), ...this.options };
+          const context = { timeline: () => this.loaded, barAt: (i: number) => this.barAt(i), ...this.options, limits: this.limits };
           return securityOf(context, interval, setup, options);
         },
       },
@@ -203,12 +216,32 @@ export class ScriptRun {
     for (const clear of scope.clearers) clear(i);
     if (this.haltedAt >= 0) return;
     const bar = this.barAt(i);
+    scope.steps = 0;
+    scope.breach = null;
+    let failure: unknown = null;
     try {
       // Not in the scope: a sum or a kept value made on a bar is refused, not made again each bar.
       this.onBar(bar);
     } catch (error) {
-      this.haltedAt = i;
-      this.failures.push({ bar: i, message: error instanceof Error ? error.message : String(error) });
+      failure = error;
     }
+    // A limit stops the bar even when the script caught it; the run's time is read once the bar is done.
+    failure = scope.breach ?? failure ?? this.overTime();
+    if (failure === null) return;
+    this.haltedAt = i;
+    const limit = failure instanceof ScriptLimitError ? { limit: failure.limit } : {};
+    this.failures.push({ bar: i, message: failure instanceof Error ? failure.message : String(failure), ...limit });
+  }
+
+  /** Start the clock of a `load`, `tick` or `next`, when the run has a time. */
+  private clockIn(): void {
+    if (Number.isFinite(this.limits.runMs)) this.began = performance.now();
+  }
+
+  /** The time gone past, once a bar is done; null while within it. */
+  private overTime(): ScriptLimitError | null {
+    const most = this.limits.runMs;
+    if (!Number.isFinite(most) || performance.now() - this.began <= most) return null;
+    return new ScriptLimitError('time', `a run takes at most ${most} ms; it was past that at this bar`);
   }
 }
