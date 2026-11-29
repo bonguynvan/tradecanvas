@@ -201,7 +201,7 @@ export const ID_MESSAGES: WidgetMessages = {
   'nav.zoomOut': 'Perkecil',
   'nav.scrollLeft': 'Gulir ke kiri',
   'nav.scrollRight': 'Gulir ke kanan',
-  'nav.latest': 'Ke candle terbaru',
+  'nav.latest': 'Ke bar terbaru',
   'nav.reset': 'Atur ulang tampilan grafik',
 
   // Screen readers
