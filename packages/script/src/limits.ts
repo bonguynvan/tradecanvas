@@ -33,7 +33,9 @@ export class ScriptLimitError extends Error {
 
 /** The limits given, each checked, the rest at their defaults. */
 export function limitsOf(given: ScriptLimits = {}): Required<ScriptLimits> {
-  const limits = { ...DEFAULT_LIMITS, ...given };
+  // A key given as undefined is unset, not a value to check.
+  const set = Object.fromEntries(Object.entries(given).filter(([, value]) => value !== undefined));
+  const limits = { ...DEFAULT_LIMITS, ...set };
   for (const key of Object.keys(DEFAULT_LIMITS) as (keyof ScriptLimits)[]) {
     const value = limits[key];
     if (typeof value !== 'number' || Number.isNaN(value) || value <= 0) {

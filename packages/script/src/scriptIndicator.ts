@@ -14,7 +14,7 @@ import { fadeBy } from '@tradecanvas/commons';
 import { IndicatorBase, IndicatorValueMap } from '@tradecanvas/core';
 import type { Script, ScriptInputs, ShapePosition } from './defineScript.js';
 import type { BarColors, LevelDeclaration, ScriptDeclarations, ScriptOutput } from './outputs.js';
-import type { ScriptLimits } from './limits.js';
+import { limitsOf, type ScriptLimits } from './limits.js';
 import { ScriptRun } from './ScriptRun.js';
 
 /** The colours of plots that name none, in order. */
@@ -244,5 +244,7 @@ export interface ScriptIndicatorOptions {
  * runs only the live bar again.
  */
 export function scriptIndicator(script: Script<ScriptInputs>, options: ScriptIndicatorOptions = {}): IndicatorPlugin {
+  // A bad limit is refused here, as the indicator is made, not on its first run.
+  if (options.limits) limitsOf(options.limits);
   return new ScriptIndicator(script, options);
 }

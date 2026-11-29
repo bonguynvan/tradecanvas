@@ -73,10 +73,10 @@ chart.addIndicator('emaCross');
 A run stops a script at the bar that goes past one of its limits, and says which in `errors` (`limit: 'loop' | 'array' | 'time'`):
 
 - **Loop steps**: `loop()`, called once each time round a loop, counts the bar's steps; past a million (`loopSteps`) the bar stops, so a loop that never ends does not hang the chart.
-- **Lists**: a `state.array` holds at most 100,000 numbers (`arraySize`).
+- **Lists**: a `state.array` holds at most 100,000 numbers (`arraySize`). A list that takes a number every bar and is never cut needs a larger `arraySize` on a longer chart, or a `shift()` to keep it short.
 - **Time**: with `runMs` set, a `load`, `tick` or `next` that is past that many ms after a bar stops there.
 
-Set them with `new ScriptRun(script, params, { limits: { loopSteps: 10_000, runMs: 200 } })`, or `scriptIndicator(script, { limits })`. A script that catches the error and goes on is stopped all the same. A bar that never returns, a loop without `loop()`, is not stopped on the page's thread: that needs a worker.
+Set them with `new ScriptRun(script, params, { limits: { loopSteps: 10_000, runMs: 200 } })`, or `scriptIndicator(script, { limits })`. A higher interval's run keeps to the same loop steps and list sizes; its time counts in the script's. A script that catches the error and goes on is stopped all the same. A bar that never returns, a loop without `loop()`, is not stopped on the page's thread: that needs a worker.
 
 ## Not there yet
 

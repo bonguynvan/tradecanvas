@@ -85,6 +85,12 @@ describe('a script’s loop steps', () => {
     expect(fresh.output.plots[0].values[0]).toBe(5);
   });
 
+  it('takes a limit left undefined as unset', () => {
+    const run = new ScriptRun(looping(() => 5), {}, { limits: { loopSteps: undefined, runMs: undefined } });
+    run.load(BARS.slice(0, 3));
+    expect(run.errors).toEqual([]);
+  });
+
   it('refuses a limit that is not a positive number', () => {
     expect(() => new ScriptRun(looping(() => 1), {}, { limits: { loopSteps: 0 } })).toThrow(/loopSteps/);
     expect(() => new ScriptRun(looping(() => 1), {}, { limits: { arraySize: -1 } })).toThrow(/arraySize/);
@@ -154,6 +160,36 @@ describe('a script’s lists', () => {
     const run = new ScriptRun(hourly, {}, { limits: { arraySize: 2 } });
     run.load(seededBars(60));
     expect(run.errors[0]?.message).toMatch(/2 numbers/);
+    expect(run.errors[0]?.limit).toBe('array');
+  });
+
+  it('stops the script when it catches a higher interval’s limit and goes on', () => {
+    const hiding = defineScript({
+      id: 'hiding',
+      name: 'Hiding',
+      setup({ request, plot }) {
+        const hour = request.security('1h', ({ state }) => {
+          const list = state.array();
+          return (bar) => {
+            list.push(bar.close);
+            return list.size();
+          };
+        }, { live: true });
+        const line = plot('Close');
+        return (bar) => {
+          try {
+            hour(bar);
+          } catch {
+            // as if the hour were not there
+          }
+          line.set(bar.close);
+        };
+      },
+    });
+    const run = new ScriptRun(hiding, {}, { limits: { arraySize: 2 } });
+    run.load(seededBars(60));
+    expect(run.errors).toHaveLength(1);
+    expect(run.errors[0].limit).toBe('array');
   });
 });
 
@@ -184,6 +220,18 @@ describe('a run’s time', () => {
     expect(run.errors).toEqual([]);
   });
 
+  it('lets a tick that runs within the time mend the live bar that went past', () => {
+    const run = new ScriptRun(looping(() => 1), {}, { limits: { runMs: 45 } });
+    run.load(BARS.slice(0, 10));
+    let now = 0;
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => (now += 50));
+    run.tick(BARS[9]);
+    expect(run.errors[0]).toMatchObject({ bar: 9, limit: 'time' });
+    clock.mockImplementation(() => (now += 10));
+    run.tick(BARS[9]);
+    expect(run.errors).toEqual([]);
+  });
+
   it('keeps no time unless told to', () => {
     slowClock();
     const run = new ScriptRun(looping(() => 1));
@@ -193,6 +241,10 @@ describe('a run’s time', () => {
 });
 
 describe('limits through the indicator', () => {
+  it('refuses a bad limit as the indicator is made, not on its first run', () => {
+    expect(() => scriptIndicator(looping(() => 1), { limits: { loopSteps: -5 } })).toThrow(/loopSteps/);
+  });
+
   it('stops the indicator’s script past its limits, and says so in meta.errors', () => {
     const plugin = scriptIndicator(looping((i) => (i === 4 ? 30 : 1)), { limits: { loopSteps: 20 } });
     const config = { id: 'x', instanceId: 'x', params: {} } as unknown as IndicatorConfig;

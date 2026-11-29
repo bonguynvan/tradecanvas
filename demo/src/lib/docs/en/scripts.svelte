@@ -183,7 +183,7 @@ run.output.plots[0].values`}</code></pre>
 </p>
 <ul>
   <li><strong>Loop steps.</strong> <code>loop()</code>, called once each time round a loop, counts a bar's steps; past a million (<code>loopSteps</code>) the bar stops, so a loop that never ends does not hang the chart.</li>
-  <li><strong>Lists.</strong> A <code>state.array</code> holds at most 100,000 numbers (<code>arraySize</code>).</li>
+  <li><strong>Lists.</strong> A <code>state.array</code> holds at most 100,000 numbers (<code>arraySize</code>). A list that takes a number every bar and is never cut needs a larger <code>arraySize</code> on a longer chart, or a <code>shift()</code> to keep it short.</li>
   <li><strong>Time.</strong> With <code>runMs</code> set, a <code>load</code>, <code>tick</code> or <code>next</code> past that many ms after a bar stops there.</li>
 </ul>
 <pre><code>{`setup({ plot, prices, loop }) {
@@ -200,7 +200,8 @@ run.output.plots[0].values`}</code></pre>
 
 chart.registerIndicator(scriptIndicator(script, { limits: { loopSteps: 10_000, runMs: 200 } }))`}</code></pre>
 <p>
-  A script that catches the error and goes on is stopped all the same. A bar that never returns (a loop with no
+  A higher interval's run keeps to the same loop steps and list sizes; its time counts in the script's. A script
+  that catches the error and goes on is stopped all the same. A bar that never returns (a loop with no
   <code>loop()</code> in it) cannot be stopped on the page's own thread: that takes a worker.
 </p>
 

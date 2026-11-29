@@ -38,8 +38,10 @@ export interface SecurityContext {
   /** The exchange's zone and the trading day's start, for days and longer. */
   exchangeTimeZone?: string;
   sessionStart?: number;
-  /** The script's limits, which the higher interval's run keeps to as well. */
+  /** The script's limits, which the higher interval's run keeps to as well (its loops and lists; the time is the script's). */
   limits?: ScriptLimits;
+  /** Told of a limit the higher interval went past, so the script stops even if it catches the error. */
+  onLimit?(error: ScriptLimitError): void;
 }
 
 interface Bucket {
@@ -99,7 +101,7 @@ export function securityOf(
         results[bar.index] = onBar(bar);
       };
     },
-  }), {}, context.limits ? { limits: context.limits } : {});
+  }), {}, context.limits ? { limits: { loopSteps: context.limits.loopSteps, arraySize: context.limits.arraySize } } : {});
   let keyOf: ((time: number) => number) | null = null;
   let lastIndex = -1;
   let key = Number.NaN;
@@ -120,7 +122,10 @@ export function securityOf(
     const error = sub.errors[0];
     if (!error) return;
     const message = `request.security('${interval}'), on its bar ${error.bar}: ${error.message}`;
-    throw error.limit ? new ScriptLimitError(error.limit, message) : new Error(message);
+    if (!error.limit) throw new Error(message);
+    const breach = new ScriptLimitError(error.limit, message);
+    context.onLimit?.(breach);
+    throw breach;
   };
 
   /** The keyer, made at the first bar, once the chart's spacing says the interval is higher. */

@@ -166,8 +166,16 @@ export class ScriptRun {
       request: {
         security: (interval, setup, options) => {
           // Only in setup: its run belongs to the script.
-          currentScope('request.security');
-          const context = { timeline: () => this.loaded, barAt: (i: number) => this.barAt(i), ...this.options, limits: this.limits };
+          const scope = currentScope('request.security');
+          const context = {
+            timeline: () => this.loaded,
+            barAt: (i: number) => this.barAt(i),
+            ...this.options,
+            limits: this.limits,
+            onLimit: (error: ScriptLimitError) => {
+              scope.breach ??= error;
+            },
+          };
           return securityOf(context, interval, setup, options);
         },
       },
