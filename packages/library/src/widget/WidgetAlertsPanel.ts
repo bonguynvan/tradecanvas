@@ -4,6 +4,7 @@ import { createIcon } from './icons.js';
 import { EN_TRANSLATOR, fill, type MessageKey, type Translator } from './i18n.js';
 import { escapeHtml } from './escapeHtml.js';
 import { markPart } from './widgetFeatures.js';
+import { CONDITION_LEVEL } from './alertSources.js';
 
 export interface AlertListItem {
   id: string;
@@ -23,6 +24,8 @@ export interface AlertListItem {
   onBarClose?: boolean;
   expiresAt?: number;
   expired?: boolean;
+  /** On an indicator's own condition: it fires as the condition turns true, and its name says all. */
+  whenTrue?: boolean;
 }
 
 /** What the form asks for. */
@@ -40,7 +43,17 @@ export interface AlertSource {
   /** `'price'` or `<instanceId>:<key>`. */
   channel: string;
   label: string;
+  /**
+   * `'condition'`: one of an indicator's own conditions (its
+   * `alertConditions`), 1 where it holds: an alert on it fires as it turns
+   * true, with nothing to compare. Unset: a line, compared as the form says.
+   */
+  kind?: 'line' | 'condition';
+  /** A condition's own message: the alert's unless one is typed. */
+  message?: string;
 }
+
+
 
 export interface AlertsPanelCallbacks {
   /** Add the alert; false when the chart turned it down (the form stays as it is). */
@@ -65,6 +78,7 @@ export interface AlertsPanelCallbacks {
  */
 export function describeAlert(alert: AlertListItem, t: Translator, formatPrice: (price: number) => string, named = false): string {
   const source = alert.label ?? t('alerts.source.price');
+  if (alert.whenTrue) return source;
   const conditionKey = CONDITION_KEY.get(alert.condition as AlertCondition);
   const condition = conditionKey ? t(conditionKey) : alert.condition;
   if (MOVES.includes(alert.condition)) {
@@ -310,12 +324,21 @@ export class WidgetAlertsPanel {
     return input;
   }
 
-  /** A move asks for percent and bars; a level for a value or another line. */
+  /** The source chosen, when it is one of an indicator's own conditions. */
+  private chosenCondition(): AlertSource | null {
+    const channel = this.sourceSelect.value || 'price';
+    return this.sources.find((s) => s.channel === channel && s.kind === 'condition') ?? null;
+  }
+
+  /** A move asks for percent and bars; a level for a value or another line; a condition for nothing. */
   private showFields(): void {
-    const move = MOVES.includes(this.conditionSelect.value);
+    const condition = this.chosenCondition();
+    const move = !condition && MOVES.includes(this.conditionSelect.value);
+    this.conditionSelect.hidden = condition !== null;
     this.moveRow.hidden = !move;
-    this.levelRow.hidden = move;
+    this.levelRow.hidden = move || condition !== null;
     this.priceInput.hidden = this.targetSelect.value !== VALUE;
+    this.messageInput.placeholder = condition?.message ?? this.t('alerts.note');
   }
 
   /** "Compared with": a value, or any line but the one watched. */
@@ -328,7 +351,8 @@ export class WidgetAlertsPanel {
     value.textContent = this.t('alerts.compare.value');
     this.targetSelect.appendChild(value);
     for (const src of this.sources) {
-      if (src.channel === watched) continue;
+      // A condition is 0 or 1: nothing a line is compared with.
+      if (src.channel === watched || src.kind === 'condition') continue;
       const o = document.createElement('option');
       o.value = src.channel;
       o.textContent = src.label;
@@ -402,13 +426,17 @@ export class WidgetAlertsPanel {
   }
 
   private submitForm(): void {
-    const condition = this.conditionSelect.value as AlertCondition;
-    const message = this.messageInput.value.trim() || undefined;
+    const whenTrue = this.chosenCondition();
+    // A condition's field goes from 0 to 1 as it turns true: an alert crossing up between them.
+    const condition = whenTrue ? 'crossingUp' : (this.conditionSelect.value as AlertCondition);
+    const message = this.messageInput.value.trim() || whenTrue?.message || undefined;
     const channel = this.sourceSelect.value || 'price';
     const label = this.sources.find((s) => s.channel === channel)?.label ?? this.t('alerts.source.price');
     const options: AlertOptions = {};
     let price = Number.NaN;
-    if (MOVES.includes(condition)) {
+    if (whenTrue) {
+      price = CONDITION_LEVEL;
+    } else if (MOVES.includes(condition)) {
       options.percent = Number(this.percentInput.value);
       options.bars = Number(this.barsInput.value);
       const barsOk = Number.isInteger(options.bars) && options.bars >= MIN_ALERT_BARS && options.bars <= MAX_ALERT_BARS;

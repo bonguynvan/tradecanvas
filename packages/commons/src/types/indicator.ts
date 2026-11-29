@@ -230,6 +230,24 @@ export interface IndicatorDescriptor {
    * in another theme takes that theme's look.
    */
   defaultStyle?: IndicatorStyleConfig | ((theme: Theme) => IndicatorStyleConfig);
+  /**
+   * The moments it says (a cross, a signal) a viewer can be told of: the
+   * widget's alert form lists each as "<name>: <title>", and an alert set on
+   * one fires as it turns true. Each is an output field, 1 on the bars it
+   * holds and 0 on the others; it is not drawn. Declare `plots` beside them:
+   * without, every field (these too) counts as a line on the scale.
+   */
+  alertConditions?: readonly IndicatorAlertCondition[];
+}
+
+/** A moment an indicator says, which a viewer can be told of (`IndicatorDescriptor.alertConditions`). */
+export interface IndicatorAlertCondition {
+  /** The output field: 1 on the bars it holds, 0 on the others. */
+  key: string;
+  /** Its name in the alert form: "Cross up". */
+  title: string;
+  /** What the alert says when it fires, unless the viewer writes their own. */
+  message?: string;
 }
 
 /**

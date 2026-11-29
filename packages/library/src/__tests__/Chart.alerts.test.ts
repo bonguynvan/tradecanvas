@@ -2,6 +2,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { DataAdapter, OHLCBar } from '@tradecanvas/commons';
 import { Chart } from '../Chart.js';
+import { defineIndicator } from '@tradecanvas/core';
 import { installChartStubs, sizedHost } from './chartTestEnv.js';
 
 const HOUR = 3_600_000;
@@ -90,6 +91,29 @@ describe('Chart alerts on a live feed', () => {
       { condition: 'movesUp', channel: 'price', percent: 5, bars: 12 },
       { condition: 'crossingUp', channel: 'price', label: 'Price', target: `${sma}:value` },
     ]);
+  });
+});
+
+describe('an alert on a condition an indicator says', () => {
+  it('fires as the condition turns true on the live bar, and once', () => {
+    chart.registerIndicator(defineIndicator({
+      id: 'over101',
+      name: 'Over 101',
+      placement: 'overlay',
+      plots: [{ key: 'close', title: 'Close', color: 0 }],
+      alertConditions: [{ key: 'over', title: 'Over 101', message: 'Above 101' }],
+      calculate: ({ bars }) => ({ close: bars.close, over: bars.close.map((c) => c > 101) }),
+    }));
+    const id = chart.addIndicator('over101')!;
+    const fired: string[] = [];
+    chart.on('alertTriggered', (e) => fired.push((e.payload as { message?: string }).message ?? ''));
+    chart.addAlert(0.5, 'crossingUp', 'Above 101', `${id}:over`, 'Over 101: Over 101');
+    chart.updateLastBar(bar(59, 100.5));
+    expect(fired).toEqual([]);
+    chart.updateLastBar(bar(59, 101.5));
+    expect(fired).toEqual(['Above 101']);
+    chart.updateLastBar(bar(59, 102));
+    expect(fired).toEqual(['Above 101']);
   });
 });
 

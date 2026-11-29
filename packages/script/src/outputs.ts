@@ -2,6 +2,8 @@ import type { IndicatorDrawing, IndicatorMarkerShape } from '@tradecanvas/common
 import type { ScriptDrawings } from './drawings.js';
 import { colorColumn, flagColumn, floatColumn, type Column } from './Column.js';
 import type {
+  AlertConditionHandle,
+  AlertConditionOptions,
   BackgroundHandle,
   BackgroundOptions,
   FillHandle,
@@ -46,6 +48,11 @@ export interface BackgroundDeclaration {
   readonly title: string;
 }
 
+export interface AlertConditionDeclaration {
+  readonly title: string;
+  readonly message?: string;
+}
+
 /** What a script draws, known once its setup has run. */
 export interface ScriptDeclarations {
   readonly overlay: boolean;
@@ -54,6 +61,7 @@ export interface ScriptDeclarations {
   readonly levels: readonly LevelDeclaration[];
   readonly fills: readonly FillDeclaration[];
   readonly backgrounds: readonly BackgroundDeclaration[];
+  readonly alertConditions: readonly AlertConditionDeclaration[];
 }
 
 /** A colour a bar, by its place in the output's `palette` plus one: 0 for none. */
@@ -81,6 +89,11 @@ export interface BackgroundOutput extends BackgroundDeclaration {
   readonly colors: BarColors;
 }
 
+export interface AlertConditionOutput extends AlertConditionDeclaration {
+  /** 1 on the bars it holds. */
+  readonly on: Uint8Array;
+}
+
 export interface ScriptError {
   /** The bar it stopped at. */
   readonly bar: number;
@@ -95,6 +108,7 @@ export interface ScriptOutput {
   readonly levels: readonly LevelDeclaration[];
   readonly fills: readonly FillOutput[];
   readonly backgrounds: readonly BackgroundOutput[];
+  readonly alertConditions: readonly AlertConditionOutput[];
   /** The colours bars were given, each once. */
   readonly palette: readonly string[];
   /** The labels, lines and boxes it keeps, in the order made. */
@@ -128,6 +142,7 @@ export class Outputs {
   private readonly shapes: ShapeSlot[] = [];
   private readonly fills: ColorSlot<FillDeclaration>[] = [];
   private readonly backgrounds: ColorSlot<BackgroundDeclaration>[] = [];
+  private readonly conditions: { declaration: AlertConditionDeclaration; on: Column<Uint8Array> }[] = [];
   private readonly levels: LevelDeclaration[] = [];
   private readonly drawingLists: ScriptDrawings[] = [];
   private readonly palette: string[] = [];
@@ -143,6 +158,7 @@ export class Outputs {
       for (const shape of this.shapes) shape.on.set(bar, 0);
       for (const fill of this.fills) fill.colors.set(bar, 0);
       for (const background of this.backgrounds) background.colors.set(bar, 0);
+      for (const condition of this.conditions) condition.on.set(bar, 0);
     });
   }
 
@@ -235,6 +251,18 @@ export class Outputs {
     return list;
   }
 
+  alertCondition(title: string, options: AlertConditionOptions = {}): AlertConditionHandle {
+    this.declaring('alertCondition');
+    const slot = { declaration: { title, ...(options.message ? { message: options.message } : {}) }, on: flagColumn() };
+    this.conditions.push(slot);
+    return {
+      set: (on) => {
+        slot.on.set(this.scope.bar, on ? 1 : 0);
+        return on;
+      },
+    };
+  }
+
   hline(price: number, options: HlineOptions = {}): void {
     this.declaring('hline');
     this.levels.push({ price, ...options });
@@ -248,6 +276,7 @@ export class Outputs {
       levels: [...this.levels],
       fills: this.fills.map((f) => f.declaration),
       backgrounds: this.backgrounds.map((b) => b.declaration),
+      alertConditions: this.conditions.map((c) => c.declaration),
     };
   }
 
@@ -259,6 +288,7 @@ export class Outputs {
       levels: [...this.levels],
       fills: this.fills.map((f) => ({ ...f.declaration, colors: f.colors.view(length) })),
       backgrounds: this.backgrounds.map((b) => ({ ...b.declaration, colors: b.colors.view(length) })),
+      alertConditions: this.conditions.map((c) => ({ ...c.declaration, on: c.on.view(length) })),
       palette: [...this.palette],
       drawings: this.drawingLists.flatMap((list) => list.list()),
       errors: [...errors],

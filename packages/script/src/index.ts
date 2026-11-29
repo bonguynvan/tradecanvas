@@ -1,5 +1,7 @@
 export { defineScript } from './defineScript.js';
 export type {
+  AlertConditionHandle,
+  AlertConditionOptions,
   BackgroundHandle,
   BackgroundOptions,
   FillHandle,
@@ -26,6 +28,8 @@ export type {
 export { ScriptRun } from './ScriptRun.js';
 export type { UpdateKind } from './ScriptRun.js';
 export type {
+  AlertConditionDeclaration,
+  AlertConditionOutput,
   BackgroundDeclaration,
   BackgroundOutput,
   BarColors,

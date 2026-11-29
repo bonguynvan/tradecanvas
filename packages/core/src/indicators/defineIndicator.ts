@@ -5,6 +5,7 @@ import type {
   IndicatorDescriptor,
   IndicatorFill,
   IndicatorGroup,
+  IndicatorAlertCondition,
   IndicatorInputSpec,
   IndicatorOutput,
   IndicatorPlacement,
@@ -88,6 +89,12 @@ export interface IndicatorDefinition<D extends Record<string, DefinedIndicatorIn
   scale?: IndicatorScale;
   /** Levels drawn across its pane (30 and 70). */
   levels?: readonly number[];
+  /**
+   * Moments it says, which a viewer can set an alert on: each the key of a
+   * line `calculate` returns, `true` on the bars it holds (held as 1, and 0
+   * on the others), and not drawn.
+   */
+  alertConditions?: readonly IndicatorAlertCondition[];
   /** Its lines, by key: each a value a bar. */
   calculate(context: IndicatorCalculation<InputsOf<D>>): Record<string, IndicatorLine>;
 }
@@ -149,6 +156,7 @@ class DefinedIndicator<D extends Record<string, DefinedIndicatorInput>> extends 
       ...(definition.fills ? { fills: definition.fills.map((fill) => ({ ...fill })) } : {}),
       ...(definition.scale ? { scale: { ...definition.scale } } : {}),
       ...(definition.levels ? { levels: [...definition.levels] } : {}),
+      ...(definition.alertConditions ? { alertConditions: definition.alertConditions.map((condition) => ({ ...condition })) } : {}),
       ...(names.length > 0 ? { inputs: Object.fromEntries(names.map((name) => [name, specOf(inputs[name])])) } : {}),
     };
   }
@@ -157,7 +165,9 @@ class DefinedIndicator<D extends Record<string, DefinedIndicatorInput>> extends 
   private plotsFound(): IndicatorPlot[] {
     let keys: string[];
     try {
-      keys = Object.keys(this.linesOf(NO_BARS, {}));
+      // A condition an alert is set on is not drawn.
+      const conditions = new Set((this.definition.alertConditions ?? []).map((c) => c.key));
+      keys = Object.keys(this.linesOf(NO_BARS, {})).filter((key) => !conditions.has(key));
     } catch (cause) {
       throw new Error(`defineIndicator('${this.definition.id}'): its lines could not be found by running calculate on no bars. Declare them in plots.`, { cause });
     }
@@ -192,12 +202,18 @@ class DefinedIndicator<D extends Record<string, DefinedIndicatorInput>> extends 
   }
 
   calculate(data: DataSeries, config: IndicatorConfig): IndicatorOutput {
+    const conditions = new Set((this.definition.alertConditions ?? []).map((c) => c.key));
     const lines = Object.entries(this.linesOf(columnsOf(data), config.params)).map(([key, line]) => ({ key, line, markAt: this.markAt(key) }));
     const points: (IndicatorValue | null)[] = data.map((bar, i) => {
       let point: IndicatorValue | null = null;
       for (const { key, line, markAt } of lines) {
         const raw = line[i];
         let value: number | undefined;
+        if (conditions.has(key)) {
+          // A condition is 1 where it holds and 0 elsewhere: an alert sees it turn true.
+          (point ??= {})[key] = raw === true || (typeof raw === 'number' && raw !== 0 && Number.isFinite(raw)) ? 1 : 0;
+          continue;
+        }
         if (raw === true) {
           if (markAt === 'nowhere') this.warnOfMarks(key);
           // Above or below its bar it needs no price: any number marks it.
@@ -208,6 +224,18 @@ class DefinedIndicator<D extends Record<string, DefinedIndicatorInput>> extends 
       return point;
     });
     return outputOf(data, points);
+  }
+}
+
+/** A condition's key is its own: not empty, not twice, not a line it draws. */
+function checkConditions(definition: Pick<IndicatorDefinition, 'id' | 'plots' | 'alertConditions'>): void {
+  const drawn = new Set((definition.plots ?? []).map((plot) => plot.key));
+  const seen = new Set<string>();
+  for (const { key } of definition.alertConditions ?? []) {
+    if (typeof key !== 'string' || key === '') throw new Error(`defineIndicator('${definition.id}'): an alert condition needs a key`);
+    if (seen.has(key)) throw new Error(`defineIndicator('${definition.id}'): the alert condition '${key}' is named twice`);
+    if (drawn.has(key)) throw new Error(`defineIndicator('${definition.id}'): '${key}' is a plot and an alert condition; a condition is a line of its own, 1 or 0`);
+    seen.add(key);
   }
 }
 
@@ -230,5 +258,6 @@ function specOf(input: DefinedIndicatorInput): IndicatorInputSpec {
 export function defineIndicator<D extends Record<string, DefinedIndicatorInput> = Record<string, never>>(definition: IndicatorDefinition<D>): IndicatorPlugin {
   if (typeof definition.id !== 'string' || definition.id.trim() === '') throw new Error('defineIndicator: an indicator needs an id');
   if (typeof definition.calculate !== 'function') throw new Error(`defineIndicator('${definition.id}'): an indicator needs a calculate function`);
+  checkConditions(definition);
   return new DefinedIndicator(definition);
 }

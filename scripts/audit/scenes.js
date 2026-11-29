@@ -1311,6 +1311,42 @@ const SCENES = {
   },
 
   /**
+   * The alert form on a condition an indicator says ("EMA Cross: Cross up"):
+   * no comparison, no value to type, its own message as the placeholder.
+   */
+  async alertCondition() {
+    const s = await widget();
+    s.chart.registerIndicator(defineIndicator({
+      id: 'emaCrossAlert',
+      name: 'EMA Cross',
+      placement: 'overlay',
+      plots: [{ key: 'fast', title: 'Fast', color: 0 }, { key: 'slow', title: 'Slow', color: 1 }],
+      alertConditions: [{ key: 'up', title: 'Cross up', message: 'EMA 9 crossed over EMA 21' }, { key: 'down', title: 'Cross down' }],
+      calculate: ({ bars, ta }) => {
+        const fast = ta.ema(bars.close, 9);
+        const slow = ta.ema(bars.close, 21);
+        return { fast, slow, up: ta.crossover(fast, slow), down: ta.crossunder(fast, slow) };
+      },
+    }));
+    const id = s.chart.addIndicator('emaCrossAlert');
+    s.widget.openPanel('alerts');
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const source = host.querySelector('.tcw-alerts-source');
+    if (source) {
+      source.value = `${id}:up`;
+      source.dispatchEvent(new Event('change'));
+    }
+    const checks = () => {
+      const problems = [];
+      const options = [...(source?.options ?? [])].map((o) => o.textContent);
+      if (!options.includes('EMA Cross: Cross up')) problems.push(`the form lists no condition (${options.join(', ')})`);
+      if (!host.querySelector('.tcw-alerts-condition')?.hidden) problems.push('a condition still asks for a comparison');
+      return problems;
+    };
+    return { ...s, checks };
+  },
+
+  /**
    * An indicator's own labels, lines and boxes over its bars: a bubble over
    * each swing high and under each swing low, a level from the last of each
    * carried to the right edge, a box over a stretch, and the same in a pane.

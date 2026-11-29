@@ -5127,6 +5127,9 @@
 
 /* --- Alerts: lines, moves, bar close, expiry --- */
 .tcw-alerts-source { grid-column: auto; }
+/* An indicator's own condition asks for no comparison: its name takes the row. */
+.tcw-alerts-form:has(> .tcw-alerts-condition[hidden]) .tcw-alerts-source { grid-column: 1 / -1; }
+.tcw-alerts-form > .tcw-alerts-condition[hidden] { display: none; }
 .tcw-alerts-row-fields {
   grid-column: 1 / -1;
   display: grid;

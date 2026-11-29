@@ -1,4 +1,5 @@
 import { WidgetAlertsPanel, describeAlert, type AlertListItem, type AlertSource } from './WidgetAlertsPanel.js';
+import { alertSources, isConditionAlert } from './alertSources.js';
 import { indicatorPointAt } from './legendValues.js';
 import { AlertNotifier } from './AlertNotifier.js';
 import { fill } from './i18n.js';
@@ -65,6 +66,7 @@ export class WidgetAlerts {
       onBarClose: a.onBarClose,
       expiresAt: a.expiresAt,
       expired: a.expired,
+      whenTrue: isConditionAlert(a, sources),
     };
   }
 
@@ -73,21 +75,13 @@ export class WidgetAlerts {
     return describeAlert(this.alertListItem(p, this.buildAlertSources()), this.host.t, (price) => this.host.formatAlertPrice(price), true);
   }
 
-  /** Price + every active indicator line, as selectable alert sources. */
-  private buildAlertSources(): { channel: string; label: string }[] {
-    const sources = [{ channel: 'price', label: this.host.t('alerts.source.price') }];
-    for (const ind of this.host.chart.getActiveIndicators()) {
-      // Use the latest point — multi-output indicators (MACD, Stochastic) only
-      // have all their lines populated once warmed up; the first point may not.
+  /** Price, every active indicator line and every condition an indicator says, as selectable alert sources. */
+  private buildAlertSources(): AlertSource[] {
+    const indicators = this.host.chart.getActiveIndicators().map((ind) => {
       const series = this.host.chart.getIndicatorOutput(ind.instanceId)?.series;
-      const point = series && series.length > 0 ? series[series.length - 1] : null;
-      const keys = point ? Object.keys(point).filter((k) => typeof point[k] === 'number') : [];
-      for (const key of keys) {
-        const label = keys.length > 1 ? `${ind.descriptor.name} ${key}` : ind.descriptor.name;
-        sources.push({ channel: `${ind.instanceId}:${key}`, label });
-      }
-    }
-    return sources;
+      return { instanceId: ind.instanceId, descriptor: ind.descriptor, point: series && series.length > 0 ? series[series.length - 1] : null };
+    });
+    return alertSources(this.host.t('alerts.source.price'), indicators);
   }
 
   /** Latest value for an alert source channel (price or indicator line). */
