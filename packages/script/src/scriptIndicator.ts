@@ -27,6 +27,7 @@ const MARKED = 1;
 const plotKey = (i: number) => `p${i}`;
 const shapeKey = (i: number) => `s${i}`;
 const backgroundKey = (i: number) => `bg${i}`;
+const barColorKey = (i: number) => `bc${i}`;
 /** The field that holds a bar's colour, by its place in the output's palette. */
 const colorKey = (key: string) => `${key}c`;
 const fillColorKey = (i: number) => `f${i}c`;
@@ -71,6 +72,11 @@ function pointAt(output: ScriptOutput, i: number): IndicatorValue | null {
     withColor(point, colorKey(backgroundKey(k)), background.colors, i);
   });
   output.fills.forEach((fill, k) => withColor(point, fillColorKey(k), fill.colors, i));
+  output.barColors.forEach((colors, k) => {
+    if (colors[i] === 0) return;
+    point[barColorKey(k)] = MARKED;
+    withColor(point, colorKey(barColorKey(k)), colors, i);
+  });
   // A condition is 1 or 0 on every bar: an alert sees it turn true.
   output.alertConditions.forEach((condition, k) => {
     point[conditionKey(k)] = condition.on[i] === 1 ? 1 : 0;
@@ -123,7 +129,15 @@ function drawingOf(declared: ScriptDeclarations): Pick<IndicatorDescriptor, 'plo
       opacity: 1,
     };
   });
-  return { plots: [...lines, ...marks, ...backgrounds], fills, colors };
+  // Bars painted: a bar without a colour keeps the chart's own.
+  const barColors: IndicatorPlot[] = Array.from({ length: declared.barColors }, (_, i) => ({
+    key: barColorKey(i),
+    title: 'Bars',
+    color: colorIndex(undefined),
+    kind: 'barColor',
+    paletteBy: colorKey(barColorKey(i)),
+  }));
+  return { plots: [...lines, ...marks, ...backgrounds, ...barColors], fills, colors };
 }
 
 class ScriptIndicator extends IndicatorBase {

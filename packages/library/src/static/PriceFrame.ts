@@ -18,6 +18,7 @@ import {
   CorrelationLogIndicator,
   CrosshairHandler,
   CurrentPriceLine,
+  barShapeOf,
   DrawingManager,
   DrawingRenderer,
   FOOTPRINT_IMBALANCE,
@@ -146,6 +147,8 @@ export class PriceFrame {
   ) {
     const spacing = CHART_SPACING[options.density === 'compact' ? 'compact' : 'comfortable'];
     this.chartType = options.chartType ?? 'candlestick';
+    // The bars a colour by bar falls on, as the chart has them.
+    this.indicators.setBarShape(barShapeOf(this.chartType));
     this.locale = options.numberLocale ?? 'en-US';
     this.precision = wholeDecimals(options.pricePrecision);
     this.priceFormatter = priceFormatterFor(options.priceFormat ?? null);

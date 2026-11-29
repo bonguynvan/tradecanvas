@@ -15,6 +15,7 @@ import { fadeBy, lineDash } from '@tradecanvas/commons';
 import { barIndexToX, priceToYMapper } from '../viewport/ScaleMapping.js';
 import { LinePen, fillDenseBand, isDenseSlots } from './linePen.js';
 import { breaksBetween } from './periods.js';
+import { paintBars, type BarShape } from './barPaint.js';
 
 /** Room left above and below the values in an auto-fitted pane, as a share of their span. */
 const PANE_PADDING = 0.1;
@@ -29,14 +30,30 @@ export function isBackgroundPlot(plot: IndicatorPlot): boolean {
   return plot.kind === 'background';
 }
 
+/** Whether a plot paints the price bars (`kind: 'barColor'`) instead of drawing a value. */
+export function isBarColorPlot(plot: IndicatorPlot): boolean {
+  return plot.kind === 'barColor';
+}
+
 /** Whether an indicator has backgrounds, drawn behind the bars in a pass of their own. */
 export function hasBackground(descriptor: Pick<IndicatorDescriptor, 'plots'>): boolean {
   return !!descriptor.plots?.some(isBackgroundPlot);
 }
 
+/** Whether an indicator paints the price bars, in a pass of its own right after them. */
+export function hasBarColors(descriptor: Pick<IndicatorDescriptor, 'plots'>): boolean {
+  return !!descriptor.plots?.some(isBarColorPlot);
+}
+
+/** The pass a plot is drawn in. */
+function layerOfPlot(plot: IndicatorPlot): IndicatorLayer {
+  if (isBackgroundPlot(plot)) return 'background';
+  return isBarColorPlot(plot) ? 'bars' : 'front';
+}
+
 /** The plots that show values: every one but markers and backgrounds. Legends, axis tags, exports and line sources list these. */
 export function valuePlots(plots: readonly IndicatorPlot[]): IndicatorPlot[] {
-  return plots.filter((plot) => !isMarkerPlot(plot) && !isBackgroundPlot(plot));
+  return plots.filter((plot) => !isMarkerPlot(plot) && !isBackgroundPlot(plot) && !isBarColorPlot(plot));
 }
 
 /**
@@ -59,7 +76,7 @@ export function markerPosition(plot: IndicatorPlot, pricePane: boolean): Indicat
 export function drawnKeys(descriptor: Pick<IndicatorDescriptor, 'plots'>, pricePane = true): readonly string[] | null {
   if (!descriptor.plots) return null;
   return descriptor.plots
-    .filter((p) => !isBackgroundPlot(p) && (!isMarkerPlot(p) || markerPosition(p, pricePane) === 'value'))
+    .filter((p) => !isBackgroundPlot(p) && !isBarColorPlot(p) && (!isMarkerPlot(p) || markerPosition(p, pricePane) === 'value'))
     .map((p) => p.key);
 }
 
@@ -273,6 +290,8 @@ export function renderPlots(
   pricePane = true,
   /** Only the backgrounds, or all but them (fills included); unset: all. */
   layer?: IndicatorLayer,
+  /** The shape of the price bars a `barColor` plot paints over; none: it paints nothing. */
+  barShape?: BarShape,
 ): void {
   const series = output.series;
   if (!series) return;
@@ -281,7 +300,7 @@ export function renderPlots(
   if (to < from) return;
   const toY = priceToYMapper(viewport);
   // Fills are in front, under the plots there.
-  for (const fill of layer === 'background' ? [] : fills) {
+  for (const fill of layer === undefined || layer === 'front' ? fills : []) {
     // A colour see-through of its own stays so, times the fill's strength.
     const shade = (color: string) => fadeBy(color, fill.opacity ?? FILL_OPACITY);
     if (!isColoredByBar(fill)) {
@@ -296,7 +315,7 @@ export function renderPlots(
   for (let n = 0; n < plots.length; n++) {
     const plot = plots[n];
     if (!plotShown(plot, style)) continue;
-    if (layer !== undefined && isBackgroundPlot(plot) !== (layer === 'background')) continue;
+    if (layer !== undefined && layerOfPlot(plot) !== layer) continue;
     // The first width is the indicator's own; a plot with a width of its own keeps to that.
     const width = (n > 0 ? style.lineWidths[n] : undefined) ?? plot.width ?? style.lineWidths[0] ?? 1.5;
     const dash = lineDash(style.plots?.[plot.key]?.lineStyle ?? plot.lineStyle ?? 'solid', PLOT_DASH, width);
@@ -305,15 +324,19 @@ export function renderPlots(
     const breaks = field === undefined ? null : (a: number, b: number) => breaksBetween(series, a, b, field);
     const alpha = ctx.globalAlpha;
     const background = kind === 'background';
-    // A background's strength is in its colour (below), not on top of it.
-    if (plot.opacity !== undefined && !background) ctx.globalAlpha = alpha * plot.opacity;
+    // A background's or an area's strength is in its shade (below), not on top of it.
+    if (plot.opacity !== undefined && !background && kind !== 'area') ctx.globalAlpha = alpha * plot.opacity;
     try {
       for (const { color, take } of plotPasses(plot, style, output.palette, series, from, to)) {
         const every = take ?? EVERY;
         if (kind === 'histogram') drawHistogram(ctx, series, plot.key, from, to, viewport, toY, color, every);
         else if (kind === 'dots') drawDots(ctx, series, plot.key, from, to, viewport, toY, color, every);
         else if (kind === 'markers') drawMarkers(ctx, output, series, plot, style.plots?.[plot.key], from, to, viewport, toY, color, every, pricePane);
-        else if (background) drawBackground(ctx, series, plot.key, from, to, viewport, fadeBy(color, plot.opacity ?? BACKGROUND_OPACITY), every);
+        else if (kind === 'barColor') drawBarColors(ctx, series, plot.key, from, to, viewport, color, every, barShape);
+        else if (kind === 'area') {
+          drawArea(ctx, series, plot.key, from, to, viewport, toY, fadeBy(color, plot.opacity ?? AREA_OPACITY), take, breaks);
+          drawPath(ctx, series, plot.key, from, to, viewport, toY, color, width, false, take, dash, breaks);
+        } else if (background) drawBackground(ctx, series, plot.key, from, to, viewport, fadeBy(color, plot.opacity ?? BACKGROUND_OPACITY), every);
         else drawPath(ctx, series, plot.key, from, to, viewport, toY, color, width, kind === 'step', take, dash, breaks);
       }
     } finally {
@@ -327,6 +350,8 @@ export function renderPlots(
 const FILL_OPACITY = 0.1;
 /** A background's strength when its plot gives none: a plain colour is a shade, not a wall over the grid. */
 const BACKGROUND_OPACITY = 0.1;
+/** An area's shade under its line when its plot gives none. */
+const AREA_OPACITY = 0.2;
 
 type Series = readonly (IndicatorValue | null)[];
 type Take = (val: IndicatorValue) => boolean;
@@ -371,6 +396,87 @@ function plotPasses(
     ];
   }
   return [{ color: own, take: null }];
+}
+
+/** The price bars with a value, painted again in `color` (the bars the viewport carries: the price pane's). */
+function drawBarColors(
+  ctx: CanvasRenderingContext2D, series: Series, key: string, from: number, to: number,
+  viewport: ViewportState, color: string, take: Take, shape: BarShape | undefined,
+): void {
+  const bars = viewport.data as readonly { open: number; high: number; low: number; close: number }[] | undefined;
+  if (!shape || !bars) return;
+  const indexes: number[] = [];
+  for (let i = from; i <= to; i++) {
+    const val = series[i];
+    if (finite(val, key) !== undefined && take(val!)) indexes.push(i);
+  }
+  paintBars(ctx, bars, indexes, color, viewport, shape);
+}
+
+/**
+ * The space between a line and zero, under it: a piece per run of bars with
+ * a value (by the bar each stretch ends on, when `take` picks some).
+ */
+function drawArea(
+  ctx: CanvasRenderingContext2D, series: Series, key: string, from: number, to: number,
+  viewport: ViewportState, toY: (v: number) => number, color: string, take: Take | null,
+  breaks: ((a: number, b: number) => boolean) | null = null,
+): void {
+  // Zero, or the pane's edge nearer it when it is off the pane: a price far from zero shades to the bottom.
+  const { y: top, height } = viewport.chartRect;
+  const base = Math.min(top + height, Math.max(top, toY(0)));
+  const dense = isDenseSlots(viewport);
+  const xs: number[] = [];
+  const ys: number[] = [];
+  const add = (i: number, v: number) => {
+    const x = barIndexToX(i, viewport);
+    // Zoomed out, a point a pixel column: thousands of bars are a few hundred columns.
+    if (dense && xs.length > 0 && Math.floor(x) === Math.floor(xs[xs.length - 1])) {
+      ys[ys.length - 1] = Math.min(ys[ys.length - 1], toY(v));
+      return;
+    }
+    xs.push(x);
+    ys.push(toY(v));
+  };
+  const flush = () => {
+    if (xs.length >= 2) {
+      ctx.beginPath();
+      ctx.moveTo(xs[0], base);
+      for (let i = 0; i < xs.length; i++) ctx.lineTo(xs[i], ys[i]);
+      ctx.lineTo(xs[xs.length - 1], base);
+      ctx.closePath();
+      ctx.fillStyle = color;
+      ctx.fill();
+    }
+    xs.length = 0;
+    ys.length = 0;
+  };
+  // The stretch that ends on the first bar in view starts on the one before it, off the left edge.
+  let prev = take && from > 0 && finite(series[from - 1], key) !== undefined ? from - 1 : -1;
+  for (let i = from; i <= to; i++) {
+    const v = finite(series[i], key);
+    if (v === undefined) {
+      flush();
+      prev = -1;
+      continue;
+    }
+    if (prev >= 0 && breaks?.(prev, i)) {
+      // Where the line breaks (a new session), so does its shade.
+      flush();
+      prev = take ? -1 : prev;
+    }
+    if (!take) {
+      add(i, v);
+    } else if (prev >= 0 && take(series[i]!)) {
+      // A stretch starts at the bar before the one it ends on.
+      if (xs.length === 0) add(prev, finite(series[prev], key)!);
+      add(i, v);
+    } else {
+      flush();
+    }
+    prev = i;
+  }
+  flush();
 }
 
 /** The pane's whole height behind each bar with a value, a bar's slot wide, so neighbours meet. */

@@ -248,3 +248,95 @@ describe('a fill coloured bar by bar, panned', () => {
     expect(Math.min(...fill.points.map((p) => p.x))).toBe(4);
   });
 });
+
+describe('an area plot', () => {
+  const plot: IndicatorPlot = { key: 'v', title: 'V', color: 0, kind: 'area' };
+
+  it('draws its line and shades down to zero under it, faintly', () => {
+    const { ctx, shapes } = recorder();
+    renderPlots(ctx, out([{ v: 60 }, { v: 70 }, { v: 65 }, null]), viewport, { ...style, colors: ['#2962ff'] }, [plot]);
+    const line = shapes.find((s) => s.kind === 'stroke' && s.points.length > 0)!;
+    expect(line.color).toBe('#2962ff');
+    const shade = shapes.find((s) => s.kind === 'fill' && s.points.length > 0)!;
+    // From the line down to zero (y 100), the base colour faint.
+    expect(Math.max(...shade.points.map((p) => p.y))).toBe(100);
+    expect(Math.min(...shade.points.map((p) => p.y))).toBe(30);
+    expect(shade.color).toBe('rgba(41, 98, 255, 0.2)');
+  });
+
+  it('is a value: on the scale and in the legend', () => {
+    expect(drawnKeys({ plots: [plot] })).toEqual(['v']);
+    expect(valuePlots([plot]).map((p) => p.key)).toEqual(['v']);
+  });
+});
+
+describe('a barColor plot', () => {
+  const plot: IndicatorPlot = { key: 'bc', title: 'Bars', color: 0, kind: 'barColor', colorBy: 'bcc' };
+  const ohlc = [
+    { time: 0, open: 50, high: 60, low: 40, close: 55, volume: 1 },
+    { time: 1, open: 55, high: 70, low: 45, close: 50, volume: 1 },
+    { time: 2, open: 50, high: 80, low: 30, close: 70, volume: 1 },
+    { time: 3, open: 70, high: 75, low: 65, close: 72, volume: 1 },
+  ];
+  const onBars = { ...viewport, data: ohlc } as ViewportState;
+  const identity = (ctx: CanvasRenderingContext2D) =>
+    Object.assign(ctx, { getTransform: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }), setTransform: () => {} });
+
+  it('paints over the candles it has a value at, wick and body, in their colours', () => {
+    const { ctx, shapes } = recorder();
+    renderPlots(identity(ctx), out([{ bc: 1, bcc: 1 }, null, { bc: 1, bcc: 2 }, null]), onBars, style, [plot], [], true, undefined, 'candle');
+    const painted = shapes.filter((s) => s.rects.length > 0);
+    expect(painted.map((s) => s.color).sort()).toEqual(['#green', '#red']);
+    // Bar 2: its wick from the high (y 20) to the low (y 70), its body from the close (30) to the open (50).
+    const bar2 = painted.find((s) => s.color === '#green')!.rects;
+    expect(bar2.some((r) => r.y === 20 && r.h === 50)).toBe(true);
+    expect(bar2.some((r) => r.y === 30 && r.h === 20 && r.w === 7)).toBe(true);
+  });
+
+  it('paints an OHLC bar as a stem and its two ticks', () => {
+    const { ctx, shapes } = recorder();
+    renderPlots(identity(ctx), out([{ bc: 1 }, null, null, null]), onBars, style, [plot], [], true, undefined, 'bar');
+    expect(shapes.find((s) => s.rects.length > 0)!.rects).toHaveLength(3);
+  });
+
+  it('paints nothing where the chart draws no bars of its own (a line, Renko), and is no value', () => {
+    const { ctx, shapes } = recorder();
+    renderPlots(identity(ctx), out([{ bc: 1 }, null, null, null]), onBars, style, [plot], [], true);
+    expect(shapes).toEqual([]);
+    expect(drawnKeys({ plots: [plot] })).toEqual([]);
+    expect(valuePlots([plot])).toEqual([]);
+  });
+});
+
+describe('bars painted and areas, at their edges', () => {
+  const identity = (ctx: CanvasRenderingContext2D) =>
+    Object.assign(ctx, { getTransform: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }), setTransform: () => {} });
+  const ohlc = [0, 1, 2, 3].map((time) => ({ time, open: 50, high: 60, low: 40, close: 55, volume: 1 }));
+
+  it('paints nothing zoomed out below a pixel a bar, where a column holds several bars', () => {
+    const { ctx, shapes } = recorder();
+    const dense = { ...viewport, barWidth: 0.4, barSpacing: 0.1, data: ohlc } as ViewportState;
+    renderPlots(identity(ctx), out([{ bc: 1 }, { bc: 1 }, null, null]), dense, style, [{ key: 'bc', title: 'B', color: 0, kind: 'barColor' }], [], true, undefined, 'candle');
+    expect(shapes).toEqual([]);
+  });
+
+  it('draws the bars painted in a pass of their own, after the bars and before every line', () => {
+    const engine = new IndicatorEngine();
+    engine.register(defineIndicator({ id: 'painted', name: 'Painted', placement: 'overlay', plots: [{ key: 'v', title: 'V', color: 0 }, { key: 'bc', title: 'B', color: 1, kind: 'barColor' }], calculate: ({ bars }) => ({ v: bars.close, bc: bars.close.map(() => 1) }) }));
+    engine.register(defineIndicator({ id: 'plain', name: 'Plain', placement: 'overlay', plots: [{ key: 'v', title: 'V', color: 0 }], calculate: ({ bars }) => ({ v: bars.close }) }));
+    engine.addIndicator('plain', {}, BARS);
+    engine.addIndicator('painted', {}, BARS);
+    expect(engine.overlayDraws(viewport, undefined, 'bars')).toHaveLength(1);
+    expect(engine.overlayDraws(viewport)).toHaveLength(2);
+  });
+
+  it('shades an area to the pane\u2019s edge when zero is off the pane, and breaks it where its line breaks', () => {
+    const { ctx, shapes } = recorder();
+    const high = { ...viewport, priceRange: { min: 50, max: 100 } } as ViewportState;
+    const series = out([{ v: 60, s: 1 }, { v: 70, s: 1 }, { v: 65, s: 2 }, { v: 80, s: 2 }]);
+    renderPlots(ctx, series, high, { ...style, colors: ['#2962ff'] }, [{ key: 'v', title: 'V', color: 0, kind: 'area', breakOn: 's' }]);
+    const shades = shapes.filter((s) => s.kind === 'fill' && s.points.length > 0);
+    expect(shades).toHaveLength(2);
+    expect(Math.max(...shades.flatMap((s) => s.points.map((p) => p.y)))).toBe(100);
+  });
+});

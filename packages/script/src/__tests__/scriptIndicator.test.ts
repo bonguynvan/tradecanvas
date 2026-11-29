@@ -226,3 +226,38 @@ describe('scriptIndicator: conditions an alert can be set on', () => {
   });
 });
 
+describe('scriptIndicator: areas and bars painted', () => {
+  const painted = defineScript({
+    id: 'paintBars',
+    name: 'Paint bars',
+    overlay: true,
+    setup({ plot, barcolor }) {
+      const ema = ta.ema(10);
+      const area = plot('EMA', { kind: 'area', color: '#2962ff' });
+      const bars = barcolor();
+      return (bar) => {
+        const e = area.set(ema(bar.close));
+        bars.set(bar.close > e ? '#22c55e' : undefined);
+      };
+    },
+  });
+  const config = { id: 'paintBars', instanceId: 'p', params: {} };
+
+  it('declares an area plot and bars painted, coloured from the output', () => {
+    const { plots } = scriptIndicator(painted).descriptor;
+    expect(plots).toEqual(expect.arrayContaining([
+      expect.objectContaining({ key: 'p0', kind: 'area' }),
+      expect.objectContaining({ key: 'bc0', kind: 'barColor', paletteBy: 'bc0c' }),
+    ]));
+  });
+
+  it('marks only the bars given a colour, by its place in the palette', () => {
+    const output = scriptIndicator(painted).calculate(BARS, config);
+    const series = output.series ?? [];
+    const coloured = series.filter((p) => p?.bc0 !== undefined);
+    expect(coloured.length).toBeGreaterThan(10);
+    expect(coloured.every((p) => output.palette?.[p!.bc0c!] === '#22c55e')).toBe(true);
+    expect(series.some((p) => p && p.bc0 === undefined && p.p0 !== undefined)).toBe(true);
+  });
+});
+

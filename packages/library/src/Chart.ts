@@ -53,7 +53,7 @@ import { readChartTypeOptions, tickBarCount, barTimeUnit, readChartStyleOverride
 import { PriceLines, type BidAsk, SymbolSeriesStore, CompareSymbolIndicator, CompareSymbolPaneIndicator, SpreadIndicator, CorrelationCoefficientIndicator, CorrelationLogIndicator, axisTimes, HiLoRenderer, PointAndFigureRenderer, isPriceLevelAlert, loadWebGL, gpuContextsLeft, whenGpuContextFree, idleCssCursor, isCrosshairCursor } from '@tradecanvas/core';
 import type { GpuRenderer, RendererMode } from '@tradecanvas/core';
 import { canCopyImage, canvasBlob, canvasDataURL, canvasReadable, canvasesToPdf, copyImage, downloadImage, imageFileName, imageRatio, picturePixels, pictureSize, printCanvas } from '@tradecanvas/core';
-import { indicatorWorkerPool, INDICATOR_WORKER_MIN_BARS, THEME_LOOK_KEYS, valuePlots, panelScale, panelScaleTexts, panelTagText, type IndicatorWorkerLease } from '@tradecanvas/core';
+import { barShapeOf, indicatorWorkerPool, INDICATOR_WORKER_MIN_BARS, THEME_LOOK_KEYS, valuePlots, panelScale, panelScaleTexts, panelTagText, type IndicatorWorkerLease } from '@tradecanvas/core';
 import { regularHoursFilter } from './regularHours.js';
 import { ChartA11y } from './chartA11y.js';
 import { barDateZone, barsAreDaily, zonedDateFormatter } from '@tradecanvas/commons';
@@ -601,6 +601,8 @@ export class Chart {
     this.indicatorEngine = new IndicatorEngine();
     // The chart's theme from the start: indicators added before the first frame take its look too.
     this.indicatorEngine.setTheme(this.themeManager.getTheme());
+    // The bars a colour by bar falls on.
+    this.indicatorEngine.setBarShape(barShapeOf(options.chartType));
     this.panes = new PaneLayout(this.layoutManager, this.indicatorEngine, (bounds) => this.crosshairHandler.setReportBounds(bounds));
     this.indicatorPanes = new IndicatorPanes(this.indicatorEngine, this.layoutManager, {
       passStyle: (from, heir) => this.panes.passStyle(from, heir),
@@ -1728,6 +1730,7 @@ export class Chart {
     // The series' own style keys for this type.
     this.themeManager.setChartType(type as ChartType);
     this.chartRenderer = this.createChartRenderer(type);
+    this.indicatorEngine.setBarShape(barShapeOf(type));
     this.useFootprintWidths(previous, type);
     // A new renderer, even for the type set: it takes what the series is built on (the point & figure box) on the next build.
     this.display.invalidate();

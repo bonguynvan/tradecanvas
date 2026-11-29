@@ -20,7 +20,8 @@ import { alignOutput, emptyOutput, inputSource, lineSourceBars, priceSourceBars,
 import { cleanIntervals, shownOnInterval } from './intervals.js';
 import { copyIntervals, copyPlots, isSeriesPalette, paletteFrom } from './palette.js';
 import { BUILT_IN_PLUGINS } from './builtIns.js';
-import { hasBackground } from './plots.js';
+import { hasBackground, hasBarColors } from './plots.js';
+import type { BarShape } from './barPaint.js';
 import { applyThemeLook, descriptorLook, followLook, ownStyle, type ThemeLook, type ThemeLookKey } from './themeStyle.js';
 import { SYMBOL_INDICATOR_IDS } from './symbols/symbolIndicators.js';
 import type { IndicatorWorkerClient } from './worker/IndicatorWorkerPool.js';
@@ -58,6 +59,8 @@ export class IndicatorEngine {
   private styleDefaults = new Map<string, IndicatorStyleConfig>();
   /** The theme the chart draws with: what `render` is given, and what a descriptor's `defaultStyle` is read for. */
   private theme: Theme = DARK_THEME;
+  /** The price bars' shape, for a `barColor` plot to paint over (candles until told). */
+  private barShape: BarShape | null = 'candle';
   /** Instances in computing order (each after the indicators it reads); null = recompute. */
   private order: IndicatorInstance[] | null = null;
   /** A recalculation waiting for the next read (`deferRecalculateFrom`, a change of zone). */
@@ -475,17 +478,18 @@ export class IndicatorEngine {
     this.worker.stop();
   }
 
-  /** Price-pane overlays, their backgrounds first; those on the left scale draw with `leftViewport` (its range). */
+  /** Price-pane overlays, their backgrounds first and their bars painted next; those on the left scale draw with `leftViewport` (its range). */
   renderOverlays(ctx: CanvasRenderingContext2D, viewport: ViewportState, leftViewport?: ViewportState): void {
-    for (const draw of this.overlayDraws(viewport, leftViewport, 'background')) draw(ctx);
-    for (const draw of this.overlayDraws(viewport, leftViewport)) draw(ctx);
+    for (const layer of ['background', 'bars', 'front'] as const) {
+      for (const draw of this.overlayDraws(viewport, leftViewport, layer)) draw(ctx);
+    }
   }
 
   /**
    * The visible overlays as one drawing each, in order, for any 2D context
    * (the chart's, or one recording for the GPU). `'background'`: only the
-   * backgrounds of those that have them, drawn before the bars; else all
-   * the rest.
+   * backgrounds of those that have them, drawn before the bars; `'bars'`:
+   * only their bars painted, drawn right after the bars; else all the rest.
    */
   overlayDraws(viewport: ViewportState, leftViewport?: ViewportState, layer: IndicatorLayer = 'front'): ((ctx: CanvasRenderingContext2D) => void)[] {
     this.runPending();
@@ -496,8 +500,10 @@ export class IndicatorEngine {
       if (instance.plugin.descriptor.placement !== 'overlay' || instance.config.pane) continue;
       const part = this.layerOf(instance, layer);
       if (part === null) continue;
-      const vp = instance.config.scale === 'left' ? leftViewport ?? viewport : viewport;
-      draws.push((ctx) => instance.plugin.render(ctx, output, vp, instance.style, this.renderContext(part)));
+      const onLeft = instance.config.scale === 'left';
+      const vp = onLeft ? leftViewport ?? viewport : viewport;
+      // On the left scale its values are not prices: it paints no bars.
+      draws.push((ctx) => instance.plugin.render(ctx, output, vp, instance.style, this.renderContext(part, !onLeft)));
     }
     return draws;
   }
@@ -508,12 +514,29 @@ export class IndicatorEngine {
    * there were parts); else the part asked for.
    */
   private layerOf(instance: IndicatorInstance, layer: IndicatorLayer): IndicatorLayer | undefined | null {
-    if (hasBackground(instance.plugin.descriptor)) return layer;
-    return layer === 'background' ? null : undefined;
+    const descriptor = instance.plugin.descriptor;
+    const parts = hasBackground(descriptor) || hasBarColors(descriptor);
+    if (layer === 'background') return hasBackground(descriptor) ? layer : null;
+    if (layer === 'bars') return hasBarColors(descriptor) ? layer : null;
+    return parts ? layer : undefined;
   }
 
-  private renderContext(layer: IndicatorLayer | undefined): IndicatorRenderContext {
-    return layer === undefined ? { theme: this.theme } : { theme: this.theme, layer };
+  /** What an instance's render is told: the theme, the part to draw, and on the price pane the bars' shape. */
+  private renderContext(layer: IndicatorLayer | undefined, onPrices = false): IndicatorRenderContext {
+    return {
+      theme: this.theme,
+      ...(layer !== undefined ? { layer } : {}),
+      ...(onPrices && this.barShape ? { barShape: this.barShape } : {}),
+    };
+  }
+
+  /**
+   * The shape the chart draws its price bars in, which a `barColor` plot
+   * paints over: from its chart type (`barShapeOf`); null on a type whose
+   * bars are not the data's own.
+   */
+  setBarShape(shape: BarShape | null): void {
+    this.barShape = shape;
   }
 
   /** Whether any visible overlay is drawn on the left scale. */

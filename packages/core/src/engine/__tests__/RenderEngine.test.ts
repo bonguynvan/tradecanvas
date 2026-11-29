@@ -117,7 +117,7 @@ afterEach(() => {
 function fakeIndicators(overlays: ((c: CanvasRenderingContext2D) => void)[], panes: Record<string, (c: CanvasRenderingContext2D) => void> = {}) {
   return {
     // The backgrounds' pass draws nothing here: these overlays have none.
-    overlayDraws: (_viewport: unknown, _left: unknown, layer?: string) => (layer === 'background' ? [] : overlays),
+    overlayDraws: (_viewport: unknown, _left: unknown, layer?: string) => (layer === 'background' || layer === 'bars' ? [] : overlays),
     getLatestOverlayValues: () => [],
     getLatestValues: () => [],
     getPanelIndicators: () => Object.keys(panes).map((instanceId) => ({ instanceId, descriptor: { name: instanceId.toUpperCase() } })),
@@ -254,12 +254,13 @@ describe('RenderEngine — two canvases', () => {
     scene.mockImplementation(() => order.push('series'));
     ctx.indicatorEngine = {
       ...fakeIndicators([() => order.push('overlay')]),
-      overlayDraws: (_viewport: unknown, _left: unknown, layer?: string) => [() => order.push(layer === 'background' ? 'background' : 'overlay')],
+      overlayDraws: (_viewport: unknown, _left: unknown, layer?: string) => [() => order.push(layer ?? 'front')],
     } as unknown as RenderContext['indicatorEngine'];
     engine.setRenderContext(ctx);
     engine.start();
     runFrame();
-    expect(order).toEqual(['background', 'series', 'overlay']);
+    // Backgrounds behind the series, the bars painted right over it, every line after.
+    expect(order).toEqual(['background', 'series', 'bars', 'front']);
   });
 
   it('draws the last price, bid, ask, high and low lines under the order and position labels, and their axis tags over them', () => {

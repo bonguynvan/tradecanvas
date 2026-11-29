@@ -12,9 +12,11 @@ export { INTERVAL_UNITS, INTERVAL_LIMITS, shownOnInterval, cleanIntervals } from
 export { isSeriesPalette } from './palette.js';
 export { THEME_LOOK_KEYS } from './themeStyle.js';
 export type { ThemeLookKey } from './themeStyle.js';
-export { renderPlots, paneValueRange, paneLogRange, drawnKeys, plotColor, plotShown, plotLook, isUpTone, hasHistogram, isMarkerPlot, isBackgroundPlot, isColoredByBar, colorAtBar, valuePlots } from './plots.js';
+export { renderPlots, paneValueRange, paneLogRange, drawnKeys, plotColor, plotShown, plotLook, isUpTone, hasHistogram, isMarkerPlot, isBackgroundPlot, isBarColorPlot, isColoredByBar, colorAtBar, valuePlots } from './plots.js';
 export type { BarColoring } from './plots.js';
 export { renderIndicatorDrawings } from './indicatorDrawings.js';
+export { barShapeOf, paintBars } from './barPaint.js';
+export type { BarShape } from './barPaint.js';
 export type { PaneRangeOptions } from './plots.js';
 export { inputSource, sourceParam, priceSourceBars, lineSourceBars, alignOutput } from './sources.js';
 export type { InputSource } from './sources.js';

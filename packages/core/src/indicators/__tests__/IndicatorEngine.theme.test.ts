@@ -112,7 +112,16 @@ describe("an indicator's look by theme", () => {
     const viewport = { visibleRange: { from: 0, to: 9 } } as never;
     engine.renderOverlays(ctx, viewport);
     engine.renderPanel(ctx, paneId, viewport);
-    expect(overlay.render.mock.calls[0][4]).toEqual({ theme: LIGHT_THEME });
+    // On the prices, the shape of the bars a colour by bar falls on; none in a pane of its own.
+    expect(overlay.render.mock.calls[0][4]).toEqual({ theme: LIGHT_THEME, barShape: 'candle' });
     expect(panel.render.mock.calls[0][4]).toEqual({ theme: LIGHT_THEME });
+    engine.setBarShape(null);
+    engine.renderOverlays(ctx, viewport);
+    expect(overlay.render.mock.calls.at(-1)![4]).toEqual({ theme: LIGHT_THEME });
+    // On the left scale its values are not prices: no bars to paint.
+    engine.setBarShape('candle');
+    engine.setScale(engine.getActiveIndicators().find((i) => i.id === 'over')!.instanceId, 'left');
+    engine.renderOverlays(ctx, viewport, viewport);
+    expect(overlay.render.mock.calls.at(-1)![4]).toEqual({ theme: LIGHT_THEME });
   });
 });
