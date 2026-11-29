@@ -525,6 +525,11 @@ export interface IndicatorPlugin {
    * if a function, is called when the chart lets the plugin go.
    */
   connect?(host: IndicatorPluginHost): (() => void) | void;
+  /**
+   * An instance is gone: removed, or its chart destroyed. A plugin that
+   * keeps something an instance (a run in a worker) lets it go.
+   */
+  release?(config: IndicatorConfig): void;
 }
 
 /** A chart, as a plugin whose outputs come later sees it (`connect`). */

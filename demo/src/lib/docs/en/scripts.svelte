@@ -222,9 +222,10 @@ chart.registerIndicator(scriptWorkerIndicator(emaCross, {
 }))`}</code></pre>
 <p>
   The page sends the bars once, then one bar a tick, and draws the points the worker sends back; until the first
-  answer the indicator draws nothing. A worker that does not answer within <code>timeoutMs</code> (5 seconds unless
-  set) is stopped, and its scripts with it: their error says so (<code>limit: 'time'</code>), and they load again for
-  other inputs or other bars. The setup also runs once on the page, to know what the script draws.
+  answer the indicator draws nothing. A worker that does not answer one request within <code>timeoutMs</code> (5 seconds
+  unless set, the first load of the bars included) is stopped: the script it hung on says so (<code>limit: 'time'</code>)
+  and loads again only for other inputs or other bars; the others load again in a new worker. A removed indicator's
+  run goes with it, and the worker once it runs nothing. The setup also runs once on the page, to know what the script draws.
 </p>
 
 <h2>What is not there yet</h2>

@@ -117,8 +117,9 @@ export class IndicatorEngine {
     this.recomputeHandler = handler;
   }
 
-  /** Let every plugin connected go: the chart is going. */
+  /** Let every instance and every plugin connected go: the chart is going. */
   disconnectPlugins(): void {
+    for (const instance of this.instances.values()) instance.plugin.release?.(instance.config);
     for (const disconnect of this.disconnects.values()) disconnect();
     this.disconnects.clear();
     this.recomputeHandler = null;
@@ -188,7 +189,9 @@ export class IndicatorEngine {
 
   removeIndicator(instanceId: string): void {
     this.worker.drop(instanceId);
+    const gone = this.instances.get(instanceId);
     this.instances.delete(instanceId);
+    gone?.plugin.release?.(gone.config);
     this.order = null;
   }
 

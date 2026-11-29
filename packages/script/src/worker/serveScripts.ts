@@ -69,9 +69,15 @@ export function createScriptHandler(
     const run = runs.get(request.run);
     if (!run) return fail(request.run, request.seq, `no run ${request.run} here: load it first`);
     const from = request.type === 'tick' ? run.length - 1 : run.length;
-    if (request.type === 'tick') run.tick(request.bar);
-    else run.next(request.bar);
-    post(patchOf(request.run, request.seq, run, Math.max(0, from)));
+    try {
+      if (request.type === 'tick') run.tick(request.bar);
+      else run.next(request.bar);
+      post(patchOf(request.run, request.seq, run, Math.max(0, from)));
+    } catch (error) {
+      // Always an answer: the page waits for one in order.
+      runs.delete(request.run);
+      fail(request.run, request.seq, messageOf(error));
+    }
   };
 }
 

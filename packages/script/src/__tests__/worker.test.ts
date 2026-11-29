@@ -180,7 +180,7 @@ describe('a script run in a worker', () => {
     plugin.calculate(BARS, config);
     vi.advanceTimersByTime(499);
     expect(workers[0].terminated).toBe(false);
-    vi.advanceTimersByTime(1);
+    await vi.advanceTimersByTimeAsync(1);
     expect(workers[0].terminated).toBe(true);
     expect(asked).toEqual([config]);
     const stopped = plugin.calculate(BARS, config);
@@ -191,6 +191,125 @@ describe('a script run in a worker', () => {
     expect(workers).toHaveLength(2);
     await vi.runAllTimersAsync();
     expect(valuesOf(plugin.calculate(BARS, config))).toEqual(expected(BARS, { fast: 6 }).values);
+  });
+
+  it('loads again when an older bar changed and the last did not', async () => {
+    const worker = new InProcessWorker([emaCross]);
+    const plugin = scriptWorkerIndicator(emaCross, { spawn: () => worker });
+    plugin.connect!(hostOf().host);
+    const config = configOf();
+    const bars = BARS.slice(0, 200);
+    plugin.calculate(bars, config);
+    await settle();
+    const out = plugin.calculate(bars, config);
+    bars[100] = { ...bars[100], close: bars[100].close + 20 };
+    expect(plugin.update!(bars, config, out, 100)).toBeNull();
+    plugin.calculate(bars, config);
+    await settle();
+    expect(valuesOf(plugin.calculate(bars, config))).toEqual(expected(bars).values);
+    expect(worker.sent.filter((m) => m.type === 'load')).toHaveLength(2);
+  });
+
+  it('stops only the run the worker hung on, and loads the others again', async () => {
+    vi.useFakeTimers();
+    const hang = defineScript({
+      id: 'emaCross',
+      name: 'Hangs on a flag',
+      inputs: { fast: { default: 9, kind: 'int', min: 1 } },
+      setup({ inputs, plot }) {
+        const line = plot('x');
+        return (bar) => { line.set(inputs.fast === 1 && bar.index > 50 ? Number.NaN : bar.close); };
+      },
+    });
+    const workers: InProcessWorker[] = [];
+    // The first worker answers nothing for the instance with fast 1: as if its bar never returned.
+    const plugin = scriptWorkerIndicator(hang, {
+      spawn: () => {
+        const worker = new InProcessWorker([hang], false);
+        if (workers.length === 0) {
+          const post = worker.postMessage.bind(worker);
+          worker.postMessage = (message) => {
+            const m = message as { params?: { fast?: number }; type: string };
+            if (m.type === 'load' && m.params?.fast === 1) {
+              worker.sent.push(m);
+              worker.postMessage = (later) => { worker.sent.push(later as { type: string }); };
+              return;
+            }
+            post(message);
+          };
+        }
+        workers.push(worker);
+        return worker;
+      },
+      timeoutMs: 500,
+    });
+    const { host } = hostOf();
+    plugin.connect!(host);
+    const healthy = { ...configOf({ fast: 5 }), instanceId: 'ok' };
+    const stuck = { ...configOf({ fast: 1 }), instanceId: 'stuck' };
+    plugin.calculate(BARS, healthy);
+    await vi.advanceTimersByTimeAsync(0);
+    plugin.calculate(BARS, stuck);
+    const out = plugin.calculate(BARS, healthy);
+    plugin.update!(BARS, healthy, out, BARS.length - 1);
+    await vi.advanceTimersByTimeAsync(500);
+    expect(workers[0].terminated).toBe(true);
+    expect((plugin.calculate(BARS, stuck).meta as { errors: { limit?: string }[] }).errors[0]).toMatchObject({ limit: 'time' });
+    // The healthy one loads again in a new worker, with no error.
+    plugin.calculate(BARS, healthy);
+    await vi.advanceTimersByTimeAsync(0);
+    const back = plugin.calculate(BARS, healthy);
+    expect((back.meta as { errors: unknown[] }).errors).toEqual([]);
+    expect(back.series!.filter(Boolean).length).toBeGreaterThan(0);
+  });
+
+  it('lets an instance’s run go, and the worker once nothing is left', async () => {
+    const worker = new InProcessWorker([emaCross]);
+    const plugin = scriptWorkerIndicator(emaCross, { spawn: () => worker });
+    const disconnect = plugin.connect!(hostOf().host) as () => void;
+    const a = configOf();
+    const b = { ...configOf({ fast: 3 }), instanceId: 'e2' };
+    plugin.calculate(BARS, a);
+    plugin.calculate(BARS, b);
+    await settle();
+    plugin.release!(a);
+    expect(worker.sent.at(-1)).toMatchObject({ type: 'drop' });
+    expect(worker.terminated).toBe(false);
+    plugin.release!(b);
+    disconnect();
+    expect(worker.terminated).toBe(true);
+  });
+
+  it('keeps drawing what it had while it loads again', async () => {
+    const worker = new InProcessWorker([emaCross]);
+    const plugin = scriptWorkerIndicator(emaCross, { spawn: () => worker });
+    plugin.connect!(hostOf().host);
+    const config = configOf();
+    plugin.calculate(BARS, config);
+    await settle();
+    const shorter = BARS.slice(0, 250);
+    const meanwhile = plugin.calculate(shorter, config);
+    expect(meanwhile.series).toHaveLength(250);
+    expect(valuesOf(meanwhile).slice(0, 250)).toEqual(expected(BARS).values.slice(0, 250));
+  });
+
+  it('asks the chart once for the answers that came in one task', async () => {
+    const worker = new InProcessWorker([emaCross]);
+    const plugin = scriptWorkerIndicator(emaCross, { spawn: () => worker });
+    const { host, asked } = hostOf();
+    plugin.connect!(host);
+    const config = configOf();
+    const bars = BARS.slice(0, 200);
+    plugin.calculate(bars, config);
+    await settle();
+    asked.length = 0;
+    let out = plugin.calculate(bars, config);
+    for (let t = 0; t < 5; t++) {
+      bars[199] = { ...bars[199], close: bars[199].close + 0.1 };
+      out = plugin.update!(bars, config, out, 199)!;
+    }
+    await settle();
+    expect(asked).toHaveLength(1);
   });
 
   it('says why a worker could not run the script', async () => {

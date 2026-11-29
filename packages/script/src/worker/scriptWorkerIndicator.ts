@@ -32,9 +32,9 @@ export interface ScriptWorkerOptions {
    */
   spawn: () => ScriptWorkerLike;
   /**
-   * How long the worker may take to answer, in ms, before it is stopped
-   * and the script with it: a bar that never returns is stopped this way.
-   * Default 5000.
+   * How long one request may go unanswered, in ms, the first load of the
+   * bars among them, before the worker is stopped and the script it hung
+   * on with it: a bar that never returns is stopped this way. Default 5000.
    */
   timeoutMs?: number;
   /** How far each run may go in the worker: loop steps a bar, numbers a list, ms a run. */
@@ -49,14 +49,13 @@ interface Entry {
   readonly key: string;
   /** The bars it was loaded with, by identity: other bars load it again. */
   readonly bars: DataSeries;
+  /** What the chart draws: the instance's last output, kept while it loads again, till the first answer. */
   readonly output: IndicatorOutput;
   /** The bars the worker's run holds once what was sent is done. */
   length: number;
-  /** The last bar as last sent: bars that read otherwise were not sent. */
+  /** The bars as last sent; empty: load again at the next computation. */
   sent: string;
-  /** Requests sent and not answered. */
-  waiting: number;
-  /** Stopped: by a worker that did not answer, or one that could not run it. Loaded again only for other inputs or bars. */
+  /** Stopped: by a worker that hung on it, or one that could not run it. Loaded again only for other inputs or bars. */
   stopped: boolean;
 }
 
@@ -75,6 +74,14 @@ function emptyOutput(length: number): IndicatorOutput {
   return { values: new IndicatorValueMap(), series: new Array(length).fill(null), meta: { errors: [] } };
 }
 
+/** `output` cut or padded to `length` bars: drawn as it was while the bars load again. */
+function resized(output: IndicatorOutput, length: number): IndicatorOutput {
+  const series = output.series!;
+  if (series.length > length) series.length = length;
+  while (series.length < length) series.push(null);
+  return output;
+}
+
 class ScriptWorkerIndicator extends IndicatorBase {
   readonly descriptor: IndicatorDescriptor;
   private worker: ScriptWorkerLike | null = null;
@@ -83,6 +90,10 @@ class ScriptWorkerIndicator extends IndicatorBase {
   private readonly entries = new WeakMap<IndicatorConfig, Entry>();
   /** The runs in the worker, by number. */
   private readonly runs = new Map<number, Entry>();
+  /** The run of each request not yet answered, in the order sent: the worker answers in that order. */
+  private pending: number[] = [];
+  /** The instances whose answers came this task: the chart is asked once for each. */
+  private readonly due = new Set<Entry>();
   private nextRun = 1;
   private nextSeq = 1;
   private timer: ReturnType<typeof setTimeout> | null = null;
@@ -104,29 +115,42 @@ class ScriptWorkerIndicator extends IndicatorBase {
     };
   }
 
+  /** The instance is gone: its run goes, and the worker once it runs nothing. */
+  release(config: IndicatorConfig): void {
+    const entry = this.entries.get(config);
+    if (!entry) return;
+    this.entries.delete(config);
+    this.drop(entry);
+    if (this.runs.size === 0) this.stopWorker();
+  }
+
   /**
    * The worker's output for these bars when it has come, or is coming (a
-   * tick sent meanwhile); otherwise the bars are sent to be run, and the
-   * output is empty till the worker answers.
+   * tick sent meanwhile); otherwise the bars are sent to be run, and what
+   * was drawn stays till the worker answers.
    */
   calculate(data: DataSeries, config: IndicatorConfig): IndicatorOutput {
     const entry = this.entries.get(config);
-    if (entry && entry.key === keyOf(config) && entry.bars === data && (entry.stopped || entry.sent === sentOf(data))) return entry.output;
+    const current = entry && entry.key === keyOf(config) && entry.bars === data;
+    if (current && (entry.stopped || (entry.sent !== '' && entry.sent === sentOf(data)))) return entry.output;
     return this.load(data, config, entry).output;
   }
 
   /** A tick, or new bars, sent to the worker one bar each; the output stays as it is till the answer comes. */
   update(data: DataSeries, config: IndicatorConfig, prev: IndicatorOutput, from: number): IndicatorOutput | null {
     const entry = this.entries.get(config);
-    if (!entry || entry.output !== prev || entry.stopped || entry.key !== keyOf(config) || entry.bars !== data) return null;
-    // An older bar changed, or bars went missing: load them again.
-    if (from < entry.length - 1 || from > entry.length || data.length < entry.length) return null;
+    if (!entry || entry.output !== prev || entry.stopped || entry.key !== keyOf(config) || entry.bars !== data || entry.sent === '') return null;
+    if (from < entry.length - 1 || from > entry.length || data.length < entry.length) {
+      // An older bar changed, or bars went missing: the full computation that follows loads them again.
+      entry.sent = '';
+      return null;
+    }
     for (let i = from; i < data.length; i++) {
       const type = i === entry.length - 1 ? 'tick' : 'next';
       this.send(entry, { type, run: entry.run, seq: this.nextSeq++, bar: data[i] });
       if (type === 'next') entry.length = i + 1;
     }
-    while (prev.series!.length < data.length) prev.series!.push(null);
+    resized(prev, data.length);
     entry.sent = sentOf(data);
     return prev;
   }
@@ -138,10 +162,9 @@ class ScriptWorkerIndicator extends IndicatorBase {
       config,
       key: keyOf(config),
       bars: data,
-      output: emptyOutput(data.length),
+      output: before ? resized(before.output, data.length) : emptyOutput(data.length),
       length: data.length,
       sent: sentOf(data),
-      waiting: 0,
       stopped: false,
     };
     this.entries.set(config, entry);
@@ -160,14 +183,14 @@ class ScriptWorkerIndicator extends IndicatorBase {
 
   /** Forget a run here and in the worker. */
   private drop(entry: Entry): void {
-    this.runs.delete(entry.run);
-    if (this.worker && !entry.stopped) this.worker.postMessage({ type: 'drop', run: entry.run } satisfies ScriptWorkerRequest);
+    if (!this.runs.delete(entry.run)) return;
+    this.worker?.postMessage({ type: 'drop', run: entry.run } satisfies ScriptWorkerRequest);
   }
 
   private send(entry: Entry, request: ScriptWorkerRequest): void {
-    entry.waiting++;
+    this.pending.push(entry.run);
     this.ensureWorker().postMessage(request);
-    if (!this.timer) this.armTimer();
+    if (this.pending.length === 1) this.armTimer();
   }
 
   private ensureWorker(): ScriptWorkerLike {
@@ -180,29 +203,41 @@ class ScriptWorkerIndicator extends IndicatorBase {
     return worker;
   }
 
-  /** The worker has `timeoutMs` from now to answer, while anything waits. */
+  private stopWorker(): void {
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = null;
+    this.pending = [];
+    this.worker?.terminate();
+    this.worker = null;
+  }
+
+  /** The oldest request has `timeoutMs` from now to be answered. */
   private armTimer(): void {
     if (this.timer) clearTimeout(this.timer);
     this.timer = setTimeout(() => this.timedOut(), this.timeoutMs);
   }
 
   private receive(response: ScriptWorkerResponse): void {
-    const entry = this.runs.get(response.run);
-    if (entry) {
-      entry.waiting = Math.max(0, entry.waiting - 1);
-      if (response.type === 'patch') this.apply(entry, response.from, response.points, response.palette, response.drawings, response.errors);
-      else this.stop(entry, { bar: Math.max(0, entry.length - 1), message: response.message });
-    }
-    // An answer is progress: the clock starts again while anything still waits.
+    // Answered in the order sent: the oldest request is done, and the next has its own time.
+    this.pending.shift();
     if (this.timer) clearTimeout(this.timer);
     this.timer = null;
-    if ([...this.runs.values()].some((each) => each.waiting > 0)) this.armTimer();
-    if (entry) this.recompute(entry);
+    if (this.pending.length > 0) this.armTimer();
+    const entry = this.runs.get(response.run);
+    if (!entry) return;
+    if (response.type === 'patch') this.apply(entry, response.from, response.points, response.palette, response.drawings, response.errors);
+    else this.stop(entry, { bar: Math.max(0, entry.length - 1), message: response.message });
+    this.recompute(entry);
   }
 
   private apply(entry: Entry, from: number, points: (IndicatorValue | null)[], palette: string[], drawings: IndicatorOutput['drawings'], errors: ScriptError[]): void {
     const out = entry.output;
     const series = out.series!;
+    if (from === 0) {
+      // A load's answer: what was drawn while it ran goes.
+      out.values.clear();
+      series.fill(null);
+    }
     for (let k = 0; k < points.length; k++) {
       const i = from + k;
       // A point of a bar the chart no longer holds is passed over: the next load brings the bars as they are.
@@ -215,18 +250,21 @@ class ScriptWorkerIndicator extends IndicatorBase {
     out.meta = { ...out.meta, errors };
   }
 
-  /** The worker did not answer in time: it is stopped, and with it every run it held. */
+  /**
+   * The worker did not answer in time. It answers in order, so it hung on
+   * the oldest request: that run is stopped, the worker with it, and the
+   * other runs load again in a new one.
+   */
   private timedOut(): void {
     this.timer = null;
-    this.worker?.terminate();
-    this.worker = null;
+    const hung = this.pending[0];
+    this.stopWorker();
     const runs = [...this.runs.values()];
     this.runs.clear();
     for (const entry of runs) {
-      if (entry.waiting > 0) {
+      if (entry.run === hung) {
         this.stop(entry, { bar: Math.max(0, entry.length - 1), message: `the script did not answer within ${this.timeoutMs} ms, and was stopped`, limit: 'time' });
       } else {
-        // Its run went with the worker: the next computation loads it again.
         entry.sent = '';
       }
       this.recompute(entry);
@@ -235,13 +273,24 @@ class ScriptWorkerIndicator extends IndicatorBase {
 
   private stop(entry: Entry, error: ScriptError): void {
     entry.stopped = true;
-    entry.waiting = 0;
     this.runs.delete(entry.run);
     entry.output.meta = { ...entry.output.meta, errors: [error] };
   }
 
+  /** Ask the chart to compute the instance again, once for all the answers that came this task. */
   private recompute(entry: Entry): void {
-    for (const host of this.hosts) host.recompute(entry.config);
+    if (this.due.size === 0) queueMicrotask(() => this.flush());
+    this.due.add(entry);
+  }
+
+  private flush(): void {
+    const due = [...this.due];
+    this.due.clear();
+    for (const entry of due) {
+      // An instance let go, or loaded again since, is passed over.
+      if (this.entries.get(entry.config) !== entry) continue;
+      for (const host of this.hosts) host.recompute(entry.config);
+    }
   }
 }
 

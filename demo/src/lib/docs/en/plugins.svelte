@@ -275,7 +275,7 @@ revisesBefore(config) { return config.params.strength }`}</code></pre>
   <code>host.recompute(config)</code> with the instance's config. The chart then runs <code>calculate()</code> again,
   which now returns the answer, recomputes the indicators that read it, and draws. A config that chart does not hold is
   passed over, so calling every host is safe. A function <code>connect</code> returns is called when the chart lets the
-  plugin go.
+  plugin go, and <code>release(config)</code>, when there is one, when an instance is removed or its chart destroyed.
 </p>
 <pre><code>{`connect(host) {
   this.hosts.add(host)
@@ -283,14 +283,28 @@ revisesBefore(config) { return config.params.strength }`}</code></pre>
 }
 
 calculate(data, config) {
-  const ready = this.answers.get(config)
-  if (ready?.bars === data) return ready.output
+  // The bars are the same array as ticks come: tell them apart by their length and last close.
+  const asked = data.length + ':' + data.at(-1)?.close
+  const entry = this.entries.get(config)
+  if (entry?.asked === asked) return entry.output
+  // Asked once for these bars; what was drawn stays till the answer comes.
+  const next = { asked, output: entry?.output ?? { values: new Map(), series: data.map(() => null) } }
+  this.entries.set(config, next)
   this.ask(data, config).then((output) => {
-    this.answers.set(config, { bars: data, output })
+    if (this.entries.get(config) !== next) return
+    next.output = output
     for (const host of this.hosts) host.recompute(config)
   })
-  return { values: new Map(), series: data.map(() => null) }
+  return next.output
+}
+
+release(config) {
+  this.entries.delete(config)
 }`}</code></pre>
+<p>
+  A picture drawn with no page (<code>renderPriceChart</code>) draws what <code>calculate()</code> returns at once; it
+  does not wait for an output that comes later.
+</p>
 <p>
   <code>@tradecanvas/script</code> runs a script this way in a worker (<code>scriptWorkerIndicator</code>).
 </p>

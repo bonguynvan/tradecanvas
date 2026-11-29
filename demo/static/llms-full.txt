@@ -1723,7 +1723,9 @@ An indicator computed elsewhere (a worker, a server) returns what it has
 from `calculate`, sends the bars off, and calls `host.recompute(config)`
 when the answer is in: the chart runs `calculate` again (which now returns
 it), recomputes the indicators reading it, and draws. `connect` is called
-once a chart; a config that chart does not hold is passed over.
+once a chart; a config that chart does not hold is passed over. `release`
+is called when an instance is removed or its chart destroyed. A picture
+drawn with no page (`renderPriceChart`) does not wait for it.
 
 ```ts
 import { IndicatorBase } from '@tradecanvas/chart';
@@ -1740,7 +1742,7 @@ class ServerSignal extends IndicatorBase {
     plots: [{ key: 'value', title: 'Signal', color: 0 }],
   };
   private hosts = new Set<IndicatorPluginHost>();
-  private answers = new WeakMap<IndicatorConfig, { bars: DataSeries; output: IndicatorOutput }>();
+  private entries = new WeakMap<IndicatorConfig, { asked: string; output: IndicatorOutput }>();
 
   connect(host: IndicatorPluginHost): () => void {
     this.hosts.add(host);
@@ -1748,13 +1750,23 @@ class ServerSignal extends IndicatorBase {
   }
 
   calculate(data: DataSeries, config: IndicatorConfig): IndicatorOutput {
-    const ready = this.answers.get(config);
-    if (ready?.bars === data) return ready.output;
+    // The bars are the same array as ticks come: tell them apart by their length and last close.
+    const asked = `${data.length}:${data.at(-1)?.close}`;
+    const entry = this.entries.get(config);
+    if (entry?.asked === asked) return entry.output;
+    // Asked once for these bars; what was drawn stays till the answer comes.
+    const next = { asked, output: entry?.output ?? { values: new Map(), series: data.map(() => null) } };
+    this.entries.set(config, next);
     void askServer(data, config).then((output) => {
-      this.answers.set(config, { bars: data, output });
+      if (this.entries.get(config) !== next) return;
+      next.output = output;
       for (const host of this.hosts) host.recompute(config);
     });
-    return { values: new Map(), series: data.map(() => null) };
+    return next.output;
+  }
+
+  release(config: IndicatorConfig): void {
+    this.entries.delete(config);
   }
 }
 
