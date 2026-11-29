@@ -18,7 +18,7 @@ export function bybitInterval(timeframe: TimeFrame): string {
 export interface BybitAdapterOptions {
   /** REST base, default `https://api.bybit.com`. */
   restBase?: string;
-  /** WS base, default `wss://stream.bybit.com/v5/public/spot`. */
+  /** WS base; default the public stream of `category` (`wss://stream.bybit.com/v5/public/spot` for spot). */
   wsBase?: string;
   /** Product category, default `spot`. */
   category?: BybitCategory;
@@ -31,8 +31,9 @@ export interface BybitAdapterOptions {
 export class BybitAdapter extends WebSocketAdapter {
   constructor(options: BybitAdapterOptions = {}) {
     const restBase = options.restBase ?? 'https://api.bybit.com';
-    const wsBase = options.wsBase ?? 'wss://stream.bybit.com/v5/public/spot';
     const category = options.category ?? 'spot';
+    // Each category has its stream: a linear perpetual's klines are not on the spot one.
+    const wsBase = options.wsBase ?? `wss://stream.bybit.com/v5/public/${category}`;
     super({
       name: 'bybit',
       wsUrl: () => wsBase,

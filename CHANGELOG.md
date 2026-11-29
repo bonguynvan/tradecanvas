@@ -17,6 +17,7 @@
 
 ### Fixed
 
+- **`BybitAdapter` streams the category it is given** (`@tradecanvas/core`): with `category: 'linear'` or `'inverse'` it opened the spot stream, so a perpetual's bars never came; it now opens `wss://stream.bybit.com/v5/public/<category>` unless `wsBase` says otherwise (#514).
 - **The toolbar's menus open over the order ticket in the dock** (`@tradecanvas/chart`): the ticket kept a dialog's place in the stack there, so the Trade menu, opened with the ticket shown, went under it (#510).
 
 ## 3.0.0 (2026-11-25)
