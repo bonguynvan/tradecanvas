@@ -182,3 +182,47 @@ describe('scriptIndicator: colours a bar at a time, fills, backgrounds, marks in
   });
 });
 
+describe('scriptIndicator: conditions an alert can be set on', () => {
+  const crossing = defineScript({
+    id: 'crossAlert',
+    name: 'Cross alert',
+    overlay: true,
+    setup({ plot, alertCondition }) {
+      const fast = ta.ema(5);
+      const slow = ta.ema(20);
+      const up = ta.crossover();
+      const line = plot('Fast');
+      const crossUp = alertCondition('Cross up', { message: 'EMA 5 crossed over EMA 20' });
+      return (bar) => {
+        const f = line.set(fast(bar.close));
+        crossUp.set(up(f, slow(bar.close)));
+      };
+    },
+  });
+  const config = { id: 'crossAlert', instanceId: 'c', params: {} };
+
+  it('says them on its descriptor, keyed a0, a1…', () => {
+    expect(scriptIndicator(crossing).descriptor.alertConditions).toEqual([{ key: 'a0', title: 'Cross up', message: 'EMA 5 crossed over EMA 20' }]);
+  });
+
+  it('holds 1 on the bars a condition holds and 0 on every other bar it ran', () => {
+    const series = scriptIndicator(crossing).calculate(BARS, config).series ?? [];
+    const values = series.map((p) => p?.a0);
+    expect(values.every((v) => v === 0 || v === 1)).toBe(true);
+    expect(values.filter((v) => v === 1).length).toBeGreaterThan(2);
+  });
+
+  it('takes a condition back when a tick undoes it', () => {
+    const plugin = scriptIndicator(crossing);
+    const series = plugin.calculate(BARS, config).series ?? [];
+    const at = series.findIndex((p, i) => i > 30 && p?.a0 === 1);
+    const data = BARS.slice(0, at + 1);
+    const prev = plugin.calculate(data, config);
+    expect(prev.series?.[at]?.a0).toBe(1);
+    // The live bar falls back: no cross on it now.
+    const ticked = [...data.slice(0, -1), { ...data[at], close: data[at].low - 5, low: data[at].low - 5 }];
+    const after = plugin.update!(ticked, config, prev, at)!;
+    expect(after.series?.[at]?.a0).toBe(0);
+  });
+});
+

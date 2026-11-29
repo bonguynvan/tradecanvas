@@ -81,7 +81,7 @@ export function moveAlertsToHeirs(
     const channel = heirOf(alert.channel);
     const target = alert.target ? heirOf(alert.target) : null;
     if (!channel && !target) continue;
-    const { percent, bars, onBarClose, expiresAt } = alert;
+    const { percent, bars, onBarClose, expiresAt, whenTrue } = alert;
     alerts.removeAlert(alert.id);
     alerts.addAlert(alert.price, alert.condition, alert.message, alert.repeating, channel ?? alert.channel, alert.label, {
       ...(alert.target ? { target: target ?? alert.target } : {}),
@@ -89,6 +89,7 @@ export function moveAlertsToHeirs(
       ...(bars !== undefined ? { bars } : {}),
       ...(onBarClose ? { onBarClose } : {}),
       ...(expiresAt !== undefined ? { expiresAt } : {}),
+      ...(whenTrue ? { whenTrue } : {}),
     });
   }
 }

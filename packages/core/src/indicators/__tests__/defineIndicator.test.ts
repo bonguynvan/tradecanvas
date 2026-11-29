@@ -350,3 +350,52 @@ describe('defineIndicator', () => {
     expect(out.values.size).toBe(2);
   });
 });
+
+describe('defineIndicator: conditions an alert can be set on', () => {
+  const crossing = defineIndicator({
+    id: 'crossing',
+    name: 'Crossing',
+    placement: 'overlay',
+    plots: [{ key: 'fast', title: 'Fast', color: 0 }],
+    alertConditions: [{ key: 'up', title: 'Cross up', message: 'Up we go' }],
+    calculate: ({ bars }) => ({ fast: bars.close, up: bars.close.map((c, i) => i > 0 && c > bars.close[i - 1]) }),
+  });
+  const data = [10, 11, 10, 12].map((close, i) => ({ time: i * 60_000, open: close, high: close, low: close, close, volume: 1 }));
+
+  it('says them on its descriptor', () => {
+    expect(crossing.descriptor.alertConditions).toEqual([{ key: 'up', title: 'Cross up', message: 'Up we go' }]);
+  });
+
+  it('holds 1 on the bars a condition holds and 0 on the others, not as marks', () => {
+    const series = crossing.calculate(data, { id: 'crossing', instanceId: 'c', params: {} }).series ?? [];
+    expect(series.map((p) => p?.up)).toEqual([0, 1, 0, 1]);
+  });
+});
+
+describe('defineIndicator: a condition with no plots declared', () => {
+  it('is not found as a line to draw', () => {
+    const plugin = defineIndicator({
+      id: 'found',
+      name: 'Found',
+      alertConditions: [{ key: 'up', title: 'Up' }],
+      calculate: ({ bars }) => ({ value: bars.close, up: bars.close.map(() => false) }),
+    });
+    expect(plugin.descriptor.plots?.map((p) => p.key)).toEqual(['value']);
+  });
+});
+
+describe('defineIndicator: a condition key of its own', () => {
+  const base = { id: 'k', name: 'K', calculate: () => ({ v: [], up: [] }) };
+  it('is refused twice, empty, or as a plot’s key', () => {
+    expect(() => defineIndicator({ ...base, alertConditions: [{ key: 'up', title: 'A' }, { key: 'up', title: 'B' }] })).toThrow(/twice/);
+    expect(() => defineIndicator({ ...base, alertConditions: [{ key: '', title: 'A' }] })).toThrow(/needs a key/);
+    expect(() => defineIndicator({ ...base, plots: [{ key: 'up', title: 'Up', color: 0 }], alertConditions: [{ key: 'up', title: 'A' }] })).toThrow(/plot and an alert condition/);
+  });
+
+  it('holds a number other than 0 as 1, and none (NaN) as 0', () => {
+    const plugin = defineIndicator({ id: 'n', name: 'N', plots: [{ key: 'v', title: 'V', color: 0 }], alertConditions: [{ key: 'c', title: 'C' }], calculate: () => ({ v: [1, 1, 1], c: [2, Number.NaN, 0] }) });
+    const data = [1, 2, 3].map((t) => ({ time: t, open: 1, high: 1, low: 1, close: 1, volume: 1 }));
+    expect((plugin.calculate(data, { id: 'n', instanceId: 'n', params: {} }).series ?? []).map((p) => p?.c)).toEqual([1, 0, 0]);
+  });
+});
+

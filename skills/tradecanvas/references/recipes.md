@@ -1020,7 +1020,11 @@ drawn in `style.colors[avgColor[i]]`, a bar without one in `color`.
 An indicator of your own (`IndicatorBase`) can also return `drawings` with its
 output: labels, lines and boxes at `{ bar, value }` points (`bar` is the
 place among the chart's bars), drawn over its plots and not saved as the
-viewer's drawings. `calculate` gets each number input within its
+viewer's drawings.
+To let the viewer set an alert on a moment the indicator says, name a line in
+`alertConditions` (`[{ key: 'up', title: 'Cross up', message: 'Fast over slow' }]`)
+and return `true` on the bars it holds: the widget's alert form lists it as
+"<name>: Cross up", and the alert fires as it turns true. `calculate` gets each number input within its
 `min` and `max` (whole for `kind: 'int'`). Leave `plots` out and every line
 returned is drawn as a line (declare them when `calculate` returns nothing
 for too few bars). `fills`, `scale`,

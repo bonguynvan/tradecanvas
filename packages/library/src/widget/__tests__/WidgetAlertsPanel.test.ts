@@ -103,6 +103,46 @@ describe('alerts panel form', () => {
   });
 });
 
+describe('alerts panel: the conditions of an indicator', () => {
+  beforeEach(() => {
+    panel.setSources([
+      { channel: 'price', label: 'Price' },
+      { channel: 'cross:p0', label: 'EMA Cross' },
+      { channel: 'cross:a0', label: 'EMA Cross: Cross up', kind: 'condition', message: 'Fast crossed over slow' },
+    ]);
+  });
+
+  it('asks nothing more of a condition: no comparison, no value, no move', () => {
+    choose('.tcw-alerts-source', 'cross:a0');
+    expect($<HTMLSelectElement>('.tcw-alerts-condition').hidden).toBe(true);
+    expect($<HTMLElement>('.tcw-alerts-price').closest('[hidden]')).not.toBeNull();
+    expect($<HTMLInputElement>('.tcw-alerts-message').placeholder).toBe('Fast crossed over slow');
+    choose('.tcw-alerts-source', 'price');
+    expect($<HTMLSelectElement>('.tcw-alerts-condition').hidden).toBe(false);
+  });
+
+  it('adds an alert that fires as the condition turns true, with its own message unless one is typed', () => {
+    choose('.tcw-alerts-source', 'cross:a0');
+    submit();
+    expect(added[0]).toEqual({ price: 0.5, condition: 'crossingUp', message: 'Fast crossed over slow', channel: 'cross:a0', label: 'EMA Cross: Cross up', options: { whenTrue: true } });
+    choose('.tcw-alerts-source', 'cross:a0');
+    $<HTMLInputElement>('.tcw-alerts-message').value = 'Mine';
+    submit();
+    expect(added[1].message).toBe('Mine');
+  });
+
+  it('is no line to compare with: the targets leave conditions out', () => {
+    const targets = [...$<HTMLSelectElement>('.tcw-alerts-target').options].map((o) => o.value);
+    expect(targets).toContain('cross:p0');
+    expect(targets).not.toContain('cross:a0');
+  });
+
+  it('is told in the list by its name alone', () => {
+    const words = describeAlert({ id: 'a', price: 0.5, condition: 'crossingUp', triggered: false, channel: 'cross:a0', label: 'EMA Cross: Cross up', whenTrue: true }, EN_TRANSLATOR, (p) => p.toFixed(2));
+    expect(words).toBe('EMA Cross: Cross up');
+  });
+});
+
 describe('alerts panel list', () => {
   it('says what each alert watches, when it looks, until when', () => {
     panel.setAlerts([

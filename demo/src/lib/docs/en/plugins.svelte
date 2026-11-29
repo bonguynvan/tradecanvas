@@ -221,6 +221,12 @@ class TurningMacd extends IndicatorBase {
     <code>{'{'} kind: 'label', at, text, position, color {'}'}</code>, <code>{'{'} kind: 'line', from, to, extend {'}'}</code>,
     <code>{'{'} kind: 'box', from, to, fill, text {'}'}</code>. They are not the viewer's drawings: nothing picks,
     moves or saves them, and they show and hide with the indicator.</li>
+  <li><strong>Moments to be told of</strong>: <code>alertConditions</code> names output fields that are 1 on the bars
+    a condition holds (a cross, a signal) and 0 on the others, each with a <code>title</code> and a
+    <code>message</code>. The widget's alert form lists each as <em>name: title</em>, asks nothing more of it, and the
+    alert fires as the condition turns true, once. A condition that holds on the forming bar and not when it closes
+    still fires: "Only on bar close" looks at closed bars alone. With <code>defineIndicator</code>, return
+    <code>true</code> on those bars; an indicator of your own declares <code>plots</code> beside them.</li>
 </ul>
 
 <h3>Live ticks: update and revisesBefore</h3>
