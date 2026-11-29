@@ -965,6 +965,7 @@ const th: SiteMessages = {
       indicators: 'อินดิเคเตอร์',
       'drawing-tools': 'เครื่องมือวาด',
       plugins: 'ปลั๊กอิน',
+      scripts: 'สคริปต์',
       performance: 'ประสิทธิภาพ',
       trading: 'เลเยอร์การเทรด',
       finance: 'กราฟการเงิน',

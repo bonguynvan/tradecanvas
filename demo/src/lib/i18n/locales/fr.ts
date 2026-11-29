@@ -965,6 +965,7 @@ const fr: SiteMessages = {
       indicators: 'Indicateurs',
       'drawing-tools': 'Outils de dessin',
       plugins: 'Plugins',
+      scripts: 'Scripts',
       performance: 'Performances',
       trading: 'Surcouche de trading',
       finance: 'Graphiques financiers',

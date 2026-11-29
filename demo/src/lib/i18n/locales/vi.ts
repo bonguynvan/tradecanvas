@@ -965,6 +965,7 @@ const vi: SiteMessages = {
       indicators: 'Chỉ báo',
       'drawing-tools': 'Công cụ vẽ',
       plugins: 'Plugin',
+      scripts: 'Script',
       performance: 'Hiệu năng',
       trading: 'Lớp phủ giao dịch',
       finance: 'Biểu đồ tài chính',

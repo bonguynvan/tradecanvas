@@ -965,6 +965,7 @@ const zhHant: SiteMessages = {
       indicators: '指標',
       'drawing-tools': '繪圖工具',
       plugins: '外掛',
+      scripts: '腳本',
       performance: '效能',
       trading: '交易圖層',
       finance: '金融圖表',

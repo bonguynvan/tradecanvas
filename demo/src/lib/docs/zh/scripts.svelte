@@ -1,0 +1,182 @@
+<script lang="ts">
+  import { useI18n } from '$lib/i18n/context.svelte';
+
+  const { href } = useI18n();
+</script>
+
+<svelte:head>
+  <title>脚本 — TradeCanvas 文档</title>
+  <meta name="description" content="用 @tradecanvas/script 逐根K线编写指标：保留的状态、过去的值、流式的 ta 计算、颜色、绘图、提醒和更高周期，实时K线在每个 tick 重新运行。" />
+</svelte:head>
+
+<h1>脚本</h1>
+<p>
+  <code>@tradecanvas/script</code> 按交易者看图的方式编写指标：一次一根K线。
+  脚本在K线之间保留数值、读回自己过去的值、运行一次接收一根K线的 <code>ta</code> 计算，
+  并在每个 tick 重新运行实时K线。它最终是一个普通的指标，因此绘制、定坐标、保存和提醒都与内置指标一样。
+</p>
+<p class="note">
+  这个包还没有发布到 npm：首个版本正在准备中，在此之前它的 API 仍可能变化。
+  对于一次性在整个序列上计算的指标，<a href={href('/docs/plugins')}>插件</a>是目前已发布的方式。
+</p>
+
+<h2>第一个脚本</h2>
+<pre><code>{`import { defineScript, scriptIndicator, ta } from '@tradecanvas/script'
+
+const emaCross = defineScript({
+  id: 'emaCross',
+  name: 'EMA Cross',
+  overlay: true,
+  inputs: {
+    fast: { default: 9, kind: 'int', min: 1 },
+    slow: { default: 21, kind: 'int', min: 1 },
+  },
+  setup({ inputs, plot, shape }) {
+    const fast = ta.ema(inputs.fast)
+    const slow = ta.ema(inputs.slow)
+    const up = ta.crossover()
+    const fastLine = plot('Fast', { color: '#f5c542' })
+    const slowLine = plot('Slow', { color: '#3b82f6' })
+    const mark = shape('Cross up', { shape: 'triangleUp', position: 'belowBar', color: '#22c55e' })
+    return (bar) => {
+      const f = fastLine.set(fast(bar.close))
+      const s = slowLine.set(slow(bar.close))
+      mark.set(up(f, s))
+    }
+  },
+})
+
+chart.registerIndicator(scriptIndicator(emaCross))
+chart.addIndicator('emaCross', { fast: 12 })`}</code></pre>
+<p>
+  输入就是指标的设置：组件的设置对话框会显示它们，
+  <code>addIndicator</code> 按名称接收它们。
+</p>
+
+<h2>脚本如何运行</h2>
+<ul>
+  <li>
+    <strong><code>setup</code> 只运行一次。</strong>它声明各条线、标记、填充和水平线，创建
+    <code>ta</code> 计算和保留的状态，并返回每根K线要运行的函数。
+  </li>
+  <li>
+    <strong>每个 <code>ta</code> 计算都有自己的状态：</strong>调用两次 <code>ta.ema(9)</code> 就是两条
+    均线。请在 <code>setup</code> 中创建它们，不要在K线上创建，并且每根K线都要喂给每一个：只在部分K线上喂入的计算，
+    只会对那些K线求平均。它们的数值与图表内置指标的数值一致。
+  </li>
+  <li>
+    <strong>已收盘的K线只运行一次；最后一根K线保持实时。</strong>一个 tick 从前一根K线留下的状态重新运行它，
+    所以一个 tick 的开销是一根K线，而不是整个序列。
+  </li>
+  <li>
+    <strong>把数值保存在 <code>state</code> 中。</strong>脚本通过 <code>state.var</code>、
+    <code>state.array</code> 和 <code>state.series</code> 保留的内容，以及 <code>ta</code> 计算，会在 tick 之前被恢复。
+    <code>setup</code> 中普通的 <code>let</code> 不会，因此一个 tick 会把数值重复计入其中。
+  </li>
+  <li>
+    <strong>某根K线抛出异常时，脚本就停在那里。</strong>输出的 <code>meta.errors</code> 说明是哪根
+    K线以及原因。实时K线上的 tick 会重新运行它；该K线收盘后，脚本会一直停止，直到
+    K线被重新加载。
+  </li>
+</ul>
+<pre><code>{`setup({ plot, state, prices }) {
+  const highest = state.var(Number.NaN)   // kept from bar to bar, put back before a tick
+  const line = plot('Highest close')
+  return (bar) => {
+    highest.value = Number.isNaN(highest.value) ? bar.close : Math.max(highest.value, bar.close)
+    line.set(highest.value)
+    const before = prices.close.at(1)     // the close one bar back
+  }
+}`}</code></pre>
+
+<h2>不依赖图表运行脚本</h2>
+<p>
+  <code>ScriptRun</code> 在你自己的K线上运行脚本，可用于测试、worker 或服务器。它的输出为每条线保存一个
+  类型化数组。
+</p>
+<pre><code>{`import { ScriptRun } from '@tradecanvas/script'
+
+const run = new ScriptRun(emaCross, { fast: 12 })
+run.load(bars)          // every closed bar
+run.tick(liveBar)       // the live bar again, as a tick changes it
+run.next(newBar)        // the live bar closed, a new one opened
+run.output.plots[0].values`}</code></pre>
+
+<h2>颜色、填充和背景</h2>
+<ul>
+  <li><code>line.set(value, color)</code> 为某根K线指定它自己的颜色；线条通向该K线的那一段采用这个颜色。</li>
+  <li><code>fill(plotA, plotB, {'{'} color {'}'})</code> 为两条线之间着色；<code>.set(color)</code> 为某根K线的那一段着色。</li>
+  <li><code>bgcolor()</code> 为K线背后的窗格着色，位于K线和水平线之后。</li>
+  <li><code>plot(title, {'{'} kind: 'area' {'}'})</code> 为线下方直到零的区域着色。</li>
+  <li><code>barcolor()</code> 为K线的蜡烛着色，适用于绘制在价格上的脚本，以及蜡烛图或 OHLC 柱状图。</li>
+  <li><code>hline(70, {'{'} color: '#ef4444', lineStyle: 'solid' {'}'})</code> 以自己的颜色和线型绘制一条水平线；不指定时它是淡色的虚线。</li>
+</ul>
+<pre><code>{`setup({ plot, fill, bgcolor, hline }) {
+  const rsi = ta.rsi(14)
+  const line = plot('RSI', { color: '#a78bfa' })
+  const zone = bgcolor()
+  hline(70, { color: '#ef4444', title: 'Overbought' })
+  hline(30, { color: '#22c55e', title: 'Oversold' })
+  return (bar) => {
+    const value = line.set(rsi(bar.close))
+    zone.set(value > 70 ? '#ef444422' : value < 30 ? '#22c55e22' : undefined)
+  }
+}`}</code></pre>
+
+<h2>标签、线段和方框</h2>
+<p>
+  在 <code>setup</code> 中调用 <code>drawings()</code> 会得到一个可供绘制的列表。在K线上，<code>label</code>、
+  <code>line</code> 和 <code>box</code> 各返回一个句柄，之后可以对它 <code>set()</code> 或 <code>remove()</code>。
+  一个点是 <code>{'{'} bar, value {'}'}</code>，其中 <code>bar</code> 是K线的索引。超过某一种类的上限（未设置时为 50，
+  最多 500）时，最旧的会被移除。跨K线保留的句柄请放在 <code>state.var</code> 中，这样 tick 会把它恢复。
+</p>
+<pre><code>{`setup({ drawings }) {
+  const draw = drawings({ maxLabels: 20 })
+  return (bar) => {
+    if (bar.close > bar.open * 1.02) {
+      draw.label({ at: { bar: bar.index, value: bar.high }, text: '+2%' })
+    }
+  }
+}`}</code></pre>
+
+<h2>提醒</h2>
+<p>
+  在 <code>setup</code> 中，<code>alertCondition(title, {'{'} message {'}'})</code> 为一个时刻命名，
+  <code>.set(true)</code> 标记该时刻成立的K线。组件的提醒表单以
+  <em>名称: 标题</em> 列出它，在其上设置的提醒会在它变为 true 时触发。
+</p>
+<pre><code>{`setup({ alertCondition }) {
+  const cross = ta.crossover()
+  const fast = ta.ema(9)
+  const slow = ta.ema(21)
+  const crossed = alertCondition('Fast crosses up', { message: 'EMA 9 crossed above EMA 21' })
+  return (bar) => { crossed.set(cross(fast(bar.close), slow(bar.close))) }
+}`}</code></pre>
+
+<h2>更高周期</h2>
+<p>
+  <code>request.security(interval, setup)</code> 读取同一品种的更高周期，由图表自己的K线合成，
+  并按交易所的时钟划分交易日。每根K线读取在它自己之前收盘的最后一根更高周期K线的值，
+  该值此后不会再变化。使用
+  <code>{'{'} live: true {'}'}</code> 时，它读取正在形成的K线在该K线时刻的值，这会重绘。
+  两者都不会读取图表自身K线之后的K线。
+</p>
+<pre><code>{`setup({ plot, request }) {
+  const hourly = request.security('1h', () => {
+    const avg = ta.sma(20)
+    return (bar) => avg(bar.close)
+  })
+  const line = plot('SMA 20, 1h')
+  return (bar) => { line.set(hourly(bar)) }
+}`}</code></pre>
+<p>
+  周期由一个数量和一个单位组成：<code>'15m'</code>、<code>'1h'</code>、<code>'4h'</code>、<code>'1d'</code>、
+  <code>'1w'</code>、<code>'1M'</code>。它必须高于图表的K线周期。目前还不能读取其他品种。
+</p>
+
+<h2>尚未提供的功能</h2>
+<ul>
+  <li><code>request.security</code> 中的其他品种。</li>
+  <li>在 worker 中运行脚本，并限制循环、时间和内存。脚本和插件一样，是你信任的代码。</li>
+  <li>Pine Script 源码：计划提供一个编译成这类脚本的编译器。</li>
+</ul>
