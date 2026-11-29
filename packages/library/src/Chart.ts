@@ -603,6 +603,8 @@ export class Chart {
     this.indicatorEngine.setTheme(this.themeManager.getTheme());
     // The bars a colour by bar falls on.
     this.indicatorEngine.setBarShape(barShapeOf(options.chartType));
+    // A plugin's output that comes later (a worker's, a server's): computed again with the chart's bars, and drawn.
+    this.indicatorEngine.onRecompute((instanceId) => this.recomputeIndicator(instanceId));
     this.panes = new PaneLayout(this.layoutManager, this.indicatorEngine, (bounds) => this.crosshairHandler.setReportBounds(bounds));
     this.indicatorPanes = new IndicatorPanes(this.indicatorEngine, this.layoutManager, {
       passStyle: (from, heir) => this.panes.passStyle(from, heir),
@@ -2011,6 +2013,13 @@ export class Chart {
     for (const instanceId of readers) this.indicatorEngine.updateIndicator(instanceId, {}, data);
     this.announceIndicatorUpdate(0);
     this.updateViewportAndRender();
+  }
+
+  /** An indicator whose plugin's output came in later: computed again, with those that read it, and drawn. */
+  private recomputeIndicator(instanceId: string): void {
+    if (this.disposed) return;
+    this.indicatorEngine.updateIndicator(instanceId, {}, this.indicatorBars());
+    this.indicatorsLandedSoon();
   }
 
   /** The bars given for `symbol`, or null. */
@@ -7250,6 +7259,8 @@ export class Chart {
     this.disposed = true;
     // Its recomputes in the worker go with it: none lands on a chart that is gone.
     this.indicatorEngine.stopWorker();
+    // Plugins whose outputs come later stop sending them here.
+    this.indicatorEngine.disconnectPlugins();
     this.indicatorWorker?.release();
     this.indicatorWorker = null;
     this.stopWatchingVisibility?.();

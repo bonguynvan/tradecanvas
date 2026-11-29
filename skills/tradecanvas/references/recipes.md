@@ -1226,6 +1226,50 @@ class SwingHighs extends IndicatorBase {
 export const swingHighs = new SwingHighs();
 ```
 
+### Outputs that come later: `connect`
+
+An indicator computed elsewhere (a worker, a server) returns what it has
+from `calculate`, sends the bars off, and calls `host.recompute(config)`
+when the answer is in: the chart runs `calculate` again (which now returns
+it), recomputes the indicators reading it, and draws. `connect` is called
+once a chart; a config that chart does not hold is passed over.
+
+```ts
+import { IndicatorBase } from '@tradecanvas/chart';
+import type { DataSeries, IndicatorConfig, IndicatorDescriptor, IndicatorOutput, IndicatorPluginHost } from '@tradecanvas/chart';
+
+declare function askServer(data: DataSeries, config: IndicatorConfig): Promise<IndicatorOutput>;
+
+class ServerSignal extends IndicatorBase {
+  readonly descriptor: IndicatorDescriptor = {
+    id: 'serverSignal',
+    name: 'Server signal',
+    placement: 'panel',
+    defaultConfig: {},
+    plots: [{ key: 'value', title: 'Signal', color: 0 }],
+  };
+  private hosts = new Set<IndicatorPluginHost>();
+  private answers = new WeakMap<IndicatorConfig, { bars: DataSeries; output: IndicatorOutput }>();
+
+  connect(host: IndicatorPluginHost): () => void {
+    this.hosts.add(host);
+    return () => this.hosts.delete(host);
+  }
+
+  calculate(data: DataSeries, config: IndicatorConfig): IndicatorOutput {
+    const ready = this.answers.get(config);
+    if (ready?.bars === data) return ready.output;
+    void askServer(data, config).then((output) => {
+      this.answers.set(config, { bars: data, output });
+      for (const host of this.hosts) host.recompute(config);
+    });
+    return { values: new Map(), series: data.map(() => null) };
+  }
+}
+
+export const serverSignal = new ServerSignal();
+```
+
 ### Drawing more than its plots
 
 `IndicatorBase.render` draws the descriptor's `plots` and `fills`. Override

@@ -74,6 +74,10 @@ export class IndicatorEngine {
   private sessionStart: number | null = null;
   /** Whether the bars drawn carry times of their own: not Renko bricks, Kagi lines and the like. */
   private barsTimed = true;
+  /** What each connected plugin returned to be let go with (`IndicatorPlugin.connect`), by indicator id. */
+  private disconnects = new Map<string, () => void>();
+  /** Who computes an instance again when its output comes in later. */
+  private recomputeHandler: ((instanceId: string) => void) | null = null;
   /** The full recomputes sent to the indicator worker (`useWorker`), and their replies. */
   private worker = new IndicatorWorkerBridge({
     instance: (id) => this.instances.get(id),
@@ -95,7 +99,35 @@ export class IndicatorEngine {
   }
 
   register(plugin: IndicatorPlugin): void {
-    this.registry.set(plugin.descriptor.id, plugin);
+    const id = plugin.descriptor.id;
+    if (this.registry.get(id) === plugin) return;
+    this.registry.set(id, plugin);
+    // The plugin it takes the place of is let go.
+    this.disconnects.get(id)?.();
+    this.disconnects.delete(id);
+    const disconnect = plugin.connect?.({ recompute: (config) => this.recomputeAsked(config) });
+    if (typeof disconnect === 'function') this.disconnects.set(id, disconnect);
+  }
+
+  /**
+   * Who computes an instance again when its plugin's output comes in later
+   * (`IndicatorPlugin.connect`): the chart, which holds the bars.
+   */
+  onRecompute(handler: ((instanceId: string) => void) | null): void {
+    this.recomputeHandler = handler;
+  }
+
+  /** Let every plugin connected go: the chart is going. */
+  disconnectPlugins(): void {
+    for (const disconnect of this.disconnects.values()) disconnect();
+    this.disconnects.clear();
+    this.recomputeHandler = null;
+  }
+
+  /** A plugin's output came in for `config`: the instance holding that very config is computed again. */
+  private recomputeAsked(config: IndicatorConfig): void {
+    const instance = this.instances.get(config.instanceId);
+    if (instance?.config === config) this.recomputeHandler?.(config.instanceId);
   }
 
   getAvailableIndicators(): IndicatorDescriptor[] {

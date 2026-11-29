@@ -78,10 +78,28 @@ A run stops a script at the bar that goes past one of its limits, and says which
 
 Set them with `new ScriptRun(script, params, { limits: { loopSteps: 10_000, runMs: 200 } })`, or `scriptIndicator(script, { limits })`. A higher interval's run keeps to the same loop steps and list sizes; its time counts in the script's. A script that catches the error and goes on is stopped all the same. A bar that never returns, a loop without `loop()`, is not stopped on the page's thread: that needs a worker.
 
+## In a worker
+
+A script can run in a worker, so a bar that never returns cannot hang the page. The worker's module serves the scripts, and the page registers each through `scriptWorkerIndicator`:
+
+```ts
+// scripts.worker.ts
+import { serveScripts } from '@tradecanvas/script'
+import { emaCross } from './emaCross'
+serveScripts([emaCross])
+
+// the page
+chart.registerIndicator(scriptWorkerIndicator(emaCross, {
+  spawn: () => new Worker(new URL('./scripts.worker.ts', import.meta.url), { type: 'module' }),
+  timeoutMs: 5000,
+}))
+```
+
+The page sends the bars once, then one bar a tick, and draws the points the worker sends back from that bar on; until the first answer the indicator draws nothing. A worker that does not answer within `timeoutMs` (5 seconds unless set) is stopped, and its scripts with it: their error says so (`limit: 'time'`), and they load again for other inputs or other bars. The setup also runs once on the page, to know what the script draws. `limits` are passed on to the worker's runs.
+
 ## Not there yet
 
 - Other symbols in `request.security`.
-- A script run in a worker, which can be stopped from outside: until then, scripts are code you trust, as plugins are.
 - Pine Script source: a compiler to these scripts is planned.
 
 The guide: [tradecanvas.dev/docs/scripts](https://tradecanvas.dev/docs/scripts).

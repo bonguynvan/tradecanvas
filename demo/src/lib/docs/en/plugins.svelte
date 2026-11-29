@@ -267,6 +267,34 @@ revisesBefore(config) { return config.params.strength }`}</code></pre>
   there too. Leave it out when only bars from <code>from</code> on change.
 </p>
 
+<h3>Outputs that come later: connect</h3>
+<p>
+  An indicator computed somewhere else (in a worker, on a server) cannot answer <code>calculate()</code> at once.
+  <code>connect(host)</code> is called once for each chart the plugin is registered with: return what it has from
+  <code>calculate()</code> (an empty output at first), send the bars off, and when the answer is in, call
+  <code>host.recompute(config)</code> with the instance's config. The chart then runs <code>calculate()</code> again,
+  which now returns the answer, recomputes the indicators that read it, and draws. A config that chart does not hold is
+  passed over, so calling every host is safe. A function <code>connect</code> returns is called when the chart lets the
+  plugin go.
+</p>
+<pre><code>{`connect(host) {
+  this.hosts.add(host)
+  return () => this.hosts.delete(host)
+}
+
+calculate(data, config) {
+  const ready = this.answers.get(config)
+  if (ready?.bars === data) return ready.output
+  this.ask(data, config).then((output) => {
+    this.answers.set(config, { bars: data, output })
+    for (const host of this.hosts) host.recompute(config)
+  })
+  return { values: new Map(), series: data.map(() => null) }
+}`}</code></pre>
+<p>
+  <code>@tradecanvas/script</code> runs a script this way in a worker (<code>scriptWorkerIndicator</code>).
+</p>
+
 <h3>Drawing it</h3>
 <p>
   <code>IndicatorBase</code>'s <code>render()</code> draws the <code>plots</code> and <code>fills</code> on the pane's
