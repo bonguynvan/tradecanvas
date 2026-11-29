@@ -68,6 +68,7 @@ export const UI_ICONS: Readonly<Record<string, IconDef>> = {
   info: { d: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0zM12 11V16.5', dots: [[12, 7.75, 1.25]] }, // Symbol info
   chevronLeft: { d: 'M15 5L8 12L15 19' }, // Scroll left
   chevronRight: { d: 'M9 5L16 12L9 19' }, // Scroll right
+  toLatest: { d: 'M6 5L13 12L6 19M17.5 5V19' }, // Go to the latest bar
   reset: { d: 'M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4v4.5H9' }, // Reset the view
   calendar: { d: 'M5.5 5h13a2 2 0 0 1 2 2v11.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3.5 10H20.5M8 3V7M16 3V7' }, // Go to date
   star: { d: 'M12 3.5L14.6 9L20.5 9.6L16 13.6L17.3 19.5L12 16.5L6.7 19.5L8 13.6L3.5 9.6L9.4 9z' }, // Favourite

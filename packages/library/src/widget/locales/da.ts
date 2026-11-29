@@ -204,6 +204,7 @@ export const DA_MESSAGES: WidgetMessages = {
   'nav.zoomOut': 'Zoom ud',
   'nav.scrollLeft': 'Rul til venstre',
   'nav.scrollRight': 'Rul til højre',
+  'nav.latest': 'Gå til seneste lys',
   'nav.reset': 'Nulstil grafvisning',
 
   // Screen readers

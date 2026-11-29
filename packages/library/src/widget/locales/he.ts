@@ -204,6 +204,7 @@ export const HE_MESSAGES: WidgetMessages = {
   'nav.zoomOut': 'התרחקות',
   'nav.scrollLeft': 'גלילה שמאלה',
   'nav.scrollRight': 'גלילה ימינה',
+  'nav.latest': 'מעבר לנר האחרון',
   'nav.reset': 'איפוס תצוגת הגרף',
 
   // Screen readers

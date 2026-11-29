@@ -201,6 +201,7 @@ export const EL_MESSAGES: WidgetMessages = {
   'nav.zoomOut': 'Σμίκρυνση',
   'nav.scrollLeft': 'Κύλιση αριστερά',
   'nav.scrollRight': 'Κύλιση δεξιά',
+  'nav.latest': 'Μετάβαση στο τελευταίο κερί',
   'nav.reset': 'Επαναφορά προβολής γραφήματος',
 
   // Screen readers

@@ -201,6 +201,7 @@ export const FR_MESSAGES: WidgetMessages = {
   'nav.zoomOut': 'Zoom arrière',
   'nav.scrollLeft': 'Défiler vers la gauche',
   'nav.scrollRight': 'Défiler vers la droite',
+  'nav.latest': 'Aller à la dernière bougie',
   'nav.reset': 'Réinitialiser la vue du graphique',
 
   // Screen readers

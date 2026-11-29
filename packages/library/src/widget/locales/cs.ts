@@ -201,6 +201,7 @@ export const CS_MESSAGES: WidgetMessages = {
   'nav.zoomOut': 'Oddálit',
   'nav.scrollLeft': 'Posunout doleva',
   'nav.scrollRight': 'Posunout doprava',
+  'nav.latest': 'Přejít na poslední svíčku',
   'nav.reset': 'Obnovit zobrazení grafu',
 
   // Screen readers

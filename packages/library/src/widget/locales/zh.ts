@@ -201,6 +201,7 @@ export const ZH_MESSAGES: WidgetMessages = {
   'nav.zoomOut': '缩小',
   'nav.scrollLeft': '向左滚动',
   'nav.scrollRight': '向右滚动',
+  'nav.latest': '跳到最新K线',
   'nav.reset': '重置图表视图',
 
   // Screen readers
