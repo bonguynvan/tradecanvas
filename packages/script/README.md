@@ -36,7 +36,7 @@ chart.addIndicator('emaCross');
 - `setup` runs once: it declares the plots, marks and levels, makes the `ta` sums and the kept state (`state.var`, `state.array`, `state.series`), and returns what each bar runs.
 - Each `ta` sum keeps its own state: two calls of `ta.ema(9)` are two averages. Make them in `setup`, never on a bar. Their values are the chart's built-in indicators' (the MACD's averages start as simple ones).
 - The closed bars run once. The last bar stays live: a tick runs it again from the state the bar before left, so a tick costs one bar.
-- `ScriptRun` runs a script without a chart (`load`, `tick`, `next`, `update`); its output is a typed array a plot.
+- `ScriptRun` runs a script without a chart (`load`, `tick`, `next`, `update`); its output is a typed array a plot. `new ScriptRun(script, params, { exchangeTimeZone, sessionStart })` counts days on the exchange's clock.
 - Only what the script keeps through `state` and the `ta` sums is put back before a tick. A plain `let` in `setup` is not: keep values in `state.var`.
 - Feed each `ta` sum on every bar for the values the chart's indicators have: a sum fed on some bars only averages those bars.
 - A missing value (NaN) is handled as `@tradecanvas/core`'s `ta` handles it: a simple or weighted average needs its period of numbers in a row, a smoothing skips it, and RSI, MACD, the bands, HMA, ROC and momentum compute over it as the last value and give none there.
@@ -64,6 +64,14 @@ chart.addIndicator('emaCross');
 
 `request.security('1h', () => { const avg = ta.sma(20); return (bar) => avg(bar.close); })` in `setup` gives a function to call on every bar: the value of that interval's bars, made of the chart's own (a resample of them, days cut on the exchange's clock). A bar reads the value of the last bar of the higher interval that closed before its own, which never changes after; with `{ live: true }`, the forming bar's as it was then, which repaints. Neither reads a bar after the chart's own. Same symbol only, for now.
 
-## Not drawn yet
+## Levels
 
-An `hline`'s colour and title (its price is drawn as a level).
+`hline(70, { color: '#ef4444', lineStyle: 'solid', title: 'Overbought' })` in `setup` draws a level across the pane in a colour and dash of its own; without a colour it is faint and dashed, as the chart's levels are. The title is not drawn.
+
+## Not there yet
+
+- Other symbols in `request.security`.
+- A script run in a worker, with limits on loops, time and memory: scripts are code you trust, as plugins are.
+- Pine Script source: a compiler to these scripts is planned.
+
+The guide: [tradecanvas.dev/docs/scripts](https://tradecanvas.dev/docs/scripts).

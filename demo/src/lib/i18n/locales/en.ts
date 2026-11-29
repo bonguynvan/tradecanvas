@@ -973,6 +973,7 @@ const en = {
       indicators: 'Indicators',
       'drawing-tools': 'Drawing Tools',
       plugins: 'Plugins',
+      scripts: 'Scripts',
       performance: 'Performance',
       trading: 'Trading Overlay',
       finance: 'Finance Charts',

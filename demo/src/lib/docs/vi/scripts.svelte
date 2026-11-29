@@ -1,0 +1,184 @@
+<script lang="ts">
+  import { useI18n } from '$lib/i18n/context.svelte';
+
+  const { href } = useI18n();
+</script>
+
+<svelte:head>
+  <title>Script — Tài liệu TradeCanvas</title>
+  <meta name="description" content="Viết indicator theo từng bar với @tradecanvas/script: state được giữ lại, giá trị quá khứ, các phép tính ta dạng streaming, màu, hình vẽ, alert và interval cao hơn, với bar live được chạy lại ở mỗi tick." />
+</svelte:head>
+
+<h1>Script</h1>
+<p>
+  <code>@tradecanvas/script</code> viết một indicator theo cách trader đọc biểu đồ: từng bar một.
+  Một script giữ giá trị từ bar này sang bar khác, đọc lại các giá trị quá khứ của nó, chạy các phép tính <code>ta</code>
+  nhận từng bar một, và chạy lại bar live ở mỗi tick. Script trở thành một indicator bình thường, nên nó vẽ,
+  co giãn thang, lưu và đặt alert như các indicator có sẵn.
+</p>
+<p class="note">
+  Package này chưa có trên npm: bản phát hành đầu tiên đang được chuẩn bị, và API của nó vẫn có thể thay đổi trước đó.
+  Với một indicator tính trên toàn bộ chuỗi dữ liệu một lần, <a href={href('/docs/plugins')}>plugin</a> là
+  cách đã được phát hành hiện nay.
+</p>
+
+<h2>Script đầu tiên</h2>
+<pre><code>{`import { defineScript, scriptIndicator, ta } from '@tradecanvas/script'
+
+const emaCross = defineScript({
+  id: 'emaCross',
+  name: 'EMA Cross',
+  overlay: true,
+  inputs: {
+    fast: { default: 9, kind: 'int', min: 1 },
+    slow: { default: 21, kind: 'int', min: 1 },
+  },
+  setup({ inputs, plot, shape }) {
+    const fast = ta.ema(inputs.fast)
+    const slow = ta.ema(inputs.slow)
+    const up = ta.crossover()
+    const fastLine = plot('Fast', { color: '#f5c542' })
+    const slowLine = plot('Slow', { color: '#3b82f6' })
+    const mark = shape('Cross up', { shape: 'triangleUp', position: 'belowBar', color: '#22c55e' })
+    return (bar) => {
+      const f = fastLine.set(fast(bar.close))
+      const s = slowLine.set(slow(bar.close))
+      mark.set(up(f, s))
+    }
+  },
+})
+
+chart.registerIndicator(scriptIndicator(emaCross))
+chart.addIndicator('emaCross', { fast: 12 })`}</code></pre>
+<p>
+  Các input là thiết lập của indicator: hộp thoại cài đặt của widget hiển thị chúng, và
+  <code>addIndicator</code> nhận chúng theo tên.
+</p>
+
+<h2>Script chạy thế nào</h2>
+<ul>
+  <li>
+    <strong><code>setup</code> chạy một lần.</strong> Nó khai báo các plot, dấu đánh dấu, vùng tô và level, tạo các phép tính
+    <code>ta</code> và state được giữ lại, rồi trả về hàm mà mỗi bar sẽ chạy.
+  </li>
+  <li>
+    <strong>Mỗi phép tính <code>ta</code> giữ state riêng của nó:</strong> hai lần gọi <code>ta.ema(9)</code> là hai
+    đường trung bình. Hãy tạo chúng trong <code>setup</code>, đừng bao giờ tạo trên một bar, và đưa dữ liệu vào mỗi phép tính ở mọi bar: một phép tính chỉ được đưa dữ liệu ở vài
+    bar thì chỉ lấy trung bình của những bar đó. Giá trị của chúng chính là giá trị của các indicator có sẵn trong biểu đồ.
+  </li>
+  <li>
+    <strong>Các bar đã đóng chạy một lần; bar cuối cùng vẫn live.</strong> Một tick chạy lại bar đó từ state mà
+    bar trước để lại, nên một tick chỉ tốn công tính một bar, không phải cả chuỗi.
+  </li>
+  <li>
+    <strong>Giữ giá trị trong <code>state</code>.</strong> Những gì script giữ qua <code>state.var</code>,
+    <code>state.array</code> và <code>state.series</code>, cùng các phép tính <code>ta</code>, được khôi phục trước mỗi
+    tick. Một biến <code>let</code> thường trong <code>setup</code> thì không, nên một tick sẽ cộng dồn vào nó hai lần.
+  </li>
+  <li>
+    <strong>Một bar ném lỗi sẽ dừng script tại đó.</strong> <code>meta.errors</code> của output cho biết bar nào
+    và vì sao. Một tick trên bar live sẽ chạy lại nó; khi bar đó đã đóng, script vẫn dừng cho đến khi
+    các bar được tải lại.
+  </li>
+</ul>
+<pre><code>{`setup({ plot, state, prices }) {
+  const highest = state.var(Number.NaN)   // kept from bar to bar, put back before a tick
+  const line = plot('Highest close')
+  return (bar) => {
+    highest.value = Number.isNaN(highest.value) ? bar.close : Math.max(highest.value, bar.close)
+    line.set(highest.value)
+    const before = prices.close.at(1)     // the close one bar back
+  }
+}`}</code></pre>
+
+<h2>Chạy script không cần biểu đồ</h2>
+<p>
+  <code>ScriptRun</code> chạy một script trên các bar của riêng bạn, trong test, worker hay server. Output của nó chứa
+  một typed array cho mỗi plot.
+</p>
+<pre><code>{`import { ScriptRun } from '@tradecanvas/script'
+
+const run = new ScriptRun(emaCross, { fast: 12 })
+run.load(bars)          // every closed bar
+run.tick(liveBar)       // the live bar again, as a tick changes it
+run.next(newBar)        // the live bar closed, a new one opened
+run.output.plots[0].values`}</code></pre>
+
+<h2>Màu, vùng tô và nền</h2>
+<ul>
+  <li><code>line.set(value, color)</code> cho một bar màu riêng; đoạn đường dẫn tới bar đó sẽ mang màu này.</li>
+  <li><code>fill(plotA, plotB, {'{'} color {'}'})</code> tô vùng giữa hai plot; <code>.set(color)</code> tô màu đoạn của một bar.</li>
+  <li><code>bgcolor()</code> tô nền pane phía sau một bar, nằm dưới các nến và các level.</li>
+  <li><code>plot(title, {'{'} kind: 'area' {'}'})</code> tô vùng từ đường xuống đến mức 0.</li>
+  <li><code>barcolor()</code> tô màu nến của một bar, với script vẽ đè lên giá, trên biểu đồ nến hoặc bar OHLC.</li>
+  <li><code>hline(70, {'{'} color: '#ef4444', lineStyle: 'solid' {'}'})</code> vẽ một level với màu và kiểu nét riêng; nếu không có, nó mờ và nét đứt.</li>
+</ul>
+<pre><code>{`setup({ plot, fill, bgcolor, hline }) {
+  const rsi = ta.rsi(14)
+  const line = plot('RSI', { color: '#a78bfa' })
+  const zone = bgcolor()
+  hline(70, { color: '#ef4444', title: 'Overbought' })
+  hline(30, { color: '#22c55e', title: 'Oversold' })
+  return (bar) => {
+    const value = line.set(rsi(bar.close))
+    zone.set(value > 70 ? '#ef444422' : value < 30 ? '#22c55e22' : undefined)
+  }
+}`}</code></pre>
+
+<h2>Nhãn, đường và hộp</h2>
+<p>
+  <code>drawings()</code> trong <code>setup</code> cho một danh sách để vẽ lên. Trên một bar, <code>label</code>,
+  <code>line</code> và <code>box</code> mỗi hàm trả về một handle để sau này <code>set()</code> hoặc <code>remove()</code>.
+  Một điểm là <code>{'{'} bar, value {'}'}</code>, trong đó <code>bar</code> là chỉ số của bar. Khi vượt giới hạn của một loại (50 nếu không
+  đặt, tối đa 500), hình cũ nhất bị bỏ. Giữ handle qua các bar trong <code>state.var</code> để một tick khôi phục được nó.
+</p>
+<pre><code>{`setup({ drawings }) {
+  const draw = drawings({ maxLabels: 20 })
+  return (bar) => {
+    if (bar.close > bar.open * 1.02) {
+      draw.label({ at: { bar: bar.index, value: bar.high }, text: '+2%' })
+    }
+  }
+}`}</code></pre>
+
+<h2>Alert</h2>
+<p>
+  <code>alertCondition(title, {'{'} message {'}'})</code> trong <code>setup</code> đặt tên cho một thời điểm, và
+  <code>.set(true)</code> đánh dấu các bar thoả điều kiện đó. Form alert của widget liệt kê nó dưới dạng
+  <em>name: title</em>, và một alert đặt trên nó sẽ kích hoạt khi điều kiện chuyển thành true.
+</p>
+<pre><code>{`setup({ alertCondition }) {
+  const cross = ta.crossover()
+  const fast = ta.ema(9)
+  const slow = ta.ema(21)
+  const crossed = alertCondition('Fast crosses up', { message: 'EMA 9 crossed above EMA 21' })
+  return (bar) => { crossed.set(cross(fast(bar.close), slow(bar.close))) }
+}`}</code></pre>
+
+<h2>Interval cao hơn</h2>
+<p>
+  <code>request.security(interval, setup)</code> đọc một interval cao hơn của cùng symbol, dựng từ chính các
+  bar của biểu đồ, với ngày được cắt theo giờ của sàn. Mỗi bar đọc giá trị của bar cuối cùng thuộc
+  interval cao hơn đã đóng trước bar của nó, giá trị này không bao giờ đổi sau đó. Với
+  <code>{'{'} live: true {'}'}</code>, nó đọc giá trị của bar đang hình thành như tại thời điểm bar đó, nên sẽ repaint.
+  Cả hai cách đều không đọc bar nào nằm sau bar của chính biểu đồ.
+</p>
+<pre><code>{`setup({ plot, request }) {
+  const hourly = request.security('1h', () => {
+    const avg = ta.sma(20)
+    return (bar) => avg(bar.close)
+  })
+  const line = plot('SMA 20, 1h')
+  return (bar) => { line.set(hourly(bar)) }
+}`}</code></pre>
+<p>
+  Một interval gồm số lượng và đơn vị: <code>'15m'</code>, <code>'1h'</code>, <code>'4h'</code>, <code>'1d'</code>,
+  <code>'1w'</code>, <code>'1M'</code>. Nó phải cao hơn interval các bar của biểu đồ. Hiện chưa đọc được symbol khác.
+</p>
+
+<h2>Những gì chưa có</h2>
+<ul>
+  <li>Symbol khác trong <code>request.security</code>.</li>
+  <li>Chạy script trong worker, có giới hạn vòng lặp, thời gian và bộ nhớ. Script là code bạn tin tưởng, giống như plugin.</li>
+  <li>Mã nguồn Pine Script: một trình biên dịch sang các script này đang được lên kế hoạch.</li>
+</ul>

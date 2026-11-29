@@ -965,6 +965,7 @@ const ru: SiteMessages = {
       indicators: 'Индикаторы',
       'drawing-tools': 'Инструменты рисования',
       plugins: 'Плагины',
+      scripts: 'Скрипты',
       performance: 'Производительность',
       trading: 'Торговый слой',
       finance: 'Финансовые графики',

@@ -965,6 +965,7 @@ const tr: SiteMessages = {
       indicators: 'Göstergeler',
       'drawing-tools': 'Çizim Araçları',
       plugins: 'Eklentiler',
+      scripts: 'Betikler',
       performance: 'Performans',
       trading: 'Alım Satım Katmanı',
       finance: 'Finans Grafikleri',

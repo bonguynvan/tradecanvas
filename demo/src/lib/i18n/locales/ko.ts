@@ -965,6 +965,7 @@ const ko: SiteMessages = {
       indicators: '지표',
       'drawing-tools': '그리기 도구',
       plugins: '플러그인',
+      scripts: '스크립트',
       performance: '성능',
       trading: '트레이딩 오버레이',
       finance: '금융 차트',

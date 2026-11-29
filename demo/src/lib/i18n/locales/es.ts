@@ -969,6 +969,7 @@ const es: SiteMessages = {
       indicators: 'Indicadores',
       'drawing-tools': 'Herramientas de dibujo',
       plugins: 'Plugins',
+      scripts: 'Scripts',
       performance: 'Rendimiento',
       trading: 'Capa de trading',
       finance: 'Gráficos financieros',

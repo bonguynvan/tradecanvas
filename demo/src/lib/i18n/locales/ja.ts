@@ -965,6 +965,7 @@ const ja: SiteMessages = {
       indicators: 'インジケーター',
       'drawing-tools': '描画ツール',
       plugins: 'プラグイン',
+      scripts: 'スクリプト',
       performance: 'パフォーマンス',
       trading: 'トレーディングオーバーレイ',
       finance: '金融チャート',

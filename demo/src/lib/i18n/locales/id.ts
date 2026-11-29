@@ -965,6 +965,7 @@ const id: SiteMessages = {
       indicators: 'Indikator',
       'drawing-tools': 'Alat Gambar',
       plugins: 'Plugin',
+      scripts: 'Skrip',
       performance: 'Performa',
       trading: 'Overlay Trading',
       finance: 'Grafik Keuangan',

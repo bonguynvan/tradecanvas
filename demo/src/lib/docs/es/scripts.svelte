@@ -1,0 +1,184 @@
+<script lang="ts">
+  import { useI18n } from '$lib/i18n/context.svelte';
+
+  const { href } = useI18n();
+</script>
+
+<svelte:head>
+  <title>Scripts — Documentación de TradeCanvas</title>
+  <meta name="description" content="Escribe indicadores barra a barra con @tradecanvas/script: estado guardado, valores pasados, cálculos ta en streaming, colores, dibujos, alertas e intervalos superiores, con la barra en vivo ejecutada de nuevo en cada tick." />
+</svelte:head>
+
+<h1>Scripts</h1>
+<p>
+  <code>@tradecanvas/script</code> escribe un indicador como un trader lee un gráfico: una barra cada vez.
+  Un script guarda valores de una barra a otra, vuelve a leer sus valores pasados, ejecuta cálculos de <code>ta</code> que
+  reciben una barra cada vez y ejecuta de nuevo la barra en vivo en cada tick. Se convierte en un indicador corriente, así que
+  se dibuja, se escala, se guarda y lanza alertas como los integrados.
+</p>
+<p class="note">
+  El paquete aún no está en npm: se está preparando su primera versión, y su API todavía puede cambiar antes de ella.
+  Para un indicador calculado sobre toda la serie de una vez, <a href={href('/docs/plugins')}>un plugin</a> es el
+  camino que está publicado hoy.
+</p>
+
+<h2>Un primer script</h2>
+<pre><code>{`import { defineScript, scriptIndicator, ta } from '@tradecanvas/script'
+
+const emaCross = defineScript({
+  id: 'emaCross',
+  name: 'EMA Cross',
+  overlay: true,
+  inputs: {
+    fast: { default: 9, kind: 'int', min: 1 },
+    slow: { default: 21, kind: 'int', min: 1 },
+  },
+  setup({ inputs, plot, shape }) {
+    const fast = ta.ema(inputs.fast)
+    const slow = ta.ema(inputs.slow)
+    const up = ta.crossover()
+    const fastLine = plot('Fast', { color: '#f5c542' })
+    const slowLine = plot('Slow', { color: '#3b82f6' })
+    const mark = shape('Cross up', { shape: 'triangleUp', position: 'belowBar', color: '#22c55e' })
+    return (bar) => {
+      const f = fastLine.set(fast(bar.close))
+      const s = slowLine.set(slow(bar.close))
+      mark.set(up(f, s))
+    }
+  },
+})
+
+chart.registerIndicator(scriptIndicator(emaCross))
+chart.addIndicator('emaCross', { fast: 12 })`}</code></pre>
+<p>
+  Las entradas son la configuración del indicador: el diálogo de configuración del widget las muestra, y
+  <code>addIndicator</code> las recibe por nombre.
+</p>
+
+<h2>Cómo se ejecuta un script</h2>
+<ul>
+  <li>
+    <strong><code>setup</code> se ejecuta una vez.</strong> Declara los plots, las marcas, los rellenos y los niveles, crea los
+    cálculos de <code>ta</code> y el estado guardado, y devuelve la función que ejecuta cada barra.
+  </li>
+  <li>
+    <strong>Cada cálculo de <code>ta</code> guarda su propio estado:</strong> dos llamadas a <code>ta.ema(9)</code> son dos
+    medias. Créalos en <code>setup</code>, nunca en una barra, y aliméntalos en cada barra: un cálculo alimentado solo en algunas
+    barras promedia solo esas barras. Sus valores son los de los indicadores integrados del gráfico.
+  </li>
+  <li>
+    <strong>Las barras cerradas se ejecutan una vez; la última barra sigue en vivo.</strong> Un tick la ejecuta de nuevo desde el
+    estado que dejó la barra anterior, así que un tick cuesta una barra, no toda la serie.
+  </li>
+  <li>
+    <strong>Guarda los valores en <code>state</code>.</strong> Lo que un script guarda mediante <code>state.var</code>,
+    <code>state.array</code> y <code>state.series</code>, y los cálculos de <code>ta</code>, se restaura antes de un
+    tick. Un <code>let</code> normal en <code>setup</code> no, así que un tick sumaría dos veces en él.
+  </li>
+  <li>
+    <strong>Una barra que lanza un error detiene el script ahí.</strong> El <code>meta.errors</code> de la salida dice qué
+    barra y por qué. Un tick en la barra en vivo la ejecuta de nuevo; una vez que esa barra cierra, el script sigue detenido
+    hasta que las barras se cargan de nuevo.
+  </li>
+</ul>
+<pre><code>{`setup({ plot, state, prices }) {
+  const highest = state.var(Number.NaN)   // kept from bar to bar, put back before a tick
+  const line = plot('Highest close')
+  return (bar) => {
+    highest.value = Number.isNaN(highest.value) ? bar.close : Math.max(highest.value, bar.close)
+    line.set(highest.value)
+    const before = prices.close.at(1)     // the close one bar back
+  }
+}`}</code></pre>
+
+<h2>Ejecutar un script sin gráfico</h2>
+<p>
+  <code>ScriptRun</code> ejecuta un script sobre barras propias, en un test, un worker o un servidor. Su salida contiene un
+  array tipado por plot.
+</p>
+<pre><code>{`import { ScriptRun } from '@tradecanvas/script'
+
+const run = new ScriptRun(emaCross, { fast: 12 })
+run.load(bars)          // every closed bar
+run.tick(liveBar)       // the live bar again, as a tick changes it
+run.next(newBar)        // the live bar closed, a new one opened
+run.output.plots[0].values`}</code></pre>
+
+<h2>Colores, rellenos y fondos</h2>
+<ul>
+  <li><code>line.set(value, color)</code> da a una barra su propio color; el tramo de la línea hasta esa barra lo toma.</li>
+  <li><code>fill(plotA, plotB, {'{'} color {'}'})</code> sombrea entre dos plots; <code>.set(color)</code> colorea el tramo de una barra.</li>
+  <li><code>bgcolor()</code> sombrea el panel detrás de una barra, detrás de las velas y los niveles.</li>
+  <li><code>plot(title, {'{'} kind: 'area' {'}'})</code> sombrea el espacio bajo la línea hasta el cero.</li>
+  <li><code>barcolor()</code> pinta la vela de una barra, en un script dibujado sobre los precios, en un gráfico de velas o de barras OHLC.</li>
+  <li><code>hline(70, {'{'} color: '#ef4444', lineStyle: 'solid' {'}'})</code> dibuja un nivel con un color y un trazo propios; sin ellos es tenue y discontinuo.</li>
+</ul>
+<pre><code>{`setup({ plot, fill, bgcolor, hline }) {
+  const rsi = ta.rsi(14)
+  const line = plot('RSI', { color: '#a78bfa' })
+  const zone = bgcolor()
+  hline(70, { color: '#ef4444', title: 'Overbought' })
+  hline(30, { color: '#22c55e', title: 'Oversold' })
+  return (bar) => {
+    const value = line.set(rsi(bar.close))
+    zone.set(value > 70 ? '#ef444422' : value < 30 ? '#22c55e22' : undefined)
+  }
+}`}</code></pre>
+
+<h2>Etiquetas, líneas y cajas</h2>
+<p>
+  <code>drawings()</code> en <code>setup</code> da una lista sobre la que dibujar. En una barra, <code>label</code>,
+  <code>line</code> y <code>box</code> devuelven cada uno un handle para hacer <code>set()</code> o <code>remove()</code> más tarde.
+  Un punto es <code>{'{'} bar, value {'}'}</code>, siendo <code>bar</code> el índice de una barra. Pasado el límite de un tipo (50 salvo
+  que se fije, 500 como máximo) se va el más antiguo. Guarda un handle entre barras en <code>state.var</code>, para que un tick lo restaure.
+</p>
+<pre><code>{`setup({ drawings }) {
+  const draw = drawings({ maxLabels: 20 })
+  return (bar) => {
+    if (bar.close > bar.open * 1.02) {
+      draw.label({ at: { bar: bar.index, value: bar.high }, text: '+2%' })
+    }
+  }
+}`}</code></pre>
+
+<h2>Alertas</h2>
+<p>
+  <code>alertCondition(title, {'{'} message {'}'})</code> en <code>setup</code> nombra un momento, y
+  <code>.set(true)</code> marca las barras en las que se cumple. El formulario de alertas del widget lo lista como
+  <em>nombre: título</em>, y una alerta puesta sobre él salta cuando pasa a ser verdadero.
+</p>
+<pre><code>{`setup({ alertCondition }) {
+  const cross = ta.crossover()
+  const fast = ta.ema(9)
+  const slow = ta.ema(21)
+  const crossed = alertCondition('Fast crosses up', { message: 'EMA 9 crossed above EMA 21' })
+  return (bar) => { crossed.set(cross(fast(bar.close), slow(bar.close))) }
+}`}</code></pre>
+
+<h2>Intervalos superiores</h2>
+<p>
+  <code>request.security(interval, setup)</code> lee un intervalo superior del mismo símbolo, hecho con las
+  barras propias del gráfico, con los días cortados según el reloj de la bolsa. Cada barra lee el valor de la última barra del
+  intervalo superior que cerró antes que la suya, que ya no cambia después. Con
+  <code>{'{'} live: true {'}'}</code> lee el valor de la barra en formación tal como era en esa barra, lo que redibuja el pasado.
+  Ninguno de los dos lee una barra posterior a la del gráfico.
+</p>
+<pre><code>{`setup({ plot, request }) {
+  const hourly = request.security('1h', () => {
+    const avg = ta.sma(20)
+    return (bar) => avg(bar.close)
+  })
+  const line = plot('SMA 20, 1h')
+  return (bar) => { line.set(hourly(bar)) }
+}`}</code></pre>
+<p>
+  Un intervalo es una cantidad y una unidad: <code>'15m'</code>, <code>'1h'</code>, <code>'4h'</code>, <code>'1d'</code>,
+  <code>'1w'</code>, <code>'1M'</code>. Debe ser superior a las barras del gráfico. Otros símbolos aún no se leen.
+</p>
+
+<h2>Lo que aún no está</h2>
+<ul>
+  <li>Otros símbolos en <code>request.security</code>.</li>
+  <li>Un script ejecutado en un worker, con límites de bucles, tiempo y memoria. Los scripts son código de confianza, como los plugins.</li>
+  <li>Código fuente de Pine Script: está previsto un compilador a estos scripts.</li>
+</ul>

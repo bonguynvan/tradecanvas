@@ -1,0 +1,182 @@
+<script lang="ts">
+  import { useI18n } from '$lib/i18n/context.svelte';
+
+  const { href } = useI18n();
+</script>
+
+<svelte:head>
+  <title>スクリプト — TradeCanvas ドキュメント</title>
+  <meta name="description" content="@tradecanvas/script でインジケーターをバーごとに書けます：保持する状態、過去の値、バーごとに進む ta の計算、色、描画、アラート、上位の時間足。ライブのバーはティックごとに再実行されます。" />
+</svelte:head>
+
+<h1>スクリプト</h1>
+<p>
+  <code>@tradecanvas/script</code> は、トレーダーがチャートを読むのと同じように、1 本ずつバーを見てインジケーターを書きます。
+  スクリプトはバーからバーへ値を保持し、自分の過去の値を読み返し、1 本ずつバーを受け取る <code>ta</code> の計算を実行し、
+  ティックごとにライブのバーを再実行します。スクリプトは普通のインジケーターになるので、組み込みのものと同じように描画、
+  スケール調整、保存、アラートができます。
+</p>
+<p class="note">
+  このパッケージはまだ npm にありません：最初のリリースを準備中で、それまでに API が変わる可能性があります。
+  系列全体を一度に計算するインジケーターなら、現在公開されている方法は<a href={href('/docs/plugins')}>プラグイン</a>です。
+</p>
+
+<h2>最初のスクリプト</h2>
+<pre><code>{`import { defineScript, scriptIndicator, ta } from '@tradecanvas/script'
+
+const emaCross = defineScript({
+  id: 'emaCross',
+  name: 'EMA Cross',
+  overlay: true,
+  inputs: {
+    fast: { default: 9, kind: 'int', min: 1 },
+    slow: { default: 21, kind: 'int', min: 1 },
+  },
+  setup({ inputs, plot, shape }) {
+    const fast = ta.ema(inputs.fast)
+    const slow = ta.ema(inputs.slow)
+    const up = ta.crossover()
+    const fastLine = plot('Fast', { color: '#f5c542' })
+    const slowLine = plot('Slow', { color: '#3b82f6' })
+    const mark = shape('Cross up', { shape: 'triangleUp', position: 'belowBar', color: '#22c55e' })
+    return (bar) => {
+      const f = fastLine.set(fast(bar.close))
+      const s = slowLine.set(slow(bar.close))
+      mark.set(up(f, s))
+    }
+  },
+})
+
+chart.registerIndicator(scriptIndicator(emaCross))
+chart.addIndicator('emaCross', { fast: 12 })`}</code></pre>
+<p>
+  入力はインジケーターの設定です：ウィジェットの設定ダイアログに表示され、
+  <code>addIndicator</code> は名前でそれを受け取ります。
+</p>
+
+<h2>スクリプトの実行のしかた</h2>
+<ul>
+  <li>
+    <strong><code>setup</code> は 1 回だけ実行されます。</strong>プロット、印、塗り、レベルを宣言し、
+    <code>ta</code> の計算と保持する状態を作り、各バーで実行する関数を返します。
+  </li>
+  <li>
+    <strong>各 <code>ta</code> の計算は自分の状態を持ちます：</strong><code>ta.ema(9)</code> を 2 回呼べば
+    2 つの平均です。バーの中ではなく <code>setup</code> で作り、すべてのバーでそれぞれに値を渡してください：一部のバーにしか
+    渡さなかった計算は、そのバーだけの平均になります。値はチャートの組み込みインジケーターと同じです。
+  </li>
+  <li>
+    <strong>確定したバーは 1 回だけ実行され、最新のバーはライブのままです。</strong>ティックは、1 本前のバーが残した状態から
+    それを再実行するので、ティックのコストは系列全体ではなくバー 1 本分です。
+  </li>
+  <li>
+    <strong>値は <code>state</code> に保持します。</strong><code>state.var</code>、<code>state.array</code>、
+    <code>state.series</code> で保持したものと <code>ta</code> の計算は、ティックの前に元に戻されます。
+    <code>setup</code> の中の普通の <code>let</code> は戻されないので、ティックで二重に数えてしまいます。
+  </li>
+  <li>
+    <strong>例外を投げたバーで、スクリプトはそこで止まります。</strong>出力の <code>meta.errors</code> が、どのバーで
+    なぜ止まったかを示します。ライブのバーへのティックはそれを再実行します。そのバーが確定すると、バーが読み込み直されるまで
+    スクリプトは止まったままです。
+  </li>
+</ul>
+<pre><code>{`setup({ plot, state, prices }) {
+  const highest = state.var(Number.NaN)   // kept from bar to bar, put back before a tick
+  const line = plot('Highest close')
+  return (bar) => {
+    highest.value = Number.isNaN(highest.value) ? bar.close : Math.max(highest.value, bar.close)
+    line.set(highest.value)
+    const before = prices.close.at(1)     // the close one bar back
+  }
+}`}</code></pre>
+
+<h2>チャートなしでスクリプトを実行する</h2>
+<p>
+  <code>ScriptRun</code> は、テスト、ワーカー、サーバーで、自分のバーに対してスクリプトを実行します。その出力には
+  プロットごとに型付き配列が 1 つ入っています。
+</p>
+<pre><code>{`import { ScriptRun } from '@tradecanvas/script'
+
+const run = new ScriptRun(emaCross, { fast: 12 })
+run.load(bars)          // every closed bar
+run.tick(liveBar)       // the live bar again, as a tick changes it
+run.next(newBar)        // the live bar closed, a new one opened
+run.output.plots[0].values`}</code></pre>
+
+<h2>色、塗り、背景</h2>
+<ul>
+  <li><code>line.set(value, color)</code> はバーに独自の色を付けます。そのバーまでの線の区間がその色になります。</li>
+  <li><code>fill(plotA, plotB, {'{'} color {'}'})</code> は 2 本のプロットの間を塗ります。<code>.set(color)</code> は 1 本のバーの区間に色を付けます。</li>
+  <li><code>bgcolor()</code> は、ローソク足とレベルの後ろで、バーの背後のペインを塗ります。</li>
+  <li><code>plot(title, {'{'} kind: 'area' {'}'})</code> は線の下から 0 までを塗ります。</li>
+  <li><code>barcolor()</code> は、価格の上に描くスクリプトで、ローソク足または OHLC バーのチャートのバーの色を変えます。</li>
+  <li><code>hline(70, {'{'} color: '#ef4444', lineStyle: 'solid' {'}'})</code> は独自の色と線種でレベルを描きます。指定しなければ薄い破線です。</li>
+</ul>
+<pre><code>{`setup({ plot, fill, bgcolor, hline }) {
+  const rsi = ta.rsi(14)
+  const line = plot('RSI', { color: '#a78bfa' })
+  const zone = bgcolor()
+  hline(70, { color: '#ef4444', title: 'Overbought' })
+  hline(30, { color: '#22c55e', title: 'Oversold' })
+  return (bar) => {
+    const value = line.set(rsi(bar.close))
+    zone.set(value > 70 ? '#ef444422' : value < 30 ? '#22c55e22' : undefined)
+  }
+}`}</code></pre>
+
+<h2>ラベル、ライン、ボックス</h2>
+<p>
+  <code>setup</code> の中の <code>drawings()</code> は、描画するためのリストを返します。バーの中では、<code>label</code>、
+  <code>line</code>、<code>box</code> がそれぞれハンドルを返し、後で <code>set()</code> や <code>remove()</code> を呼べます。
+  点は <code>{'{'} bar, value {'}'}</code> で、<code>bar</code> はバーのインデックスです。種類ごとの上限（指定しなければ 50、
+  最大 500）を超えると、最も古いものが消えます。バーをまたいでハンドルを保持するには <code>state.var</code> に入れ、ティックで元に戻されるようにします。
+</p>
+<pre><code>{`setup({ drawings }) {
+  const draw = drawings({ maxLabels: 20 })
+  return (bar) => {
+    if (bar.close > bar.open * 1.02) {
+      draw.label({ at: { bar: bar.index, value: bar.high }, text: '+2%' })
+    }
+  }
+}`}</code></pre>
+
+<h2>アラート</h2>
+<p>
+  <code>setup</code> の中の <code>alertCondition(title, {'{'} message {'}'})</code> は瞬間に名前を付け、
+  <code>.set(true)</code> はそれが成り立つバーに印を付けます。ウィジェットのアラートフォームはそれを
+  <em>name: title</em> として一覧に出し、それに設定したアラートは true になった時点で発火します。
+</p>
+<pre><code>{`setup({ alertCondition }) {
+  const cross = ta.crossover()
+  const fast = ta.ema(9)
+  const slow = ta.ema(21)
+  const crossed = alertCondition('Fast crosses up', { message: 'EMA 9 crossed above EMA 21' })
+  return (bar) => { crossed.set(cross(fast(bar.close), slow(bar.close))) }
+}`}</code></pre>
+
+<h2>上位の時間足</h2>
+<p>
+  <code>request.security(interval, setup)</code> は、同じシンボルの上位の時間足を読みます。これはチャート自身のバーから作られ、
+  日の区切りは取引所の時計で切られます。各バーは、自分より前に確定した上位の時間足の最後のバーの値を読み、その値は
+  後から変わりません。<code>{'{'} live: true {'}'}</code> を付けると、形成中のバーのそのバー時点での値を読み、これはリペイントします。
+  どちらもチャート自身のバーより後のバーは読みません。
+</p>
+<pre><code>{`setup({ plot, request }) {
+  const hourly = request.security('1h', () => {
+    const avg = ta.sma(20)
+    return (bar) => avg(bar.close)
+  })
+  const line = plot('SMA 20, 1h')
+  return (bar) => { line.set(hourly(bar)) }
+}`}</code></pre>
+<p>
+  時間足は数と単位です：<code>'15m'</code>、<code>'1h'</code>、<code>'4h'</code>、<code>'1d'</code>、
+  <code>'1w'</code>、<code>'1M'</code>。チャートのバーより上位でなければなりません。他のシンボルはまだ読めません。
+</p>
+
+<h2>まだないもの</h2>
+<ul>
+  <li><code>request.security</code> での他のシンボル。</li>
+  <li>ループ、時間、メモリに制限を設けたワーカーでのスクリプト実行。スクリプトは、プラグインと同じく信頼できるコードです。</li>
+  <li>Pine Script のソース：これらのスクリプトへのコンパイラーを予定しています。</li>
+</ul>

@@ -966,6 +966,7 @@ const zh: SiteMessages = {
       indicators: '指标',
       'drawing-tools': '画线工具',
       plugins: '插件',
+      scripts: '脚本',
       performance: '性能',
       trading: '交易叠加层',
       finance: '金融图表',
