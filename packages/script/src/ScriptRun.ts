@@ -128,6 +128,7 @@ export class ScriptRun {
       shape: (title, options) => this.outputs.shape(title, options),
       fill: (a, b, options) => this.outputs.fill(a, b, options),
       bgcolor: (options) => this.outputs.bgcolor(options),
+      barcolor: () => this.outputs.barcolor(),
       alertCondition: (title, options) => this.outputs.alertCondition(title, options),
       drawings: (limits) => this.outputs.addDrawings(new ScriptDrawings(currentScope('drawings'), limits)),
       hline: (price, options) => this.outputs.hline(price, options),

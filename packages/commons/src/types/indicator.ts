@@ -36,8 +36,15 @@ export type IndicatorParamsFor<Id extends string> = Id extends BuiltInIndicatorI
  * 0.1, so a plain colour is a faint shade; a colour see-through of its own
  * keeps its alpha, times the opacity; `opacity: 1` paints it as it is). Neither is a line: they get no
  * value in the legend, no tag on the axis and no column in an export.
+ * `'area'` is a line with the space between it and zero shaded under it,
+ * faintly (its `opacity` is the shade's: 0.2 unless set). `'barColor'`
+ * paints the price bars it has a value at in its colour (usually one a bar,
+ * `colorBy`), over candles and OHLC bars, under every indicator's lines; not
+ * on other chart types (hollow candles, Heikin-Ashi, Renko, a line), not
+ * from the left scale or a pane, and not zoomed out below a pixel a bar. It
+ * is no value either.
  */
-export type IndicatorPlotKind = 'line' | 'histogram' | 'dots' | 'step' | 'markers' | 'background';
+export type IndicatorPlotKind = 'line' | 'histogram' | 'dots' | 'step' | 'markers' | 'background' | 'area' | 'barColor';
 
 /** The shape of a markers plot's marks. */
 export type IndicatorMarkerShape = 'dot' | 'triangleUp' | 'triangleDown' | 'arrowUp' | 'arrowDown' | 'square' | 'diamond';
@@ -497,6 +504,12 @@ export interface IndicatorPlugin {
 export interface IndicatorRenderContext {
   theme: Theme;
   /**
+   * The shape the chart draws its price bars in (`'candle'`, `'bar'`), which
+   * a `barColor` plot paints over; unset in a pane, on the left scale, and
+   * on chart types whose bars are not the data's.
+   */
+  barShape?: 'candle' | 'bar';
+  /**
    * The part to draw, for an indicator with `kind: 'background'` plots:
    * `'background'` its backgrounds only, drawn behind the bars and the
    * pane's levels; `'front'` the rest. Unset: all of it. A plugin that draws
@@ -505,5 +518,9 @@ export interface IndicatorRenderContext {
   layer?: IndicatorLayer;
 }
 
-/** A part of an indicator drawn on its own: its backgrounds behind the bars, or the rest in front. */
-export type IndicatorLayer = 'background' | 'front';
+/**
+ * A part of an indicator drawn on its own: its backgrounds behind the bars,
+ * its `barColor` plots right over them (under every indicator's lines), or
+ * the rest in front.
+ */
+export type IndicatorLayer = 'background' | 'bars' | 'front';

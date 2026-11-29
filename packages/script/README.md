@@ -48,6 +48,8 @@ chart.addIndicator('emaCross');
 - `plot.set(value, color)` gives a bar its own colour; the line's stretch to that bar takes it.
 - `fill(plotA, plotB, { color })` shades between two plots; `.set(color)` gives a bar its own colour. A colour with an alpha of its own (`'#22c55e33'`) keeps it.
 - `bgcolor()` returns a background: `.set(color)` shades the pane behind that bar, behind the candles and the levels.
+- `plot(title, { kind: 'area' })` shades the space down to zero under the line.
+- `barcolor()` returns a handle: `.set(color)` paints that bar's candle, in a script drawn over the prices (`overlay: true`), on a chart of candles or OHLC bars.
 - `shape(title, { position: 'top' })` marks the top or the bottom of the pane; in a pane of its own, `'aboveBar'` and `'belowBar'` are the top and the bottom.
 
 ## Labels, lines and boxes
@@ -60,4 +62,4 @@ chart.addIndicator('emaCross');
 
 ## Not drawn yet
 
-An `hline`'s colour and title (its price is drawn as a level), and a colour for the candles themselves.
+An `hline`'s colour and title (its price is drawn as a level).

@@ -54,8 +54,8 @@ export function renderStyleTab(body: HTMLElement, state: StyleTabState, actions:
   const lines = section();
   // In the order of their colours: a two-tone plot's up and down sit together.
   for (const plot of [...state.plots].sort((a, b) => a.color - b.color)) lines.appendChild(plotRow(plot, state, actions, t));
-  // Marks and backgrounds have no width: an indicator drawn in those alone gets none to pick.
-  if (!state.plots.length || state.plots.some((p) => p.kind !== 'markers' && p.kind !== 'background')) {
+  // Marks, backgrounds and bars painted have no width: an indicator drawn in those alone gets none to pick.
+  if (!state.plots.length || state.plots.some((p) => p.kind !== 'markers' && p.kind !== 'background' && p.kind !== 'barColor')) {
     const width = selectInput(LINE_WIDTHS.map((w) => ({ value: String(w), label: `${w} px` })), String(state.lineWidth), (v) => actions.lineWidth(Number(v)));
     width.dataset.role = 'line-width';
     lines.appendChild(settingsRow(t('indicatorSettings.lineWidth'), width));
@@ -104,8 +104,8 @@ function plotRow(plot: IndicatorPlot, state: StyleTabState, actions: StyleTabAct
   } else {
     controls.appendChild(swatch(plot.color, plot.title));
   }
-  // Bars and dots have no dash.
-  if ((plot.kind ?? 'line') === 'line' || plot.kind === 'step') {
+  // Bars and dots have no dash; an area's line has.
+  if ((plot.kind ?? 'line') === 'line' || plot.kind === 'step' || plot.kind === 'area') {
     const dash = selectInput(
       LINE_STYLES.map((s) => ({ value: s, label: t(`drawingSettings.lineStyle.${s}`) })),
       own.lineStyle ?? plot.lineStyle ?? 'solid',

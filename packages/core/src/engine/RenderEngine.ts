@@ -251,6 +251,8 @@ export class FrameRenderer {
     const series: DrawStep[] = ctx.chartRenderer ? [(s) => ctx.chartRenderer!.render(s, data, viewport, theme)] : [];
     const plot: DrawStep[] = [
       ...(native ? [] : series),
+      // Bars painted by indicators, right over the bars and under every line.
+      ...(ctx.indicatorEngine?.overlayDraws(viewport, ctx.leftViewport ?? undefined, 'bars') ?? []),
       ...(ctx.compareRenderer ? [(s: CanvasRenderingContext2D) => ctx.compareRenderer!.render(s, data, viewport, theme)] : []),
       ...(ctx.indicatorEngine?.overlayDraws(viewport, ctx.leftViewport ?? undefined) ?? []),
     ];

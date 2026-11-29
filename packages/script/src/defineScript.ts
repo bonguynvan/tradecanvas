@@ -44,8 +44,8 @@ export interface ScriptPrices {
   readonly volume: PriceSeries;
 }
 
-/** How a plot is drawn. */
-export type ScriptPlotKind = 'line' | 'histogram' | 'dots' | 'step';
+/** How a plot is drawn: `'area'` a line with the space down to zero shaded under it. */
+export type ScriptPlotKind = 'line' | 'histogram' | 'dots' | 'step' | 'area';
 
 export interface PlotOptions {
   /** Its colour (`'#rrggbb'`, `'#rrggbbaa'`); unset: the theme's next series colour. */
@@ -109,6 +109,11 @@ export interface AlertConditionHandle {
   set(on: boolean): boolean;
 }
 
+export interface BarColorHandle {
+  /** The colour of this bar's candle (or OHLC bar); unset: the chart's own. */
+  set(color?: string): void;
+}
+
 export interface HlineOptions {
   color?: string;
   title?: string;
@@ -127,6 +132,12 @@ export interface ScriptSetup<V> {
   fill(a: PlotHandle, b: PlotHandle, options?: FillOptions): FillHandle;
   /** A colour behind the bars it is set on, the pane's whole height. */
   bgcolor(options?: BackgroundOptions): BackgroundHandle;
+  /**
+   * The price bars painted in a colour a bar, for a script drawn over the
+   * prices (`overlay: true`), on a chart of candles or OHLC bars (another
+   * chart type, Renko or a line, shows them as they are).
+   */
+  barcolor(): BarColorHandle;
   /**
    * A moment the script says, which a viewer can set an alert on: the
    * widget's alert form lists it as "<name>: <title>", and the alert fires

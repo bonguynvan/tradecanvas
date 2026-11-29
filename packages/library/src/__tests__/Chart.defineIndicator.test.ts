@@ -63,3 +63,21 @@ describe('Chart: an indicator made with defineIndicator', () => {
     expect(series.at(-2)!.value).toBeCloseTo(expected.at(-2)!, 9);
   });
 });
+
+describe('a colour by bar on the chart type it falls on', () => {
+  it('is told the shape of the bars: candles, OHLC bars, or none on a line', () => {
+    type Shaped = { indicatorEngine: { barShape: string | null } };
+    const shape = () => (chart as unknown as Shaped).indicatorEngine.barShape;
+    expect(shape()).toBe('candle');
+    chart.setChartType('bar');
+    expect(shape()).toBe('bar');
+    chart.setChartType('line');
+    expect(shape()).toBeNull();
+    chart.setChartType('heikinAshi');
+    expect(shape()).toBeNull();
+    // Hollow candles' rising bars are outlines: a paint would change them, not colour them.
+    chart.setChartType('hollowCandle');
+    expect(shape()).toBeNull();
+  });
+});
+

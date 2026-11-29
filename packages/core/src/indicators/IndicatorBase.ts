@@ -57,7 +57,7 @@ export abstract class IndicatorBase implements IndicatorPlugin {
     context?: IndicatorRenderContext,
   ): void {
     if (this.descriptor.plots) {
-      renderPlots(ctx, output, viewport, style, this.descriptor.plots, this.descriptor.fills, this.descriptor.placement === 'overlay', context?.layer);
+      renderPlots(ctx, output, viewport, style, this.descriptor.plots, this.descriptor.fills, this.descriptor.placement === 'overlay', context?.layer, context?.barShape);
     }
     // Its own labels, lines and boxes, over its plots: never behind the bars.
     if (output.drawings && context?.layer !== 'background') {

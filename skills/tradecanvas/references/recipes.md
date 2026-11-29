@@ -1017,6 +1017,8 @@ shades the pane behind each bar that has a value. To colour bar by bar,
 return a line of colour indexes and name it in the plot's `colorBy`
 (`{ key: 'avg', title: 'Avg', color: 0, colorBy: 'avgColor' }`): bar `i` is
 drawn in `style.colors[avgColor[i]]`, a bar without one in `color`.
+`kind: 'area'` shades a line down to zero (or to the pane's edge); `kind:
+'barColor'` paints the candles or OHLC bars it has a value at, in its colour.
 An indicator of your own (`IndicatorBase`) can also return `drawings` with its
 output: labels, lines and boxes at `{ bar, value }` points (`bar` is the
 place among the chart's bars), drawn over its plots and not saved as the

@@ -1334,6 +1334,22 @@ const SCENES = {
       },
     }));
     // Colours of their own (defineIndicator takes none): plain ones, which a background shades faintly.
+    s.chart.registerIndicator(defineIndicator({
+      id: 'paintedBars',
+      name: 'Painted bars',
+      placement: 'overlay',
+      plots: [
+        { key: 'avg', title: 'Average', color: 0, kind: 'area' },
+        { key: 'bc', title: 'Strong', color: 1, kind: 'barColor' },
+      ],
+      calculate: ({ bars, ta }) => {
+        const avg = ta.sma(bars.close, 50);
+        // The bars well above their average, painted amber.
+        return { avg, bc: bars.close.map((c, i) => (avg[i] !== undefined && c > avg[i] * 1.004 ? 1 : undefined)) };
+      },
+    }));
+    const painted = s.chart.addIndicator('paintedBars');
+    s.chart.updateIndicatorStyle(painted, { colors: ['#787b86', '#f59e0b'] });
     const trend = s.chart.addIndicator('trendShade');
     s.chart.updateIndicatorStyle(trend, { colors: ['#787b86', '#22c55e', '#ef4444', '#22c55e', '#ef4444'] });
     const zones = s.chart.addIndicator('zones');
