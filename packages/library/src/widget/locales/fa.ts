@@ -204,6 +204,7 @@ export const FA_MESSAGES: WidgetMessages = {
   'nav.zoomOut': 'کوچک‌نمایی',
   'nav.scrollLeft': 'پیمایش به چپ',
   'nav.scrollRight': 'پیمایش به راست',
+  'nav.latest': 'رفتن به آخرین کندل',
   'nav.reset': 'بازنشانی نمای نمودار',
 
   // Screen readers

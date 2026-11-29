@@ -201,6 +201,7 @@ export const HU_MESSAGES: WidgetMessages = {
   'nav.zoomOut': 'Kicsinyítés',
   'nav.scrollLeft': 'Görgetés balra',
   'nav.scrollRight': 'Görgetés jobbra',
+  'nav.latest': 'Ugrás a legutóbbi gyertyára',
   'nav.reset': 'Grafikonnézet visszaállítása',
 
   // Screen readers

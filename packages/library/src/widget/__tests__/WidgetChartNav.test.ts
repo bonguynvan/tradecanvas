@@ -11,7 +11,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   host = document.createElement('div');
   document.body.appendChild(host);
-  actions = { zoomIn: vi.fn(), zoomOut: vi.fn(), scroll: vi.fn(), reset: vi.fn(), plotRect: () => ({ x: 0, y: 0, width: 600, height: 300 }) };
+  actions = { zoomIn: vi.fn(), zoomOut: vi.fn(), scroll: vi.fn(), latest: vi.fn(), reset: vi.fn(), plotRect: () => ({ x: 0, y: 0, width: 600, height: 300 }) };
   nav = new WidgetChartNav(host, actions, EN_TRANSLATOR);
 });
 
@@ -33,6 +33,15 @@ const press = (b: HTMLElement) => b.dispatchEvent(pointer('pointerdown'));
 const release = (b: HTMLElement) => b.dispatchEvent(pointer('pointerup'));
 
 describe('WidgetChartNav', () => {
+  it('goes to the latest bar in one press, after the scroll buttons (#515)', () => {
+    const order = [...el().querySelectorAll<HTMLElement>('[data-nav]')].map((b) => b.dataset.nav);
+    expect(order).toEqual(['zoomOut', 'zoomIn', 'scrollLeft', 'scrollRight', 'latest', 'reset']);
+    expect(button('latest').getAttribute('aria-label')).toBe('Go to the latest bar');
+    button('latest').click();
+    expect(actions.latest).toHaveBeenCalledTimes(1);
+    expect(actions.scroll).not.toHaveBeenCalled();
+  });
+
   it('shows over the chart while the pointer is on it, centred on the plot’s bottom', () => {
     expect(el().classList.contains('tcw-nav-shown')).toBe(false);
     host.dispatchEvent(pointer('pointermove'));

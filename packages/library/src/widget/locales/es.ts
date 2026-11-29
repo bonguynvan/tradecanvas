@@ -201,6 +201,7 @@ export const ES_MESSAGES: WidgetMessages = {
   'nav.zoomOut': 'Alejar',
   'nav.scrollLeft': 'Desplazar a la izquierda',
   'nav.scrollRight': 'Desplazar a la derecha',
+  'nav.latest': 'Ir a la última vela',
   'nav.reset': 'Restablecer vista del gráfico',
 
   // Screen readers

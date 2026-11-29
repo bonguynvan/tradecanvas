@@ -201,6 +201,7 @@ export const TH_MESSAGES: WidgetMessages = {
   'nav.zoomOut': 'ซูมออก',
   'nav.scrollLeft': 'เลื่อนไปทางซ้าย',
   'nav.scrollRight': 'เลื่อนไปทางขวา',
+  'nav.latest': 'ไปที่แท่งล่าสุด',
   'nav.reset': 'รีเซ็ตมุมมองกราฟ',
 
   // Screen readers

@@ -201,6 +201,7 @@ export const RO_MESSAGES: WidgetMessages = {
   'nav.zoomOut': 'Micșorare',
   'nav.scrollLeft': 'Derulare la stânga',
   'nav.scrollRight': 'Derulare la dreapta',
+  'nav.latest': 'Mergi la ultima lumânare',
   'nav.reset': 'Resetare vizualizare grafic',
 
   // Screen readers

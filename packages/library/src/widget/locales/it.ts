@@ -201,6 +201,7 @@ export const IT_MESSAGES: WidgetMessages = {
   'nav.zoomOut': 'Riduci',
   'nav.scrollLeft': 'Scorri a sinistra',
   'nav.scrollRight': 'Scorri a destra',
+  'nav.latest': "Vai all'ultima candela",
   'nav.reset': 'Ripristina la vista del grafico',
 
   // Screen readers

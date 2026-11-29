@@ -201,6 +201,7 @@ export const KO_MESSAGES: WidgetMessages = {
   'nav.zoomOut': '축소',
   'nav.scrollLeft': '왼쪽으로 스크롤',
   'nav.scrollRight': '오른쪽으로 스크롤',
+  'nav.latest': '최신 봉으로 이동',
   'nav.reset': '차트 보기 재설정',
 
   // Screen readers

@@ -204,6 +204,7 @@ export const ET_MESSAGES: WidgetMessages = {
   'nav.zoomOut': 'Suumi välja',
   'nav.scrollLeft': 'Keri vasakule',
   'nav.scrollRight': 'Keri paremale',
+  'nav.latest': 'Mine viimase küünla juurde',
   'nav.reset': 'Lähtesta graafiku vaade',
 
   // Screen readers
