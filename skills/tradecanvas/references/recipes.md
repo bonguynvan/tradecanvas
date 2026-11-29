@@ -1056,6 +1056,8 @@ class RangePosition extends IndicatorBase {
     plots: [{ key: 'value', title: 'RP', color: 0 }],
     scale: { min: 0, max: 100 },
     levels: [20, 80],
+    // Optional: some levels drawn whole in a colour of their own; the rest stay faint and dashed.
+    levelLooks: [{ price: 80, color: '#ef4444', title: 'High' }, { price: 20, color: '#22c55e', title: 'Low' }],
   };
 
   calculate(data: DataSeries, config: IndicatorConfig): IndicatorOutput {

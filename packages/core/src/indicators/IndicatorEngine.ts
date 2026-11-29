@@ -1,4 +1,5 @@
 import type {
+  IndicatorLevelLook,
   IndicatorLayer,
   IndicatorRenderContext,
   IndicatorPlugin,
@@ -739,6 +740,11 @@ export class IndicatorEngine {
     if (off === instance.offInterval) return false;
     instance.offInterval = off;
     return true;
+  }
+
+  /** How the instance's levels are drawn, by price: its indicator's `levelLooks`. */
+  getLevelLooks(instanceId: string): readonly IndicatorLevelLook[] | undefined {
+    return this.instances.get(instanceId)?.plugin.descriptor.levelLooks;
   }
 
   /** The instance's reference levels: its own, else its indicator's defaults. */

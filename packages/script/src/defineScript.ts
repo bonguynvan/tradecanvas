@@ -2,7 +2,7 @@ import type { IndicatorInputSpec, IndicatorMarkerShape } from '@tradecanvas/comm
 import type { ScriptArray, ScriptSeries, Var } from './state.js';
 import type { DrawingLimits, ScriptDrawings } from './drawings.js';
 import type { SecurityOptions, SecuritySetup } from './security.js';
-import type { TimeFrame } from '@tradecanvas/commons';
+import type { LineStyle, TimeFrame } from '@tradecanvas/commons';
 
 export type ScriptInputValue = number | string | boolean;
 
@@ -117,7 +117,11 @@ export interface BarColorHandle {
 }
 
 export interface HlineOptions {
+  /** Drawn whole in it; unset: faint, in the axis colour. */
   color?: string;
+  /** Default `'dashed'`. Without a colour, in the axis colour, faint. */
+  lineStyle?: LineStyle;
+  /** Its name: not drawn, and not shown in the indicator settings yet. */
   title?: string;
 }
 
