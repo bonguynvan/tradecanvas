@@ -164,12 +164,17 @@ class ScriptIndicator extends IndicatorBase {
       ...(declared.alertConditions.length > 0
         ? { alertConditions: declared.alertConditions.map((condition, i) => ({ key: conditionKey(i), ...condition })) }
         : {}),
-      readsExchangeTimeZone: false,
+      // A higher interval of days is cut on the exchange's clock: a new zone or day start runs it again.
+      readsExchangeTimeZone: true,
     };
   }
 
   calculate(data: DataSeries, config: IndicatorConfig): IndicatorOutput {
-    const run = new ScriptRun(this.script, config.params);
+    // Days counted on the exchange's clock, from its trading day's start: a daily interval's bars as the chart's.
+    const run = new ScriptRun(this.script, config.params, {
+      ...(config.exchangeTimeZone ? { exchangeTimeZone: config.exchangeTimeZone } : {}),
+      ...(config.sessionStart !== undefined ? { sessionStart: config.sessionStart } : {}),
+    });
     run.load(data);
     const output: IndicatorOutput = { values: new IndicatorValueMap(), series: new Array(data.length).fill(null), meta: {} };
     this.writeFrom(output, data, run, 0);
