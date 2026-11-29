@@ -399,3 +399,29 @@ describe('defineIndicator: a condition key of its own', () => {
   });
 });
 
+describe('defineIndicator: level looks', () => {
+  it('hands its level looks to the descriptor, copied, and none when it has none', () => {
+    const looks = [{ price: 70, color: '#ef4444', lineStyle: 'solid' as const }, { price: 30, color: '#22c55e' }];
+    const banded = defineIndicator({
+      id: 'bandedLooks',
+      name: 'Banded',
+      placement: 'panel',
+      levels: [30, 70],
+      levelLooks: looks,
+      plots: [{ key: 'value', title: 'V' }],
+      calculate: (data) => ({ value: data.map((bar) => bar.close) }),
+    });
+    expect(banded.descriptor.levelLooks).toEqual(looks);
+    expect(banded.descriptor.levelLooks![0]).not.toBe(looks[0]);
+    const plain = defineIndicator({
+      id: 'plainLevels',
+      name: 'Plain',
+      placement: 'panel',
+      levels: [30, 70],
+      plots: [{ key: 'value', title: 'V' }],
+      calculate: (data) => ({ value: data.map((bar) => bar.close) }),
+    });
+    expect('levelLooks' in plain.descriptor).toBe(false);
+  });
+});
+
