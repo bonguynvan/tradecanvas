@@ -9,6 +9,8 @@
  * state is not kept bar by bar: the run commits once, before the live bar.
  */
 
+import type { ScriptLimitError, ScriptLimits } from './limits.js';
+
 /** A piece of a script's state the run keeps and puts back. */
 export interface Unit {
   /** Keep the state as it is now: the live bar will start again from here. */
@@ -28,6 +30,12 @@ export interface Scope {
   bar: number;
   /** What empties a value a bar the script writes, before a bar is run (again). */
   readonly clearers: ((bar: number) => void)[];
+  /** How far the run may go. */
+  readonly limits: Readonly<Required<ScriptLimits>>;
+  /** The loop steps the bar being run has taken. */
+  steps: number;
+  /** The limit the bar being run went past, caught by the script or not; null: none. */
+  breach: ScriptLimitError | null;
 }
 
 let active: Scope | null = null;

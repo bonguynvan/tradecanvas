@@ -1,5 +1,6 @@
 import type { IndicatorDrawing, IndicatorMarkerShape, LineStyle } from '@tradecanvas/commons';
 import type { ScriptDrawings } from './drawings.js';
+import type { ScriptLimit } from './limits.js';
 import { colorColumn, flagColumn, floatColumn, type Column } from './Column.js';
 import type {
   BarColorHandle,
@@ -102,6 +103,8 @@ export interface ScriptError {
   /** The bar it stopped at. */
   readonly bar: number;
   readonly message: string;
+  /** The limit it went past, when that is why it stopped. */
+  readonly limit?: ScriptLimit;
 }
 
 /** What a run has drawn so far, a value a bar, without copying. */

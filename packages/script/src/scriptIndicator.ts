@@ -14,6 +14,7 @@ import { fadeBy } from '@tradecanvas/commons';
 import { IndicatorBase, IndicatorValueMap } from '@tradecanvas/core';
 import type { Script, ScriptInputs, ShapePosition } from './defineScript.js';
 import type { BarColors, LevelDeclaration, ScriptDeclarations, ScriptOutput } from './outputs.js';
+import { limitsOf, type ScriptLimits } from './limits.js';
 import { ScriptRun } from './ScriptRun.js';
 
 /** The colours of plots that name none, in order. */
@@ -145,7 +146,10 @@ class ScriptIndicator extends IndicatorBase {
   readonly descriptor: IndicatorDescriptor;
   private readonly runs = new WeakMap<IndicatorOutput, { run: ScriptRun; params: string }>();
 
-  constructor(private readonly script: Script<ScriptInputs>) {
+  constructor(
+    private readonly script: Script<ScriptInputs>,
+    private readonly options: ScriptIndicatorOptions = {},
+  ) {
     super();
     const declared = new ScriptRun(script).declarations;
     const { plots, fills, colors } = drawingOf(declared);
@@ -174,6 +178,7 @@ class ScriptIndicator extends IndicatorBase {
   calculate(data: DataSeries, config: IndicatorConfig): IndicatorOutput {
     // Days counted on the exchange's clock, from its trading day's start: a daily interval's bars as the chart's.
     const run = new ScriptRun(this.script, config.params, {
+      ...(this.options.limits ? { limits: this.options.limits } : {}),
       ...(config.exchangeTimeZone ? { exchangeTimeZone: config.exchangeTimeZone } : {}),
       ...(config.sessionStart !== undefined ? { sessionStart: config.sessionStart } : {}),
     });
@@ -224,6 +229,12 @@ function levelLooksOf(levels: readonly LevelDeclaration[]): { levelLooks?: Indic
   return looks.length > 0 ? { levelLooks: looks } : {};
 }
 
+/** How a script is run as an indicator. */
+export interface ScriptIndicatorOptions {
+  /** How far each run may go: loop steps a bar, numbers a list, ms a run. */
+  limits?: ScriptLimits;
+}
+
 /**
  * A script as an indicator the chart draws: register it
  * (`chart.registerIndicator(scriptIndicator(script))`) and add it by its id.
@@ -232,6 +243,8 @@ function levelLooksOf(levels: readonly LevelDeclaration[]): { levelLooks?: Indic
  * into the output's `palette` (`p0c`, `bg0c`, `f0c` for a fill). A tick
  * runs only the live bar again.
  */
-export function scriptIndicator(script: Script<ScriptInputs>): IndicatorPlugin {
-  return new ScriptIndicator(script);
+export function scriptIndicator(script: Script<ScriptInputs>, options: ScriptIndicatorOptions = {}): IndicatorPlugin {
+  // A bad limit is refused here, as the indicator is made, not on its first run.
+  if (options.limits) limitsOf(options.limits);
+  return new ScriptIndicator(script, options);
 }

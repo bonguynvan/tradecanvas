@@ -1,4 +1,5 @@
 import { floatColumn } from './Column.js';
+import { overLimit } from './limits.js';
 import { currentScope, type Scope } from './scope.js';
 
 /** A value kept from bar to bar: what a bar leaves in it, the next bar finds. */
@@ -73,6 +74,12 @@ export class ScriptArray {
     if (this.scope.live) this.undo.push(step);
   }
 
+  /** Room for one more number, or the bar stops. */
+  private grow(): void {
+    const most = this.scope.limits.arraySize;
+    if (this.items.length >= most) overLimit(this.scope, 'array', `a list holds at most ${most} numbers`);
+  }
+
   size(): number {
     return this.items.length;
   }
@@ -93,6 +100,7 @@ export class ScriptArray {
   }
 
   push(value: number): void {
+    this.grow();
     this.items.push(value);
     this.record(() => {
       this.items.pop();
@@ -118,6 +126,7 @@ export class ScriptArray {
   }
 
   unshift(value: number): void {
+    this.grow();
     this.items.unshift(value);
     this.record(() => {
       this.items.shift();
