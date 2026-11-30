@@ -7,6 +7,7 @@ import { InProcessWorker, drain, walkBars } from '../worker/__tests__/workerFixt
 import { EMAIndicator } from '../overlay/EMA.js';
 import { RSIIndicator } from '../panel/RSI.js';
 import { SMAIndicator } from '../overlay/SMA.js';
+import { VWAPIndicator } from '../overlay/VWAP.js';
 import { priceSourceBars } from '../sources.js';
 
 const MIN_BARS = 100;
@@ -191,6 +192,20 @@ describe('IndicatorEngine with a worker', () => {
     worker.release();
     await drain();
     expect(engine.peekOutput(id)?.series).toEqual(ema(other).series);
+  });
+
+  it('reads the new values at once after a change of zone, on a read that waits for no worker', async () => {
+    const { engine, worker } = setup();
+    const data = walkBars(3000); // days and their midnights in both zones
+    const id = engine.addIndicator('vwap', {}, data);
+    await drain();
+    worker.hold();
+    engine.setExchangeTimeZone('Asia/Tokyo', data);
+    const want = new VWAPIndicator().calculate(data, { id: 'vwap', instanceId: 'v', params: { ...new VWAPIndicator().descriptor.defaultConfig } as never, exchangeTimeZone: 'Asia/Tokyo' });
+    expect(engine.getOutput(id)?.series).toEqual(want.series);
+    worker.release();
+    await drain();
+    expect(engine.peekOutput(id)?.series).toEqual(want.series);
   });
 
   it('computes a price source in the worker as on this thread', async () => {

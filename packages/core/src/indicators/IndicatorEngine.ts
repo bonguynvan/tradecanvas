@@ -267,8 +267,9 @@ export class IndicatorEngine {
    * the bars' own.
    */
   flush(): void {
-    this.worker.settle();
+    // First: what waited may itself be sent to the worker.
     this.runPending();
+    this.worker.settle();
   }
 
   /** The deferred recalculation, if one is waiting; what runs in the worker goes on there. */
