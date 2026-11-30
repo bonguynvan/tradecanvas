@@ -1378,6 +1378,43 @@ export const flow: IndicatorDescriptor = {
 };
 ```
 
+## An indicator written bar by bar
+
+`@tradecanvas/script` runs an indicator a bar at a time: `ta` sums and
+`state` keep their values between bars, and the live bar runs again on each
+tick from where the bar before left them. Make every sum in `setup`, not on
+a bar, and keep values in `state.var`: a plain `let` is not put back on a tick.
+
+```ts
+import type { Chart } from '@tradecanvas/chart';
+import { defineScript, scriptIndicator, ta } from '@tradecanvas/script';
+
+declare const chart: Chart;
+
+const emaCross = defineScript({
+  id: 'emaCross',
+  name: 'EMA cross',
+  overlay: true,
+  inputs: { fast: { default: 9, kind: 'int', min: 1 }, slow: { default: 21, kind: 'int', min: 1 } },
+  setup({ inputs, plot, shape }) {
+    const fast = ta.ema(inputs.fast);
+    const slow = ta.ema(inputs.slow);
+    const up = ta.crossover();
+    const fastLine = plot('Fast', { color: '#22c55e' });
+    const slowLine = plot('Slow', { color: '#ef4444' });
+    const buy = shape('Buy', { shape: 'triangleUp', position: 'belowBar' });
+    return (bar) => {
+      const f = fastLine.set(fast(bar.close));
+      const s = slowLine.set(slow(bar.close));
+      buy.set(up(f, s));
+    };
+  },
+});
+
+chart.registerIndicator(scriptIndicator(emaCross));
+chart.addIndicator('emaCross', { fast: 12 });
+```
+
 ## An overlay of your own, on the price grid
 
 An overlay plugin draws on a layer each frame. `overlayScale(context)` places

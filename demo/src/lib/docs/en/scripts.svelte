@@ -17,9 +17,9 @@
   scales, saves and alerts like the built-in ones.
 </p>
 <p class="note">
-  The package is not on npm yet: its first release is being prepared, and its API can still change before it.
-  For an indicator computed over the whole series at once, <a href={href('/docs/plugins')}>a plugin</a> is the
-  way that is published today.
+  Install it beside the chart: <code>npm install @tradecanvas/script @tradecanvas/chart</code>. Before 1.0, its API
+  can still change between minor versions. For an indicator computed over the whole series at once, write
+  <a href={href('/docs/plugins')}>a plugin</a>.
 </p>
 
 <h2>A first script</h2>

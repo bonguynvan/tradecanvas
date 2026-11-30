@@ -16,8 +16,8 @@
   并在每个 tick 重新运行实时K线。它最终是一个普通的指标，因此绘制、定坐标、保存和提醒都与内置指标一样。
 </p>
 <p class="note">
-  这个包还没有发布到 npm：首个版本正在准备中，在此之前它的 API 仍可能变化。
-  对于一次性在整个序列上计算的指标，<a href={href('/docs/plugins')}>插件</a>是目前已发布的方式。
+  与图表一起安装：<code>npm install @tradecanvas/script @tradecanvas/chart</code>。在 1.0 之前，它的 API 在次版本之间仍可能变化。
+  对于一次性在整个序列上计算的指标，请编写<a href={href('/docs/plugins')}>插件</a>。
 </p>
 
 <h2>第一个脚本</h2>

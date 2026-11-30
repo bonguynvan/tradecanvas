@@ -2,7 +2,11 @@
 
 Indicators written bar by bar for [TradeCanvas](https://tradecanvas.dev/): state kept from bar to bar, past values read back, `ta` sums that run one bar at a time, and a live bar run again on each tick.
 
-Not published yet: the package is being built in steps, and its API can still change.
+```bash
+npm install @tradecanvas/script @tradecanvas/chart
+```
+
+Before 1.0, its API can still change between minor versions.
 
 ```ts
 import { defineScript, scriptIndicator, ta } from '@tradecanvas/script';
