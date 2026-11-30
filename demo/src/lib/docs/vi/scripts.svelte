@@ -91,6 +91,22 @@ chart.addIndicator('emaCross', { fast: 12 })`}</code></pre>
   }
 }`}</code></pre>
 
+<h2>Các hàm ta</h2>
+<p>Mỗi hàm được tạo trong <code>setup</code> với các tham số của nó, rồi mỗi bar được đưa vào một giá trị.</p>
+<ul>
+  <li><strong>Trung bình:</strong> <code>sma</code>, <code>ema</code>, <code>rma</code>, <code>wma</code>, <code>vwma</code> (giá trị, volume), <code>hma</code>, <code>alma(period, offset, sigma)</code>, <code>swma</code> (bốn giá trị, trọng số 1, 2, 2, 1), <code>linreg(period, offset)</code>.</li>
+  <li><strong>Trên một cửa sổ:</strong> <code>sum</code>, <code>stdev</code>, <code>variance</code>, <code>dev</code> (khoảng cách trung bình tới giá trị trung bình), <code>median</code>, <code>percentileNearestRank(period, percentage)</code>, <code>percentileLinearInterpolation(period, percentage)</code>, <code>percentrank</code> (tỷ lệ các bar trước bằng hoặc thấp hơn bar này), <code>correlation</code> (hai giá trị), <code>highest</code>, <code>lowest</code>, <code>highestbars</code> và <code>lowestbars</code> (cách bao nhiêu bar tới cực trị, 0 hoặc âm).</li>
+  <li><strong>Cộng dồn:</strong> <code>cum</code> (tổng tới hiện tại), <code>change</code>, <code>mom</code>, <code>roc</code>, <code>barssince</code>, <code>valuewhen</code>.</li>
+  <li><strong>Oscillator:</strong> <code>rsi</code>, <code>macd</code>, <code>bb</code>, <code>stoch</code> (giá trị, high, low: %K thô), <code>mfi</code> (giá trị, volume).</li>
+  <li><strong>Theo bar:</strong> <code>tr</code>, <code>atr</code>, <code>supertrend</code>, <code>sar(start, increment, max)</code>, <code>obv</code> (close, volume).</li>
+  <li><strong>Sự kiện:</strong> <code>crossover</code>, <code>crossunder</code>, <code>cross</code>, <code>rising(period)</code> và <code>falling(period)</code> (cao hơn, hoặc thấp hơn, mọi bar trước đó), <code>pivothigh</code>, <code>pivotlow</code>.</li>
+</ul>
+<p>
+  ALMA, <code>linreg</code>, stochastic, MFI, OBV và <code>sar</code> cho ra đúng giá trị của các indicator có sẵn (ALMA, LSMA, Stochastic, MFI, OBV, Parabolic SAR); <code>sar</code> bắt đầu từ bar thứ hai, trend đầu tiên đọc từ hai giá close đầu.
+  Một cửa sổ có giá trị thiếu thì không cho kết quả; <code>cum</code> bỏ qua giá trị thiếu.
+  <code>bar.live</code> là true trên bar đang chạy, tức bar cuối, bar mà mỗi tick chạy lại.
+</p>
+
 <h2>Chạy script không cần biểu đồ</h2>
 <p>
   <code>ScriptRun</code> chạy một script trên các bar của riêng bạn, trong test, worker hay server. Output của nó chứa

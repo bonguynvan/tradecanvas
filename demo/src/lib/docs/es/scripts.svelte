@@ -91,6 +91,22 @@ chart.addIndicator('emaCross', { fast: 12 })`}</code></pre>
   }
 }`}</code></pre>
 
+<h2>Los cálculos de ta</h2>
+<p>Cada uno se crea en <code>setup</code> con sus parámetros y luego recibe un valor en cada barra.</p>
+<ul>
+  <li><strong>Medias:</strong> <code>sma</code>, <code>ema</code>, <code>rma</code>, <code>wma</code>, <code>vwma</code> (valor, volumen), <code>hma</code>, <code>alma(period, offset, sigma)</code>, <code>swma</code> (cuatro valores, con pesos 1, 2, 2, 1), <code>linreg(period, offset)</code>.</li>
+  <li><strong>Sobre una ventana:</strong> <code>sum</code>, <code>stdev</code>, <code>variance</code>, <code>dev</code> (distancia media a la media), <code>median</code>, <code>percentileNearestRank(period, percentage)</code>, <code>percentileLinearInterpolation(period, percentage)</code>, <code>percentrank</code> (la proporción de barras anteriores iguales o por debajo de esta), <code>correlation</code> (dos valores), <code>highest</code>, <code>lowest</code>, <code>highestbars</code> y <code>lowestbars</code> (cuántas barras atrás está el extremo, 0 o menos).</li>
+  <li><strong>Acumulados:</strong> <code>cum</code> (el total hasta ahora), <code>change</code>, <code>mom</code>, <code>roc</code>, <code>barssince</code>, <code>valuewhen</code>.</li>
+  <li><strong>Osciladores:</strong> <code>rsi</code>, <code>macd</code>, <code>bb</code>, <code>stoch</code> (valor, high, low: el %K en bruto), <code>mfi</code> (valor, volumen).</li>
+  <li><strong>De las barras:</strong> <code>tr</code>, <code>atr</code>, <code>supertrend</code>, <code>sar(start, increment, max)</code>, <code>obv</code> (close, volumen).</li>
+  <li><strong>Eventos:</strong> <code>crossover</code>, <code>crossunder</code>, <code>cross</code>, <code>rising(period)</code> y <code>falling(period)</code> (por encima, o por debajo, de cada una de las barras anteriores), <code>pivothigh</code>, <code>pivotlow</code>.</li>
+</ul>
+<p>
+  ALMA, <code>linreg</code>, el estocástico, MFI, OBV y <code>sar</code> dan los valores de los indicadores incorporados (ALMA, LSMA, Stochastic, MFI, OBV, Parabolic SAR); <code>sar</code> empieza en la segunda barra y lee su primera tendencia de los dos primeros cierres.
+  Una ventana con un valor que falta no da resultado; <code>cum</code> lo salta.
+  <code>bar.live</code> es true en la barra en vivo, la última, que cada tick vuelve a ejecutar.
+</p>
+
 <h2>Ejecutar un script sin gráfico</h2>
 <p>
   <code>ScriptRun</code> ejecuta un script sobre barras propias, en un test, un worker o un servidor. Su salida contiene un

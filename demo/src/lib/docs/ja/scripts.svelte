@@ -90,6 +90,22 @@ chart.addIndicator('emaCross', { fast: 12 })`}</code></pre>
   }
 }`}</code></pre>
 
+<h2>ta の計算</h2>
+<p>それぞれ <code>setup</code> で設定を渡して作り、バーごとに値を渡します。</p>
+<ul>
+  <li><strong>移動平均:</strong> <code>sma</code>, <code>ema</code>, <code>rma</code>, <code>wma</code>, <code>vwma</code> (値, 出来高), <code>hma</code>, <code>alma(period, offset, sigma)</code>, <code>swma</code> (4 つの値、重み 1, 2, 2, 1), <code>linreg(period, offset)</code>.</li>
+  <li><strong>ウィンドウ内:</strong> <code>sum</code>, <code>stdev</code>, <code>variance</code>, <code>dev</code> (平均からの平均距離), <code>median</code>, <code>percentileNearestRank(period, percentage)</code>, <code>percentileLinearInterpolation(period, percentage)</code>, <code>percentrank</code> (それより前のバーのうち現在の値以下のものの割合), <code>correlation</code> (2 つの値), <code>highest</code>, <code>lowest</code>, <code>highestbars</code> と <code>lowestbars</code> (極値が何本前か、0 以下).</li>
+  <li><strong>累積:</strong> <code>cum</code> (これまでの合計), <code>change</code>, <code>mom</code>, <code>roc</code>, <code>barssince</code>, <code>valuewhen</code>.</li>
+  <li><strong>オシレーター:</strong> <code>rsi</code>, <code>macd</code>, <code>bb</code>, <code>stoch</code> (値, high, low：生の %K), <code>mfi</code> (値, 出来高).</li>
+  <li><strong>バーから:</strong> <code>tr</code>, <code>atr</code>, <code>supertrend</code>, <code>sar(start, increment, max)</code>, <code>obv</code> (close, 出来高).</li>
+  <li><strong>イベント:</strong> <code>crossover</code>, <code>crossunder</code>, <code>cross</code>, <code>rising(period)</code> と <code>falling(period)</code> (それより前のすべてのバーより上（または下）), <code>pivothigh</code>, <code>pivotlow</code>.</li>
+</ul>
+<p>
+  ALMA、<code>linreg</code>、ストキャスティクス、MFI、OBV、<code>sar</code> は組み込みインジケーター（ALMA、LSMA、Stochastic、MFI、OBV、Parabolic SAR）と同じ値を返します。<code>sar</code> は 2 本目のバーから始まり、最初のトレンドは最初の 2 つの終値から決まります。
+  欠損値を含むウィンドウは値を返しません。<code>cum</code> は欠損値を飛ばします。
+  <code>bar.live</code> はライブバー（最後のバーで、ティックごとに再実行されるもの）で true になります。
+</p>
+
 <h2>チャートなしでスクリプトを実行する</h2>
 <p>
   <code>ScriptRun</code> は、テスト、ワーカー、サーバーで、自分のバーに対してスクリプトを実行します。その出力には
