@@ -92,13 +92,15 @@ export function securityOf(
     throw new Error(`request.security: '${String(interval)}' is no interval it can read: a count and a unit, as '15m', '1h', '4h', '1d', '1w', '1M' (case matters)`);
   }
   const results: number[] = [];
+  /** Whether the chart bar the higher bar is run for is the live one: the higher bar is live only then. */
+  let chartLive = false;
   const sub = new ScriptRun(defineScript({
     id: `security:${interval}`,
     name: interval,
     setup(api) {
       const onBar = setup({ prices: api.prices, state: api.state });
       return (bar) => {
-        results[bar.index] = onBar(bar);
+        results[bar.index] = onBar(bar.live === chartLive ? bar : { ...bar, live: chartLive });
       };
     },
   }), {}, context.limits ? { limits: { loopSteps: context.limits.loopSteps, arraySize: context.limits.arraySize } } : {});
@@ -142,6 +144,7 @@ export function securityOf(
 
   return (bar) => {
     const keyOfTime = keyer();
+    chartLive = bar.live;
     if (bar.index === lastIndex) {
       // The live bar again (a tick): the forming bar rebuilt from what came before it.
       if (keyOfTime(bar.time) !== key) throw new Error(`request.security('${interval}'): the live bar's time moved to another period; load the bars again`);
@@ -152,7 +155,9 @@ export function securityOf(
       if (lastIndex >= 0) {
         // The bar before as it closed: a tick that skipped this call, or threw before it, left `now` behind.
         const closed = merged(before, context.barAt(lastIndex));
+        chartLive = false;
         if (!same(now, closed)) run(closed, time, false);
+        chartLive = bar.live;
         now = closed;
       }
       const barKey = keyOfTime(bar.time);

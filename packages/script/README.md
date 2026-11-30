@@ -43,6 +43,21 @@ chart.addIndicator('emaCross');
 - `ta.macd`'s averages start as simple ones, like every EMA here; the chart's built-in MACD starts its own at the first close, so their first hundred bars or so differ by a hair.
 - A bar that throws stops the script there; `output.errors` (`meta.errors` of the indicator's output) says which bar and why. A tick on the live bar runs it again; once that bar closes, the script stays stopped until the bars are loaded again.
 
+## The ta sums
+
+Each is made in `setup` with its settings, then given a value each bar.
+
+- Averages: `sma`, `ema`, `rma`, `wma`, `vwma` (value, volume), `hma`, `alma(period, offset, sigma)`, `swma` (four values, weighted 1, 2, 2, 1), `linreg(period, offset)`.
+- Over a window: `sum`, `stdev`, `variance`, `dev` (mean distance from the mean), `median`, `percentileNearestRank(period, percentage)`, `percentileLinearInterpolation(period, percentage)`, `percentrank` (the share of the bars before at or under this one), `correlation` (two values), `highest`, `lowest`, `highestbars` and `lowestbars` (how many bars back the extreme is, 0 or less).
+- Running: `cum` (the total so far), `change`, `mom`, `roc`, `barssince`, `valuewhen`.
+- Oscillators: `rsi`, `macd`, `bb`, `stoch` (value, high, low: the raw %K), `mfi` (value, volume).
+- Of the bars: `tr`, `atr`, `supertrend`, `sar(start, increment, max)`, `obv` (close, volume).
+- Events: `crossover`, `crossunder`, `cross`, `rising(period)` and `falling(period)` (over, or under, every one of the bars before), `pivothigh`, `pivotlow`.
+
+ALMA, `linreg`, the stochastic, MFI, OBV and `sar` give the values of the built-in indicators (ALMA, LSMA, Stochastic, MFI, OBV, Parabolic SAR); `sar` starts on the second bar, its first trend read from the first two closes. A window with a missing value in it gives none; `cum` passes over one.
+
+`bar.live` is true on the live bar, the last one, which a tick runs again.
+
 ## Colours, fills, backgrounds
 
 - `plot.set(value, color)` gives a bar its own colour; the line's stretch to that bar takes it.

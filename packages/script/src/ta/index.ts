@@ -2,6 +2,21 @@ import { ema, hma, rma, sma, stdev, vwma, wma } from './averages.js';
 import { barssince, cross, crossover, crossunder, pivothigh, pivotlow, valuewhen } from './events.js';
 import { bb, change, macd, mom, roc, rsi } from './oscillators.js';
 import { atr, highest, lowest, supertrend, tr } from './ranges.js';
+import { falling, highestbars, lowestbars, mfi, obv, rising, sar, stoch } from './moves.js';
+import {
+  alma,
+  correlation,
+  cum,
+  dev,
+  linreg,
+  median,
+  percentileLinearInterpolation,
+  percentileNearestRank,
+  percentrank,
+  sum,
+  swma,
+  variance,
+} from './statistics.js';
 
 export type { BandsValue, MacdValue } from './oscillators.js';
 export type { SupertrendValue } from './ranges.js';
@@ -40,6 +55,26 @@ export const ta = {
   pivotlow,
   barssince,
   valuewhen,
+  sum,
+  cum,
+  median,
+  percentileNearestRank,
+  percentileLinearInterpolation,
+  percentrank,
+  dev,
+  variance,
+  correlation,
+  linreg,
+  alma,
+  swma,
+  stoch,
+  mfi,
+  obv,
+  sar,
+  highestbars,
+  lowestbars,
+  rising,
+  falling,
 };
 
 export type ScriptTa = typeof ta;
