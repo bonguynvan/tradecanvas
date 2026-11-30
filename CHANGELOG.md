@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **Indicators written bar by bar** (`@tradecanvas/script`, its first releases, 0.1.x): `defineScript` with `ta` sums and state kept from bar to bar, the live bar run again on each tick, drawn as an ordinary indicator through `scriptIndicator`, in the page or in a worker. It is versioned apart from the chart.
+
 ## 3.1.0 (2026-11-30)
 
 ### Added

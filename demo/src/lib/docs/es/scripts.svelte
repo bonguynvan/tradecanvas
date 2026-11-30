@@ -17,9 +17,9 @@
   se dibuja, se escala, se guarda y lanza alertas como los integrados.
 </p>
 <p class="note">
-  El paquete aún no está en npm: se está preparando su primera versión, y su API todavía puede cambiar antes de ella.
-  Para un indicador calculado sobre toda la serie de una vez, <a href={href('/docs/plugins')}>un plugin</a> es el
-  camino que está publicado hoy.
+  Se instala junto al gráfico: <code>npm install @tradecanvas/script @tradecanvas/chart</code>. Antes de la 1.0, su API
+  todavía puede cambiar entre versiones menores. Para un indicador calculado sobre toda la serie de una vez, escribe
+  <a href={href('/docs/plugins')}>un plugin</a>.
 </p>
 
 <h2>Un primer script</h2>

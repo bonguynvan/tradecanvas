@@ -192,7 +192,7 @@ function llmsTxt() {
     '',
     '> Trading chart library for the web, drawn with Canvas 2D or WebGL (TypeScript, no runtime dependencies): candlestick, Heikin-Ashi, Renko and other chart types, '
       + `${catalog.length} indicators, drawing tools, live exchange feeds, orders and positions on the chart, alerts, replay and backtesting. `
-      + 'npm: @tradecanvas/chart (Chart and the ChartWidget UI), @tradecanvas/react, @tradecanvas/vue, @tradecanvas/svelte, @tradecanvas/analytics.',
+      + 'npm: @tradecanvas/chart (Chart and the ChartWidget UI), @tradecanvas/react, @tradecanvas/vue, @tradecanvas/svelte, @tradecanvas/analytics, @tradecanvas/script (indicators written bar by bar).',
     '',
     'Use `ChartWidget` (`@tradecanvas/chart/widget`) for a complete trading UI, or `Chart` (`@tradecanvas/chart`) to build your own around it. '
       + 'Both need a sized DOM element and run in the browser only.',

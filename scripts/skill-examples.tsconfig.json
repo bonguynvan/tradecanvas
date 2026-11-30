@@ -16,7 +16,8 @@
       "@tradecanvas/core": ["packages/core/dist/index.d.ts"],
       "@tradecanvas/core/patterns": ["packages/core/dist/patterns/index.d.ts"],
       "@tradecanvas/commons": ["packages/commons/dist/index.d.ts"],
-      "@tradecanvas/analytics": ["packages/analytics/dist/index.d.ts"]
+      "@tradecanvas/analytics": ["packages/analytics/dist/index.d.ts"],
+      "@tradecanvas/script": ["packages/script/dist/index.d.ts"]
     }
   },
   "include": ["../skills/tradecanvas/.check/*.ts", "type-tests/*.ts"]

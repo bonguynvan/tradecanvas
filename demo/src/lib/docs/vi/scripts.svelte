@@ -17,9 +17,9 @@
   co giãn thang, lưu và đặt alert như các indicator có sẵn.
 </p>
 <p class="note">
-  Package này chưa có trên npm: bản phát hành đầu tiên đang được chuẩn bị, và API của nó vẫn có thể thay đổi trước đó.
-  Với một indicator tính trên toàn bộ chuỗi dữ liệu một lần, <a href={href('/docs/plugins')}>plugin</a> là
-  cách đã được phát hành hiện nay.
+  Cài cùng với biểu đồ: <code>npm install @tradecanvas/script @tradecanvas/chart</code>. Trước 1.0, API của nó
+  vẫn có thể thay đổi giữa các bản minor. Với một indicator tính trên toàn bộ chuỗi dữ liệu một lần, hãy viết
+  <a href={href('/docs/plugins')}>plugin</a>.
 </p>
 
 <h2>Script đầu tiên</h2>

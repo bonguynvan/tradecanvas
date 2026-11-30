@@ -144,7 +144,7 @@ The docs are in English, Tiếng Việt, 简体中文, 日本語, 한국어 and 
 
 ## More
 
-- **Packages**: [`@tradecanvas/chart`](https://www.npmjs.com/package/@tradecanvas/chart) (the chart and the widget), [`react`](https://www.npmjs.com/package/@tradecanvas/react) · [`vue`](https://www.npmjs.com/package/@tradecanvas/vue) · [`svelte`](https://www.npmjs.com/package/@tradecanvas/svelte), and [`analytics`](https://www.npmjs.com/package/@tradecanvas/analytics) for backtests, and [`mcp`](https://www.npmjs.com/package/@tradecanvas/mcp) for coding agents.
+- **Packages**: [`@tradecanvas/chart`](https://www.npmjs.com/package/@tradecanvas/chart) (the chart and the widget), [`react`](https://www.npmjs.com/package/@tradecanvas/react) · [`vue`](https://www.npmjs.com/package/@tradecanvas/vue) · [`svelte`](https://www.npmjs.com/package/@tradecanvas/svelte), and [`analytics`](https://www.npmjs.com/package/@tradecanvas/analytics) for backtests, [`script`](https://www.npmjs.com/package/@tradecanvas/script) for indicators written bar by bar, and [`mcp`](https://www.npmjs.com/package/@tradecanvas/mcp) for coding agents.
 - **Previews**: every pull request and commit on `main` is on [pkg.pr.new](https://pkg.pr.new/~/bonguynvan/tradecanvas), installable before a release.
 - **Browsers**: Chrome 80+, Edge 80+, Firefox 80+, Safari 14+.
 - **Licence**: MIT, one licence for everyone, a personal project or a company's product: no logo to show, nothing to apply for.

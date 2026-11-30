@@ -17,8 +17,8 @@
   눈금이 맞춰지고, 저장되고, 알림을 냅니다.
 </p>
 <p class="note">
-  이 패키지는 아직 npm에 없습니다: 첫 릴리스를 준비 중이며, 그 전까지 API가 바뀔 수 있습니다.
-  전체 시리즈를 한 번에 계산하는 지표라면, 오늘 게시된 방법은 <a href={href('/docs/plugins')}>플러그인</a>입니다.
+  차트와 함께 설치합니다: <code>npm install @tradecanvas/script @tradecanvas/chart</code>. 1.0 전까지는 마이너 버전 사이에 API가 바뀔 수 있습니다.
+  전체 시리즈를 한 번에 계산하는 지표라면 <a href={href('/docs/plugins')}>플러그인</a>을 작성하세요.
 </p>
 
 <h2>첫 스크립트</h2>

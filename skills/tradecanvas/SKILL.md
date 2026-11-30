@@ -19,6 +19,7 @@ around it.
 | A chart inside your own UI | `Chart` from `@tradecanvas/chart` |
 | React, Vue or Svelte components | `@tradecanvas/react`, `@tradecanvas/vue`, `@tradecanvas/svelte` |
 | Strategy backtests and risk metrics | `@tradecanvas/analytics` |
+| Indicators written bar by bar, with state kept between bars | `@tradecanvas/script` |
 
 `widget.getChart()` returns the `Chart` inside a widget, so everything below
 also works on a widget.
