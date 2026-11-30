@@ -1,5 +1,12 @@
 # @tradecanvas/react
 
+## 2.0.35
+
+### Patch Changes
+
+- Updated dependencies [8ec6426]
+  - @tradecanvas/chart@3.2.0
+
 ## 2.0.34
 
 ### Patch Changes

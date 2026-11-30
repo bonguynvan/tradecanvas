@@ -1,5 +1,17 @@
 # @tradecanvas/script
 
+## 0.2.0
+
+### Minor Changes
+
+- 8ec6426: Indicators are told the chart's interval (`config.interval`), and one whose descriptor says `readsInterval: true` is computed again when it changes. Scripts read it, and the exchange's zone, from `chart` in `setup` (`chart.interval`, `chart.timeZone`).
+
+### Patch Changes
+
+- Updated dependencies [8ec6426]
+  - @tradecanvas/commons@3.2.0
+  - @tradecanvas/core@3.2.0
+
 ## 0.1.1
 
 ### Patch Changes
