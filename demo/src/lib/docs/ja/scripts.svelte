@@ -67,12 +67,13 @@ chart.addIndicator('emaCross', { fast: 12 })`}</code></pre>
   </li>
   <li>
     <strong>確定したバーは 1 回だけ実行され、最新のバーはライブのままです。</strong>ティックは、1 本前のバーが残した状態から
-    それを再実行するので、ティックのコストは系列全体ではなくバー 1 本分です。
+    それを再実行するので、ティックのコストは系列全体ではなくバー 1 本分です。新しいバーが来ると、ライブのバーは確定したバーとして
+    もう一度実行されるので、ライブの結果はバーを読み込んだ結果と同じになります。
   </li>
   <li>
     <strong>値は <code>state</code> に保持します。</strong><code>state.var</code>、<code>state.array</code>、
-    <code>state.series</code> で保持したものと <code>ta</code> の計算は、ティックの前に元に戻されます。
-    <code>setup</code> の中の普通の <code>let</code> は戻されないので、ティックで二重に数えてしまいます。
+    <code>state.series</code> で保持したものと <code>ta</code> の計算は、バーが再実行される前に元に戻されます。
+    <code>setup</code> の中の普通の <code>let</code> は戻されないので、再実行で二重に数えてしまいます。
   </li>
   <li>
     <strong>例外を投げたバーで、スクリプトはそこで止まります。</strong>出力の <code>meta.errors</code> が、どのバーで
@@ -103,7 +104,7 @@ chart.addIndicator('emaCross', { fast: 12 })`}</code></pre>
 <p>
   ALMA、<code>linreg</code>、ストキャスティクス、MFI、OBV、<code>sar</code> は組み込みインジケーター（ALMA、LSMA、Stochastic、MFI、OBV、Parabolic SAR）と同じ値を返します。<code>sar</code> は 2 本目のバーから始まり、最初のトレンドは最初の 2 つの終値から決まります。
   欠損値を含むウィンドウは値を返しません。<code>cum</code> は欠損値を飛ばします。
-  <code>bar.live</code> はライブバー（最後のバーで、ティックごとに再実行されるもの）で true になります。
+  <code>bar.live</code> はライブバー（最後のバーで、ティックごとに再実行されるもの）で true になり、確定すると false になります。
 </p>
 
 <h2>チャートなしでスクリプトを実行する</h2>

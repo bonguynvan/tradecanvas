@@ -31,7 +31,8 @@ export interface ScriptBar {
   readonly volume: number;
   /**
    * The live bar: the last, run again on each tick until the next bar
-   * comes. False on the bars that closed before it.
+   * comes. False on the bars that closed, the live one too when the next
+   * bar comes: it is run once more as it closes.
    */
   readonly live: boolean;
 }

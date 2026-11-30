@@ -39,9 +39,9 @@ chart.addIndicator('emaCross');
 
 - `setup` runs once: it declares the plots, marks and levels, makes the `ta` sums and the kept state (`state.var`, `state.array`, `state.series`), and returns what each bar runs.
 - Each `ta` sum keeps its own state: two calls of `ta.ema(9)` are two averages. Make them in `setup`, never on a bar. Their values are the chart's built-in indicators' (the MACD's averages start as simple ones).
-- The closed bars run once. The last bar stays live: a tick runs it again from the state the bar before left, so a tick costs one bar.
+- The closed bars run once. The last bar stays live: a tick runs it again from the state the bar before left, so a tick costs one bar. When a new bar comes, the live one runs once more as a closed bar (`bar.live` false), so a feed ends where loading its bars does.
 - `ScriptRun` runs a script without a chart (`load`, `tick`, `next`, `update`); its output is a typed array a plot. `new ScriptRun(script, params, { exchangeTimeZone, sessionStart })` counts days on the exchange's clock.
-- Only what the script keeps through `state` and the `ta` sums is put back before a tick. A plain `let` in `setup` is not: keep values in `state.var`.
+- Only what the script keeps through `state` and the `ta` sums is put back before a bar runs again (a tick, or the bar closing). A plain `let` in `setup` is not: keep values in `state.var`.
 - Feed each `ta` sum on every bar for the values the chart's indicators have: a sum fed on some bars only averages those bars.
 - A missing value (NaN) is handled as `@tradecanvas/core`'s `ta` handles it: a simple or weighted average needs its period of numbers in a row, a smoothing skips it, and RSI, MACD, the bands, HMA, ROC and momentum compute over it as the last value and give none there.
 - `ta.macd`'s averages start as simple ones, like every EMA here; the chart's built-in MACD starts its own at the first close, so their first hundred bars or so differ by a hair.
@@ -60,7 +60,7 @@ Each is made in `setup` with its settings, then given a value each bar.
 
 ALMA, `linreg`, the stochastic, MFI, OBV and `sar` give the values of the built-in indicators (ALMA, LSMA, Stochastic, MFI, OBV, Parabolic SAR); `sar` starts on the second bar, its first trend read from the first two closes. A window with a missing value in it gives none; `cum` passes over one.
 
-`bar.live` is true on the live bar, the last one, which a tick runs again.
+`bar.live` is true on the live bar, the last one, which a tick runs again, and false once it closes.
 
 ## Colours, fills, backgrounds
 

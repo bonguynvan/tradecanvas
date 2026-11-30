@@ -1383,7 +1383,8 @@ export const flow: IndicatorDescriptor = {
 `@tradecanvas/script` runs an indicator a bar at a time: `ta` sums and
 `state` keep their values between bars, and the live bar runs again on each
 tick from where the bar before left them. Make every sum in `setup`, not on
-a bar, and keep values in `state.var`: a plain `let` is not put back on a tick.
+a bar, and keep values in `state.var`: a plain `let` is not put back
+when a bar runs again (a tick, or the bar closing).
 
 ```ts
 import type { Chart } from '@tradecanvas/chart';

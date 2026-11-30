@@ -68,12 +68,13 @@ chart.addIndicator('emaCross', { fast: 12 })`}</code></pre>
   </li>
   <li>
     <strong>Các bar đã đóng chạy một lần; bar cuối cùng vẫn live.</strong> Một tick chạy lại bar đó từ state mà
-    bar trước để lại, nên một tick chỉ tốn công tính một bar, không phải cả chuỗi.
+    bar trước để lại, nên một tick chỉ tốn công tính một bar, không phải cả chuỗi. Khi có bar mới, bar live
+    chạy thêm một lần như một bar đã đóng, nên nhận dữ liệu live cho cùng kết quả với tải các bar đó.
   </li>
   <li>
     <strong>Giữ giá trị trong <code>state</code>.</strong> Những gì script giữ qua <code>state.var</code>,
     <code>state.array</code> và <code>state.series</code>, cùng các phép tính <code>ta</code>, được khôi phục trước mỗi
-    tick. Một biến <code>let</code> thường trong <code>setup</code> thì không, nên một tick sẽ cộng dồn vào nó hai lần.
+    lần một bar chạy lại. Một biến <code>let</code> thường trong <code>setup</code> thì không, nên một bar chạy lại sẽ cộng dồn vào nó hai lần.
   </li>
   <li>
     <strong>Một bar ném lỗi sẽ dừng script tại đó.</strong> <code>meta.errors</code> của output cho biết bar nào
@@ -104,7 +105,7 @@ chart.addIndicator('emaCross', { fast: 12 })`}</code></pre>
 <p>
   ALMA, <code>linreg</code>, stochastic, MFI, OBV và <code>sar</code> cho ra đúng giá trị của các indicator có sẵn (ALMA, LSMA, Stochastic, MFI, OBV, Parabolic SAR); <code>sar</code> bắt đầu từ bar thứ hai, trend đầu tiên đọc từ hai giá close đầu.
   Một cửa sổ có giá trị thiếu thì không cho kết quả; <code>cum</code> bỏ qua giá trị thiếu.
-  <code>bar.live</code> là true trên bar đang chạy, tức bar cuối, bar mà mỗi tick chạy lại.
+  <code>bar.live</code> là true trên bar đang chạy, tức bar cuối, bar mà mỗi tick chạy lại, và là false khi bar đó đóng.
 </p>
 
 <h2>Chạy script không cần biểu đồ</h2>

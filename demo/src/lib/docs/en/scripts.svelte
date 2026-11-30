@@ -68,12 +68,13 @@ chart.addIndicator('emaCross', { fast: 12 })`}</code></pre>
   </li>
   <li>
     <strong>The closed bars run once; the last bar stays live.</strong> A tick runs it again from the state the
-    bar before left, so a tick costs one bar, not the whole series.
+    bar before left, so a tick costs one bar, not the whole series. When a new bar comes, the live one runs once
+    more as a closed bar, so a feed ends where loading its bars does.
   </li>
   <li>
     <strong>Keep values in <code>state</code>.</strong> What a script keeps through <code>state.var</code>,
     <code>state.array</code> and <code>state.series</code>, and the <code>ta</code> sums, is put back before a
-    tick. A plain <code>let</code> in <code>setup</code> is not, so a tick would count twice into it.
+    bar runs again. A plain <code>let</code> in <code>setup</code> is not, so a bar run again would count twice into it.
   </li>
   <li>
     <strong>A bar that throws stops the script there.</strong> The output's <code>meta.errors</code> says which
@@ -105,7 +106,7 @@ chart.addIndicator('emaCross', { fast: 12 })`}</code></pre>
   ALMA, <code>linreg</code>, the stochastic, MFI, OBV and <code>sar</code> give the values of the built-in indicators
   (ALMA, LSMA, Stochastic, MFI, OBV, Parabolic SAR); <code>sar</code> starts on the second bar, its first trend read
   from the first two closes. A window with a missing value in it gives none; <code>cum</code> passes over one.
-  <code>bar.live</code> is true on the live bar, the last one, which a tick runs again.
+  <code>bar.live</code> is true on the live bar, the last one, which a tick runs again, and false once it closes.
 </p>
 
 <h2>Running a script without a chart</h2>
