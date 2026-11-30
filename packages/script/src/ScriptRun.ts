@@ -1,6 +1,6 @@
-import type { OHLCBar } from '@tradecanvas/commons';
+import type { OHLCBar, TimeFrame } from '@tradecanvas/commons';
 import { floatColumn, type Column } from './Column.js';
-import { inputValue, type OnBar, type PriceSeries, type Script, type ScriptBar, type ScriptInputs, type ScriptPrices } from './defineScript.js';
+import { inputValue, type OnBar, type PriceSeries, type Script, type ScriptBar, type ScriptChart, type ScriptInputs, type ScriptPrices } from './defineScript.js';
 import { Outputs, type ScriptDeclarations, type ScriptError, type ScriptOutput } from './outputs.js';
 import { currentScope, inScope, type Scope } from './scope.js';
 import { arrayOf, keep, seriesOf } from './state.js';
@@ -17,6 +17,8 @@ export interface ScriptRunOptions {
   exchangeTimeZone?: string;
   /** Minutes after midnight the trading day starts at (a 17:00 open: 1020); unset: midnight. */
   sessionStart?: number;
+  /** The chart's interval (`'5m'`), which the script may read; unset: not known. */
+  interval?: TimeFrame;
   /** How far the run may go: loop steps a bar, numbers a list, ms a run. */
   limits?: ScriptLimits;
 }
@@ -52,6 +54,7 @@ export class ScriptRun {
   private readonly limits: Readonly<Required<ScriptLimits>>;
   /** When the `load`, `tick` or `next` running began, by `performance.now()`. */
   private began = 0;
+  private intervalRead = false;
 
   constructor(
     private readonly script: Script<ScriptInputs>,
@@ -154,6 +157,7 @@ export class ScriptRun {
     const inputs = Object.fromEntries(Object.keys(declared).map((name) => [name, inputValue(this.params[name], declared[name])]));
     this.onBar = inScope(scope, () => this.script.setup({
       inputs: inputs as never,
+      chart: this.chart(),
       prices: this.priceSeries(),
       plot: (title, options) => this.outputs.plot(title, options),
       loop: () => {
@@ -188,6 +192,26 @@ export class ScriptRun {
     if (typeof this.onBar !== 'function') throw new Error(`script '${this.script.id}': setup must return what each bar runs`);
     this.declared = this.outputs.declarations(this.script.overlay === true);
     this.fresh = true;
+  }
+
+  /** The chart as the script reads it, noting that the interval was. */
+  private chart(): ScriptChart {
+    const { exchangeTimeZone = 'UTC', interval = null } = this.options;
+    const read = () => {
+      this.intervalRead = true;
+      return interval;
+    };
+    return Object.freeze({
+      timeZone: exchangeTimeZone,
+      get interval() {
+        return read();
+      },
+    });
+  }
+
+  /** Whether the script has read the chart's interval: in its setup, for one that has run no bar. */
+  get readsInterval(): boolean {
+    return this.intervalRead;
   }
 
   /** From here on the bar run is the live one: keep the state the bars before left. */

@@ -107,6 +107,11 @@ chart.addIndicator('emaCross', { fast: 12 })`}</code></pre>
   Một cửa sổ có giá trị thiếu thì không cho kết quả; <code>cum</code> bỏ qua giá trị thiếu.
   <code>bar.live</code> là true trên bar đang chạy, tức bar cuối, bar mà mỗi tick chạy lại, và là false khi bar đó đóng.
 </p>
+<p>
+  Trong <code>setup</code>, <code>chart.timeZone</code> là múi giờ của sàn (<code>'UTC'</code> khi biểu đồ không nêu) và
+  <code>chart.interval</code> là interval của biểu đồ (<code>'5m'</code>, null khi chưa biết). Script đọc interval trong
+  <code>setup</code> được chạy lại khi interval đổi.
+</p>
 
 <h2>Chạy script không cần biểu đồ</h2>
 <p>

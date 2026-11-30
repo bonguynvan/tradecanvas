@@ -3838,7 +3838,8 @@ export class Chart {
       this.announcedSymbol = symbol;
       this.eventBus.emit('symbolChange', { symbol, previous: previousSymbol });
     }
-    this.useTimeframe(timeframe);
+    // Its bars are still to come, and compute everything: the old ones are not computed for the new interval.
+    this.useTimeframe(timeframe, false);
   }
 
   /**
@@ -3854,10 +3855,14 @@ export class Chart {
   }
 
   /** The chart's interval: the legend names it, the indicators kept to some come and go with it. */
-  private useTimeframe(timeframe: TimeFrame | null): void {
+  private useTimeframe(timeframe: TimeFrame | null, compute = true): void {
     const previous = this.announcedTimeframe;
     this.chartLegend.setTimeframe(timeframe ?? '');
-    if (this.indicatorEngine.setTimeframe(timeframe)) this.updateViewportAndRender();
+    // On the bars they are computed on: the bricks drawn on Renko and the like.
+    const bars = this.indicatorsOnDrawn ?? this.series.bars();
+    const computes = compute && bars.length > 0;
+    if (this.indicatorEngine.setTimeframe(timeframe, computes ? bars : undefined)) this.updateViewportAndRender();
+    if (timeframe !== previous && computes && this.indicatorEngine.readsInterval()) this.announceIndicatorUpdate(0);
     this.drawingManager.setTimeframe(timeframe);
     if (timeframe === previous) return;
     this.announcedTimeframe = timeframe;

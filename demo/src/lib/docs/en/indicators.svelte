@@ -284,6 +284,8 @@ chart.addIndicator('smoothRsi')`}</code></pre>
   <code>config.exchangeTimeZone</code> (set by the chart; unset: UTC). A new zone computes again only
   the indicators that read it and those that read their lines: one of yours that doesn't can say
   <code>readsExchangeTimeZone: false</code> in its descriptor, and is left as it is.
+  The chart's interval is <code>config.interval</code> (unset: not known); one whose values depend on it says
+  <code>readsInterval: true</code>, and is computed again when it changes.
 </p>
 <p>
   Each input's <code>kind</code> (<code>'int'</code>, <code>'number'</code>, <code>'boolean'</code>,

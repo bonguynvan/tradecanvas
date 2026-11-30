@@ -105,6 +105,10 @@ chart.addIndicator('emaCross', { fast: 12 })`}</code></pre>
   窗口内有缺失值时不给出结果；<code>cum</code> 会跳过缺失值。
   <code>bar.live</code> 在实时 bar（最后一根、每个 tick 都会重新运行的那根）上为 true，收盘后为 false。
 </p>
+<p>
+  在 <code>setup</code> 中，<code>chart.timeZone</code> 是交易所时区（图表未指定时为 <code>'UTC'</code>），<code>chart.interval</code> 是图表周期
+  （<code>'5m'</code>，未知时为 null）。在 <code>setup</code> 中读取周期的脚本会在周期变化时重新运行。
+</p>
 
 <h2>不依赖图表运行脚本</h2>
 <p>

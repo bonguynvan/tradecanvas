@@ -1164,6 +1164,9 @@ unset for UTC. Count days on that clock, not the zone the chart shows, so the
 values stay the same whatever `setTimeZone` displays. A new zone computes again
 only the indicators that read it and those that read their lines; one of yours
 that reads no zone can say `readsExchangeTimeZone: false` in its descriptor.
+The chart's interval is `config.interval` (`'5m'`, unset when not known); one
+whose values depend on it says `readsInterval: true`, to be computed again when
+it changes.
 
 ### Live ticks: `update` and `revisesBefore`
 

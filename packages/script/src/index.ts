@@ -15,6 +15,7 @@ export type {
   PriceSeries,
   Script,
   ScriptBar,
+  ScriptChart,
   ScriptDefinition,
   ScriptInput,
   ScriptInputs,

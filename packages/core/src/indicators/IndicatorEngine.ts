@@ -159,6 +159,7 @@ export class IndicatorEngine {
     if (options.scale === 'left' && plugin.descriptor.placement === 'overlay' && !config.pane) config.scale = 'left';
     if (this.exchangeTimeZone) config.exchangeTimeZone = this.exchangeTimeZone;
     if (this.sessionStart !== null) config.sessionStart = this.sessionStart;
+    if (this.timeframe !== null) config.interval = this.timeframe;
 
     // What the config sets, over the kind's defaults (setStyleDefaults), over the descriptor's look for the theme.
     const defaults = this.styleDefaults.get(id);
@@ -648,13 +649,44 @@ export class IndicatorEngine {
 
   /**
    * The chart's interval (`'4h'`, `'100T'`), against which each instance's
-   * `intervals` are read. True when that changed what is shown.
+   * `intervals` are read, and which each is given (`config.interval`). True
+   * when that changed what is shown. With `data`, the indicators whose
+   * values depend on it (`readsInterval`) and those that read their lines
+   * are computed again before the next read; without, the caller recomputes.
    */
-  setTimeframe(timeframe: string | null): boolean {
+  setTimeframe(timeframe: string | null, data?: DataSeries): boolean {
+    const moved = timeframe !== this.timeframe;
     this.timeframe = timeframe;
     let changed = false;
-    for (const instance of this.instances.values()) changed = this.placeOnInterval(instance) || changed;
+    for (const instance of this.instances.values()) {
+      changed = this.placeOnInterval(instance) || changed;
+      if (timeframe !== null) instance.config.interval = timeframe;
+      else delete instance.config.interval;
+    }
+    if (moved && data) {
+      const readers = this.intervalDependents();
+      if (readers.size > 0) {
+        const full = this.waitingOn(data).full;
+        for (const id of readers) full.add(id);
+      }
+    }
     return changed;
+  }
+
+  /** Whether an instance's values depend on the chart's interval. */
+  readsInterval(): boolean {
+    return this.intervalDependents().size > 0;
+  }
+
+  /** The instances a change of the interval moves: those that read it, and those that read their lines. */
+  private intervalDependents(): Set<string> {
+    const out = new Set<string>();
+    for (const { plugin, config } of this.instances.values()) {
+      if (plugin.descriptor.readsInterval !== true) continue;
+      out.add(config.instanceId);
+      for (const id of this.getDependents(config.instanceId)) out.add(id);
+    }
+    return out;
   }
 
   /**

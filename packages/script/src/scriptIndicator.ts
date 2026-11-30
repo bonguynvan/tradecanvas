@@ -8,6 +8,7 @@ import type {
   IndicatorOutput,
   IndicatorPlot,
   IndicatorPlugin,
+  TimeFrame,
 } from '@tradecanvas/commons';
 import { fadeBy } from '@tradecanvas/commons';
 import { IndicatorBase, IndicatorValueMap } from '@tradecanvas/core';
@@ -39,6 +40,7 @@ export function runOptionsOf(config: IndicatorConfig, limits?: ScriptLimits): Sc
     ...(limits ? { limits } : {}),
     ...(config.exchangeTimeZone ? { exchangeTimeZone: config.exchangeTimeZone } : {}),
     ...(config.sessionStart !== undefined ? { sessionStart: config.sessionStart } : {}),
+    ...(config.interval !== undefined ? { interval: config.interval as TimeFrame } : {}),
   };
 }
 
@@ -104,7 +106,8 @@ function drawingOf(declared: ScriptDeclarations): Pick<IndicatorDescriptor, 'plo
 
 /** The indicator a script is to the chart: its id, inputs, plots, fills and levels, known from its setup. */
 export function describeScript(script: Script<ScriptInputs>): IndicatorDescriptor {
-  const declared = new ScriptRun(script).declarations;
+  const run = new ScriptRun(script);
+  const declared = run.declarations;
   const { plots, fills, colors } = drawingOf(declared);
   const inputs = script.inputs ?? {};
   const names = Object.keys(inputs);
@@ -125,12 +128,13 @@ export function describeScript(script: Script<ScriptInputs>): IndicatorDescripto
       : {}),
     // A higher interval of days is cut on the exchange's clock: a new zone or day start runs it again.
     readsExchangeTimeZone: true,
+    ...(run.readsInterval ? { readsInterval: true } : {}),
   };
 }
 
 class ScriptIndicator extends IndicatorBase {
   readonly descriptor: IndicatorDescriptor;
-  private readonly runs = new WeakMap<IndicatorOutput, { run: ScriptRun; params: string }>();
+  private readonly runs = new WeakMap<IndicatorOutput, { run: ScriptRun; params: string; interval?: string }>();
 
   constructor(
     private readonly script: Script<ScriptInputs>,
@@ -146,14 +150,16 @@ class ScriptIndicator extends IndicatorBase {
     run.load(data);
     const output: IndicatorOutput = { values: new IndicatorValueMap(), series: new Array(data.length).fill(null), meta: {} };
     this.writeFrom(output, data, run, 0);
-    this.runs.set(output, { run, params: paramsKey(config.params) });
+    this.runs.set(output, { run, params: paramsKey(config.params), interval: config.interval });
     return output;
   }
 
   /** Runs the live bar again on a tick, and new bars as they come; older bars changed, or other inputs, ask for a full calculate. */
   update(data: DataSeries, config: IndicatorConfig, prev: IndicatorOutput, from: number): IndicatorOutput | null {
     const entry = this.runs.get(prev);
-    if (!entry || entry.params !== paramsKey(config.params) || !this.canResume(data, prev, from)) return null;
+    // A run was made on an interval: another is a run of its own.
+    const moved = this.descriptor.readsInterval === true && entry?.interval !== config.interval;
+    if (!entry || moved || entry.params !== paramsKey(config.params) || !this.canResume(data, prev, from)) return null;
     const { run } = entry;
     if (from < run.length - 1 || data.length < run.length) return null;
     for (let i = from; i < data.length; i++) {

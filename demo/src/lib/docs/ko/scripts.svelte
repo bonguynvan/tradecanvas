@@ -106,6 +106,10 @@ chart.addIndicator('emaCross', { fast: 12 })`}</code></pre>
   빠진 값이 있는 윈도는 값을 내지 않습니다. <code>cum</code>은 빠진 값을 건너뜁니다.
   <code>bar.live</code>는 라이브 바(마지막 바이며 틱마다 다시 실행되는 바)에서 true이고, 마감되면 false입니다.
 </p>
+<p>
+  <code>setup</code>의 <code>chart.timeZone</code>은 거래소 시간대(차트가 밝히지 않으면 <code>'UTC'</code>), <code>chart.interval</code>은 차트의
+  시간 단위(<code>'5m'</code>, 모르면 null)입니다. <code>setup</code>에서 시간 단위를 읽는 스크립트는 그것이 바뀌면 다시 실행됩니다.
+</p>
 
 <h2>차트 없이 스크립트 실행하기</h2>
 <p>

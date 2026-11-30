@@ -131,9 +131,22 @@ export interface HlineOptions {
   title?: string;
 }
 
+/** The chart a script runs on. */
+export interface ScriptChart {
+  /** The exchange's IANA zone (`'Asia/Ho_Chi_Minh'`); `'UTC'` when the chart names none. */
+  readonly timeZone: string;
+  /**
+   * The chart's interval (`'5m'`, `'1d'`), null when it is not known. Read
+   * it in setup: the script is then run again when it changes. What a
+   * script declares (its plots, inputs, levels) may not depend on it.
+   */
+  readonly interval: TimeFrame | null;
+}
+
 /** What a script's setup is given to declare what it draws and keeps. */
 export interface ScriptSetup<V> {
   readonly inputs: V;
+  readonly chart: ScriptChart;
   /** The bars' prices, read back from the bar being run (`prices.close.at(1)`). */
   readonly prices: ScriptPrices;
   /** A value a bar drawn as a line, histogram, dots or steps. */

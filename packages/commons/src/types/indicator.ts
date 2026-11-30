@@ -233,6 +233,12 @@ export interface IndicatorDescriptor {
    */
   readsExchangeTimeZone?: boolean;
   /**
+   * Whether its values depend on the chart's interval (`config.interval`):
+   * a change of it computes again only the indicators that say so and those
+   * that read their lines.
+   */
+  readsInterval?: boolean;
+  /**
    * The look it starts with: a style, or one for each theme the chart draws
    * with (`(theme) => style`, the theme with the chart's style overrides on
    * it), which an instance follows when the theme changes. Under the
@@ -335,6 +341,12 @@ export interface IndicatorConfig {
    * `tradingDayStart`), and never saved with a layout. Unset: midnight.
    */
   sessionStart?: number;
+  /**
+   * The chart's interval (`'5m'`, `'1d'`), as `setDataTimeframe` or the
+   * stream says it. Set by the chart, and never saved with a layout. Unset:
+   * not known.
+   */
+  interval?: string;
 }
 
 /** The kinds of interval an indicator's visibility is set for. */

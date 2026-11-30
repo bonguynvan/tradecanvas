@@ -108,6 +108,11 @@ chart.addIndicator('emaCross', { fast: 12 })`}</code></pre>
   from the first two closes. A window with a missing value in it gives none; <code>cum</code> passes over one.
   <code>bar.live</code> is true on the live bar, the last one, which a tick runs again, and false once it closes.
 </p>
+<p>
+  <code>chart.timeZone</code> in <code>setup</code> is the exchange's zone (<code>'UTC'</code> when the chart names none) and
+  <code>chart.interval</code> its interval (<code>'5m'</code>, null when not known). A script that reads the interval in
+  <code>setup</code> is run again when it changes.
+</p>
 
 <h2>Running a script without a chart</h2>
 <p>
