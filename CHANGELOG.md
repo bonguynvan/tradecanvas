@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **Indicators on Renko, Kagi and the like stay on the bricks** (`@tradecanvas/core`, `@tradecanvas/chart`): a change of the exchange's zone or its trading day computed those that may count days on the bars under the bricks, and they stayed there; so did a streamed bar and a correction (`updateBar`) until the next frame, which an alert on a line or `getIndicatorOutput` could read in between.
+- **Values read right after a change of zone or interval** (`@tradecanvas/core`, `@tradecanvas/chart`): with the indicator worker on and enough bars, `getIndicatorOutput` gave the values from before the change until the worker answered; it waits for none now, as after any other change.
+
 ## 3.2.0 (2026-11-30)
 
 ### Added
