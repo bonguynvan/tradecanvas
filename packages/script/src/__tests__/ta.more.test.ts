@@ -265,7 +265,7 @@ describe('the live bar', () => {
     run.load(BARS.slice(0, 5));
     expect(seen).toEqual([false, false, false, false, true]);
     run.next(BARS[5]);
-    expect(seen).toEqual([false, false, false, false, true, true]);
+    expect(seen).toEqual([false, false, false, false, false, true]);
     run.tick(BARS[5]);
     expect(seen[5]).toBe(true);
   });

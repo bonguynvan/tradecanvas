@@ -68,12 +68,13 @@ chart.addIndicator('emaCross', { fast: 12 })`}</code></pre>
   </li>
   <li>
     <strong>Las barras cerradas se ejecutan una vez; la última barra sigue en vivo.</strong> Un tick la ejecuta de nuevo desde el
-    estado que dejó la barra anterior, así que un tick cuesta una barra, no toda la serie.
+    estado que dejó la barra anterior, así que un tick cuesta una barra, no toda la serie. Cuando llega una barra nueva, la barra en
+    vivo se ejecuta una vez más como barra cerrada, así que los datos en vivo acaban igual que al cargar las barras.
   </li>
   <li>
     <strong>Guarda los valores en <code>state</code>.</strong> Lo que un script guarda mediante <code>state.var</code>,
-    <code>state.array</code> y <code>state.series</code>, y los cálculos de <code>ta</code>, se restaura antes de un
-    tick. Un <code>let</code> normal en <code>setup</code> no, así que un tick sumaría dos veces en él.
+    <code>state.array</code> y <code>state.series</code>, y los cálculos de <code>ta</code>, se restaura antes de que
+    una barra se ejecute de nuevo. Un <code>let</code> normal en <code>setup</code> no, así que una barra ejecutada de nuevo sumaría dos veces en él.
   </li>
   <li>
     <strong>Una barra que lanza un error detiene el script ahí.</strong> El <code>meta.errors</code> de la salida dice qué
@@ -104,7 +105,7 @@ chart.addIndicator('emaCross', { fast: 12 })`}</code></pre>
 <p>
   ALMA, <code>linreg</code>, el estocástico, MFI, OBV y <code>sar</code> dan los valores de los indicadores incorporados (ALMA, LSMA, Stochastic, MFI, OBV, Parabolic SAR); <code>sar</code> empieza en la segunda barra y lee su primera tendencia de los dos primeros cierres.
   Una ventana con un valor que falta no da resultado; <code>cum</code> lo salta.
-  <code>bar.live</code> es true en la barra en vivo, la última, que cada tick vuelve a ejecutar.
+  <code>bar.live</code> es true en la barra en vivo, la última, que cada tick vuelve a ejecutar, y false cuando cierra.
 </p>
 
 <h2>Ejecutar un script sin gráfico</h2>

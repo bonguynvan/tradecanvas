@@ -106,14 +106,16 @@ export class ScriptRun {
   }
 
   /**
-   * Close the live bar as it last ran, and run `bar` as the new live one. A
-   * script that threw on the live bar stays stopped once it closes, as on
-   * any closed bar: load the bars again to run it anew.
+   * Close the live bar, run once more as a closed one (`bar.live` false) so
+   * a feed ends where loading its bars does, and run `bar` as the new live
+   * one. A script that threw on the live bar stays stopped once it closes,
+   * as on any closed bar: load the bars again to run it anew.
    */
   next(bar: OHLCBar): void {
     if (this.count === 0) return this.load([bar]);
     this.fresh = false;
     this.clockIn();
+    this.closeLive();
     this.goLive();
     const i = this.count;
     this.write(i, bar);
@@ -192,6 +194,15 @@ export class ScriptRun {
   private goLive(): void {
     for (const unit of this.scope.units) unit.commit();
     this.scope.live = true;
+  }
+
+  /** The live bar as it closed: run from the state the bar before left, as the closed bar it now is. */
+  private closeLive(): void {
+    // One it threw on stays as it stopped there.
+    if (this.haltedAt >= 0) return;
+    for (const unit of this.scope.units) unit.rollback();
+    this.scope.live = false;
+    this.runBar(this.count - 1);
   }
 
   private priceSeries(): ScriptPrices {

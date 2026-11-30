@@ -68,7 +68,8 @@ export function createScriptHandler(
     }
     const run = runs.get(request.run);
     if (!run) return fail(request.run, request.seq, `no run ${request.run} here: load it first`);
-    const from = request.type === 'tick' ? run.length - 1 : run.length;
+    // A new bar closes the one before, which runs again.
+    const from = run.length - 1;
     try {
       if (request.type === 'tick') run.tick(request.bar);
       else run.next(request.bar);

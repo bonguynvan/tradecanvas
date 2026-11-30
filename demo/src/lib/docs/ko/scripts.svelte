@@ -67,12 +67,13 @@ chart.addIndicator('emaCross', { fast: 12 })`}</code></pre>
   </li>
   <li>
     <strong>마감된 봉은 한 번 실행되고, 마지막 봉은 실시간으로 남습니다.</strong> 틱은 그 봉을 직전 봉이 남긴
-    상태에서 다시 실행하므로, 틱 하나의 비용은 전체 시리즈가 아니라 봉 하나입니다.
+    상태에서 다시 실행하므로, 틱 하나의 비용은 전체 시리즈가 아니라 봉 하나입니다. 새 봉이 오면 실시간 봉이 마감된 봉으로 한 번 더
+    실행되므로, 실시간 결과는 봉을 불러온 결과와 같습니다.
   </li>
   <li>
     <strong>값은 <code>state</code>에 유지하세요.</strong> 스크립트가 <code>state.var</code>,
-    <code>state.array</code>, <code>state.series</code>로 유지하는 값과 <code>ta</code> 계산은 틱 전에
-    되돌려집니다. <code>setup</code> 안의 평범한 <code>let</code>은 그렇지 않으므로, 틱이 그 값에 두 번 더해집니다.
+    <code>state.array</code>, <code>state.series</code>로 유지하는 값과 <code>ta</code> 계산은 봉이 다시 실행되기 전에
+    되돌려집니다. <code>setup</code> 안의 평범한 <code>let</code>은 그렇지 않으므로, 다시 실행된 봉이 그 값에 두 번 더해집니다.
   </li>
   <li>
     <strong>예외를 던진 봉에서 스크립트가 멈춥니다.</strong> 출력의 <code>meta.errors</code>가 어느 봉에서 왜
@@ -103,7 +104,7 @@ chart.addIndicator('emaCross', { fast: 12 })`}</code></pre>
 <p>
   ALMA, <code>linreg</code>, 스토캐스틱, MFI, OBV, <code>sar</code>는 내장 지표(ALMA, LSMA, Stochastic, MFI, OBV, Parabolic SAR)와 같은 값을 냅니다. <code>sar</code>는 두 번째 바부터 시작하며, 첫 추세는 처음 두 종가로 정합니다.
   빠진 값이 있는 윈도는 값을 내지 않습니다. <code>cum</code>은 빠진 값을 건너뜁니다.
-  <code>bar.live</code>는 라이브 바(마지막 바이며 틱마다 다시 실행되는 바)에서 true입니다.
+  <code>bar.live</code>는 라이브 바(마지막 바이며 틱마다 다시 실행되는 바)에서 true이고, 마감되면 false입니다.
 </p>
 
 <h2>차트 없이 스크립트 실행하기</h2>

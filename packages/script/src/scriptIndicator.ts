@@ -161,8 +161,14 @@ class ScriptIndicator extends IndicatorBase {
       else run.next(data[i]);
     }
     prev.series!.length = data.length;
-    this.writeFrom(prev, data, run, from);
+    // The live bar before a new one ran again as it closed.
+    this.writeFrom(prev, data, run, Math.max(0, from - 1));
     return prev;
+  }
+
+  /** The bar before a new one runs again as it closes, and may read otherwise then (`bar.live`). */
+  revisesBefore(): number {
+    return 1;
   }
 
   private writeFrom(out: IndicatorOutput, data: DataSeries, run: ScriptRun, from: number): void {

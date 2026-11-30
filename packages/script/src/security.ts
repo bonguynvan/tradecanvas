@@ -100,7 +100,8 @@ export function securityOf(
     setup(api) {
       const onBar = setup({ prices: api.prices, state: api.state });
       return (bar) => {
-        results[bar.index] = onBar(bar.live === chartLive ? bar : { ...bar, live: chartLive });
+        // The higher bar that closes as a new one opens is closed, whatever the chart's bar is.
+        results[bar.index] = onBar(bar.live && !chartLive ? { ...bar, live: false } : bar);
       };
     },
   }), {}, context.limits ? { limits: { loopSteps: context.limits.loopSteps, arraySize: context.limits.arraySize } } : {});

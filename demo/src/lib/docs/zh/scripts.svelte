@@ -66,12 +66,13 @@ chart.addIndicator('emaCross', { fast: 12 })`}</code></pre>
   </li>
   <li>
     <strong>已收盘的K线只运行一次；最后一根K线保持实时。</strong>一个 tick 从前一根K线留下的状态重新运行它，
-    所以一个 tick 的开销是一根K线，而不是整个序列。
+    所以一个 tick 的开销是一根K线，而不是整个序列。新K线到来时，实时K线会作为已收盘的K线再运行一次，
+    因此实时数据流的结果与加载这些K线相同。
   </li>
   <li>
     <strong>把数值保存在 <code>state</code> 中。</strong>脚本通过 <code>state.var</code>、
-    <code>state.array</code> 和 <code>state.series</code> 保留的内容，以及 <code>ta</code> 计算，会在 tick 之前被恢复。
-    <code>setup</code> 中普通的 <code>let</code> 不会，因此一个 tick 会把数值重复计入其中。
+    <code>state.array</code> 和 <code>state.series</code> 保留的内容，以及 <code>ta</code> 计算，会在K线重新运行之前被恢复。
+    <code>setup</code> 中普通的 <code>let</code> 不会，因此重新运行的K线会把数值重复计入其中。
   </li>
   <li>
     <strong>某根K线抛出异常时，脚本就停在那里。</strong>输出的 <code>meta.errors</code> 说明是哪根
@@ -102,7 +103,7 @@ chart.addIndicator('emaCross', { fast: 12 })`}</code></pre>
 <p>
   ALMA、<code>linreg</code>、随机指标、MFI、OBV 和 <code>sar</code> 给出与内置指标（ALMA、LSMA、Stochastic、MFI、OBV、Parabolic SAR）相同的值；<code>sar</code> 从第二根 bar 开始，首个趋势由前两个收盘价判断。
   窗口内有缺失值时不给出结果；<code>cum</code> 会跳过缺失值。
-  <code>bar.live</code> 在实时 bar（最后一根、每个 tick 都会重新运行的那根）上为 true。
+  <code>bar.live</code> 在实时 bar（最后一根、每个 tick 都会重新运行的那根）上为 true，收盘后为 false。
 </p>
 
 <h2>不依赖图表运行脚本</h2>
