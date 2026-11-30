@@ -1,5 +1,34 @@
 # @tradecanvas/chart
 
+## 3.1.0
+
+### Minor Changes
+
+- f7ba33c: Two plot kinds: `'area'`, a line with the space down to zero shaded under it, and `'barColor'`, which paints the price bars it has a value at in its colour (one a bar with `colorBy` or `paletteBy`), over candles and OHLC bars, right after them and under every indicator's lines. An overlay's render context carries the bars' shape (`barShape`), and `IndicatorLayer` gains `'bars'`.
+- f0cb2dd: Indicators can say moments a viewer can set an alert on: a descriptor's `alertConditions` names output fields that are 1 where a condition holds. The widget's alert form lists each as "<name>: <title>", asks nothing more of it, and the alert fires as the condition turns true, with its own message unless one is typed. `defineIndicator` takes `alertConditions` too.
+- 82d6c2c: An indicator's plots and fills can be coloured bar by bar: `colorBy` names an output field with the index of the style colour for each bar, `paletteBy` one that indexes the output's own `palette`. A new plot kind, `'background'`, shades the pane behind each bar with a value, drawn behind the candles (with Canvas 2D and WebGL alike) and the pane's levels, at the plot's `opacity` (0.1 by default). Marks can sit at the top or the bottom of any pane (`position: 'top'`, `'bottom'`).
+
+  A fill in a colour that is see-through of its own (`#rrggbbaa`, `rgba()`) now keeps that alpha, times its `opacity`: such a fill is fainter than before, where its alpha was replaced by the `opacity`. A plugin with background plots that draws its own `render` passes the render context's `layer` on to `super.render`, or its backgrounds are drawn twice.
+
+- 7357738: An indicator computed somewhere else (a worker, a server) can say when its output is in: `connect(host)` on the plugin is called once for each chart it is registered with, and `host.recompute(config)` has that chart calculate the instance again, with the indicators that read it, and draw them. `release(config)` tells it an instance is gone.
+- 599f3ed: An indicator can draw labels, lines and boxes of its own: an output's `drawings` (`IndicatorDrawing`, at `{ bar, value }` points) are drawn over its plots on its scale. A label is a bubble pointing at its point, or text alone; a line can be carried on to the pane's edge; a box can be filled and hold text. They show and hide with the indicator, and no layout saves them.
+- 6d44790: The widget's navigation over the chart has a button to the latest bar, after the scroll buttons: back to the newest bars in one press, the zoom kept. A new icon, `toLatest`, draws it.
+
+### Patch Changes
+
+- e788225: The toolbar's menus (Trade among them) open over the order ticket when it is shown in the dock; they went under it.
+- Updated dependencies [f7ba33c]
+- Updated dependencies [7dd9dee]
+- Updated dependencies [f0cb2dd]
+- Updated dependencies [82d6c2c]
+- Updated dependencies [7357738]
+- Updated dependencies [599f3ed]
+- Updated dependencies [a99383e]
+- Updated dependencies [6d44790]
+- Updated dependencies [a1526df]
+  - @tradecanvas/commons@3.1.0
+  - @tradecanvas/core@3.1.0
+
 ## 3.0.0
 
 ### Major Changes
