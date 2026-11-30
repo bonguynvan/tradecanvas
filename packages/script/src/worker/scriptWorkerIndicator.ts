@@ -66,8 +66,8 @@ function sentOf(data: DataSeries): string {
 }
 
 /** What an instance is loaded with besides the bars: its inputs and the exchange's clock. */
-function keyOf(config: IndicatorConfig): string {
-  return `${paramsKey(config.params)}|${config.exchangeTimeZone ?? ''}|${config.sessionStart ?? ''}`;
+function keyOf(config: IndicatorConfig, readsInterval: boolean): string {
+  return `${paramsKey(config.params)}|${config.exchangeTimeZone ?? ''}|${config.sessionStart ?? ''}|${readsInterval ? config.interval ?? '' : ''}`;
 }
 
 function emptyOutput(length: number): IndicatorOutput {
@@ -131,7 +131,7 @@ class ScriptWorkerIndicator extends IndicatorBase {
    */
   calculate(data: DataSeries, config: IndicatorConfig): IndicatorOutput {
     const entry = this.entries.get(config);
-    const current = entry && entry.key === keyOf(config) && entry.bars === data;
+    const current = entry && entry.key === this.keyOf(config) && entry.bars === data;
     if (current && (entry.stopped || (entry.sent !== '' && entry.sent === sentOf(data)))) return entry.output;
     return this.load(data, config, entry).output;
   }
@@ -139,7 +139,7 @@ class ScriptWorkerIndicator extends IndicatorBase {
   /** A tick, or new bars, sent to the worker one bar each; the output stays as it is till the answer comes. */
   update(data: DataSeries, config: IndicatorConfig, prev: IndicatorOutput, from: number): IndicatorOutput | null {
     const entry = this.entries.get(config);
-    if (!entry || entry.output !== prev || entry.stopped || entry.key !== keyOf(config) || entry.bars !== data || entry.sent === '') return null;
+    if (!entry || entry.output !== prev || entry.stopped || entry.key !== this.keyOf(config) || entry.bars !== data || entry.sent === '') return null;
     if (from < entry.length - 1 || from > entry.length || data.length < entry.length) {
       // An older bar changed, or bars went missing: the full computation that follows loads them again.
       entry.sent = '';
@@ -155,12 +155,17 @@ class ScriptWorkerIndicator extends IndicatorBase {
     return prev;
   }
 
+  /** What a run was made for: another loads the bars again. */
+  private keyOf(config: IndicatorConfig): string {
+    return keyOf(config, this.descriptor.readsInterval === true);
+  }
+
   private load(data: DataSeries, config: IndicatorConfig, before: Entry | undefined): Entry {
     if (before) this.drop(before);
     const entry: Entry = {
       run: this.nextRun++,
       config,
-      key: keyOf(config),
+      key: this.keyOf(config),
       bars: data,
       output: before ? resized(before.output, data.length) : emptyOutput(data.length),
       length: data.length,

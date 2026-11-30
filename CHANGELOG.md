@@ -5,6 +5,7 @@
 ### Added
 
 - **Indicators written bar by bar** (`@tradecanvas/script`, its first releases, 0.1.x): `defineScript` with `ta` sums and state kept from bar to bar, the live bar run again on each tick, drawn as an ordinary indicator through `scriptIndicator`, in the page or in a worker. It is versioned apart from the chart.
+- **The chart's interval, told to indicators** (`@tradecanvas/commons`, `@tradecanvas/core`, `@tradecanvas/chart`): `config.interval`, beside the exchange's zone. An indicator whose descriptor says `readsInterval: true` is computed again when it changes. A script reads both from `chart` in `setup` (`@tradecanvas/script`).
 
 ### Fixed
 

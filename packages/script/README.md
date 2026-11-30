@@ -62,6 +62,8 @@ ALMA, `linreg`, the stochastic, MFI, OBV and `sar` give the values of the built-
 
 `bar.live` is true on the live bar, the last one, which a tick runs again, and false once it closes.
 
+`chart.timeZone` in `setup` is the exchange's zone (`'UTC'` when the chart names none) and `chart.interval` its interval (`'5m'`, null when not known): a script that reads the interval in `setup` is run again when it changes (what it declares, its plots and levels, may not depend on it), and any script is when the zone does. A run without a chart is told by its options, `new ScriptRun(script, params, { exchangeTimeZone, interval })`.
+
 ## Colours, fills, backgrounds
 
 - `plot.set(value, color)` gives a bar its own colour; the line's stretch to that bar takes it.

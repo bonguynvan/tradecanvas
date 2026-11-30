@@ -106,6 +106,10 @@ chart.addIndicator('emaCross', { fast: 12 })`}</code></pre>
   欠損値を含むウィンドウは値を返しません。<code>cum</code> は欠損値を飛ばします。
   <code>bar.live</code> はライブバー（最後のバーで、ティックごとに再実行されるもの）で true になり、確定すると false になります。
 </p>
+<p>
+  <code>setup</code> の <code>chart.timeZone</code> は取引所のタイムゾーン（チャートが示さなければ <code>'UTC'</code>）、<code>chart.interval</code> は
+  チャートの時間足（<code>'5m'</code>、不明なら null）です。<code>setup</code> で時間足を読むスクリプトは、それが変わると再実行されます。
+</p>
 
 <h2>チャートなしでスクリプトを実行する</h2>
 <p>

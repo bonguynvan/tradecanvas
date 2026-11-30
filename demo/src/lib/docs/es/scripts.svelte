@@ -107,6 +107,11 @@ chart.addIndicator('emaCross', { fast: 12 })`}</code></pre>
   Una ventana con un valor que falta no da resultado; <code>cum</code> lo salta.
   <code>bar.live</code> es true en la barra en vivo, la última, que cada tick vuelve a ejecutar, y false cuando cierra.
 </p>
+<p>
+  En <code>setup</code>, <code>chart.timeZone</code> es la zona de la bolsa (<code>'UTC'</code> si el gráfico no da ninguna) y
+  <code>chart.interval</code> su intervalo (<code>'5m'</code>, null si no se conoce). Un script que lee el intervalo en
+  <code>setup</code> se ejecuta de nuevo cuando cambia.
+</p>
 
 <h2>Ejecutar un script sin gráfico</h2>
 <p>
