@@ -98,9 +98,9 @@ export const untagged = (onNpm, remoteTags) => onNpm.filter((p) => !remoteTags.h
  * and finish the ones on npm without their tag on origin or their GitHub
  * release. Every version not on npm goes out, so once a release is done a
  * later run publishes nothing, and the run after a release that was missed
- * publishes it.
+ * publishes it. Without `isReleased` GitHub is not asked: only what to publish.
  */
-export function releasePlan(order, isLive, isReleased) {
+export function releasePlan(order, isLive, isReleased = () => true) {
   const live = order.filter((p) => isLive(p));
   return {
     tag: live.filter((p) => !isReleased(p)),
@@ -540,7 +540,9 @@ async function main() {
   // The tags on origin, and the ones this run pushes.
   const tagged = new Set(remoteTags);
 
-  const plan = releasePlan(order, onRegistry, isReleased);
+  // The packing job has no GitHub token, and packs only what npm lacks.
+  const packTo = argAfter('--pack-to');
+  const plan = releasePlan(order, onRegistry, packTo ? undefined : isReleased);
   // A prerelease goes out under its own dist-tag (`distTag`): what is waiting must agree with the mode.
   const preFile = join(ROOT, '.changeset', 'pre.json');
   const problem = preModeProblem(plan.publish, existsSync(preFile) ? JSON.parse(readFileSync(preFile, 'utf8')) : null);
@@ -554,7 +556,6 @@ async function main() {
   }
 
   // Packing runs the build's tools; it has no npm or git rights of its own.
-  const packTo = argAfter('--pack-to');
   if (packTo) {
     packAll(plan.publish, packTo);
     console.log(plan.publish.length ? `publish: packed ${plan.publish.length} into ${packTo}` : 'publish: every version is on npm already');
