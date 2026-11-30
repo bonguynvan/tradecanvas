@@ -90,6 +90,22 @@ chart.addIndicator('emaCross', { fast: 12 })`}</code></pre>
   }
 }`}</code></pre>
 
+<h2>ta 계산 함수</h2>
+<p>각 함수는 <code>setup</code>에서 설정값으로 만들고, 바마다 값을 하나씩 넘깁니다.</p>
+<ul>
+  <li><strong>이동평균:</strong> <code>sma</code>, <code>ema</code>, <code>rma</code>, <code>wma</code>, <code>vwma</code> (값, 거래량), <code>hma</code>, <code>alma(period, offset, sigma)</code>, <code>swma</code> (값 네 개, 가중치 1, 2, 2, 1), <code>linreg(period, offset)</code>.</li>
+  <li><strong>윈도 안에서:</strong> <code>sum</code>, <code>stdev</code>, <code>variance</code>, <code>dev</code> (평균으로부터의 평균 거리), <code>median</code>, <code>percentileNearestRank(period, percentage)</code>, <code>percentileLinearInterpolation(period, percentage)</code>, <code>percentrank</code> (이전 바 가운데 현재 값 이하인 비율), <code>correlation</code> (값 두 개), <code>highest</code>, <code>lowest</code>, <code>highestbars</code> 와 <code>lowestbars</code> (극값이 몇 바 전인지, 0 이하).</li>
+  <li><strong>누적:</strong> <code>cum</code> (지금까지의 합계), <code>change</code>, <code>mom</code>, <code>roc</code>, <code>barssince</code>, <code>valuewhen</code>.</li>
+  <li><strong>오실레이터:</strong> <code>rsi</code>, <code>macd</code>, <code>bb</code>, <code>stoch</code> (값, high, low: 원시 %K), <code>mfi</code> (값, 거래량).</li>
+  <li><strong>바에서:</strong> <code>tr</code>, <code>atr</code>, <code>supertrend</code>, <code>sar(start, increment, max)</code>, <code>obv</code> (close, 거래량).</li>
+  <li><strong>이벤트:</strong> <code>crossover</code>, <code>crossunder</code>, <code>cross</code>, <code>rising(period)</code> 와 <code>falling(period)</code> (이전의 모든 바보다 위(또는 아래)), <code>pivothigh</code>, <code>pivotlow</code>.</li>
+</ul>
+<p>
+  ALMA, <code>linreg</code>, 스토캐스틱, MFI, OBV, <code>sar</code>는 내장 지표(ALMA, LSMA, Stochastic, MFI, OBV, Parabolic SAR)와 같은 값을 냅니다. <code>sar</code>는 두 번째 바부터 시작하며, 첫 추세는 처음 두 종가로 정합니다.
+  빠진 값이 있는 윈도는 값을 내지 않습니다. <code>cum</code>은 빠진 값을 건너뜁니다.
+  <code>bar.live</code>는 라이브 바(마지막 바이며 틱마다 다시 실행되는 바)에서 true입니다.
+</p>
+
 <h2>차트 없이 스크립트 실행하기</h2>
 <p>
   <code>ScriptRun</code>은 테스트, 워커, 서버에서 직접 가진 봉으로 스크립트를 실행합니다. 출력에는 플롯마다

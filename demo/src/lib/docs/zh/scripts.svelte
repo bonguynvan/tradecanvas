@@ -89,6 +89,22 @@ chart.addIndicator('emaCross', { fast: 12 })`}</code></pre>
   }
 }`}</code></pre>
 
+<h2>ta 计算函数</h2>
+<p>每个函数在 <code>setup</code> 中用其参数创建，然后每根 bar 传入一个值。</p>
+<ul>
+  <li><strong>均线:</strong> <code>sma</code>, <code>ema</code>, <code>rma</code>, <code>wma</code>, <code>vwma</code> (值, 成交量), <code>hma</code>, <code>alma(period, offset, sigma)</code>, <code>swma</code> (四个值，权重 1, 2, 2, 1), <code>linreg(period, offset)</code>.</li>
+  <li><strong>窗口内:</strong> <code>sum</code>, <code>stdev</code>, <code>variance</code>, <code>dev</code> (与均值的平均距离), <code>median</code>, <code>percentileNearestRank(period, percentage)</code>, <code>percentileLinearInterpolation(period, percentage)</code>, <code>percentrank</code> (之前的 bar 中小于或等于当前值的比例), <code>correlation</code> (两个值), <code>highest</code>, <code>lowest</code>, <code>highestbars</code> 和 <code>lowestbars</code> (极值在多少根 bar 之前，0 或负数).</li>
+  <li><strong>累计:</strong> <code>cum</code> (至今的总和), <code>change</code>, <code>mom</code>, <code>roc</code>, <code>barssince</code>, <code>valuewhen</code>.</li>
+  <li><strong>振荡指标:</strong> <code>rsi</code>, <code>macd</code>, <code>bb</code>, <code>stoch</code> (值, high, low：原始 %K), <code>mfi</code> (值, 成交量).</li>
+  <li><strong>基于 K 线:</strong> <code>tr</code>, <code>atr</code>, <code>supertrend</code>, <code>sar(start, increment, max)</code>, <code>obv</code> (close, 成交量).</li>
+  <li><strong>事件:</strong> <code>crossover</code>, <code>crossunder</code>, <code>cross</code>, <code>rising(period)</code> 和 <code>falling(period)</code> (高于（或低于）之前的每一根 bar), <code>pivothigh</code>, <code>pivotlow</code>.</li>
+</ul>
+<p>
+  ALMA、<code>linreg</code>、随机指标、MFI、OBV 和 <code>sar</code> 给出与内置指标（ALMA、LSMA、Stochastic、MFI、OBV、Parabolic SAR）相同的值；<code>sar</code> 从第二根 bar 开始，首个趋势由前两个收盘价判断。
+  窗口内有缺失值时不给出结果；<code>cum</code> 会跳过缺失值。
+  <code>bar.live</code> 在实时 bar（最后一根、每个 tick 都会重新运行的那根）上为 true。
+</p>
+
 <h2>不依赖图表运行脚本</h2>
 <p>
   <code>ScriptRun</code> 在你自己的K线上运行脚本，可用于测试、worker 或服务器。它的输出为每条线保存一个
