@@ -48,7 +48,8 @@ function readsZone(plugin: IndicatorPlugin): boolean {
  * (Infinity: none of them), and the ones in `full` from the start.
  */
 interface PendingComputation {
-  data: DataSeries;
+  /** The series, or what makes it (`deferRecalculateAll`). */
+  data: DataSeries | (() => DataSeries);
   from: number;
   full: Set<string>;
 }
@@ -239,10 +240,21 @@ export class IndicatorEngine {
     pending.from = Math.min(pending.from, from);
   }
 
+  /**
+   * `recalculateAll`, before the next read of a value, on the series `bars`
+   * gives then: for one that is costly to make again at each tick. Whatever
+   * else is put off until that read is part of it.
+   */
+  deferRecalculateAll(bars: () => DataSeries): void {
+    this.worker.barsChanged();
+    this.pending = { data: bars, from: 0, full: new Set() };
+  }
+
   /** The computation waiting on `data`: the one there is, or a new one, once one on another series has run. */
   private waitingOn(data: DataSeries): PendingComputation {
     const pending = this.pending;
-    if (pending && pending.data === data) return pending;
+    // One of everything, on a series not made yet, is whatever this asks for too.
+    if (pending && (pending.data === data || typeof pending.data === 'function')) return pending;
     // Another series than the one waiting: that one first.
     this.runPending();
     this.pending = { data, from: Infinity, full: new Set() };
@@ -264,7 +276,8 @@ export class IndicatorEngine {
     const pending = this.pending;
     if (!pending) return;
     this.pending = null;
-    const { data, from, full } = pending;
+    const { from, full } = pending;
+    const data = typeof pending.data === 'function' ? pending.data() : pending.data;
     for (const instance of this.ordered()) {
       if (full.has(instance.config.instanceId)) this.compute(instance, data);
       else if (from !== Infinity) this.compute(instance, data, from);

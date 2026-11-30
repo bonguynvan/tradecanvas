@@ -1687,8 +1687,7 @@ export class Chart {
     const bar = data[i];
     this.display.reset();
     // Deferred: corrections before the next read cost one computation, from the earliest.
-    this.indicatorEngine.deferRecalculateFrom(data, i);
-    this.announceIndicatorUpdate(i);
+    this.deferIndicatorsFrom(data, i);
     if (i === data.length - 1) {
       // As `setData` leaves the last bar: the price line's, and where the next price crosses from.
       this.currentPriceLine.setPrice(bar.close, data[i - 1]?.close);
@@ -3739,8 +3738,7 @@ export class Chart {
       // before the next read (the frame, an alert, the legend) for all the
       // ticks that came since, not once a tick.
       const data = this.series.bars();
-      this.indicatorEngine.deferRecalculateFrom(data, data.length - 1);
-      this.announceIndicatorUpdate(data.length - 1);
+      this.deferIndicatorsFrom(data, data.length - 1);
       // A new bar comes forming first (most feeds): the series grew. The price follows from priceChange.
       if (data.length !== before) this.emitBars(data.length);
       else this.lastBarMoved();
@@ -5195,7 +5193,8 @@ export class Chart {
     this.marketProfile.setExchangeTimeZone(zone);
     this.marketProfile.setDayStart(dayStart);
     this.applyDayBreaks();
-    const bars = this.series.bars();
+    // On the bars they are computed on: the bricks drawn on Renko and the like.
+    const bars = this.indicatorsOnDrawn ?? this.series.bars();
     // With no bars yet, the data that comes computes them. Otherwise only
     // the indicators that count days in the zone, before the next read, not
     // now: the bars the symbol's hours filter again follow in setSymbolInfo,
@@ -7336,6 +7335,22 @@ export class Chart {
     this.indicatorEngine.recalculateFrom(data, from);
     this.indicatorsOnDrawn = null;
     this.announceIndicatorUpdate(from);
+  }
+
+  /** `recalcIndicatorsFrom`, before the next read of a value: once for all that came since. */
+  private deferIndicatorsFrom(data: DataSeries, from: number): void {
+    if (this.isTimeAligned()) {
+      this.indicatorEngine.deferRecalculateFrom(data, from);
+      this.announceIndicatorUpdate(from);
+      return;
+    }
+    // As `recalcIndicatorsFrom`: all the bricks, made only when a value is read (a frame computes them itself).
+    this.indicatorEngine.deferRecalculateAll(() => {
+      const bars = this.indicatorBars();
+      this.indicatorsOnDrawn = bars === this.series.bars() ? null : bars;
+      return bars;
+    });
+    this.announceIndicatorUpdate(0);
   }
 
   private recalcIndicators(data: DataSeries): void {

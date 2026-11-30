@@ -202,6 +202,27 @@ describe('IndicatorEngine.deferRecalculateFrom', () => {
     engine.getOutput(id);
     expect(counts.calculate).toBe(1);
   });
+
+  it('of everything makes its series once, at the read, and takes in what waited before and what is asked after', () => {
+    const { plugin, counts } = counting();
+    const engine = new IndicatorEngine();
+    engine.register(plugin);
+    const data = bars(50);
+    const id = engine.addIndicator('close', {}, data);
+    counts.calculate = 0;
+    const bricks = bars(7).map((bar) => ({ ...bar, close: 9 }));
+    const make = vi.fn(() => bricks);
+    engine.deferRecalculateFrom(data, 49);
+    for (let tick = 0; tick < 5; tick++) engine.deferRecalculateAll(make);
+    engine.setExchangeTimeZone('Asia/Tokyo', data);
+    engine.deferRecalculateFrom(data, 49);
+    expect(make).not.toHaveBeenCalled();
+    expect(counts.calculate).toBe(0);
+    expect(engine.getOutput(id)!.series.map((point) => point?.value)).toEqual(Array(7).fill(9));
+    engine.getOutput(id);
+    expect(make).toHaveBeenCalledTimes(1);
+    expect(counts.calculate).toBe(1);
+  });
 });
 
 describe('IndicatorEngine: a change of the exchange zone', () => {
