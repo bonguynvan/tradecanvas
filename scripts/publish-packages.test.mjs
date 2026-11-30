@@ -93,6 +93,13 @@ test('a version tagged on origin whose GitHub release was never made is finished
   assert.deepEqual(plan.tag.map((p) => p.name), ['@tradecanvas/core']);
 });
 
+test('packing asks nothing of GitHub: its job has no token, and a package may go out beside others already released', () => {
+  // script 0.1.1 on its own, with 3.1.0 of the rest on npm and tagged: the pack step ran gh and stopped the release.
+  const order = [{ name: '@tradecanvas/core', version: '3.1.0' }, { name: '@tradecanvas/script', version: '0.1.1' }];
+  const plan = releasePlan(order, (p) => p.version === '3.1.0');
+  assert.deepEqual(plan, { tag: [], publish: [order[1]] });
+});
+
 test('the tarballs packed for a release go out in the order of the workspace, each the version it has now', () => {
   const order = [
     { name: '@tradecanvas/commons', version: '1.72.0' },
