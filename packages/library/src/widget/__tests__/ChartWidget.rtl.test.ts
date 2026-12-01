@@ -7,16 +7,16 @@ class FakeChart {
     return new Proxy(this, { get: (t, k, r) => (k in t ? Reflect.get(t, k, r) : () => undefined) });
   }
   static last: FakeChart;
-  listeners = new Map<string, (() => void)[]>();
+  listeners = new Map<string, ((event: unknown) => void)[]>();
   /** Where the plot starts: a left price scale puts it in from the edge. */
   plotX = 0;
   /** The price pane's height: indicator panes under it take the rest. */
   plotHeight = 300;
-  on(event: string, cb: () => void): void {
+  on(event: string, cb: (event: unknown) => void): void {
     FakeChart.last = this;
     this.listeners.set(event, [...(this.listeners.get(event) ?? []), cb]);
   }
-  emit(event: string): void { for (const cb of this.listeners.get(event) ?? []) cb(); }
+  emit(event: string, payload: unknown = {}): void { for (const cb of this.listeners.get(event) ?? []) cb({ type: event, payload }); }
   getData(): unknown[] { return []; }
   getDrawings(): unknown[] { return []; }
   getIndicatorPanes(): unknown[] { return []; }
@@ -124,7 +124,7 @@ describe('right-to-left widgets', () => {
     expect(fab.style.getPropertyValue('--tcw-fab-plot-bottom')).toBe('200px');
     // An indicator moved to a pane of its own.
     FakeChart.last.plotHeight = 400;
-    FakeChart.last.emit('indicatorChange');
+    FakeChart.last.emit('indicatorChange', { instanceId: 'x', change: 'pane' });
     expect(fab.style.getPropertyValue('--tcw-fab-plot-bottom')).toBe('300px');
     // A price pane 40 px tall (another pane maximized): the button's top stays in it, 10 px down.
     FakeChart.last.plotHeight = 40;

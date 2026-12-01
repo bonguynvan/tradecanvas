@@ -234,6 +234,11 @@ export class WidgetIndicatorSettings {
     this.finish(true);
   }
 
+  /** Close when it shows `instanceId`'s settings: what was applied stays, a value still being typed is left. */
+  drop(instanceId: string): void {
+    if (this.target?.instanceId === instanceId) this.dismiss();
+  }
+
   isOpen(): boolean {
     return !this.backdrop.hidden;
   }
@@ -254,6 +259,10 @@ export class WidgetIndicatorSettings {
     } else {
       this.revert();
     }
+    this.dismiss();
+  }
+
+  private dismiss(): void {
     // No target: a field's change on its way out (its blur) no longer applies.
     this.target = null;
     this.menu?.close();

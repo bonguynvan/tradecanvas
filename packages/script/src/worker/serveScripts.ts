@@ -1,8 +1,10 @@
 import type { IndicatorValue } from '@tradecanvas/commons';
 import type { Script, ScriptInputs } from '../defineScript.js';
+import { lineOf } from '../errorLine.js';
+import { describeScript } from '../scriptIndicator.js';
 import { pointAt } from '../points.js';
 import { ScriptRun } from '../ScriptRun.js';
-import type { PatchResponse, ScriptWorkerRequest, ScriptWorkerResponse } from './messages.js';
+import type { DescribeRequest, LoadRequest, PatchResponse, ScriptWorkerRequest, ScriptWorkerResponse } from './messages.js';
 
 /** How the worker answers. */
 export type ScriptWorkerPost = (message: ScriptWorkerResponse) => void;
@@ -11,6 +13,22 @@ export type ScriptWorkerPost = (message: ScriptWorkerResponse) => void;
 export interface ScriptWorkerScope {
   addEventListener(type: 'message', listener: (event: MessageEvent) => void): void;
   postMessage(message: unknown): void;
+}
+
+/** What a worker serves besides the scripts it is given. */
+export interface ScriptHandlerOptions {
+  /**
+   * Makes a script of a source the page sends (`scriptFromWorker`), in
+   * whichever language: it throws when the source makes none
+   * (`errorAtLine` says on which line). `id` is the page's for it. The
+   * script made last is kept, so its runs do not make it again.
+   */
+  resolve?: (source: string, id: string) => Script<ScriptInputs>;
+}
+
+export interface ServeScriptsOptions extends ScriptHandlerOptions {
+  /** Where the messages come and go; unset: the worker's own global scope. */
+  scope?: ScriptWorkerScope;
 }
 
 function messageOf(error: unknown): string {
@@ -42,10 +60,25 @@ function patchOf(id: number, seq: number, run: ScriptRun, from: number): PatchRe
 export function createScriptHandler(
   scripts: readonly Script<ScriptInputs>[],
   post: ScriptWorkerPost,
+  options: ScriptHandlerOptions = {},
 ): (request: ScriptWorkerRequest) => void {
   const byId = new Map(scripts.map((script) => [script.id, script]));
   const runs = new Map<number, ScriptRun>();
-  const fail = (run: number, seq: number, message: string) => post({ type: 'failed', run, seq, message });
+  const fail = (run: number, seq: number, error: unknown) => post({ type: 'failed', run, seq, message: messageOf(error), ...lineOf(error) });
+  const { resolve } = options;
+  let made: { source: string; id: string; script: Script<ScriptInputs> } | null = null;
+
+  /** The script asked for: one served, or made of its source. */
+  const scriptOf = ({ script: id, source }: LoadRequest | DescribeRequest): Script<ScriptInputs> => {
+    if (source === undefined) {
+      const served = byId.get(id);
+      if (!served) throw new Error(`no script '${id}' in this worker: give it to serveScripts`);
+      return served;
+    }
+    if (!resolve) throw new Error('this worker makes no scripts of sources: give serveScripts a resolve');
+    if (made?.source !== source || made.id !== id) made = { source, id, script: resolve(source, id) };
+    return made.script;
+  };
 
   return (request) => {
     if (request.type === 'drop') {
@@ -54,15 +87,21 @@ export function createScriptHandler(
     }
     if (request.type === 'load') {
       runs.delete(request.run);
-      const script = byId.get(request.script);
-      if (!script) return fail(request.run, request.seq, `no script '${request.script}' in this worker: give it to serveScripts`);
       try {
-        const run = new ScriptRun(script, request.params, request.options);
+        const run = new ScriptRun(scriptOf(request), request.params, request.options);
         run.load(request.bars);
         runs.set(request.run, run);
         post(patchOf(request.run, request.seq, run, 0));
       } catch (error) {
-        fail(request.run, request.seq, messageOf(error));
+        fail(request.run, request.seq, error);
+      }
+      return;
+    }
+    if (request.type === 'describe') {
+      try {
+        post({ type: 'described', seq: request.seq, descriptor: { ...describeScript(scriptOf(request)), id: request.script } });
+      } catch (error) {
+        fail(0, request.seq, error);
       }
       return;
     }
@@ -77,7 +116,7 @@ export function createScriptHandler(
     } catch (error) {
       // Always an answer: the page waits for one in order.
       runs.delete(request.run);
-      fail(request.run, request.seq, messageOf(error));
+      fail(request.run, request.seq, error);
     }
   };
 }
@@ -92,8 +131,12 @@ export function createScriptHandler(
  * import { emaCross } from './emaCross'
  * serveScripts([emaCross])
  * ```
+ *
+ * With `resolve`, it also runs scripts the page has only the source of
+ * (`scriptFromWorker`): `serveScripts([], { resolve: (source) => compile(source) })`.
  */
-export function serveScripts(scripts: readonly Script<ScriptInputs>[], scope: ScriptWorkerScope = self as unknown as ScriptWorkerScope): void {
-  const handle = createScriptHandler(scripts, (message) => scope.postMessage(message));
+export function serveScripts(scripts: readonly Script<ScriptInputs>[], options: ServeScriptsOptions = {}): void {
+  const { scope = self as unknown as ScriptWorkerScope, ...rest } = options;
+  const handle = createScriptHandler(scripts, (message) => scope.postMessage(message), rest);
   scope.addEventListener('message', (event) => handle(event.data as ScriptWorkerRequest));
 }

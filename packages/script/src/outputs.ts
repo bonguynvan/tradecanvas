@@ -103,6 +103,8 @@ export interface ScriptError {
   /** The bar it stopped at. */
   readonly bar: number;
   readonly message: string;
+  /** The line of its source it stopped on, for a script made of one that says so (`errorAtLine`). */
+  readonly line?: number;
   /** The limit it went past, when that is why it stopped. */
   readonly limit?: ScriptLimit;
 }

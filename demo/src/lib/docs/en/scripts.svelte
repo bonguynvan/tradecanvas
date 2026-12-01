@@ -251,6 +251,50 @@ chart.registerIndicator(scriptWorkerIndicator(emaCross, {
   run goes with it, and the worker once it runs nothing. The setup also runs once on the page, to know what the script draws.
 </p>
 
+<h2>Scripts made of a source</h2>
+<p>
+  For an editor, or a language of your own: the page sends only the source, and the worker makes the script of it
+  with the <code>resolve</code> you give. The setup runs there too, so nothing of the script runs on the page,
+  whose Content Security Policy need not allow <code>eval</code>.
+</p>
+<pre><code>{`// scripts.worker.ts
+import { errorAtLine, serveScripts } from '@tradecanvas/script'
+serveScripts([], { resolve: (source, id) => compile(source, id) }) // a defineScript of yours; throws errorAtLine(error, 12)
+
+// the page
+const spawn = () => new Worker(new URL('./scripts.worker.ts', import.meta.url), { type: 'module' })
+try {
+  chart.replaceIndicator(await scriptFromWorker({ id: 'mine', source, spawn }))
+} catch (error) {
+  if (error instanceof ScriptSourceError) show(error.message, error.line)
+}`}</code></pre>
+<ul>
+  <li>
+    <code>scriptFromWorker</code> asks the worker what the script draws, and rejects with a
+    <code>ScriptSourceError</code>: its <code>line</code>, and <code>limit: 'time'</code> when the worker did not
+    answer within <code>timeoutMs</code>.
+  </li>
+  <li>
+    <code>chart.replaceIndicator</code> puts it in the place of the version drawn before
+    (<a href="/docs/plugins">Plugins</a>), which is drawn till the new one's values are in.
+  </li>
+  <li>
+    <code>{`scriptFromWorkerNow({ id, source, descriptor, spawn })`}</code> is there at once, with the
+    <code>descriptor</code> kept from before (<code>plugin.descriptor</code>, plain data): register saved scripts
+    with it before a layout that draws them is restored. A descriptor that is not a script's throws a
+    <code>TypeError</code>: ask <code>scriptFromWorker</code> again then, and when the compiler is a newer one.
+  </li>
+  <li>
+    <code>errorAtLine(error, line)</code> says which line of the source an error stopped on, in
+    <code>resolve</code> or on a bar; <code>errors</code> tells it as <code>line</code>.
+  </li>
+  <li>
+    A worker runs code made of text if your <code>resolve</code> does: serve the worker's file with a policy of its
+    own (<code>default-src 'none'; script-src 'self' 'unsafe-eval'</code>), which also keeps the script off the
+    network.
+  </li>
+</ul>
+
 <h2>What is not there yet</h2>
 <ul>
   <li>Other symbols in <code>request.security</code>.</li>

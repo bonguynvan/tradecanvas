@@ -97,6 +97,22 @@ export class IndicatorHistory {
     }
   }
 
+  /**
+   * Run a change that is no step of anyone's (an indicator's plugin
+   * replaced), and no part of an edit open meanwhile: what the edit changed
+   * before it is its step, and what it changes after another.
+   */
+  aside<T>(change: () => T): T {
+    const { edit } = this;
+    if (!edit) return this.quietly(change);
+    this.end();
+    try {
+      return this.quietly(change);
+    } finally {
+      this.begin(edit.subject);
+    }
+  }
+
   /** Pane `from` was handed to the indicator `to` in the change being recorded. */
   renamed(from: string, to: string): void {
     this.renames?.push([from, to]);

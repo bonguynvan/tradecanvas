@@ -1419,6 +1419,28 @@ chart.registerIndicator(scriptIndicator(emaCross));
 chart.addIndicator('emaCross', { fast: 12 });
 ```
 
+Edited and run again, `chart.replaceIndicator(plugin)` puts the new version in
+the place of the old in every instance (same id, pane, style and inputs). A
+script the page has only the source of is made in a worker, whose
+`serveScripts([], { resolve })` compiles it, and nothing of it runs on the page:
+
+```ts
+import { Chart } from '@tradecanvas/chart';
+import { scriptFromWorker, ScriptSourceError } from '@tradecanvas/script';
+
+declare const chart: Chart;
+
+async function runSource(source: string): Promise<string | null> {
+  const spawn = () => new Worker(new URL('./scripts.worker.ts', import.meta.url), { type: 'module' });
+  try {
+    chart.replaceIndicator(await scriptFromWorker({ id: 'mine', source, spawn }));
+    return null;
+  } catch (error) {
+    return error instanceof ScriptSourceError ? `line ${error.line ?? '?'}: ${error.message}` : String(error);
+  }
+}
+```
+
 ## An overlay of your own, on the price grid
 
 An overlay plugin draws on a layer each frame. `overlayScale(context)` places

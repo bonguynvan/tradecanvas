@@ -1,3 +1,4 @@
+import type { LineHeirs } from './replacement.js';
 import type { ThemeLook } from './themeStyle.js';
 import type {
   IndicatorConfig,
@@ -31,6 +32,12 @@ export interface IndicatorInstance {
   offChartType: boolean;
   /** The parts of `style` taken from the descriptor's look for the theme (`defaultStyle`), as taken. */
   themeLook?: ThemeLook;
+  /**
+   * What takes this instance's place once its output is in
+   * (`IndicatorEngine.replace`): computed beside it on the same bars, not
+   * drawn. Its style is made as it takes the place.
+   */
+  incoming?: IndicatorInstance;
 }
 
 export interface LineInput {
@@ -44,6 +51,17 @@ export interface LineInput {
   raw: IndicatorOutput;
   /** `raw` re-indexed to the chart's bars: the instance's output. */
   aligned: IndicatorOutput;
+}
+
+/** An instance whose plugin was replaced by another (`IndicatorEngine.replace`). */
+export interface IndicatorReplaced {
+  instanceId: string;
+  /** Where it was drawn before: the new plugin's descriptor says where now. */
+  wasPlacement: IndicatorDescriptor['placement'];
+  /** Where each line of the old plugin is in the new one. */
+  lines: LineHeirs;
+  /** The lines, marks and conditions the new plugin has none of. */
+  lost: string[];
 }
 
 /** An active indicator instance as listed by `getActiveIndicators`. */

@@ -173,6 +173,56 @@ export class IndicatorPanes {
   }
 
   /**
+   * Another plugin took the indicator's place, whose descriptor may draw it
+   * elsewhere: `was` is where it was drawn. One drawn on the prices now
+   * leaves its pane (its readers drawn on the prices come along, another
+   * pane indicator takes the pane over); one drawn in a pane now gets its
+   * own, with the overlays that read its lines. Returns every indicator
+   * whose pane changed.
+   */
+  replaced(instanceId: string, was: IndicatorDescriptor['placement']): string[] {
+    const config = this.members.getIndicatorConfig(instanceId);
+    const descriptor = this.members.getIndicatorDescriptor(instanceId);
+    if (!config || !descriptor || descriptor.placement === was) return [];
+    const changed = new Set<string>([instanceId]);
+    if (descriptor.placement === 'overlay') {
+      if (this.ownsPane(instanceId)) for (const m of this.leaveForPrices(instanceId)) changed.add(m);
+      this.members.setPane(instanceId, this.paneFor(descriptor, config.params, undefined, instanceId));
+      return [...changed];
+    }
+    const formerPane = config.pane;
+    this.members.setPane(instanceId, null);
+    this.slots.addPanel(instanceId, 'bottom');
+    for (const m of this.members.getDependents(instanceId)) {
+      if (this.isPanel(m) || this.members.getIndicatorConfig(m)?.pane !== formerPane) continue;
+      this.members.setPane(m, instanceId);
+      changed.add(m);
+    }
+    this.handover.invalidateScales();
+    return [...changed];
+  }
+
+  /** The indicator, drawn on the prices now, leaves the pane it owns. Returns the pane's members, each in its new place. */
+  private leaveForPrices(instanceId: string): string[] {
+    const members = this.members.getPaneMembers(instanceId);
+    const readers = new Set(this.members.getDependents(instanceId));
+    const along = members.filter((m) => readers.has(m) && !this.isPanel(m));
+    const staying = members.filter((m) => !along.includes(m));
+    const heir = staying.find((m) => this.isPanel(m)) ?? null;
+    this.handover.passStyle(instanceId, heir);
+    if (heir) {
+      this.members.setPane(heir, null);
+      this.handover.renamePane(instanceId, heir);
+    } else {
+      this.slots.removePanel(instanceId);
+    }
+    for (const m of staying) if (m !== heir) this.members.setPane(m, heir);
+    for (const m of along) this.members.setPane(m, null);
+    this.handover.invalidateScales();
+    return members;
+  }
+
+  /**
    * The indicator leaves the pane it owns for `host`: those reading its
    * lines go with it; of the rest, the first that draws in a pane takes the
    * pane over. Returns the pane's members.

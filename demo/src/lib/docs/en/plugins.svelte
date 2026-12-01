@@ -85,6 +85,15 @@ const emaCross = defineIndicator({
 
 chart.registerIndicator(emaCross)
 chart.addIndicator('emaCross', { fast: 12 })`}</code></pre>
+<p>
+  <code>chart.replaceIndicator(plugin)</code> registers a new version and puts it in the place of the one the
+  chart's indicators of its id are of, as an indicator edited and run again. Each keeps its instance id, pane, size,
+  order, style, levels and visibility, and the inputs the new one still takes; alerts on its lines and indicators
+  that read them follow each line by its title. One the new version draws elsewhere (<code>placement</code>) moves
+  there, and one whose output comes later (<code>pending</code>) takes the place once it is in, the old one drawn
+  till then. <code>indicatorChange</code> then says <code>'plugin'</code>, with the lines that are gone in
+  <code>lostLines</code>. It is not an undo step.
+</p>
 <ul>
   <li>
     <strong>Inputs.</strong> Each has a <code>default</code>, whose type is the input's type, and what the

@@ -2,8 +2,20 @@
 
 ## Unreleased
 
+### Added
+
+- **`chart.replaceIndicator(plugin)`** (`@tradecanvas/commons`, `@tradecanvas/core`, `@tradecanvas/chart`): a new version of an indicator in the place of the old, in every instance, as one edited and run again. The instance keeps its id, pane, size, order, style, levels, visibility and the inputs the new version takes; alerts on its lines and indicators that read them follow each line by its title; one drawn elsewhere now moves there. An output that comes later (`IndicatorOutput.pending`) takes the place once it is in, and the old one is computed and drawn till then. `indicatorChange` says `'plugin'`, with the lines gone in `lostLines`.
+- **Scripts made of a source in a worker** (`@tradecanvas/script`): `serveScripts([], { resolve })` makes scripts of sources, `scriptFromWorker({ id, source, spawn })` has one described there and gives its indicator, and `scriptFromWorkerNow` gives it at once with the descriptor kept from before. Nothing of such a script runs on the page. `errorAtLine` says which line of the source an error stopped on (`ScriptError.line`, `ScriptSourceError.line`).
+
+### Changed
+
+- **`serveScripts(scripts, options)`** (`@tradecanvas/script`): its second argument is options; a scope given there goes in `options.scope`.
+
 ### Fixed
 
+- **A script in a worker read from a price other than the close, or from another indicator's line** (`@tradecanvas/script`) loaded its bars again after each answer, without end.
+- **A script in a worker on Renko and the like, on a busy feed** (`@tradecanvas/script`): each tick sent its bars again before the worker could answer, so nothing was drawn. A load on its way is answered first.
+- **A plugin registered over, while an indicator is still drawn by it, stays connected** (`@tradecanvas/core`): its late outputs (`connect`) were no longer drawn. It is let go once nothing draws it.
 - **Indicators on Renko, Kagi and the like stay on the bricks** (`@tradecanvas/core`, `@tradecanvas/chart`): a change of the exchange's zone or its trading day computed those that may count days on the bars under the bricks, and they stayed there; so did a streamed bar and a correction (`updateBar`) until the next frame, which an alert on a line or `getIndicatorOutput` could read in between.
 - **Values read right after a change of zone or interval** (`@tradecanvas/core`, `@tradecanvas/chart`): with the indicator worker on and enough bars, `getIndicatorOutput` gave the values from before the change until the worker answered; it waits for none now, as after any other change.
 

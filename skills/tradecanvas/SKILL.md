@@ -359,7 +359,7 @@ and call no `onSettingsChange` listener.
 | `dataUpdate` | by `kind`: `'bars'` (`{ length }`: `setData`, a bar appended, by hand or by the stream; not a tick), `'correction'` (`{ time, index }`: `updateBar`, or a feed's closed bar for an older time), `'alert'`, `'bracket'`, `'connection'`, `'error'` |
 | `chartTypeChange` | `{ type, previous }` (`getChartType()` reads it back) |
 | `indicatorAdd` / `indicatorRemove` | `{ instanceId, id }` |
-| `indicatorChange` | `{ instanceId, change }`: `'visible' \| 'style' \| 'levels' \| 'params' \| 'pane'` |
+| `indicatorChange` | `{ instanceId, change }`: `'visible' \| 'style' \| 'levels' \| 'params' \| 'pane' \| 'scale' \| 'intervals' \| 'plugin'` |
 | `indicatorUpdate` | `{ from }`: values recomputed from that bar on (once per update) |
 | `drawingCreate` | `{ id, type, drawing }` (also when an undo brings a drawing back) |
 | `drawingUpdate`, `drawingRemove` | `{ id }` |
