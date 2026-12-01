@@ -1514,6 +1514,68 @@ const SCENES = {
     return { ...s, checks };
   },
 
+  /** Tables in the pane's corners, under the legend's rows and one another, over lines through many points, spaces between lines and boxes. */
+  async indicatorTables() {
+    const s = await widget();
+    const cell = (column, row, text, more = {}) => ({ column, row, text, ...more });
+    const UP = '#089981';
+    const DOWN = '#f23645';
+    const figures = (data) => {
+      const last = data.at(-1);
+      const rows = [['Trend', last.close > data.at(-40).close ? 'Up' : 'Down'], ['Range', (last.high - last.low).toFixed(1)], ['Volume', String(Math.round(last.volume))]];
+      return rows.flatMap(([name, text], row) => [cell(0, row + 1, name, { align: 'left' }), cell(1, row + 1, text, row === 0 ? { color: text === 'Up' ? UP : DOWN } : { align: 'right' })]);
+    };
+    class Shapes extends IndicatorBase {
+      descriptor = { id: 'tableShapes', name: 'Structure', placement: 'overlay', defaultConfig: {}, plots: [{ key: 'mid', title: 'Mid', color: 0 }] };
+      calculate(data) {
+        const values = new IndicatorValueMap();
+        const series = data.map((b) => { const point = { mid: (b.high + b.low) / 2 }; values.set(b.time, point); return point; });
+        const n = data.length - 1;
+        const at = (back, key) => ({ bar: n - back, value: data[n - back][key] });
+        const upper = { kind: 'line', from: at(50, 'high'), to: at(10, 'high'), color: '#2962ff', extend: 'right' };
+        const lower = { kind: 'line', from: at(50, 'low'), to: at(10, 'low'), color: '#2962ff', extend: 'right' };
+        const drawings = [
+          upper, lower, { kind: 'lineFill', lines: [upper, lower], color: 'rgba(41, 98, 255, 0.12)' },
+          { kind: 'polyline', points: [70, 62, 55, 48, 40].map((back, i) => at(back, i % 2 ? 'high' : 'low')), color: '#f7931a', width: 2 },
+          { kind: 'polyline', curved: true, closed: true, points: [at(36, 'low'), at(30, 'high'), at(24, 'high'), at(20, 'low')], color: '#9c27b0', fill: 'rgba(156, 39, 176, 0.2)' },
+          { kind: 'box', from: { bar: n - 16, value: Math.min(...data.slice(-40).map((b) => b.low)) - 100 }, to: { bar: n - 4, value: Math.min(...data.slice(-40).map((b) => b.low)) - 600 }, color: DOWN, fill: 'rgba(242, 54, 69, 0.15)', extend: 'right', text: 'Supply\n4h', align: 'left', verticalAlign: 'top' },
+          { kind: 'label', at: at(0, 'close'), text: 'Entry 64.2k\nStop 63.1k', position: 'right', align: 'left', color: '#363a45' },
+          { kind: 'label', at: at(60, 'low'), text: 'Left', position: 'left', color: UP },
+          { kind: 'table', position: 'top-left', columns: 2, rows: 4, background: theme === 'dark' ? '#1e222d' : '#f0f3fa', frameColor: '#787b86', cells: [cell(0, 0, 'Structure', { columnSpan: 2, color: '#2962ff' }), ...figures(data)] },
+          { kind: 'table', position: 'top-right', columns: 1, rows: 1, cells: [cell(0, 0, 'Bullish', { color: UP, size: 16 })] },
+          { kind: 'table', position: 'bottom-right', columns: 2, rows: 4, borderColor: '#787b86', frameColor: '#787b86', frameWidth: 2, cells: [cell(0, 0, 'Last bars', { columnSpan: 2 }), ...figures(data)] },
+          { kind: 'table', position: 'middle-left', columns: 1, rows: 1, cells: [cell(0, 0, 'A long line of words, as scripts write them, wider than a phone is', { align: 'left' })] },
+        ];
+        return { values, series, drawings };
+      }
+    }
+    class Second extends IndicatorBase {
+      descriptor = { id: 'tableSecond', name: 'Second', placement: 'overlay', defaultConfig: {}, plots: [{ key: 'v', title: 'High', color: 1 }] };
+      calculate(data) {
+        const values = new IndicatorValueMap();
+        const series = data.map((b) => { const point = { v: b.high }; values.set(b.time, point); return point; });
+        return { values, series, drawings: [
+          { kind: 'table', position: 'top-right', columns: 1, rows: 2, background: '#363a45', cells: [cell(0, 0, 'Second'), cell(0, 1, 'under the first')] },
+          { kind: 'table', position: 'top-left', columns: 1, rows: 1, cells: [cell(0, 0, 'second, top left', { color: '#f7931a' })] },
+        ] };
+      }
+    }
+    class PaneTable extends IndicatorBase {
+      descriptor = { id: 'paneTable', name: 'Pane table', placement: 'panel', defaultConfig: {}, plots: [{ key: 'v', title: 'Momentum', color: 0 }] };
+      calculate(data) {
+        const values = new IndicatorValueMap();
+        const series = data.map((b, i) => { if (i < 10) return null; const point = { v: b.close - data[i - 10].close }; values.set(b.time, point); return point; });
+        return { values, series, drawings: [{ kind: 'table', position: 'bottom-left', columns: 2, rows: 1, cells: [cell(0, 0, 'Momentum'), cell(1, 0, (series.at(-1)?.v ?? 0).toFixed(1), { color: UP })] }] };
+      }
+    }
+    for (const plugin of [new Shapes(), new Second(), new PaneTable()]) s.chart.registerIndicator(plugin);
+    s.chart.addIndicator('tableShapes');
+    s.chart.addIndicator('tableSecond');
+    s.chart.addIndicator('paneTable');
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    return s;
+  },
+
   /** The alert form opened on a trend line, over alerts on a line, a drawing and a level, with how often each fires. */
   async alertForm() {
     const s = await widget();

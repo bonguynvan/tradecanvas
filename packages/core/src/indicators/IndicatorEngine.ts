@@ -15,6 +15,7 @@ import type {
   ViewportState,
   OverlayScale,
   Theme,
+  Rect,
 } from '@tradecanvas/commons';
 import { DARK_THEME, indicatorSource, isUtcTimeZone, isValidTimeZone } from '@tradecanvas/commons';
 import { colorsInPane, freeColor, isShown, latestValues, overlayLatestValues, overlayPriceRange, paneRange, paneValuesAt } from './instanceReads.js';
@@ -23,6 +24,7 @@ import { cleanIntervals, shownOnInterval } from './intervals.js';
 import { copyIntervals, copyPlots, isSeriesPalette, paletteFrom } from './palette.js';
 import { BUILT_IN_PLUGINS } from './builtIns.js';
 import { hasBackground, hasBarColors } from './plots.js';
+import { hasTables, renderIndicatorTables } from './indicatorTables.js';
 import type { BarShape } from './barPaint.js';
 import { applyThemeLook, descriptorLook, followLook, ownStyle, type ThemeLook, type ThemeLookKey } from './themeStyle.js';
 import { SYMBOL_INDICATOR_IDS } from './symbols/symbolIndicators.js';
@@ -70,6 +72,8 @@ export class IndicatorEngine {
   private theme: Theme = DARK_THEME;
   /** The price bars' shape, for a `barColor` plot to paint over (candles until told). */
   private barShape: BarShape | null = 'candle';
+  /** What is drawn over the price pane's corners by others: its tables keep clear of it. */
+  private keepOut: (() => readonly Rect[]) | null = null;
   /** Instances in computing order (each after the indicators it reads); null = recompute. */
   private order: IndicatorInstance[] | null = null;
   /** A recalculation waiting for the next read (`deferRecalculateFrom`, a change of zone). */
@@ -711,6 +715,7 @@ export class IndicatorEngine {
     for (const layer of ['background', 'bars', 'front'] as const) {
       for (const draw of this.overlayDraws(viewport, leftViewport, layer)) draw(ctx);
     }
+    this.renderOverlayTables(ctx, viewport);
   }
 
   /**
@@ -765,6 +770,40 @@ export class IndicatorEngine {
    */
   setBarShape(shape: BarShape | null): void {
     this.barShape = shape;
+  }
+
+  /** The boxes on the price pane an indicator's table keeps clear of (the legend's rows), asked for as one is drawn. */
+  setKeepOut(boxes: (() => readonly Rect[]) | null): void {
+    this.keepOut = boxes;
+  }
+
+  /** The tables of those shown, each clear of the ones before it and of the boxes taken. */
+  private renderTables(ctx: CanvasRenderingContext2D, of: readonly IndicatorInstance[], viewport: ViewportState, taken: () => readonly Rect[]): void {
+    const shown = of.filter((instance) => isShown(instance) && hasTables(instance.output?.drawings));
+    if (shown.length === 0) return;
+    const { font, text, background } = this.theme;
+    shown.reduce(
+      (boxes, { output, style }) =>
+        renderIndicatorTables(ctx, output?.drawings ?? [], viewport, style, { fontSize: font.sizeSmall, fontFamily: font.family, ink: text, ground: background }, boxes),
+      taken(),
+    );
+  }
+
+  /**
+   * The tables of the price pane's indicators, over every line. Drawn on
+   * their own, not with each indicator's lines: the GPU draws words over all
+   * it draws, and another indicator's would show through a table.
+   */
+  renderOverlayTables(ctx: CanvasRenderingContext2D, viewport: ViewportState): void {
+    this.runPending();
+    const on = [...this.instances.values()].filter((instance) => instance.plugin.descriptor.placement === 'overlay' && !instance.config.pane);
+    this.renderTables(ctx, on, viewport, () => this.keepOut?.() ?? []);
+  }
+
+  /** The tables of a pane's indicators, over their lines. */
+  renderPanelTables(ctx: CanvasRenderingContext2D, instanceIds: readonly string[], viewport: ViewportState): void {
+    this.runPending();
+    this.renderTables(ctx, instanceIds.flatMap((id) => this.instances.get(id) ?? []), viewport, () => []);
   }
 
   /** Whether any visible overlay is drawn on the left scale. */

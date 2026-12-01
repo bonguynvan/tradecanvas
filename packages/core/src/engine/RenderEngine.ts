@@ -290,6 +290,7 @@ export class FrameRenderer {
     for (const step of plan.plot) step(c);
     ctx.periodLevels?.render(c, data, viewport, theme);
     ctx.pivotMarkers?.render(c, data, viewport, theme);
+    ctx.indicatorEngine?.renderOverlayTables(c, viewport);
     ctx.renderOverlayPlugins?.(c, 'main');
     c.restore();
 
@@ -466,6 +467,7 @@ export class FrameRenderer {
           c.fillRect(rect.x, rect.y, rect.width, rect.height);
         },
         steps,
+        tables: (c) => indicatorEngine.renderPanelTables(c, ids, viewport),
       });
     }
     return out;
@@ -515,6 +517,7 @@ export class FrameRenderer {
       c.clip();
       gpu?.text?.drawText(c);
       for (const step of gpu ? gpu.rest : pane.steps) step(c);
+      pane.tables(c);
       c.restore();
 
       c.restore();

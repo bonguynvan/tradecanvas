@@ -451,6 +451,7 @@ export class PriceFrame {
       valuesAt: (id, barIndex) => this.indicators.getPaneValuesAt(id, barIndex),
     });
     this.drawingRenderer.setKeepOut(() => this.legendKeepOut());
+    this.indicators.setKeepOut(() => this.legendKeepOut());
     this.drawingRenderer.setTimeFormat((time) => this.timeText.formatTime(time, this.display.get()));
     if (options.drawings?.length) this.drawings.setDrawings(options.drawings.map((drawing, i) => this.wholeDrawing(drawing, i)));
     if (options.markers?.length) this.markers.setMarkers(options.markers.map((marker, i): SignalMarker => ({ ...marker, id: marker.id ?? `marker-${i}` })));

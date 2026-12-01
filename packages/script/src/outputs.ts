@@ -133,7 +133,7 @@ export interface ScriptOutput {
   readonly alertConditions: readonly AlertConditionOutput[];
   /** The colours bars were given, each once. */
   readonly palette: readonly string[];
-  /** The labels, lines and boxes it keeps, in the order made. */
+  /** The labels, lines, boxes and tables it keeps, in the order made. */
   readonly drawings: readonly IndicatorDrawing[];
   readonly errors: readonly ScriptError[];
 }

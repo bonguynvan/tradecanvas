@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **Tables drawn by an indicator** (`@tradecanvas/commons`, `@tradecanvas/core`, `@tradecanvas/chart`): an output's `drawings` may hold tables (`{ kind: 'table', position: 'top-right', columns, rows, cells }`) in a place of the pane, over every indicator's lines, clear of the legend and of one another, and made smaller (to half at the least) where the pane has no room.
+- **Lines through many points, and the space between two lines** (`@tradecanvas/commons`, `@tradecanvas/core`, `@tradecanvas/chart`): `kind: 'polyline'` (curved, closed, filled) and `kind: 'lineFill'`.
+- **Words of an indicator's shapes** (`@tradecanvas/commons`, `@tradecanvas/core`, `@tradecanvas/chart`): several lines (`\n`), a label to the left or right of its point, and a box's text of a size and in a place asked (`textSize`, `align`, `verticalAlign`). A box is carried on to the pane's edge with `extend`.
+- **The same in a script** (`@tradecanvas/script`): `table()`, `polyline()` and `fill()` of `drawings()`.
+
 ## 3.4.0 (2026-12-01)
 
 ### Added

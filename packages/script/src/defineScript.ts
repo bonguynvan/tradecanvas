@@ -206,8 +206,9 @@ export interface ScriptSetup<V> {
   alertCondition(title: string, options?: AlertConditionOptions): AlertConditionHandle;
   /**
    * Labels, lines and boxes the script draws on its bars (`label()`,
-   * `line()`, `box()`), each a handle to change or take away later; past
-   * the limit of a kind, the oldest goes. Keep a handle across bars in
+   * `line()`, `box()`, `polyline()` through many points, `fill()` between
+   * two lines) and tables in a place of its pane (`table()`), each a handle
+   * to change or take away later; past the limit of a kind, the oldest goes. Keep a handle across bars in
    * `state.var`: a plain variable is not put back on a tick, and may then
    * reach a shape made since in its place.
    */

@@ -11,6 +11,8 @@ export interface PaneSteps {
   inner: Rect;
   background: DrawStep;
   steps: DrawStep[];
+  /** Its indicators' tables, over it all, on Canvas 2D alone. */
+  tables: DrawStep;
 }
 
 /** What is left for Canvas 2D in a pane once the GPU has taken what it can. */
