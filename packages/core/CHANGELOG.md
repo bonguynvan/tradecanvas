@@ -1,5 +1,17 @@
 # @tradecanvas/core
 
+## 3.3.0
+
+### Minor Changes
+
+- 7505f51: `chart.replaceIndicator(plugin)` puts a new version of an indicator in the place of the old in every instance, as one edited and run again: the instance keeps its id, pane, size, order, style, levels, visibility and the inputs the new version takes, and the alerts and indicators on its lines follow each line by its title. An output that comes later (`IndicatorOutput.pending`) takes the place once it is in; the old one is drawn till then. `indicatorChange` says `'plugin'`, with the lines that are gone in `lostLines`. A plugin registered over while an indicator is still drawn by it stays connected until nothing draws it.
+
+### Patch Changes
+
+- d3112fc: On Renko, Kagi and the like, indicators stay on the bricks drawn when the exchange's zone changes, a streamed bar comes or a bar is corrected: they were computed on the bars under them, until the next frame or, for the zone, until the next bar. With the indicator worker on, `getIndicatorOutput` right after a change of zone or interval no longer gives the values from before it.
+- Updated dependencies [7505f51]
+  - @tradecanvas/commons@3.3.0
+
 ## 3.2.0
 
 ### Minor Changes
