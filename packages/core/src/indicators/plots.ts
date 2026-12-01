@@ -14,7 +14,7 @@ import { barIndexToX, priceToYMapper } from '../viewport/ScaleMapping.js';
 import { LinePen, fillDenseBand, isDenseSlots } from './linePen.js';
 import { breaksBetween } from './periods.js';
 import { paintBars, type BarShape } from './barPaint.js';
-import { drawMarks, type MarkWords } from './marks.js';
+import { drawMarks, drawnAsLabels, type MarkWords } from './marks.js';
 import { finite } from './values.js';
 
 /** Room left above and below the values in an auto-fitted pane, as a share of their span. */
@@ -336,11 +336,15 @@ export function renderPlots(
     // A background's or an area's strength is in its shade (below), not on top of it.
     if (plot.opacity !== undefined && !background && kind !== 'area') ctx.globalAlpha = alpha * plot.opacity;
     try {
-      for (const { color, take } of plotPasses(plot, style, output.palette, series, from, to)) {
+      // Labels are drawn one at a time, each in its own colour.
+      const labels = kind === 'markers' && drawnAsLabels(plot, style.plots?.[plot.key], viewport);
+      const passes = labels ? [{ color: style.colors[plot.color] ?? style.colors[0], take: null }] : plotPasses(plot, style, output.palette, series, from, to);
+      const colorOf = (val: IndicatorValue) => plotColor(plot, style, val, output.palette);
+      for (const { color, take } of passes) {
         const every = take ?? EVERY;
         if (kind === 'histogram') drawHistogram(ctx, series, plot.key, from, to, viewport, toY, color, every);
         else if (kind === 'dots') drawDots(ctx, series, plot.key, from, to, viewport, toY, color, every);
-        else if (kind === 'markers') drawMarks({ ctx, output, series, plot, own: style.plots?.[plot.key], from, to, viewport, toY, color, take: every, position: markerPosition(plot, pricePane), words });
+        else if (kind === 'markers') drawMarks({ ctx, output, series, plot, own: style.plots?.[plot.key], from, to, viewport, toY, color, colorOf, take: every, position: markerPosition(plot, pricePane), words });
         else if (kind === 'barColor') drawBarColors(ctx, series, plot.key, from, to, viewport, color, every, barShape);
         else if (kind === 'area') {
           drawArea(ctx, series, plot.key, from, to, viewport, toY, fadeBy(color, plot.opacity ?? AREA_OPACITY), take, breaks);

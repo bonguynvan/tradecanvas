@@ -1426,8 +1426,13 @@ const SCENES = {
         const series = data.map((bar, i) => {
           const point = { ...at(i) };
           const n = data.length - i;
-          const key = { 8: 'buy', 18: 'sell', 28: 'up', 38: 'down', 22: 'top', 33: 'low' }[n];
+          const key = { 33: 'up', 38: 'down', 22: 'top', 27: 'low' }[n];
           if (key) point[key] = bar.close;
+          // Where scripts put them: the turns of the last bars, and two bars on end.
+          const around = data.slice(Math.max(0, i - 5), i + 6);
+          if (n < 60 && n > 5 && around.every((b) => b.high <= bar.high)) point.sell = bar.close;
+          if (n < 60 && n > 5 && around.every((b) => b.low >= bar.low)) point.buy = bar.close;
+          if (n === 12 || n === 11) point.sell = bar.close;
           values.set(bar.time, point);
           return point;
         });
@@ -1435,11 +1440,14 @@ const SCENES = {
       }
     }
     class Pane extends IndicatorBase {
-      descriptor = { id: 'aheadPane', name: 'Ahead', placement: 'panel', defaultConfig: {}, plots: [{ key: 'v', title: 'Momentum', color: 0, kind: 'area' }, mark('m', 'Turn', 1, 'labelDown', 'value', 'Turn')] };
+      descriptor = { id: 'aheadPane', name: 'Ahead', placement: 'panel', defaultConfig: {}, plots: [{ key: 'v', title: 'Momentum', color: 0, kind: 'area' }, mark('m', 'Turn', 1, 'labelDown', 'value', 'Turn'), mark('low', 'Low', 2, 'labelUp', 'value', 'Low')], defaultStyle: { colors: ['#2962ff', '#ef4444', '#22c55e'] } };
       calculate(data) {
         const values = new IndicatorValueMap();
         const series = data.map((bar, i) => {
-          const point = { v: i > 10 ? bar.close - data[i - 10].close : 0, ...(i === data.length - 15 ? { m: bar.close - data[i - 10].close } : {}) };
+          // An oscillator's turns, at the edges of the pane.
+          const v = Math.sin(i / 6);
+          const turn = Math.abs(v) > 0.985 && Math.abs(v) > Math.abs(Math.sin((i + 1) / 6)) && Math.abs(v) >= Math.abs(Math.sin((i - 1) / 6));
+          const point = { v, ...(turn ? { [v > 0 ? 'm' : 'low']: v } : {}) };
           values.set(bar.time, point);
           return point;
         });
@@ -1504,6 +1512,13 @@ const SCENES = {
       return drawn.length > 4 ? [] : ['the scene has too few shapes to draw'];
     };
     return { ...s, checks };
+  },
+
+  /** Labels and words on an inverted scale: they point at their bars. */
+  async markWordsInverted() {
+    const s = await SCENES.markWords();
+    s.chart.setInvertScale(true);
+    return s;
   },
 
   /** Fair value gaps, the filled ones kept: a box for each, the open ones to the right edge. */

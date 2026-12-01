@@ -32,6 +32,9 @@ const LABEL_PAD_Y = 3;
 const POINTER_LENGTH = 5;
 const POINTER_HALF = 4;
 const LABEL_RADIUS = 3;
+/** How much of the ground shows around a label, and around words with no bubble, px. */
+const LABEL_RING = 1;
+const GROUND_UNDER_WORDS = 1.5;
 /** The inks a label's words are picked from, for the one that reads on its bubble. */
 const LIGHT_INK = '#ffffff';
 const DARK_INK = '#131722';
@@ -41,6 +44,8 @@ export interface MarkWords {
   fontSize: number;
   fontFamily: string;
   ink: string;
+  /** What they are drawn on: put under them, and around a label, to part them from what is there. */
+  ground?: string;
 }
 
 export interface MarksDraw {
@@ -55,6 +60,8 @@ export interface MarksDraw {
   viewport: ViewportState;
   toY: (v: number) => number;
   color: string;
+  /** A point's own colour, for marks drawn one at a time. */
+  colorOf: (val: IndicatorValue) => string;
   /** The points this pass draws. */
   take: (val: IndicatorValue) => boolean;
   position: IndicatorMarkerPosition;
@@ -67,6 +74,9 @@ interface Place {
   x: number;
   /** The middle of the mark. */
   y: number;
+  /** A label's tip is up. */
+  up: boolean;
+  val: IndicatorValue;
 }
 
 const isLabel = (shape: IndicatorMarkerShape): shape is LabelShape => shape === 'labelUp' || shape === 'labelDown';
@@ -132,20 +142,21 @@ function traceMark(ctx: CanvasRenderingContext2D, shape: IndicatorMarkerShape, x
   ctx.closePath();
 }
 
-/** A label's outline, `height` in all with its pointer, centred at (x, y). */
-function traceLabel(ctx: CanvasRenderingContext2D, shape: LabelShape, { x, y }: Place, width: number, height: number): void {
+/** A label's outline, its tip at (x, tip), the bubble `body` high from `left`. */
+function traceLabel(ctx: CanvasRenderingContext2D, up: boolean, x: number, tip: number, left: number, width: number, body: number): void {
   // From the tip to the bubble: down for one that points up.
-  const dir = shape === 'labelUp' ? 1 : -1;
-  const tip = y - (dir * height) / 2;
-  const body = height - POINTER_LENGTH;
-  const top = dir > 0 ? tip + POINTER_LENGTH : tip - height;
-  if (typeof ctx.roundRect === 'function') ctx.roundRect(x - width / 2, top, width, body, LABEL_RADIUS);
-  else ctx.rect(x - width / 2, top, width, body);
+  const dir = up ? 1 : -1;
+  const top = up ? tip + POINTER_LENGTH : tip - POINTER_LENGTH - body;
+  if (typeof ctx.roundRect === 'function') ctx.roundRect(left, top, width, body, LABEL_RADIUS);
+  else ctx.rect(left, top, width, body);
   // Its base a pixel inside the bubble, traced the same way round, so no seam shows between them.
   const base = tip + dir * (POINTER_LENGTH + 1);
+  // By the bubble's corners, where it is moved to stay in the pane; its tip stays on its bar.
+  const room = Math.min(width / 2, POINTER_HALF + LABEL_RADIUS);
+  const middle = Math.min(Math.max(x, left + room), left + width - room);
   ctx.moveTo(x, tip);
-  ctx.lineTo(x + dir * POINTER_HALF, base);
-  ctx.lineTo(x - dir * POINTER_HALF, base);
+  ctx.lineTo(middle + dir * POINTER_HALF, base);
+  ctx.lineTo(middle - dir * POINTER_HALF, base);
   ctx.closePath();
 }
 
@@ -166,7 +177,7 @@ function placesOf(d: MarksDraw, height: number, tip: LabelShape | null): Place[]
   const dense = isDenseSlots(viewport);
   const reach = MARKER_GAP + height / 2;
   const byBar = position === 'aboveBar' || position === 'belowBar';
-  const atValue = tip === 'labelUp' ? height / 2 : tip === 'labelDown' ? -height / 2 : 0;
+  const { y: top, height: tall } = viewport.chartRect;
   const places: Place[] = [];
   let lastCol = NaN;
   for (let i = d.from; i <= d.to; i++) {
@@ -182,70 +193,120 @@ function placesOf(d: MarksDraw, height: number, tip: LabelShape | null): Place[]
     }
     const bar = bars?.[i];
     const aligned = bar !== undefined && d.output.values.has(bar.time);
-    let y = toY(v) + atValue;
-    if (position === 'top') y = viewport.chartRect.y + reach;
-    else if (position === 'bottom') y = viewport.chartRect.y + viewport.chartRect.height - reach;
-    else if (aligned && position === 'aboveBar' && bar.high !== undefined) y = toY(bar.high) - away * reach;
-    else if (aligned && position === 'belowBar' && bar.low !== undefined) y = toY(bar.low) + away * reach;
-    places.push({ x, y });
+    let up = tip === 'labelUp';
+    let y = toY(v);
+    if (position === 'top') y = top + reach;
+    else if (position === 'bottom') y = top + tall - reach;
+    else if (aligned && position === 'aboveBar' && bar.high !== undefined) {
+      y = toY(bar.high) - away * reach;
+      up = up !== (away < 0);
+    } else if (aligned && position === 'belowBar' && bar.low !== undefined) {
+      y = toY(bar.low) + away * reach;
+      up = up !== (away < 0);
+    } else if (tip) {
+      // Off the pane's top or bottom, it turns to the other side of its value, where there is room.
+      if (up ? y + height > top + tall && y - height >= top : y - height < top && y + height <= top + tall) up = !up;
+      y += up ? height / 2 : -height / 2;
+    }
+    places.push({ x, y, up, val: val! });
   }
   return places;
 }
 
-/** The rows of words centred on (x, y). */
-function writeRows(ctx: CanvasRenderingContext2D, rows: readonly string[], x: number, y: number, row: number): void {
-  const first = y - ((rows.length - 1) * row) / 2;
-  rows.forEach((text, i) => ctx.fillText(text, x, first + i * row));
+/** A colour that is not seen: what a script gives for none. */
+const isClear = (color: string): boolean => color === 'transparent' || /^#(?:[0-9a-f]{6}00|[0-9a-f]{3}0)$/i.test(color);
+
+/** `x` moved so that words `width` wide centred on it are whole in the pane. */
+function insideX(x: number, width: number, { chartRect }: ViewportState): number {
+  const half = width / 2;
+  return Math.max(chartRect.x + half, Math.min(x, chartRect.x + chartRect.width - half));
 }
+
+/** The rows of words centred on (x, y), on the ground when they are on nothing else. */
+function writeRows(ctx: CanvasRenderingContext2D, rows: readonly string[], x: number, y: number, row: number, under: boolean): void {
+  const first = y - ((rows.length - 1) * row) / 2;
+  rows.forEach((text, i) => {
+    if (under) ctx.strokeText(text, x, first + i * row);
+    ctx.fillText(text, x, first + i * row);
+  });
+}
+
+/** The widest of the rows. */
+const widest = (ctx: CanvasRenderingContext2D, rows: readonly string[]): number => rows.reduce((most, text) => Math.max(most, ctx.measureText(text).width), 0);
 
 /** The words by each mark, on the side away from its bar (inside the pane at its edges). */
 function drawWords(d: MarksDraw, rows: readonly string[], places: readonly Place[], half: number): void {
-  const { ctx, position, words } = d;
+  const { ctx, position, words, viewport } = d;
   const row = words.fontSize * ROW_HEIGHT;
-  const inverted = d.viewport.invertScale === true;
-  const under = position === 'top' || (position === 'aboveBar' && inverted) || (position === 'belowBar' && !inverted);
-  const reach = half + MARKER_GAP + (rows.length * row) / 2;
+  const tall = rows.length * row;
+  const width = widest(ctx, rows);
+  const inverted = viewport.invertScale === true;
+  const asked = position === 'top' || (position === 'aboveBar' && inverted) || (position === 'belowBar' && !inverted);
+  const reach = half + MARKER_GAP + tall / 2;
+  const { y: top } = viewport.chartRect;
   ctx.fillStyle = d.plot.textColor ?? words.ink;
-  for (const { x, y } of places) writeRows(ctx, rows, x, under ? y + reach : y - reach, row);
+  ctx.lineWidth = GROUND_UNDER_WORDS * 2;
+  ctx.lineJoin = 'round';
+  if (words.ground) ctx.strokeStyle = words.ground;
+  for (const { x, y } of places) {
+    // Over a value at the pane's top, they go under it.
+    const under = asked || (position === 'value' && y - reach - tall / 2 < top);
+    writeRows(ctx, rows, insideX(x, width, viewport), under ? y + reach : y - reach, row, words.ground !== undefined);
+  }
 }
 
-/** The marks as labels: a bubble each, its words in it. */
+/** The marks as labels: a bubble each with its words, one at a time, so where they meet the latest is whole. */
 function drawLabels(d: MarksDraw, shape: LabelShape, rows: readonly string[], size: number): void {
   const { ctx, words } = d;
   const row = words.fontSize * ROW_HEIGHT;
-  const wide = rows.reduce((most, text) => Math.max(most, ctx.measureText(text).width), 0);
   // With no words, a bubble as wide as a mark.
-  const width = rows.length > 0 ? wide + LABEL_PAD_X * 2 : Math.max(size, POINTER_HALF * 2);
-  const body = rows.length > 0 ? rows.length * row + LABEL_PAD_Y * 2 : size;
+  const width = rows.length > 0 ? widest(ctx, rows) + LABEL_PAD_X * 2 : Math.max(size, POINTER_HALF * 2);
+  const body = rows.length > 0 ? (rows.length - 1) * row + words.fontSize + LABEL_PAD_Y * 2 : size;
   const height = body + POINTER_LENGTH;
-  const places = placesOf(d, height, shape);
-  ctx.beginPath();
-  ctx.fillStyle = d.color;
-  for (const place of places) traceLabel(ctx, shape, place, width, height);
-  ctx.fill();
-  if (rows.length === 0) return;
-  ctx.fillStyle = d.plot.textColor ?? inkOn(d.color, LIGHT_INK, DARK_INK);
-  const middle = shape === 'labelUp' ? POINTER_LENGTH / 2 : -POINTER_LENGTH / 2;
-  for (const { x, y } of places) writeRows(ctx, rows, x, y + middle, row);
+  for (const { x, y, up, val } of placesOf(d, height, shape)) {
+    const color = d.colorOf(val);
+    const clear = isClear(color);
+    const middle = insideX(x, width, d.viewport);
+    if (!clear) {
+      ctx.beginPath();
+      traceLabel(ctx, up, x, up ? y - height / 2 : y + height / 2, middle - width / 2, width, body);
+      if (words.ground) {
+        // Half of it inside, under the fill.
+        ctx.lineWidth = LABEL_RING * 2;
+        ctx.strokeStyle = words.ground;
+        ctx.stroke();
+      }
+      ctx.fillStyle = color;
+      ctx.fill();
+    }
+    if (rows.length === 0 || (clear && !d.plot.textColor)) continue;
+    ctx.fillStyle = d.plot.textColor ?? inkOn(color, LIGHT_INK, DARK_INK);
+    writeRows(ctx, rows, middle, up ? y + POINTER_LENGTH / 2 : y - POINTER_LENGTH / 2, row, false);
+  }
 }
 
-/** A shape on each bar with a value, all of one colour in one path, and the plot's words by each. */
+/** Whether a markers plot is drawn as labels, each with its own words, not a shape a pass. */
+export function drawnAsLabels(plot: IndicatorPlot, own: IndicatorPlotStyle | undefined, viewport: ViewportState): boolean {
+  return isLabel(own?.shape ?? plot.shape ?? 'dot') && !isDenseSlots(viewport);
+}
+
+/** A shape on each bar with a value, all of one colour in one path, and the plot's words by each; labels one at a time. */
 export function drawMarks(d: MarksDraw): void {
   const { ctx, words } = d;
   const size = markerSize(d.own, d.viewport);
   const shape = d.own?.shape ?? d.plot.shape ?? 'dot';
-  const dense = isDenseSlots(d.viewport);
   // Zoomed out, words would be a smear over the marks.
-  const rows = d.plot.text && !dense ? d.plot.text.split('\n') : [];
-  if (rows.length > 0) {
-    // The chart draws on with the same context: its font and alignment are left as found.
+  const rows = d.plot.text && !isDenseSlots(d.viewport) ? d.plot.text.split('\n') : [];
+  const labels = isLabel(shape) && drawnAsLabels(d.plot, d.own, d.viewport);
+  if (rows.length > 0 || labels) {
+    // The chart draws on with the same context: its font, alignment and pen are left as found.
     ctx.save();
     ctx.font = `${words.fontSize}px ${words.fontFamily}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
   }
   try {
-    if (isLabel(shape) && !dense) {
+    if (labels) {
       drawLabels(d, shape, rows, size);
       return;
     }
@@ -255,8 +316,8 @@ export function drawMarks(d: MarksDraw): void {
     const drawn = shape === 'labelUp' ? 'triangleUp' : shape === 'labelDown' ? 'triangleDown' : shape;
     for (const { x, y } of places) traceMark(ctx, drawn, x, y, size / 2);
     ctx.fill();
-    if (rows.length > 0) drawWords(d, rows, places, size / 2);
+    if (rows.length > 0 && !(isClear(d.color) && !d.plot.textColor)) drawWords(d, rows, places, size / 2);
   } finally {
-    if (rows.length > 0) ctx.restore();
+    if (rows.length > 0 || labels) ctx.restore();
   }
 }

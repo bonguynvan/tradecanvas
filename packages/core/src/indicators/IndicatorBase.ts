@@ -22,7 +22,7 @@ const DRAWING_FONT_SIZE = 11;
 /** The face of the words by its marks: the theme's. */
 function wordsOf(context: IndicatorRenderContext | undefined): MarkWords | undefined {
   const theme = context?.theme;
-  return theme ? { fontSize: theme.font.sizeSmall, fontFamily: theme.font.family, ink: theme.text } : undefined;
+  return theme ? { fontSize: theme.font.sizeSmall, fontFamily: theme.font.family, ink: theme.text, ground: theme.background } : undefined;
 }
 
 export abstract class IndicatorBase implements IndicatorPlugin {

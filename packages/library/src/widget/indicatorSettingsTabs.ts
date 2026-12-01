@@ -124,7 +124,10 @@ function markControls(plot: IndicatorPlot, own: IndicatorPlotStyle, actions: Sty
   const shape = selectInput(
     INDICATOR_MARKER_SHAPES.map((s) => ({ value: s, label: t(`indicatorSettings.markShape.${s}`) })),
     own.shape ?? plot.shape ?? 'dot',
-    (v) => actions.plot(plot.key, { shape: v as IndicatorMarkerShape }),
+    (v) => {
+      actions.plot(plot.key, { shape: v as IndicatorMarkerShape });
+      sizeToWords(v);
+    },
   );
   shape.dataset.role = 'mark-shape';
   shape.setAttribute('aria-label', `${plot.title}: ${t('indicatorSettings.markShape')}`);
@@ -134,6 +137,11 @@ function markControls(plot: IndicatorPlot, own: IndicatorPlotStyle, actions: Sty
     (v) => actions.plot(plot.key, { size: v === 'auto' ? 'auto' : Number(v) }),
   );
   size.dataset.role = 'mark-size';
+  // A label is as large as the words it holds.
+  const sizeToWords = (of: string) => {
+    size.disabled = plot.text !== undefined && (of === 'labelUp' || of === 'labelDown');
+  };
+  sizeToWords(own.shape ?? plot.shape ?? 'dot');
   size.setAttribute('aria-label', `${plot.title}: ${t('indicatorSettings.markSize')}`);
   return [shape, size];
 }

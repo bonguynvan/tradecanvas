@@ -84,7 +84,8 @@ export interface IndicatorPlot {
   position?: IndicatorMarkerPosition;
   /**
    * For `kind: 'markers'`: words by each mark, on the side away from its bar
-   * (in the bubble of a label). `\n` starts a new row. Zoomed out below a
+   * (in the bubble of a label). `\n` starts a new row. At the pane's top, on
+   * a narrow chart, they are behind its legend. Zoomed out below a
    * pixel or so a bar, only the marks are drawn.
    */
   text?: string;
