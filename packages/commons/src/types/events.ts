@@ -385,6 +385,20 @@ export interface AlertPayload {
   /** A move: the percent, within how many bars. */
   percent?: number;
   bars?: number;
+  /** How often it fires; unset: once. */
+  trigger?: 'once' | 'everyTime' | 'oncePerBar' | 'oncePerBarClose';
+  /** It looks only at bars that closed. */
+  onBarClose?: boolean;
+  /** When it stops (ms since the epoch). */
+  expiresAt?: number;
+  /** It is on one of an indicator's own conditions. */
+  whenTrue?: boolean;
+  /** `alertTriggered`: the value it watches when it fired, and the time of its bar. */
+  value?: number;
+  time?: number;
+  /** `alertTriggered`: the chart's symbol and interval, as far as they are known. */
+  symbol?: string;
+  timeframe?: string;
 }
 
 /**

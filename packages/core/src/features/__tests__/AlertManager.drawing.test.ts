@@ -77,12 +77,14 @@ describe('AlertManager alerts on drawings', () => {
     expect(manager.getAlerts().map((a) => a.drawingId ?? 'price')).toEqual(['other', 'price']);
   });
 
-  it('keeps drawing alerts out of the price alerts’ checks', () => {
+  it('checks drawing alerts with the channel they watch, by the drawing and not as a level', () => {
     manager.addDrawingAlert('line', 'crossing');
     levels.line = [100];
     const alert = manager.getAlerts()[0];
     manager.checkChannel('price', 50);
-    manager.checkChannel('price', alert.price + 500);
+    manager.checkChannel('price', alert.price - 1);
     expect(fired).toHaveLength(0);
+    manager.checkChannel('price', alert.price + 500);
+    expect(fired).toMatchObject([{ drawingId: 'line', price: 100 }]);
   });
 });

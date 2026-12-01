@@ -259,7 +259,7 @@ if (levels) {
   log price on a log scale).
 </p>
 <pre><code>{`if (chart.canAddDrawingAlert(id)) {
-  chart.addDrawingAlert(id, { condition: 'crossingUp', message: 'Broke the trend line' })
+  chart.createAlert({ with: { drawing: id }, condition: 'crossingUp', trigger: 'oncePerBarClose', message: 'Broke the trend line' })
 }`}</code></pre>
 <p>The alert goes with its drawing, comes back with it on undo, and is saved with the layout.</p>
 

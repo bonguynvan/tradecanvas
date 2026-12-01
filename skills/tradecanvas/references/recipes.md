@@ -304,11 +304,10 @@ await chart.connect({ adapter: new BinanceAdapter(), symbol: 'BTCUSDT', timefram
 const ema = chart.addIndicator('ema', { period: 50 })!;
 const rsi = chart.addIndicator('rsi', { period: 14 })!;
 
-chart.addAlert(NaN, 'crossingUp', 'above the 50 EMA', 'price', undefined, { target: `${ema}:value` });
-chart.addAlert(NaN, 'movesDown', 'dump', 'price', undefined, { percent: 4, bars: 6 });        // bars: 2–500
-chart.addAlert(70, 'greaterThan', 'RSI closed above 70', `${rsi}:value`, 'RSI', { onBarClose: true });
-chart.addAlert(64_000, 'crossing', 'today only', 'price', undefined, { expiresAt: Date.now() + 86_400_000 });
-
+chart.createAlert({ with: { indicator: ema }, condition: 'crossingUp', message: 'above the 50 EMA' });
+chart.createAlert({ condition: 'movesDown', percent: 4, bars: 6, message: 'dump' });        // bars: 2–500
+chart.createAlert({ on: { indicator: rsi }, condition: 'greaterThan', value: 70, trigger: 'oncePerBarClose' }); // 'once' unless told; 'oncePerBar', 'everyTime'
+chart.createAlert({ value: 64_000, message: 'today only', expiresAt: Date.now() + 86_400_000 });
 chart.on('alertTriggered', (e) => console.log(e.payload.message, e.payload.channel, e.payload.target));
 chart.on('alertExpired', (e) => console.log('expired', e.payload.id));
 ```

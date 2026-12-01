@@ -6464,6 +6464,7 @@
     "indicatorLegend.settings",
     "indicatorLegend.remove",
     "indicatorLegend.more",
+    "indicatorLegend.alert",
     "pane.move",
     "pane.collapse",
     "pane.maximize",

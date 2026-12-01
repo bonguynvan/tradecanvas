@@ -133,11 +133,13 @@ describe('drawings on indicator panes', () => {
     expect(chart.getDrawings()).toEqual([]);
   });
 
-  it('takes no price alert: its values are not prices', () => {
+  it('takes an alert of the indicator of its pane, not of the price: its values are not prices', () => {
     const rsi = chart.addIndicator('rsi')!;
     const onPane = levelOn(rsi);
     const onPrice = chart.addDrawing({ type: 'horizontalLine', anchors: [{ time: T0 + 50 * 3_600_000, price: 100 }] });
-    expect(chart.canAddDrawingAlert(onPane)).toBe(false);
-    expect(chart.canAddDrawingAlert(onPrice)).toBe(true);
+    chart.addDrawingAlert(onPane!);
+    chart.addDrawingAlert(onPrice!);
+    expect(chart.getAlerts().map((a) => a.channel)).toEqual([`${rsi}:value`, 'price']);
+    expect(() => chart.createAlert({ with: { drawing: onPane! } })).toThrow(RangeError);
   });
 });

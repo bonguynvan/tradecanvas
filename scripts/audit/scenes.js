@@ -1514,6 +1514,31 @@ const SCENES = {
     return { ...s, checks };
   },
 
+  /** The alert form opened on a trend line, over alerts on a line, a drawing and a level, with how often each fires. */
+  async alertForm() {
+    const s = await widget();
+    const bars = s.chart.getData();
+    const at = (n) => ({ time: bars.at(-n).time, price: bars.at(-n).low });
+    const line = s.chart.addDrawing({ type: 'ray', anchors: [at(60), at(20)] });
+    const ema = s.chart.addIndicator('ema', { period: 9 });
+    const rsi = s.chart.addIndicator('rsi');
+    s.chart.createAlert({ on: { indicator: ema }, condition: 'crossing', value: 65000, trigger: 'oncePerBarClose', message: 'EMA 9 at 65k' });
+    s.chart.createAlert({ on: { indicator: ema }, with: { drawing: line }, condition: 'crossingDown', trigger: 'everyTime' });
+    s.chart.createAlert({ on: { indicator: rsi }, condition: 'greaterThan', value: 70, trigger: 'oncePerBar', expiresAt: bars.at(-1).time + 30 * 86400000 });
+    s.widget.openAlertForm({ with: { drawing: line }, condition: 'crossingUp', trigger: 'oncePerBarClose' });
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    const checks = () => {
+      const problems = [];
+      if (host.querySelector('.tcw-alerts-form')?.hidden !== false) problems.push('the form is not open');
+      if (host.querySelector('.tcw-alerts-target')?.value !== `drawing:${line}`) problems.push('the form is not on the trend line');
+      for (const el of host.querySelectorAll('.tcw-alerts-form select, .tcw-alerts-form input')) {
+        if (!el.hidden && el.offsetParent && el.scrollWidth > el.clientWidth + 1 && el.tagName === 'SELECT') problems.push(`a field is cut: ${el.className}`);
+      }
+      return problems;
+    };
+    return { ...s, checks };
+  },
+
   /** Labels and words on an inverted scale: they point at their bars. */
   async markWordsInverted() {
     const s = await SCENES.markWords();

@@ -6,111 +6,39 @@ import { UI_ICONS, priceTagText } from '@tradecanvas/commons';
 import { drawIcon } from '../ui/drawIcon.js';
 import { hLine } from '../charts/pixelGrid.js';
 
-/** The bell beside an alert line's price, px, and the space between them. */
-const LABEL_ICON_SIZE = 12;
-const LABEL_ICON_GAP = 3;
+import {
+  checkedOptions,
+  crossed,
+  isPriceLevelAlert,
+  levelMet,
+  MAX_ALERT_BARS,
+  MOVES,
+  readAlertOptions,
+  type AlertCondition,
+  type AlertOptions,
+  type PriceAlert,
+} from './alertRules.js';
 
-/**
- * When an alert fires: the value crosses the level (or the other line, with
- * `target`), stays above or below it, or moves `percent` up or down within
- * `bars` bars (`movesUp` / `movesDown`).
- */
-export type AlertCondition = 'crossingUp' | 'crossingDown' | 'crossing' | 'greaterThan' | 'lessThan' | 'movesUp' | 'movesDown';
+export { isPriceLevelAlert, MAX_ALERT_BARS, MIN_ALERT_BARS, readAlertOptions } from './alertRules.js';
+export type { AlertCondition, AlertOptions, AlertTrigger, PriceAlert } from './alertRules.js';
 
-/** What an alert can add to a level: another line, a move, bar closes, an end. */
-export interface AlertOptions {
-  /**
-   * Compare with this channel instead of the level: the price crossing a
-   * moving average (`'<instanceId>:value'`), one indicator line crossing
-   * another. Not with `movesUp` / `movesDown`.
-   */
-  target?: string;
-  /** `movesUp` / `movesDown`: the move in percent… */
-  percent?: number;
-  /**
-   * …within this many bars (2–500), counting the forming one; the move is
-   * measured on each bar's latest value (its close, for a closed bar).
-   */
-  bars?: number;
-  /** Look only at bars that closed: no firing on a wick that comes back. */
-  onBarClose?: boolean;
-  /** When it stops (ms since the epoch): past it, it is `expired` and fires no more. */
-  expiresAt?: number;
-  /**
-   * On one of an indicator's own conditions (its `alertConditions`): it
-   * fires as the condition turns true, and its words are the condition's
-   * name. Kept with the alert, so they stay so once the indicator is gone.
-   */
-  whenTrue?: boolean;
-}
-
-/** The most bars a move may be measured over. */
-export const MAX_ALERT_BARS = 500;
-/** The fewest: a move is between two bars at least. */
-export const MIN_ALERT_BARS = 2;
-
-const MOVES: readonly AlertCondition[] = ['movesUp', 'movesDown'];
-
-export interface PriceAlert {
-  id: string;
+/** An alert as it is asked for: what `replaceAlert` puts in another's place. */
+export interface AlertFields {
+  /** The level; NaN where it compares with a line or a drawing, or measures a move. */
   price: number;
   condition: AlertCondition;
   message?: string;
-  triggered: boolean;
-  repeating: boolean;
-  /** Data channel evaluated against `price`. `'price'` (default) or an
-   *  indicator line id like `<instanceId>:<key>`. */
   channel: string;
-  /** Human label for the source (e.g. "RSI"). Defaults to the price. */
   label?: string;
-  /**
-   * The drawing whose line(s) the price is checked against (a trend line, a
-   * channel). `price` then follows the drawing's first line at the latest bar.
-   */
-  drawingId?: string;
-  /** See {@link AlertOptions}. */
-  target?: string;
-  percent?: number;
-  bars?: number;
-  onBarClose?: boolean;
-  expiresAt?: number;
-  /** It reached `expiresAt` without being taken down: it fires no more. */
-  expired?: boolean;
-  /** See {@link AlertOptions}. */
-  whenTrue?: boolean;
+  options: AlertOptions;
 }
 
-/** A plain level on the price: the only alerts with a line of their own on the chart. */
-export function isPriceLevelAlert(alert: PriceAlert): boolean {
-  return alert.channel === 'price' && !alert.drawingId && !alert.target && !MOVES.includes(alert.condition);
-}
+/** Where a drawing's lines are: at a time, or now. */
+export type DrawingLevels = (drawingId: string, time?: number) => number[] | null;
 
-/** Whether the level conditions hold going from `prev` to `now` (crossings need `prev`). */
-function levelMet(prev: number | undefined, now: number, level: number, condition: AlertCondition): boolean {
-  switch (condition) {
-    case 'crossingUp':
-      return prev !== undefined && prev < level && now >= level;
-    case 'crossingDown':
-      return prev !== undefined && prev > level && now <= level;
-    case 'crossing':
-      return prev !== undefined && ((prev < level && now >= level) || (prev > level && now <= level));
-    case 'greaterThan':
-      return now > level;
-    case 'lessThan':
-      return now < level;
-    default:
-      return false;
-  }
-}
-
-/** Conditions an alert on a drawing can have: its lines move, so only crossings. */
-const DRAWING_CONDITIONS: readonly AlertCondition[] = ['crossing', 'crossingUp', 'crossingDown'];
-
-function crossed(before: number, now: number, condition: AlertCondition): boolean {
-  const up = before < 0 && now >= 0;
-  const down = before > 0 && now <= 0;
-  return condition === 'crossingUp' ? up : condition === 'crossingDown' ? down : up || down;
-}
+/** The bell beside an alert line's price, px, and the space between them. */
+const LABEL_ICON_SIZE = 12;
+const LABEL_ICON_GAP = 3;
 
 interface AlertEvents {
   triggered: PriceAlert;
@@ -142,7 +70,9 @@ export class AlertManager extends Emitter<AlertEvents> {
   private lastValues = new Map<string, number>();
   /** Per drawing alert, which side of each of its lines the price was on (-1, 0, 1). */
   private drawingSides = new Map<string, number[]>();
-  private drawingLevels: ((drawingId: string) => number[] | null) | null = null;
+  private drawingLevels: DrawingLevels | null = null;
+  /** Per alert that fires once a bar, the bar it fired on. */
+  private firedBars = new Map<string, number>();
   private requestRender: (() => void) | null = null;
   /** Decimals of the alert's price; null follows the axis. */
   private pricePrecision: number | null = null;
@@ -175,21 +105,63 @@ export class AlertManager extends Emitter<AlertEvents> {
     label?: string,
     options: AlertOptions = {},
   ): string {
-    const extra = checkedOptions(condition, channel, options);
-    const id = `tc_alert_${alertId++}`;
-    const alert: PriceAlert = { id, price, condition, message, triggered: false, repeating, channel, label, ...extra };
+    const alert = this.made(`tc_alert_${alertId++}`, { price, condition, message, channel, label, options }, repeating);
     this.alerts.push(alert);
-    if (extra.expiresAt !== undefined) this.scheduleExpiry();
+    if (alert.expiresAt !== undefined) this.scheduleExpiry();
     this.emit('added', alert);
     this.requestRender?.();
-    return id;
+    return alert.id;
+  }
+
+  /** An alert as asked for, its options checked. */
+  private made(id: string, fields: AlertFields, repeating: boolean): PriceAlert {
+    const { condition, message, channel, label } = fields;
+    const { drawing, ...extra } = checkedOptions(condition, channel, fields.options);
+    const alert: PriceAlert = {
+      id,
+      price: fields.price,
+      condition,
+      message,
+      triggered: false,
+      repeating: extra.trigger === undefined ? repeating : extra.trigger !== 'once',
+      channel,
+      label,
+      ...extra,
+    };
+    if (drawing === undefined) return alert;
+    return { ...alert, price: this.drawingLevels?.(drawing)?.[0] ?? Number.NaN, drawingId: drawing };
   }
 
   /**
-   * Where a drawing's lines are now: its prices at the latest bar, or null
-   * when it is gone or doesn't reach that time. Drawing alerts need it.
+   * Another alert in an alert's place, under its id, armed anew: what it saw
+   * before crosses nothing. False for no such alert; a RangeError, and the
+   * alert as it was, for options that don't fit together.
    */
-  setDrawingLevels(resolver: ((drawingId: string) => number[] | null) | null): void {
+  replaceAlert(id: string, fields: AlertFields): boolean {
+    const at = this.alerts.findIndex((a) => a.id === id);
+    if (at < 0) return false;
+    const alert = this.made(id, fields, this.alerts[at].repeating);
+    this.forget(id);
+    this.alerts[at] = alert;
+    this.scheduleExpiry();
+    this.emit('updated', { ...alert });
+    this.requestRender?.();
+    return true;
+  }
+
+  /** What an alert saw. */
+  private forget(id: string): void {
+    this.drawingSides.delete(id);
+    this.lastDiffs.delete(id);
+    this.firedBars.delete(id);
+  }
+
+  /**
+   * Where a drawing's lines are, at the time asked or at the latest bar: its
+   * values, or null when it is gone or doesn't reach that time. Drawing
+   * alerts need it.
+   */
+  setDrawingLevels(resolver: DrawingLevels | null): void {
     this.drawingLevels = resolver;
   }
 
@@ -200,16 +172,9 @@ export class AlertManager extends Emitter<AlertEvents> {
     message?: string,
     repeating = false,
     label?: string,
+    options: AlertOptions = {},
   ): string {
-    if (!DRAWING_CONDITIONS.includes(condition)) {
-      throw new RangeError(`An alert on a drawing takes a crossing condition, not "${condition}"`);
-    }
-    const id = `tc_alert_${alertId++}`;
-    const price = this.drawingLevels?.(drawingId)?.[0] ?? Number.NaN;
-    const alert: PriceAlert = { id, price, condition, message, triggered: false, repeating, channel: 'price', label, drawingId };
-    this.alerts.push(alert);
-    this.emit('added', alert);
-    return id;
+    return this.addAlert(Number.NaN, condition, message, repeating, 'price', label, { ...options, drawing: drawingId });
   }
 
   /** Remove every alert on a drawing (it was deleted). */
@@ -247,8 +212,7 @@ export class AlertManager extends Emitter<AlertEvents> {
   }
 
   removeAlert(id: string): void {
-    this.drawingSides.delete(id);
-    this.lastDiffs.delete(id);
+    this.forget(id);
     const timed = this.alerts.some((a) => a.id === id && a.expiresAt !== undefined);
     this.alerts = this.alerts.filter((a) => a.id !== id);
     if (timed) this.scheduleExpiry();
@@ -292,6 +256,7 @@ export class AlertManager extends Emitter<AlertEvents> {
     this.alerts = [];
     this.lastDiffs.clear();
     this.drawingSides.clear();
+    this.firedBars.clear();
     this.scheduleExpiry();
     this.requestRender?.();
   }
@@ -299,12 +264,15 @@ export class AlertManager extends Emitter<AlertEvents> {
   /** Call on each price update to check price-channel alerts and alerts on drawings. */
   checkPrice(price: number): void {
     this.checkChannel('price', price);
-    this.checkDrawingAlerts(price);
   }
 
-  /** Alerts on drawings, against the price (`checkChannels` covers the others). */
+  /** Alerts on drawings, against the price (`checkChannels` covers them with the others). */
   checkDrawings(price: number): void {
-    this.checkDrawingAlerts(price);
+    if (!Number.isFinite(price)) return;
+    for (const alert of this.alerts) {
+      if (!alert.drawingId || alert.channel !== 'price' || alert.onBarClose || alert.expired) continue;
+      this.settle(alert, this.drawingMet(alert, price), { value: price, time: this.barTime });
+    }
   }
 
   /** Alerts past their `expiresAt` stop, and say so (a one-shot that already fired is done, not expired). */
@@ -348,30 +316,33 @@ export class AlertManager extends Emitter<AlertEvents> {
     this.expiryTimer = null;
   }
 
-  private checkDrawingAlerts(price: number): void {
-    if (!this.drawingLevels || !Number.isFinite(price)) return;
-    for (const alert of this.alerts) {
-      if (!alert.drawingId || alert.expired) continue;
-      const levels = this.drawingLevels(alert.drawingId);
-      if (!levels || levels.length === 0) {
-        // Not on the chart at this time: a crossing needs two sides seen in a row.
-        this.drawingSides.delete(alert.id);
-        continue;
-      }
-      alert.price = levels[0];
-      const sides = levels.map((level) => Math.sign(price - level));
-      const before = this.drawingSides.get(alert.id);
-      this.drawingSides.set(alert.id, sides);
-      if (!before || before.length !== sides.length) continue;
-      if (sides.some((side, i) => crossed(before[i], side, alert.condition))) {
-        if (!alert.triggered) {
-          alert.triggered = true;
-          this.emit('triggered', { ...alert });
-        }
-      } else if (alert.repeating) {
-        alert.triggered = false;
-      }
+  /** A value against the lines of the alert's drawing, where they are now: one crossed since the value before. */
+  private drawingMet(alert: PriceAlert, value: number): boolean {
+    const levels = alert.drawingId ? this.drawingLevels?.(alert.drawingId) : null;
+    if (!levels || levels.length === 0) {
+      // Not on the chart at this time: a crossing needs two sides seen in a row.
+      this.drawingSides.delete(alert.id);
+      return false;
     }
+    const sides = levels.map((level) => Math.sign(value - level));
+    const before = this.drawingSides.get(alert.id);
+    this.drawingSides.set(alert.id, sides);
+    const at = before?.length === sides.length ? sides.findIndex((side, i) => crossed(before[i], side, alert.condition)) : -1;
+    // Kept as its level, for lists: the line crossed, else the first.
+    alert.price = levels[Math.max(0, at)];
+    return at >= 0;
+  }
+
+  /** As the bar at `at` closed: a line of the drawing crossed since the bar before, each where the drawing was on it. */
+  private closedDrawingMet(alert: PriceAlert, bars: readonly BarValue[], at: number): boolean {
+    const id = alert.drawingId;
+    if (!id || at < 1) return false;
+    const levels = this.drawingLevels?.(id, bars[at].time);
+    const before = this.drawingLevels?.(id, bars[at - 1].time);
+    if (!levels || !before || levels.length !== before.length) return false;
+    const line = levels.findIndex((level, i) => crossed(Math.sign(bars[at - 1].value - before[i]), Math.sign(bars[at].value - level), alert.condition));
+    if (levels.length > 0) alert.price = levels[Math.max(0, line)];
+    return line >= 0;
   }
 
   /**
@@ -410,17 +381,21 @@ export class AlertManager extends Emitter<AlertEvents> {
     }
 
     for (const alert of this.alerts) {
-      if (alert.drawingId || alert.expired) continue;
+      if (alert.expired) continue;
       const own = prevs.has(alert.channel);
       const other = alert.target !== undefined && prevs.has(alert.target);
       if (!own && !other) continue;
       if (alert.target !== undefined && options.together && !(own && other)) continue;
       let met: boolean;
+      let at = { value: this.lastValues.get(alert.channel) ?? Number.NaN, time: this.barTime };
       if (alert.onBarClose) {
         // Only when a bar closed, and by its values.
         const bar = closed.get(alert.channel) ?? (alert.target ? closed.get(alert.target) : undefined);
         if (!bar) continue;
         met = this.closedBarMet(alert, bar);
+        at = { value: this.history.get(alert.channel)?.find((b) => b.time === bar.time)?.value ?? Number.NaN, time: bar.time };
+      } else if (alert.drawingId) {
+        met = this.drawingMet(alert, this.lastValues.get(alert.channel) as number);
       } else if (alert.target) {
         met = this.targetMet(alert);
       } else if (MOVES.includes(alert.condition)) {
@@ -431,17 +406,24 @@ export class AlertManager extends Emitter<AlertEvents> {
         if (!own || prev === undefined) continue; // the first value only seeds
         met = levelMet(prev, this.lastValues.get(alert.channel) as number, alert.price, alert.condition);
       }
-      this.settle(alert, met);
+      this.settle(alert, met, at);
     }
   }
 
-  /** Fire once on entering the condition; a repeating alert re-arms once it leaves. */
-  private settle(alert: PriceAlert, met: boolean): void {
+  /**
+   * Fire once on entering the condition; a repeating alert re-arms once it
+   * leaves, one that fires once a bar on each bar, and one that fires as bars
+   * close on each that closes.
+   */
+  private settle(alert: PriceAlert, met: boolean, at: { value: number; time: number | null }): void {
     if (met) {
-      if (!alert.triggered) {
-        alert.triggered = true;
-        this.emit('triggered', { ...alert });
-      }
+      const perBar = alert.trigger === 'oncePerBar' && this.barTime !== null;
+      const armed = perBar ? this.firedBars.get(alert.id) !== this.barTime : alert.trigger === 'oncePerBarClose' || !alert.triggered;
+      if (!armed) return;
+      if (perBar) this.firedBars.set(alert.id, this.barTime as number);
+      alert.triggered = true;
+      alert.fired = at;
+      this.emit('triggered', { ...alert });
     } else if (alert.repeating) {
       alert.triggered = false;
     }
@@ -480,6 +462,7 @@ export class AlertManager extends Emitter<AlertEvents> {
     const bars = this.history.get(alert.channel) ?? [];
     const at = bars.findIndex((b) => b.time === closed.time);
     if (at < 0) return false;
+    if (alert.drawingId) return this.closedDrawingMet(alert, bars, at);
     if (MOVES.includes(alert.condition)) return this.moveMet(alert, bars, at + 1);
     const valueAt = (channel: string, index: number) => {
       const own = this.history.get(channel) ?? [];
@@ -575,6 +558,7 @@ export class AlertManager extends Emitter<AlertEvents> {
     this.drawingSides.clear();
     this.history.clear();
     this.lastDiffs.clear();
+    this.firedBars.clear();
   }
 
   saveToStorage(key: string): void {
@@ -584,7 +568,7 @@ export class AlertManager extends Emitter<AlertEvents> {
         message: a.message, triggered: a.triggered, repeating: a.repeating,
         channel: a.channel, label: a.label, drawingId: a.drawingId,
         target: a.target, percent: a.percent, bars: a.bars, onBarClose: a.onBarClose,
-        expiresAt: a.expiresAt, expired: a.expired, whenTrue: a.whenTrue,
+        expiresAt: a.expiresAt, expired: a.expired, whenTrue: a.whenTrue, trigger: a.trigger,
       }));
       localStorage.setItem(key, JSON.stringify(data));
     } catch { /* storage unavailable or full */ }
@@ -597,14 +581,11 @@ export class AlertManager extends Emitter<AlertEvents> {
       const data = JSON.parse(json);
       if (!Array.isArray(data)) return;
       for (const a of data) {
-        if (typeof a.drawingId === 'string' && a.condition && !a.triggered) {
-          if (DRAWING_CONDITIONS.includes(a.condition)) this.addDrawingAlert(a.drawingId, a.condition, a.message, a.repeating ?? false, a.label);
-          continue;
-        }
-        if (!a.condition || a.triggered || a.expired) continue;
+        // One that fired and fires again is armed again.
+        if (!a.condition || (a.triggered && !a.repeating) || a.expired) continue;
         const options = readAlertOptions(a);
-        // A line or a move needs no level of its own.
-        const needsLevel = !options.target && !MOVES.includes(a.condition);
+        // A line, a drawing or a move needs no level of its own.
+        const needsLevel = !options.target && !options.drawing && !MOVES.includes(a.condition);
         const price = typeof a.price === 'number' && Number.isFinite(a.price) ? a.price : Number.NaN;
         if (needsLevel && Number.isNaN(price)) continue;
         try {
@@ -648,40 +629,4 @@ export class AlertManager extends Emitter<AlertEvents> {
       if (iconX >= chartRect.x) drawIcon(ctx, UI_ICONS.bell, iconX, y - 2 - LABEL_ICON_SIZE, LABEL_ICON_SIZE, color);
     }
   }
-}
-
-/** The options an alert may have, checked: a RangeError says what is wrong. */
-function checkedOptions(condition: AlertCondition, channel: string, options: AlertOptions): AlertOptions {
-  const out: AlertOptions = {};
-  const move = MOVES.includes(condition);
-  if (options.target !== undefined) {
-    if (move) throw new RangeError('An alert on a move takes no other line');
-    if (options.target === channel) throw new RangeError('An alert can’t compare a line with itself');
-    out.target = options.target;
-  }
-  if (move) {
-    const { percent, bars } = options;
-    if (percent === undefined || !Number.isFinite(percent) || percent <= 0) throw new RangeError('An alert on a move needs a percent above 0');
-    if (bars === undefined || !Number.isInteger(bars) || bars < MIN_ALERT_BARS || bars > MAX_ALERT_BARS) {
-      throw new RangeError(`An alert on a move needs ${MIN_ALERT_BARS} to ${MAX_ALERT_BARS} bars`);
-    }
-    out.percent = percent;
-    out.bars = bars;
-  }
-  if (options.onBarClose) out.onBarClose = true;
-  if (options.expiresAt !== undefined && Number.isFinite(options.expiresAt)) out.expiresAt = options.expiresAt;
-  if (options.whenTrue) out.whenTrue = true;
-  return out;
-}
-
-/** The options of a stored alert (anything else is left out). */
-export function readAlertOptions(raw: Record<string, unknown>): AlertOptions {
-  const out: AlertOptions = {};
-  if (typeof raw.target === 'string' && raw.target) out.target = raw.target;
-  if (typeof raw.percent === 'number' && Number.isFinite(raw.percent)) out.percent = raw.percent;
-  if (typeof raw.bars === 'number' && Number.isInteger(raw.bars)) out.bars = raw.bars;
-  if (raw.onBarClose === true) out.onBarClose = true;
-  if (typeof raw.expiresAt === 'number' && Number.isFinite(raw.expiresAt)) out.expiresAt = raw.expiresAt;
-  if (raw.whenTrue === true) out.whenTrue = true;
-  return out;
 }

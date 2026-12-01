@@ -166,6 +166,7 @@ import { overlaysForLayer, type ChartPlugin } from './plugins/contracts.js';
 import { ReplayStepLoader } from './replay/ReplayStepLoader.js';
 import { formingAt, intrabarPath, pathStop, type IntrabarPath } from './replay/intrabarPath.js';
 import { resolveReplayStep } from './replay/replayStep.js';
+import { patchedRequest, PRICE_SCALE, readAlertRequest, type AlertRequest, type RequestContext } from './model/alertRequest.js';
 import { checkAlerts, DrawingAlertStash, moveAlertsToHeirs, restoreLayoutAlerts } from './model/AlertWatch.js';
 import { firstAfter, firstAtOrAfter, formingFeed, stepFeed, type ReplayMark } from './model/ReplayMarks.js';
 
@@ -975,13 +976,20 @@ export class Chart {
     // Alerts
     this.alertManager = new AlertManager();
     // Alerts on drawings check the drawing's lines where they are at the latest bar.
-    this.alertManager.setDrawingLevels((id) => this.drawingLevelsNow(id));
+    this.alertManager.setDrawingLevels((id, time) => this.drawingLevels(id, time));
     this.alertManager.setRequestRender(() => this.engine.requestRender(LayerType.Overlay));
     this.drawingAlerts = new DrawingAlertStash(this.alertManager);
     // A compare's label at its line's end keeps clear of an alert's label at the plot's right edge.
     this.compareRenderer.setReservedLevels(() => this.alertManager.getAlerts().filter(isPriceLevelAlert).map((a) => a.price));
     this.alertManager.on('triggered', (alert) => {
-      this.eventBus.emit('alertTriggered', alertPayload(alert));
+      const { value, time } = alert.fired ?? {};
+      this.eventBus.emit('alertTriggered', {
+        ...alertPayload(alert),
+        ...(value !== undefined && Number.isFinite(value) ? { value } : {}),
+        ...(typeof time === 'number' ? { time } : {}),
+        symbol: this.tradedSymbol || undefined,
+        timeframe: this.announcedTimeframe ?? undefined,
+      });
       // Back-compat: legacy listeners keyed off dataUpdate.
       this.eventBus.emit('dataUpdate', { kind: 'alert', alert: 'triggered', alertId: alert.id, price: alert.price, message: alert.message } satisfies DataUpdatePayload);
     });
@@ -5866,9 +5874,11 @@ export class Chart {
   /**
    * Add an alert on `channel` (`'price'`, or an indicator line
    * `'<instanceId>:<key>'`) at `price`. `options` compare with another line
-   * instead (`target`), measure a move (`movesUp` / `movesDown` with
-   * `percent` and `bars`), look only at closed bars (`onBarClose`), or end it
+   * instead (`target`) or a drawing (`drawing`), measure a move (`movesUp` /
+   * `movesDown` with `percent` and `bars`), say how often it fires
+   * (`trigger`), look only at closed bars (`onBarClose`), or end it
    * (`expiresAt`). Throws a RangeError for options that don't fit together.
+   * `createAlert` takes the same by name.
    */
   addAlert(
     price: number,
@@ -5882,6 +5892,65 @@ export class Chart {
     const id = this.alertManager.addAlert(price, condition, message, false, channel, label, options);
     this.markStateChanged();
     return id;
+  }
+
+  /**
+   * An alert on the price, an indicator's line or a moment it says, against a
+   * level, another line or a drawing. Its id; null with alerts off. Throws a
+   * RangeError that says what is wrong with the request.
+   *
+   * @example
+   * chart.createAlert({ on: { indicator: ema }, condition: 'crossing', value: 30, trigger: 'oncePerBarClose' });
+   * chart.createAlert({ with: { drawing: trendLine }, condition: 'crossingUp', message: 'Broke out' });
+   */
+  createAlert(request: AlertRequest): string | null {
+    if (!this.features.alerts) return null;
+    const { price, condition, message, channel, label, options } = readAlertRequest(request, this.alertContext());
+    return this.addAlert(price, condition, message, channel, label, options);
+  }
+
+  /**
+   * Change some of what an alert was asked for, the rest as it was; it is
+   * armed anew, under its id. Null takes its end, its message or its name
+   * away, undefined leaves it. False for
+   * no such alert; throws a RangeError, the alert as it was, for what does
+   * not fit together.
+   */
+  updateAlert(id: string, patch: AlertRequest): boolean {
+    const alert = this.features.alerts ? this.alertManager.getAlerts().find((a) => a.id === id) : undefined;
+    if (!alert) return false;
+    this.alertManager.replaceAlert(id, readAlertRequest(patchedRequest(alert, patch), this.alertContext()));
+    this.markStateChanged();
+    return true;
+  }
+
+  /** What a request for an alert is read against. */
+  private alertContext(): RequestContext {
+    return {
+      indicator: (instanceId) => {
+        const found = this.getActiveIndicators().find((i) => i.instanceId === instanceId);
+        if (!found) return null;
+        const { name, plots, alertConditions = [], defaultConfig, shortName, inputs } = found.descriptor;
+        // Two of a kind read apart by their inputs; one with no short name is named whole.
+        const title = shortName ? indicatorChipLabel(found.id, found.params, defaultConfig, shortName, inputs) : name;
+        const point = this.indicatorEngine.getOutput(instanceId)?.series?.at(-1);
+        const said = new Set(alertConditions.map((c) => c.key));
+        const lines = plots ? valuePlots(plots).map((plot) => plot.key) : Object.keys(point ?? {}).filter((key) => !said.has(key));
+        return { name, title, lines, conditions: alertConditions, scale: this.scaleOfIndicator(instanceId) };
+      },
+      drawing: (id) => {
+        const drawing = this.drawingManager.getDrawings().find((d) => d.id === id);
+        if (!drawing) return undefined;
+        return this.drawingManager.hasPriceLevels(id) ? drawing.paneId ?? PRICE_SCALE : null;
+      },
+    };
+  }
+
+  /** The scale an indicator's values are on: the price's, the left one, or its pane's. */
+  private scaleOfIndicator(instanceId: string): string {
+    const pane = this.indicatorPanes.hostOf(instanceId);
+    if (pane !== null) return pane;
+    return this.indicatorEngine.getIndicatorConfig(instanceId)?.scale === 'left' ? 'left' : PRICE_SCALE;
   }
 
   removeAlert(id: string): void {
@@ -5942,21 +6011,24 @@ export class Chart {
 
   /** Whether a drawing has lines an alert can cross (trend lines, rays, horizontals, channels). */
   canAddDrawingAlert(drawingId: string): boolean {
-    return this.features.alerts && this.drawingLevelsNow(drawingId) !== null;
+    return this.features.alerts && this.drawingLevels(drawingId) !== null;
   }
 
   /**
-   * Where a drawing's lines are at the latest bar, as drawn on the chart's
-   * scale; null when it has none there (a trend line that ends before it).
+   * Where a drawing's lines are at a time, or at the latest bar, as drawn on
+   * its scale (a pane's drawing at its pane's values); null when it has none
+   * there (a trend line that ends before it).
    */
-  private drawingLevelsNow(drawingId: string): number[] | null {
-    // A pane's drawing is at the pane's values, not at prices.
-    if (this.drawingManager.getDrawings().find((d) => d.id === drawingId)?.paneId !== undefined) return null;
+  private drawingLevels(drawingId: string, time?: number): number[] | null {
+    const paneId = this.drawingManager.getDrawings().find((d) => d.id === drawingId)?.paneId;
     // Alerts watch the live market, during a replay too.
     const data = this.replaySession ? this.series.liveBars() : this.getDisplayData();
     if (data.length === 0) return null;
-    const viewport = { ...this.viewport.getState(), data };
-    return this.drawingManager.priceAt(drawingId, data[data.length - 1].time, viewport);
+    const own = this.viewport.getState();
+    // A pane's lines are straight in its values, folded or not, but on a log scale: only then is its scale worked out.
+    const log = paneId !== undefined && this.getPaneScale(paneId).log ? this.drawingPaneViewport(paneId) : null;
+    const on = paneId === undefined ? own : log ?? { ...own, logScale: false };
+    return this.drawingManager.priceAt(drawingId, time ?? data[data.length - 1].time, { ...on, data });
   }
 
   /**
@@ -5978,17 +6050,35 @@ export class Chart {
 
   /**
    * Alert when the price crosses a drawing's line(s): a trend line where it
-   * is at the latest bar, any line of a channel. Removed with the drawing.
-   * Null when the drawing has no line to cross.
+   * is at the latest bar, any line of a channel. In an indicator's pane, the
+   * pane's own indicator is what crosses it. Removed with the drawing. Null
+   * when the drawing has no line to cross. `createAlert` takes any line.
    */
   addDrawingAlert(
     drawingId: string,
-    options: { condition?: 'crossing' | 'crossingUp' | 'crossingDown'; message?: string; repeating?: boolean; label?: string } = {},
+    options: {
+      condition?: 'crossing' | 'crossingUp' | 'crossingDown';
+      message?: string;
+      repeating?: boolean;
+      label?: string;
+      trigger?: import('@tradecanvas/core').AlertTrigger;
+      onBarClose?: boolean;
+      expiresAt?: number;
+    } = {},
   ): string | null {
     if (!this.canAddDrawingAlert(drawingId)) return null;
-    const id = this.alertManager.addDrawingAlert(drawingId, options.condition ?? 'crossing', options.message, options.repeating ?? false, options.label);
+    const { condition = 'crossing', message, repeating = false, label, ...rest } = options;
+    const channel = this.channelOnScaleOf(drawingId);
+    const id = this.alertManager.addAlert(Number.NaN, condition, message, repeating, channel, label, { ...rest, drawing: drawingId });
     this.markStateChanged();
     return id;
+  }
+
+  /** What crosses a drawing unless told: the price, or the line of the pane it is in. */
+  private channelOnScaleOf(drawingId: string): string {
+    const paneId = this.drawingManager.getDrawings().find((d) => d.id === drawingId)?.paneId;
+    if (paneId === undefined) return 'price';
+    return `${paneId}:${this.alertContext().indicator(paneId)?.lines[0] ?? 'value'}`;
   }
 
   getAlerts(): import('@tradecanvas/core').PriceAlert[] {
@@ -7888,6 +7978,10 @@ function alertPayload(alert: import('@tradecanvas/core').PriceAlert): import('@t
     drawingId: alert.drawingId,
     percent: alert.percent,
     bars: alert.bars,
+    trigger: alert.trigger,
+    onBarClose: alert.onBarClose,
+    expiresAt: alert.expiresAt,
+    whenTrue: alert.whenTrue,
   };
 }
 

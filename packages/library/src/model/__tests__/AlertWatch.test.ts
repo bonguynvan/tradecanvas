@@ -33,10 +33,27 @@ describe('checkAlerts', () => {
       getAlerts: () => [] as PriceAlert[],
       setBarTime: (t: number | null) => calls.push(`time ${t}`),
       checkChannels: (v: Map<string, number>) => calls.push(`channels ${[...v.keys()]}`),
-      checkDrawings: (p: number) => calls.push(`drawings ${p}`),
     };
     checkAlerts(alerts, { price: 5, barTime: null, lines: null });
-    expect(calls).toEqual(['time null', 'channels price', 'drawings 5']);
+    expect(calls).toEqual(['time null', 'channels price']);
+  });
+});
+
+describe('what an alert asks for', () => {
+  it('goes with it to another indicator and through a layout: the drawing, how often, the end', () => {
+    const asked = { drawing: 'line', trigger: 'oncePerBarClose', expiresAt: 9e15 } as const;
+    const alerts = new AlertManager();
+    alerts.addAlert(Number.NaN, 'crossingUp', 'm', false, 'tc_rsi_1:value', 'RSI', asked);
+    const kept = { drawingId: 'line', trigger: 'oncePerBarClose', onBarClose: true, repeating: true, expiresAt: 9e15, message: 'm', label: 'RSI' };
+    moveAlertsToHeirs(alerts, new Map([['tc_rsi_1', 'rsi']]), ['tc_rsi_9'], (id) => (id === 'tc_rsi_9' ? 'rsi' : undefined));
+    expect(alerts.getAlerts()).toMatchObject([{ ...kept, channel: 'tc_rsi_9:value' }]);
+    const other = new AlertManager();
+    restoreLayoutAlerts(other, alerts.getAlerts(), new Map([['tc_rsi_9', 'tc_rsi_2']]), () => true, vi.fn());
+    expect(other.getAlerts()).toMatchObject([{ ...kept, channel: 'tc_rsi_2:value' }]);
+    restoreLayoutAlerts(other, alerts.getAlerts(), new Map(), () => false, vi.fn());
+    expect(other.getAlerts()).toEqual([]);
+    alerts.dispose();
+    other.dispose();
   });
 });
 
@@ -103,7 +120,7 @@ describe('restoreLayoutAlerts', () => {
       ['price', undefined, 11, undefined],
       ['price', undefined, 12, 'd1'],
     ]);
-    expect(leftOut).toHaveBeenCalledOnce();
+    expect(leftOut).toHaveBeenCalledTimes(2);
   });
 });
 

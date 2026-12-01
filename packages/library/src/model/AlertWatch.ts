@@ -2,7 +2,7 @@ import { readAlertOptions, type AlertManager, type PriceAlert } from '@tradecanv
 import type { IndicatorOutput } from '@tradecanvas/commons';
 
 /** What checking the alerts needs of them. */
-export type WatchedAlerts = Pick<AlertManager, 'getAlerts' | 'setBarTime' | 'checkChannels' | 'checkDrawings'>;
+export type WatchedAlerts = Pick<AlertManager, 'getAlerts' | 'setBarTime' | 'checkChannels'>;
 
 /** An indicator's values at each bar, by its id (undefined: no such indicator). */
 export type IndicatorLines = (instanceId: string) => IndicatorOutput['series'];
@@ -27,7 +27,6 @@ export function checkAlerts(alerts: WatchedAlerts, moment: AlertMoment): void {
   const values = new Map<string, number>([['price', moment.price]]);
   if (moment.lines) collectLineValues(alerts.getAlerts(), moment.lines, values);
   alerts.checkChannels(values, { together: true });
-  alerts.checkDrawings(moment.price);
 }
 
 /**
@@ -81,18 +80,16 @@ export function moveAlertsToHeirs(
     const channel = heirOf(alert.channel);
     const target = alert.target ? heirOf(alert.target) : null;
     if (!channel && !target) continue;
-    const { percent, bars, onBarClose, expiresAt, whenTrue } = alert;
     alerts.removeAlert(alert.id);
     alerts.addAlert(alert.price, alert.condition, alert.message, alert.repeating, channel ?? alert.channel, alert.label, {
+      ...optionsOf(alert),
       ...(alert.target ? { target: target ?? alert.target } : {}),
-      ...(percent !== undefined ? { percent } : {}),
-      ...(bars !== undefined ? { bars } : {}),
-      ...(onBarClose ? { onBarClose } : {}),
-      ...(expiresAt !== undefined ? { expiresAt } : {}),
-      ...(whenTrue ? { whenTrue } : {}),
     });
   }
 }
+
+/** What an alert adds to its level, as it was asked for. */
+const optionsOf = (alert: PriceAlert) => readAlertOptions(alert as unknown as Record<string, unknown>);
 
 /** A `<instanceId>:<key>` channel following its indicator to its new id (`ids`: old → new); others as they are. */
 export function followChannel(channel: string, ids: ReadonlyMap<string, string>): string {
@@ -102,9 +99,7 @@ export function followChannel(channel: string, ids: ReadonlyMap<string, string>)
 }
 
 /** What putting a layout's alerts back needs of them. */
-export type RestoredAlerts = Pick<AlertManager, 'clearAlerts' | 'addAlert' | 'addDrawingAlert'>;
-
-const DRAWING_CONDITIONS: readonly PriceAlert['condition'][] = ['crossing', 'crossingUp', 'crossingDown'];
+export type RestoredAlerts = Pick<AlertManager, 'clearAlerts' | 'addAlert'>;
 
 /**
  * A layout's alerts in place of the chart's: their lines following the
@@ -124,15 +119,10 @@ export function restoreLayoutAlerts(
   for (const a of saved) {
     if (a.triggered && !a.repeating) continue;
     if (a.expired) continue;
-    if (a.drawingId) {
-      if (crossable(a.drawingId) && DRAWING_CONDITIONS.includes(a.condition)) {
-        alerts.addDrawingAlert(a.drawingId, a.condition, a.message, a.repeating, a.label);
-      }
-      continue;
-    }
-    const options = { ...readAlertOptions(a as unknown as Record<string, unknown>), ...(a.target ? { target: followChannel(a.target, ids) } : {}) };
+    if (a.drawingId && !crossable(a.drawingId)) continue;
+    const options = { ...optionsOf(a), ...(a.target ? { target: followChannel(a.target, ids) } : {}) };
     try {
-      alerts.addAlert(a.price, a.condition, a.message, a.repeating, followChannel(a.channel, ids), a.label, options);
+      alerts.addAlert(a.price, a.condition, a.message, a.repeating, followChannel(a.channel ?? 'price', ids), a.label, options);
     } catch (err) {
       leftOut(err);
     }

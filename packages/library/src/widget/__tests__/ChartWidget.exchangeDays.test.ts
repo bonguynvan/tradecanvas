@@ -30,6 +30,7 @@ class FakeChart {
     for (const handler of this.handlers.get(event) ?? []) handler({ type: event, payload });
   }
   setData(data: OHLCBar[]): void { this.data = data; }
+  getDrawings(): unknown[] { return []; }
   getData(): OHLCBar[] { return this.data; }
   getExchangeTimeZone(): string | null { return this.symbolZone ?? this.marketZone; }
   setSymbolInfo(info: SymbolInfo | null): void {

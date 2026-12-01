@@ -1,8 +1,7 @@
 import type { IndicatorDescriptor, IndicatorValue } from '@tradecanvas/commons';
 import type { AlertSource } from './WidgetAlertsPanel.js';
 
-/** The level a condition's field crosses as it turns true: between its 0 and its 1. */
-export const CONDITION_LEVEL = 0.5;
+export { CONDITION_LEVEL } from '../model/alertRequest.js';
 
 /** An alert as it says what it watches. */
 interface WatchingAlert {
@@ -27,24 +26,36 @@ export interface AlertSourceIndicator {
   descriptor: Pick<IndicatorDescriptor, 'name' | 'alertConditions'>;
   /** Its latest point: the lines it has a value on. */
   point: IndicatorValue | null;
+  /** Its name as the legend has it ("EMA 9"), for its lines; unset: its descriptor's. */
+  title?: string;
+  /** The scale it is on: the price's unless told. */
+  scale?: string;
+}
+
+/** A drawing with lines to cross. */
+export interface AlertSourceDrawing {
+  id: string;
+  label: string;
+  /** The pane it is in; unset: the price pane. */
+  paneId?: string;
 }
 
 /**
  * What an alert can watch: the price, each indicator's lines (those with a
  * value at its latest point: a MACD's lines all come once it is warmed up),
  * then each condition an indicator says (`alertConditions`), which are not
- * lines to compare but moments to be told of.
+ * lines to compare but moments to be told of, then each drawing to cross.
  */
-export function alertSources(priceLabel: string, indicators: readonly AlertSourceIndicator[]): AlertSource[] {
+export function alertSources(priceLabel: string, indicators: readonly AlertSourceIndicator[], drawings: readonly AlertSourceDrawing[] = []): AlertSource[] {
   const sources: AlertSource[] = [{ channel: 'price', label: priceLabel }];
   const conditions: AlertSource[] = [];
-  for (const { instanceId, descriptor, point } of indicators) {
+  for (const { instanceId, descriptor, point, scale, title = descriptor.name } of indicators) {
     const said = descriptor.alertConditions ?? [];
     const conditionKeys = new Set(said.map((c) => c.key));
     const keys = point ? Object.keys(point).filter((k) => typeof point[k] === 'number' && !conditionKeys.has(k)) : [];
     for (const key of keys) {
-      const label = keys.length > 1 ? `${descriptor.name} ${key}` : descriptor.name;
-      sources.push({ channel: `${instanceId}:${key}`, label });
+      const label = keys.length > 1 ? `${title} ${key}` : title;
+      sources.push({ channel: `${instanceId}:${key}`, label, ...(scale ? { scale } : {}) });
     }
     for (const condition of said) {
       conditions.push({
@@ -55,5 +66,6 @@ export function alertSources(priceLabel: string, indicators: readonly AlertSourc
       });
     }
   }
-  return [...sources, ...conditions];
+  const crossed = drawings.map(({ id, label, paneId }): AlertSource => ({ channel: `drawing:${id}`, label, kind: 'drawing', scale: paneId ?? 'price' }));
+  return [...sources, ...conditions, ...crossed];
 }

@@ -185,7 +185,8 @@ function validateAlert(raw: unknown): PriceAlert | null {
   const drawingId = typeof raw.drawingId === 'string' ? raw.drawingId : undefined;
   const price = typeof raw.price === 'number' && Number.isFinite(raw.price) ? raw.price : null;
   const condition = ALERT_CONDITIONS.find((c) => c === raw.condition) ?? 'crossing';
-  const options = readAlertOptions(raw);
+  // Its drawing is `drawingId` here.
+  const { drawing: _drawing, ...options } = readAlertOptions(raw);
   // A line against a line, or a move, needs no level of its own.
   const levelFree = options.target !== undefined || condition === 'movesUp' || condition === 'movesDown';
   if (price === null && !drawingId && !levelFree) return null;
