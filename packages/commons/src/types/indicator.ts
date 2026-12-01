@@ -447,9 +447,11 @@ export interface IndicatorLabelDrawing {
   text: string;
   /**
    * Where the bubble sits: above the point, pointing down at it (default);
-   * below it, pointing up; or on it (`'center'`, no pointer).
+   * below it, pointing up; to its left or its right, pointing across; or on
+   * it (`'center'`, no pointer). It turns to the point's other side when
+   * there is no room on the one asked.
    */
-  position?: 'above' | 'below' | 'center';
+  position?: 'above' | 'below' | 'left' | 'right' | 'center';
   /** `'text'`: the words alone, no bubble. Default `'bubble'`. */
   style?: 'bubble' | 'text';
   /** The bubble's colour; unset: the indicator's first colour. */
@@ -458,6 +460,8 @@ export interface IndicatorLabelDrawing {
   textColor?: string;
   /** Its size in px; unset: the chart's small text size. */
   size?: number;
+  /** The side its lines are written from, when it has more than one (`\n`); default `'center'`. */
+  align?: 'left' | 'center' | 'right';
 }
 
 /** A straight line an indicator draws between two points, carried on past either if `extend` says so. */
@@ -486,9 +490,102 @@ export interface IndicatorBoxDrawing {
   /** Its border's width in px; default 1. */
   width?: number;
   lineStyle?: LineStyle;
+  /** Carried on to the pane's edge on its right, its left, both, or not (default). */
+  extend?: 'none' | 'left' | 'right' | 'both';
+  /** Written in it, a line under another at each `\n`. */
   text?: string;
   /** Unset: the border's colour. */
   textColor?: string;
+  /** Its size in px; unset: the chart's small text size. */
+  textSize?: number;
+  /** Where across it the text is; default `'center'`. */
+  align?: 'left' | 'center' | 'right';
+  /** Where up and down it the text is; default `'middle'`. */
+  verticalAlign?: 'top' | 'middle' | 'bottom';
+}
+
+/** A line an indicator draws through many points, in their order. */
+export interface IndicatorPolylineDrawing {
+  kind: 'polyline';
+  /** A point whose bar or value is NaN is passed over. */
+  points: readonly IndicatorPoint[];
+  /** Curved through its points, rather than straight from each to the next. */
+  curved?: boolean;
+  /** Carried on from the last point to the first. */
+  closed?: boolean;
+  /** Unset: the indicator's first colour. `'transparent'` for none. */
+  color?: string;
+  /** The inside of the shape its points make; unset: none. */
+  fill?: string;
+  /** In px; default 1. */
+  width?: number;
+  lineStyle?: LineStyle;
+}
+
+/** The space between two lines an indicator draws, filled; under its other shapes. */
+export interface IndicatorLineFillDrawing {
+  kind: 'lineFill';
+  /** The two lines, as they are drawn (carried on where they are). */
+  lines: readonly [IndicatorLineDrawing, IndicatorLineDrawing];
+  color: string;
+}
+
+/** A place on an indicator's pane: one of its corners, edges, or its middle. */
+export type IndicatorTablePosition =
+  | 'top-left' | 'top-center' | 'top-right'
+  | 'middle-left' | 'middle-center' | 'middle-right'
+  | 'bottom-left' | 'bottom-center' | 'bottom-right';
+
+/** A cell of a table an indicator draws. */
+export interface IndicatorTableCell {
+  /** Its column, from 0 at the left. */
+  column: number;
+  /** Its row, from 0 at the top. */
+  row: number;
+  /** A line under another at each `\n`. */
+  text?: string;
+  /** What it is painted; unset: nothing over the table's background. */
+  color?: string;
+  /** Unset: one that reads on the cell, or the chart's text colour with nothing painted. */
+  textColor?: string;
+  /** Its text's size in px; unset: the chart's small text size. */
+  size?: number;
+  /** Where across it the text is; default `'center'`. */
+  align?: 'left' | 'center' | 'right';
+  /** Where up and down it the text is; default `'middle'`. */
+  verticalAlign?: 'top' | 'middle' | 'bottom';
+  /** At least this wide, in percent of the pane; unset: as wide as its text. */
+  width?: number;
+  /** At least this high, in percent of the pane; unset: as high as its text. */
+  height?: number;
+  /** The columns it takes, with its own; default 1. What else is in them is not drawn. */
+  columnSpan?: number;
+  /** The rows it takes, with its own; default 1. What else is in them is not drawn. */
+  rowSpan?: number;
+}
+
+/**
+ * A table an indicator draws in a place of its pane, which the bars move
+ * behind: what it has to say in figures. It keeps clear of the legend and of
+ * other indicators' tables, and is made smaller, to half its size at the
+ * least, where the pane has no room for it. Of one indicator's tables in one place, the last is shown.
+ */
+export interface IndicatorTableDrawing {
+  kind: 'table';
+  position: IndicatorTablePosition;
+  columns: number;
+  rows: number;
+  cells: readonly IndicatorTableCell[];
+  /** What it is painted, under its cells; unset: nothing. */
+  background?: string;
+  /** The line around it, `frameWidth` px wide; unset: none. */
+  frameColor?: string;
+  /** In px; default 1. */
+  frameWidth?: number;
+  /** The lines between its cells, `borderWidth` px wide; unset: none. */
+  borderColor?: string;
+  /** In px; default 1. */
+  borderWidth?: number;
 }
 
 /**
@@ -496,7 +593,13 @@ export interface IndicatorBoxDrawing {
  * viewer's (none can pick, move or delete it, and no layout saves it), but
  * part of the indicator, shown and hidden with it.
  */
-export type IndicatorDrawing = IndicatorLabelDrawing | IndicatorLineDrawing | IndicatorBoxDrawing;
+export type IndicatorDrawing =
+  | IndicatorLabelDrawing
+  | IndicatorLineDrawing
+  | IndicatorBoxDrawing
+  | IndicatorPolylineDrawing
+  | IndicatorLineFillDrawing
+  | IndicatorTableDrawing;
 
 /** An indicator's values: by bar (`series`) and by bar time (`values`). */
 export interface IndicatorOutput {
@@ -517,8 +620,10 @@ export interface IndicatorOutput {
    */
   palette?: readonly string[];
   /**
-   * The labels, lines and boxes it draws by itself, in the order drawn, over
-   * its plots. Not on its scale: a shape far off the lines may be off the pane.
+   * The labels, lines, boxes and tables it draws by itself, in the order
+   * drawn, over its plots (the space between two lines under the other
+   * shapes, tables over them). Not on its scale: a shape far off the lines
+   * may be off the pane.
    */
   drawings?: readonly IndicatorDrawing[];
   /**

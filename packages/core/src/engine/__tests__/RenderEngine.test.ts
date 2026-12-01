@@ -117,6 +117,8 @@ afterEach(() => {
 function fakeIndicators(overlays: ((c: CanvasRenderingContext2D) => void)[], panes: Record<string, (c: CanvasRenderingContext2D) => void> = {}) {
   return {
     // The backgrounds' pass draws nothing here: these overlays have none.
+    renderOverlayTables: () => undefined,
+    renderPanelTables: () => undefined,
     overlayDraws: (_viewport: unknown, _left: unknown, layer?: string) => (layer === 'background' || layer === 'bars' ? [] : overlays),
     getLatestOverlayValues: () => [],
     getLatestValues: () => [],
@@ -255,6 +257,8 @@ describe('RenderEngine — two canvases', () => {
     scene.mockImplementation(() => order.push('series'));
     ctx.indicatorEngine = {
       ...fakeIndicators([() => order.push('overlay')]),
+      renderOverlayTables: () => undefined,
+      renderPanelTables: () => undefined,
       overlayDraws: (_viewport: unknown, _left: unknown, layer?: string) => [() => order.push(layer ?? 'front')],
     } as unknown as RenderContext['indicatorEngine'];
     engine.setRenderContext(ctx);
@@ -723,6 +727,8 @@ describe('RenderEngine — a GPU layer under the scene', () => {
     ctx.depthHeatmap = { render: (c: unknown) => order.push(['heatmap', c]), isVisible: () => true } as unknown as RenderContext['depthHeatmap'];
     ctx.indicatorEngine = {
       ...fakeIndicators([(c) => order.push(['overlay', c])]),
+      renderOverlayTables: () => undefined,
+      renderPanelTables: () => undefined,
       overlayDraws: (_viewport: unknown, _left: unknown, layer?: string) =>
         [(c: unknown) => order.push([layer === 'background' ? 'background' : 'overlay', c])],
     } as unknown as RenderContext['indicatorEngine'];

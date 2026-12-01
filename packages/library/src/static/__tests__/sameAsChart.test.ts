@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ChartOptions, DataSeries, PriceChartOptions } from '@tradecanvas/commons';
-import { CandlestickRenderer, defineIndicator, yToPrice } from '@tradecanvas/core';
+import type { ChartOptions, DataSeries, IndicatorOutput, PriceChartOptions } from '@tradecanvas/commons';
+import { CandlestickRenderer, defineIndicator, IndicatorBase, yToPrice } from '@tradecanvas/core';
 import { Chart } from '../../Chart.js';
 import type { ChartPlugin } from '../../plugins/contracts.js';
 import { installChartStubs, sizedHost } from '../../__tests__/chartTestEnv.js';
@@ -295,6 +295,30 @@ describe('the price chart drawn with no page is the chart’s own frame', () => 
     const indicators = [{ id: 'compareSymbol', params: { symbol: 'OTHER' } }, { id: 'correlation', params: { symbol: 'OTHER' } }];
     expect(firstDifference(staticFrame({ indicators, symbolSeries: { OTHER: other } }), onPage)).toBeNull();
     expect(firstDifference(staticFrame({ indicators }), onPage)).not.toBeNull();
+  });
+
+  it('with an indicator’s tables, under the legend and in its pane', async () => {
+    class Tables extends IndicatorBase {
+      descriptor;
+
+      constructor(private readonly placement: 'overlay' | 'panel') {
+        super();
+        this.descriptor = { id: `tables-${placement}`, name: 'Tables', placement, defaultConfig: {}, plots: [{ key: 'v', title: 'V', color: 0 }] };
+      }
+
+      calculate(data: DataSeries): IndicatorOutput {
+        const series = data.map((bar) => ({ v: bar.close }));
+        const cells = [{ column: 0, row: 0, text: this.placement, color: '#123456' }];
+        return { values: new Map(data.map((bar, i) => [bar.time, series[i]])), series, drawings: [{ kind: 'table', position: 'top-left', columns: 1, rows: 1, cells }] };
+      }
+    }
+    const plugins: ChartPlugin[] = (['overlay', 'panel'] as const).map((placement) => ({ kind: 'indicator', plugin: new Tables(placement) }));
+    const onPage = await chartFrame({ plugins }, (chart) => {
+      for (const { plugin } of plugins as { plugin: IndicatorBase }[]) chart.addIndicator(plugin.descriptor.id as never);
+    });
+    const drawn = staticFrame({ plugins, indicators: [{ id: 'tables-overlay' }, { id: 'tables-panel' }] });
+    expect(firstDifference(drawn, onPage)).toBeNull();
+    expect(drawn.filter((paint) => paint.includes('fillStyle=#123456'))).toHaveLength(2);
   });
 
   it('with an indicator, a chart type and an overlay of the caller’s own', async () => {

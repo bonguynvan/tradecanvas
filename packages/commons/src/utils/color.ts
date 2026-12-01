@@ -84,6 +84,11 @@ export function lerpColor(colorA: string, colorB: string, t: number): string {
   return alpha >= 1 ? `rgb(${rgb})` : `rgba(${rgb},${Number(alpha.toFixed(ALPHA_DECIMALS))})`;
 }
 
+/** A colour's alpha, 0 (see-through) to 1; null for a colour it can't read. */
+export function alphaOf(color: string): number | null {
+  return color.trim() === 'transparent' ? 0 : parseColor(color)?.a ?? null;
+}
+
 /** A colour's WCAG relative luminance, 0 (black) to 1 (white); null for a colour it can't read. */
 function relativeLuminance(color: string): number | null {
   const c = parseColor(color);

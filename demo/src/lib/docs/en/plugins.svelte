@@ -234,10 +234,14 @@ class TurningMacd extends IndicatorBase {
     computed again when the chart's interval (<code>config.interval</code>) or its symbol
     (<code>config.symbol</code>: its ticker, smallest step, currency…) changes.</li>
   <li><strong>Its look</strong>: <code>defaultStyle</code>, a style or one for each theme (below).</li>
-  <li><strong>Shapes of its own</strong>: an output's <code>drawings</code> are labels, lines and boxes it draws over
+  <li><strong>Shapes of its own</strong>: an output's <code>drawings</code> are labels, lines, boxes and tables it draws over
     its plots, at a bar (by its place among the chart's bars, past the last one too) and a value on its scale:
     <code>{'{'} kind: 'label', at, text, position, color {'}'}</code>, <code>{'{'} kind: 'line', from, to, extend {'}'}</code>,
-    <code>{'{'} kind: 'box', from, to, fill, text {'}'}</code>. They are not the viewer's drawings: nothing picks,
+    <code>{'{'} kind: 'box', from, to, fill, text {'}'}</code>,
+    <code>{'{'} kind: 'polyline', points, curved, closed, fill {'}'}</code> through many points, and
+    <code>{'{'} kind: 'lineFill', lines, color {'}'}</code> for the space between two lines. A table,
+    <code>{'{'} kind: 'table', position: 'top-right', columns, rows, cells {'}'}</code>, stands in a place of the pane
+    over the bars, clear of the legend and of other indicators' tables. They are not the viewer's drawings: nothing picks,
     moves or saves them, and they show and hide with the indicator.</li>
   <li><strong>Moments to be told of</strong>: <code>alertConditions</code> names output fields that are 1 on the bars
     a condition holds (a cross, a signal) and 0 on the others, each with a <code>title</code> and a

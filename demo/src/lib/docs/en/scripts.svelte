@@ -154,12 +154,20 @@ run.output.plots[0].values`}</code></pre>
   }
 }`}</code></pre>
 
-<h2>Labels, lines and boxes</h2>
+<h2>Labels, lines, boxes and tables</h2>
 <p>
   <code>drawings()</code> in <code>setup</code> gives a list to draw on. On a bar, <code>label</code>,
   <code>line</code> and <code>box</code> each return a handle to <code>set()</code> or <code>remove()</code> later.
   A point is <code>{'{'} bar, value {'}'}</code>, <code>bar</code> being a bar's index. Past a kind's limit (50 unless
   set, 500 at most) the oldest goes. Keep a handle across bars in <code>state.var</code>, so a tick puts it back.
+</p>
+<p>
+  <code>polyline({'{'} points, curved, closed, fill {'}'})</code> is a line through many points (10,000 at most;
+  <code>maxPolylines</code>, 100 at most), and
+  <code>fill(a, b, {'{'} color {'}'})</code> fills the space between two lines, following them.
+  <code>table({'{'} position: 'top-right', columns: 2, rows: 3 {'}'})</code> is a table in a place of the pane:
+  <code>cell(column, row, {'{'} text, color, textColor, size, align, columnSpan {'}'})</code> sets a cell (set again, it
+  keeps what is not said) and <code>clear()</code> empties them. A table keeps clear of the legend.
 </p>
 <pre><code>{`setup({ drawings }) {
   const draw = drawings({ maxLabels: 20 })
