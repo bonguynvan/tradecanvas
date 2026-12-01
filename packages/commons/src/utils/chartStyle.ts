@@ -21,7 +21,7 @@ const MARK_SIZE_MIN = 2;
 const MARK_SIZE_MAX = 40;
 
 /** The shapes a markers plot draws, in the order a picker lists them. */
-export const INDICATOR_MARKER_SHAPES: readonly IndicatorMarkerShape[] = ['triangleUp', 'triangleDown', 'arrowUp', 'arrowDown', 'dot', 'square', 'diamond'];
+export const INDICATOR_MARKER_SHAPES: readonly IndicatorMarkerShape[] = ['triangleUp', 'triangleDown', 'arrowUp', 'arrowDown', 'dot', 'square', 'diamond', 'cross', 'xCross', 'labelUp', 'labelDown'];
 
 /** How much of the ink a crosshair tag's ground takes. */
 const CROSSHAIR_TAG_INK = 0.28;

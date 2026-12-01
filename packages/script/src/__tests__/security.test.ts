@@ -87,6 +87,46 @@ describe('request.security on a higher interval of the same symbol', () => {
     }
   });
 
+  it('gives, at the close, the hour on the bar that closes it too, once that bar has closed', () => {
+    const atClose = defineScript({
+      id: 'atClose',
+      name: 'At close',
+      setup({ plot, request }) {
+        const hour = request.security('1h', () => (bar) => bar.close, { atClose: true });
+        const line = plot('Close, 1h');
+        return (bar) => void line.set(hour(bar));
+      },
+    });
+    const run = new ScriptRun(atClose);
+    // Bar 47 is the last of its hour, and the live one: its hour is not closed.
+    run.load(BARS.slice(0, 48));
+    expect(run.output.plots[0].values[47]).toBe(HOURS[2].close);
+    expect(run.output.plots[0].values[35]).toBe(HOURS[2].close);
+    expect(run.output.plots[0].values[34]).toBe(HOURS[1].close);
+    expect(run.output.plots[0].values[10]).toBeNaN();
+    run.next(BARS[48]);
+    expect(run.output.plots[0].values[47]).toBe(HOURS[3].close);
+    for (let i = 49; i < BARS.length; i++) run.next(BARS[i]);
+    const fresh = new ScriptRun(atClose);
+    fresh.load(BARS);
+    expect(Array.from(run.output.plots[0].values)).toEqual(Array.from(fresh.output.plots[0].values));
+  });
+
+  it('gives more than a number, NaN before the first', () => {
+    const pairs: unknown[] = [];
+    const run = new ScriptRun(defineScript({
+      id: 'pairs',
+      name: 'Pairs',
+      setup({ request }) {
+        const hour = request.security('1h', () => (bar) => ({ high: bar.high, up: bar.close > bar.open }));
+        return (bar) => void pairs.push(hour(bar));
+      },
+    }));
+    run.load(BARS.slice(0, 30));
+    expect(pairs[5]).toBeNaN();
+    expect(pairs[25]).toEqual({ high: HOURS[1].high, up: HOURS[1].close > HOURS[1].open });
+  });
+
   it('is refused on a bar, and for an interval it cannot read', () => {
     const late = defineScript({
       id: 'late',

@@ -5,14 +5,13 @@ import type {
   IndicatorOutput,
   IndicatorPlugin,
   IndicatorPluginHost,
-  IndicatorValue,
 } from '@tradecanvas/commons';
 import { IndicatorBase, IndicatorValueMap } from '@tradecanvas/core';
 import type { Script, ScriptInputs } from '../defineScript.js';
 import { limitsOf, type ScriptLimits } from '../limits.js';
 import type { ScriptError } from '../outputs.js';
-import { describeScript, paramsKey, runOptionsOf } from '../scriptIndicator.js';
-import type { ScriptWorkerRequest, ScriptWorkerResponse } from './messages.js';
+import { chartKey, describeScript, paramsKey, runOptionsOf } from '../scriptIndicator.js';
+import type { PatchResponse, ScriptWorkerRequest, ScriptWorkerResponse } from './messages.js';
 
 /** How long a request may go unanswered by default, in ms. */
 const DEFAULT_TIMEOUT_MS = 5000;
@@ -67,9 +66,9 @@ function sentOf(data: DataSeries): string {
   return last ? `${data.length}|${last.time}|${last.open}|${last.high}|${last.low}|${last.close}|${last.volume ?? 0}` : '0';
 }
 
-/** What an instance is loaded with besides the bars: its inputs and the exchange's clock. */
-function keyOf(config: IndicatorConfig, readsInterval: boolean): string {
-  return `${paramsKey(config.params)}|${config.exchangeTimeZone ?? ''}|${config.sessionStart ?? ''}|${readsInterval ? config.interval ?? '' : ''}`;
+/** What an instance is loaded with besides the bars: its inputs, the exchange's clock, and what it reads of the chart. */
+function keyOf(config: IndicatorConfig, descriptor: IndicatorDescriptor): string {
+  return `${paramsKey(config.params)}|${config.exchangeTimeZone ?? ''}|${config.sessionStart ?? ''}|${chartKey(descriptor, config)}`;
 }
 
 /** Whether two series hold the same bars. */
@@ -192,7 +191,7 @@ class ScriptWorkerIndicator extends IndicatorBase {
 
   /** What a run was made for: another loads the bars again. */
   private keyOf(config: IndicatorConfig): string {
-    return keyOf(config, this.descriptor.readsInterval === true);
+    return keyOf(config, this.descriptor);
   }
 
   private load(data: DataSeries, config: IndicatorConfig, before: Entry | undefined): Entry {
@@ -269,7 +268,7 @@ class ScriptWorkerIndicator extends IndicatorBase {
     if (this.pending.length > 0) this.armTimer();
     const entry = this.runs.get(response.run);
     if (!entry) return;
-    if (response.type === 'patch') this.apply(entry, response.from, response.points, response.palette, response.drawings, response.errors);
+    if (response.type === 'patch') this.apply(entry, response);
     else {
       const { message, line } = response;
       this.stop(entry, { bar: Math.max(0, entry.length - 1), message, ...(line !== undefined ? { line } : {}) });
@@ -277,7 +276,7 @@ class ScriptWorkerIndicator extends IndicatorBase {
     this.recompute(entry);
   }
 
-  private apply(entry: Entry, from: number, points: (IndicatorValue | null)[], palette: string[], drawings: IndicatorOutput['drawings'], errors: ScriptError[]): void {
+  private apply(entry: Entry, { from, points, ahead, palette, drawings, errors }: PatchResponse): void {
     entry.loading = false;
     const out = entry.output;
     const series = out.series!;
@@ -295,6 +294,8 @@ class ScriptWorkerIndicator extends IndicatorBase {
     }
     out.palette = palette;
     out.drawings = drawings ?? [];
+    if (ahead) out.ahead = ahead;
+    else delete out.ahead;
     delete out.pending;
     out.meta = { ...out.meta, errors };
   }

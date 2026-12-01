@@ -1402,6 +1402,64 @@ const SCENES = {
    * each swing high and under each swing low, a level from the last of each
    * carried to the right edge, a box over a stretch, and the same in a pane.
    */
+  // Marks with words, labels that hold them, the crosses, and lines with a shade drawn on past the last bar.
+  async markWords() {
+    const s = await widget();
+    const SHIFT = 12;
+    const mark = (key, title, color, shape, position, text) => ({ key, title, color, kind: 'markers', shape, position, ...(text ? { text } : {}) });
+    const mean = (data, i, n) => data.slice(i - n + 1, i + 1).reduce((sum, b) => sum + b.close, 0) / n;
+    class Words extends IndicatorBase {
+      descriptor = {
+        id: 'markWords', name: 'Words', placement: 'overlay', defaultConfig: {},
+        plots: [
+          { key: 'a', title: 'Fast', color: 0 }, { key: 'b', title: 'Slow', color: 1 },
+          mark('buy', 'Buy', 2, 'labelUp', 'belowBar', 'Buy'), mark('sell', 'Sell', 3, 'labelDown', 'aboveBar', 'Sell\n-2%'),
+          mark('up', 'Up', 2, 'triangleUp', 'belowBar', 'up'), mark('down', 'Down', 3, 'xCross', 'aboveBar', 'out'),
+          mark('top', 'Top', 0, 'cross', 'top', 'open'), mark('low', 'Low', 1, 'square', 'bottom', 'close'),
+        ],
+        fills: [{ between: ['a', 'b'], color: 0 }],
+        defaultStyle: { colors: ['#2962ff', '#ff6d00', '#22c55e', '#ef4444'] },
+      };
+      calculate(data) {
+        const values = new IndicatorValueMap();
+        const at = (i) => (i - SHIFT >= 25 ? { a: mean(data, i - SHIFT, 9), b: mean(data, i - SHIFT, 26) } : null);
+        const series = data.map((bar, i) => {
+          const point = { ...at(i) };
+          const n = data.length - i;
+          const key = { 33: 'up', 38: 'down', 22: 'top', 27: 'low' }[n];
+          if (key) point[key] = bar.close;
+          // Where scripts put them: the turns of the last bars, and two bars on end.
+          const around = data.slice(Math.max(0, i - 5), i + 6);
+          if (n < 60 && n > 5 && around.every((b) => b.high <= bar.high)) point.sell = bar.close;
+          if (n < 60 && n > 5 && around.every((b) => b.low >= bar.low)) point.buy = bar.close;
+          if (n === 12 || n === 11) point.sell = bar.close;
+          values.set(bar.time, point);
+          return point;
+        });
+        return { values, series, ahead: Array.from({ length: SHIFT }, (_, k) => at(data.length + k)) };
+      }
+    }
+    class Pane extends IndicatorBase {
+      descriptor = { id: 'aheadPane', name: 'Ahead', placement: 'panel', defaultConfig: {}, plots: [{ key: 'v', title: 'Momentum', color: 0, kind: 'area' }, mark('m', 'Turn', 1, 'labelDown', 'value', 'Turn'), mark('low', 'Low', 2, 'labelUp', 'value', 'Low')], defaultStyle: { colors: ['#2962ff', '#ef4444', '#22c55e'] } };
+      calculate(data) {
+        const values = new IndicatorValueMap();
+        const series = data.map((bar, i) => {
+          // An oscillator's turns, at the edges of the pane.
+          const v = Math.sin(i / 6);
+          const turn = Math.abs(v) > 0.985 && Math.abs(v) > Math.abs(Math.sin((i + 1) / 6)) && Math.abs(v) >= Math.abs(Math.sin((i - 1) / 6));
+          const point = { v, ...(turn ? { [v > 0 ? 'm' : 'low']: v } : {}) };
+          values.set(bar.time, point);
+          return point;
+        });
+        return { values, series, ahead: Array.from({ length: 6 }, (_, k) => ({ v: series.at(-1).v * (1 - k / 6) })) };
+      }
+    }
+    s.chart.registerIndicator(new Words());
+    s.chart.registerIndicator(new Pane());
+    s.chart.addIndicator('markWords');
+    s.chart.addIndicator('aheadPane');
+    return s;
+  },
   async indicatorDrawings() {
     const s = await widget();
     const swings = (data, highs, span) => {
@@ -1454,6 +1512,13 @@ const SCENES = {
       return drawn.length > 4 ? [] : ['the scene has too few shapes to draw'];
     };
     return { ...s, checks };
+  },
+
+  /** Labels and words on an inverted scale: they point at their bars. */
+  async markWordsInverted() {
+    const s = await SCENES.markWords();
+    s.chart.setInvertScale(true);
+    return s;
   },
 
   /** Fair value gaps, the filled ones kept: a box for each, the open ones to the right edge. */

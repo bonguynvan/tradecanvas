@@ -26,6 +26,7 @@ export type {
   ShapeHandle,
   ShapeOptions,
   ShapePosition,
+  ShiftOptions,
 } from './defineScript.js';
 export { ScriptRun } from './ScriptRun.js';
 export type { ScriptRunOptions, UpdateKind } from './ScriptRun.js';
@@ -46,6 +47,7 @@ export type {
   ScriptOutput,
   ShapeDeclaration,
   ShapeOutput,
+  ShiftDeclaration,
 } from './outputs.js';
 export type { ScriptArray, ScriptSeries, Var } from './state.js';
 export type { BoxProps, DrawingHandle, DrawingLimits, LabelProps, LineProps, ScriptDrawings } from './drawings.js';

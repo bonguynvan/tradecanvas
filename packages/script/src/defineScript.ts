@@ -1,4 +1,4 @@
-import type { IndicatorInputSpec, IndicatorMarkerShape } from '@tradecanvas/commons';
+import type { IndicatorInputSpec, IndicatorMarkerShape, IndicatorSymbol } from '@tradecanvas/commons';
 import type { ScriptArray, ScriptSeries, Var } from './state.js';
 import type { DrawingLimits, ScriptDrawings } from './drawings.js';
 import type { SecurityOptions, SecuritySetup } from './security.js';
@@ -35,6 +35,14 @@ export interface ScriptBar {
    * bar comes: it is run once more as it closes.
    */
   readonly live: boolean;
+  /**
+   * The place of the last bar there is: of the bars loaded, the last of
+   * them; of one that came after, its own. The bars before it are not run
+   * again as new ones come, and are when the bars are loaded again (another
+   * input, symbol or zone): what is drawn by it is drawn otherwise then. To
+   * draw the last bars alone, use `last`.
+   */
+  readonly lastIndex: number;
 }
 
 /** A price of the bars, read back from the bar being run. */
@@ -55,7 +63,21 @@ export interface ScriptPrices {
 /** How a plot is drawn: `'area'` a line with the space down to zero shaded under it. */
 export type ScriptPlotKind = 'line' | 'histogram' | 'dots' | 'step' | 'area';
 
-export interface PlotOptions {
+/** Where what a bar sets is drawn. */
+export interface ShiftOptions {
+  /**
+   * Drawn this many bars on (back, when negative) of the bar it is set on,
+   * past the last bar too (a mark over or under a bar needs one, and is not
+   * drawn there): a whole number, at most 500 either way. Its value at a bar,
+   * in the legend and read by alerts and other indicators,
+   * is then the one drawn there.
+   */
+  offset?: number;
+  /** Only what the last so many bars set is drawn. Unset: every bar's. */
+  last?: number;
+}
+
+export interface PlotOptions extends ShiftOptions {
   /** Its colour (`'#rrggbb'`, `'#rrggbbaa'`); unset: the theme's next series colour. */
   color?: string;
   kind?: ScriptPlotKind;
@@ -75,16 +97,21 @@ export interface PlotHandle {
  */
 export type ShapePosition = 'aboveBar' | 'belowBar' | 'top' | 'bottom';
 
-export interface ShapeOptions {
+export interface ShapeOptions extends ShiftOptions {
+  /** `'labelUp'` and `'labelDown'` are bubbles that hold its `text`. */
   shape?: IndicatorMarkerShape;
   /** Default under the bar. */
   position?: ShapePosition;
   color?: string;
+  /** Words by each mark; `\n` starts a new row. */
+  text?: string;
+  /** Their colour; unset: the chart's text colour, or one that reads on a label. */
+  textColor?: string;
 }
 
 export interface ShapeHandle {
-  /** Whether this bar is marked; returns it. */
-  set(on: boolean): boolean;
+  /** Whether this bar is marked, and a colour for this bar only; returns whether. */
+  set(on: boolean, color?: string): boolean;
 }
 
 export interface FillOptions {
@@ -97,7 +124,7 @@ export interface FillHandle {
   set(color?: string): void;
 }
 
-export interface BackgroundOptions {
+export interface BackgroundOptions extends ShiftOptions {
   /** Its name, for the settings. */
   title?: string;
 }
@@ -141,6 +168,14 @@ export interface ScriptChart {
    * script declares (its plots, inputs, levels) may not depend on it.
    */
   readonly interval: TimeFrame | null;
+  /**
+   * What is known of the chart's symbol (its ticker, its smallest step, its
+   * currency), null when nothing is. Read it in setup, as the interval, and
+   * the script is run again when it changes.
+   */
+  readonly symbol: Readonly<IndicatorSymbol> | null;
+  /** When the trading day starts, in minutes after midnight in `timeZone` (1020 for a 17:00 open); 0 for midnight. */
+  readonly dayStart: number;
 }
 
 /** What a script's setup is given to declare what it draws and keeps. */
@@ -184,11 +219,12 @@ export interface ScriptSetup<V> {
      * chart), a chart bar at a time: `setup` makes the sums of that
      * interval's bars and returns their value a bar. Each chart bar reads
      * the value of the last bar of the higher interval that closed before
-     * its own; with `{ live: true }`, the forming one's as it was then (it
-     * repaints). Neither reads a bar after the chart's own. Made in setup,
-     * called on every bar.
+     * its own (`{ atClose: true }`: or with its own); with `{ live: true }`,
+     * the forming one's as it was then (it repaints). Neither reads a bar
+     * after the chart's own. NaN before the first. Made in setup, called on
+     * every bar.
      */
-    security(interval: TimeFrame, setup: SecuritySetup, options?: SecurityOptions): (bar: ScriptBar) => number;
+    security<T = number>(interval: TimeFrame, setup: SecuritySetup<T>, options?: SecurityOptions): (bar: ScriptBar) => T | number;
   };
   /** A level drawn across the pane. */
   hline(price: number, options?: HlineOptions): void;

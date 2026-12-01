@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **Values past the last bar** (`@tradecanvas/commons`, `@tradecanvas/core`, `@tradecanvas/chart`): an indicator's output may hold its values at the bars after the last one (`IndicatorOutput.ahead`), drawn in the empty slots there and counted on the scale.
+- **Words by an indicator's marks** (`@tradecanvas/commons`, `@tradecanvas/core`, `@tradecanvas/chart`): a markers plot's `text` and `textColor`, and four shapes: `'cross'`, `'xCross'`, and `'labelUp'` and `'labelDown'`, bubbles that hold the words. The shapes are in the indicator settings too.
+- **The chart's symbol, told to indicators** (`@tradecanvas/commons`, `@tradecanvas/core`, `@tradecanvas/chart`): `config.symbol`, its ticker, smallest step, currency and what else is known, from `setSymbolInfo`, the stream and `setMarket`. An indicator whose descriptor says `readsSymbol: true` is computed again when it changes.
+- **Scripts drawn some bars on or back** (`@tradecanvas/script`): `offset` and `last` on `plot`, `shape` and `bgcolor`. Marks take `text`, `textColor` and a colour a bar (`mark.set(true, color)`). A script reads `chart.symbol`, `chart.dayStart` and `bar.lastIndex`.
+- **A higher interval read as it closes** (`@tradecanvas/script`): `request.security(interval, setup, { atClose: true })` gives its value on the chart's bar that closes it, and the value may be more than a number.
+
 ## 3.3.0 (2026-12-01)
 
 ### Added

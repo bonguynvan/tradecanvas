@@ -6,10 +6,11 @@ import type {
   IndicatorLevelLook,
   IndicatorPlot,
 } from '@tradecanvas/commons';
+import { MAX_MARK_TEXT } from '../outputs.js';
 
 const PLACEMENTS = ['overlay', 'panel'] as const;
 const PLOT_KINDS = ['line', 'histogram', 'dots', 'step', 'markers', 'background', 'area', 'barColor'] as const;
-const MARKER_SHAPES = ['dot', 'triangleUp', 'triangleDown', 'arrowUp', 'arrowDown', 'square', 'diamond'] as const;
+const MARKER_SHAPES = ['dot', 'triangleUp', 'triangleDown', 'arrowUp', 'arrowDown', 'square', 'diamond', 'cross', 'xCross', 'labelUp', 'labelDown'] as const;
 const MARKER_POSITIONS = ['value', 'aboveBar', 'belowBar', 'top', 'bottom'] as const;
 const INPUT_KINDS = ['int', 'number', 'boolean', 'choice', 'source', 'color', 'text'] as const;
 const LINE_STYLES = ['solid', 'dashed', 'dotted'] as const;
@@ -25,6 +26,7 @@ function refuse(at: string, want: string): never {
 }
 
 const text: Read<string> = (value, at) => (typeof value === 'string' ? value : refuse(at, 'a text'));
+const words: Read<string> = (value, at) => (text(value, at).length <= MAX_MARK_TEXT ? (value as string) : refuse(at, `a text of at most ${MAX_MARK_TEXT} characters`));
 const flag: Read<boolean> = (value, at) => (typeof value === 'boolean' ? value : refuse(at, 'true or false'));
 const number: Read<number> = (value, at) => (typeof value === 'number' && Number.isFinite(value) ? value : refuse(at, 'a number'));
 const place: Read<number> = (value, at) => (Number.isInteger(value) && (value as number) >= 0 && (value as number) < MOST ? (value as number) : refuse(at, 'a place in a list'));
@@ -58,15 +60,15 @@ function shape<T>(fields: { [K in keyof T]-?: Read<NonNullable<T[K]>> }, needed:
   };
 }
 
-type ScriptPlot = Pick<IndicatorPlot, 'key' | 'title' | 'color' | 'kind' | 'shape' | 'position' | 'width' | 'paletteBy' | 'opacity'>;
+type ScriptPlot = Pick<IndicatorPlot, 'key' | 'title' | 'color' | 'kind' | 'shape' | 'position' | 'width' | 'paletteBy' | 'opacity' | 'text' | 'textColor'>;
 type ScriptFill = Pick<IndicatorFill, 'between' | 'color' | 'opacity' | 'paletteBy'>;
 type ScriptDescriptor = Pick<
   IndicatorDescriptor,
-  'name' | 'placement' | 'defaultConfig' | 'plots' | 'fills' | 'shortName' | 'levels' | 'levelLooks' | 'inputs' | 'alertConditions' | 'readsExchangeTimeZone' | 'readsInterval'
+  'name' | 'placement' | 'defaultConfig' | 'plots' | 'fills' | 'shortName' | 'levels' | 'levelLooks' | 'inputs' | 'alertConditions' | 'readsExchangeTimeZone' | 'readsInterval' | 'readsSymbol'
 > & { defaultStyle?: { colors?: string[] } };
 
 const plot = shape<ScriptPlot>({
-  key: text, title: text, color: place, kind: one(PLOT_KINDS), shape: one(MARKER_SHAPES), position: one(MARKER_POSITIONS), width: number, paletteBy: text, opacity: number,
+  key: text, title: text, color: place, kind: one(PLOT_KINDS), shape: one(MARKER_SHAPES), position: one(MARKER_POSITIONS), width: number, paletteBy: text, opacity: number, text: words, textColor: text,
 }, ['key', 'title', 'color']);
 
 const between: Read<readonly [string, string]> = (value, at) => {
@@ -100,6 +102,7 @@ const descriptor = shape<ScriptDescriptor>({
   alertConditions: list(shape<IndicatorAlertCondition>({ key: text, title: text, message: text }, ['key', 'title'])),
   readsExchangeTimeZone: flag,
   readsInterval: flag,
+  readsSymbol: flag,
 }, ['name', 'placement', 'defaultConfig', 'plots']);
 
 /**

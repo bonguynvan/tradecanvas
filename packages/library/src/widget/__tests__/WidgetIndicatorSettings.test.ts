@@ -236,6 +236,20 @@ describe('WidgetIndicatorSettings marks', () => {
     expect(host.querySelector('[data-role="line-width"]')).toBeNull();
   });
 
+  it('offers no size for a label with words, which is as large as they are', () => {
+    const target = fractalsTarget();
+    dialog.open({ ...target, plots: target.plots!.map((plot) => ({ ...plot, text: 'Turn' })) });
+    tab('style');
+    const up = host.querySelector<HTMLElement>('[data-plot="up"]')!;
+    const shape = up.querySelector<HTMLSelectElement>('[data-role="mark-shape"]')!;
+    const size = () => up.querySelector<HTMLSelectElement>('[data-role="mark-size"]')!.disabled;
+    expect(size()).toBe(false);
+    change(shape, 'labelUp');
+    expect(size()).toBe(true);
+    change(shape, 'cross');
+    expect(size()).toBe(false);
+  });
+
   it('puts a mark back as its indicator draws it on Cancel', () => {
     dialog.open(fractalsTarget());
     tab('style');

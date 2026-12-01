@@ -5,6 +5,7 @@ import type {
   IndicatorPlugin,
   IndicatorConfig,
   IndicatorOutput,
+  IndicatorSymbol,
   IndicatorDescriptor,
   ResolvedIndicatorStyle,
   IndicatorStyleConfig,
@@ -79,6 +80,8 @@ export class IndicatorEngine {
   private exchangeTimeZone: string | null = null;
   /** When the trading day starts, given to every instance as `config.sessionStart` (null: midnight). */
   private sessionStart: number | null = null;
+  /** The chart's symbol, given to every instance as `config.symbol` (null: not known). */
+  private symbol: IndicatorSymbol | null = null;
   /** Whether the bars drawn carry times of their own: not Renko bricks, Kagi lines and the like. */
   private barsTimed = true;
   /** The plugins connected, with what each returned to be let go with (`IndicatorPlugin.connect`). */
@@ -326,6 +329,7 @@ export class IndicatorEngine {
     if (this.exchangeTimeZone) config.exchangeTimeZone = this.exchangeTimeZone;
     if (this.sessionStart !== null) config.sessionStart = this.sessionStart;
     if (this.timeframe !== null) config.interval = this.timeframe;
+    if (this.symbol) config.symbol = this.symbol;
 
     // What the config sets, over the kind's defaults (setStyleDefaults), over the descriptor's look for the theme.
     const defaults = this.styleDefaults.get(id);
@@ -545,6 +549,7 @@ export class IndicatorEngine {
           // A colour a bar first gave grows the palette its bars index; its own shapes change as it runs.
           cached.aligned.palette = next.palette;
           cached.aligned.drawings = next.drawings;
+          cached.aligned.ahead = next.ahead;
         }
         instance.output = cached.aligned;
         instance.changedFrom = rewritten;
@@ -850,13 +855,35 @@ export class IndicatorEngine {
       else delete config.interval;
     }
     if (moved && data) {
-      const readers = this.intervalDependents();
-      if (readers.size > 0) {
-        const full = this.waitingOn(data).full;
-        for (const id of readers) full.add(id);
-      }
+      this.computeAgain(this.dependentsOf('readsInterval'), data);
     }
     return changed;
+  }
+
+  /**
+   * What the chart's symbol is (`config.symbol`); null when not known. True
+   * when it changed and an instance's values depend on it (`readsSymbol`).
+   * With `data`, those and the ones that read their lines are computed
+   * again before the next read; without, the caller recomputes.
+   */
+  setSymbol(symbol: IndicatorSymbol | null, data?: DataSeries): boolean {
+    if (JSON.stringify(symbol) === JSON.stringify(this.symbol)) return false;
+    const next = symbol ? Object.freeze({ ...symbol }) : null;
+    this.symbol = next;
+    for (const config of this.configs()) {
+      if (next) config.symbol = next;
+      else delete config.symbol;
+    }
+    const readers = this.dependentsOf('readsSymbol');
+    if (data) this.computeAgain(readers, data);
+    return readers.size > 0;
+  }
+
+  /** Have instances computed again in full before the next read. */
+  private computeAgain(ids: ReadonlySet<string>, data: DataSeries): void {
+    if (ids.size === 0) return;
+    const full = this.waitingOn(data).full;
+    for (const id of ids) full.add(id);
   }
 
   /** Every instance's config, and that of what waits to take its place. */
@@ -866,14 +893,14 @@ export class IndicatorEngine {
 
   /** Whether an instance's values depend on the chart's interval. */
   readsInterval(): boolean {
-    return this.intervalDependents().size > 0;
+    return this.dependentsOf('readsInterval').size > 0;
   }
 
-  /** The instances a change of the interval moves: those that read it, and those that read their lines. */
-  private intervalDependents(): Set<string> {
+  /** The instances a change of the interval or the symbol moves: those that say they read it, and those that read their lines. */
+  private dependentsOf(reads: 'readsInterval' | 'readsSymbol'): Set<string> {
     const out = new Set<string>();
     for (const { plugin, config } of this.instances.values()) {
-      if (plugin.descriptor.readsInterval !== true) continue;
+      if (plugin.descriptor[reads] !== true) continue;
       out.add(config.instanceId);
       for (const id of this.getDependents(config.instanceId)) out.add(id);
     }

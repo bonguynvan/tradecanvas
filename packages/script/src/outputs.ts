@@ -17,21 +17,30 @@ import type {
   ShapeHandle,
   ShapeOptions,
   ShapePosition,
+  ShiftOptions,
 } from './defineScript.js';
 import type { Scope } from './scope.js';
 
-export interface PlotDeclaration {
+/** Where a declaration's bars are drawn, as checked: `offset` only when it is not 0. */
+export interface ShiftDeclaration {
+  readonly offset?: number;
+  readonly last?: number;
+}
+
+export interface PlotDeclaration extends ShiftDeclaration {
   readonly title: string;
   readonly kind: ScriptPlotKind;
   readonly color?: string;
   readonly width?: number;
 }
 
-export interface ShapeDeclaration {
+export interface ShapeDeclaration extends ShiftDeclaration {
   readonly title: string;
   readonly shape: IndicatorMarkerShape;
   readonly position: ShapePosition;
   readonly color?: string;
+  readonly text?: string;
+  readonly textColor?: string;
 }
 
 export interface LevelDeclaration {
@@ -47,7 +56,7 @@ export interface FillDeclaration {
   readonly color?: string;
 }
 
-export interface BackgroundDeclaration {
+export interface BackgroundDeclaration extends ShiftDeclaration {
   readonly title: string;
 }
 
@@ -82,6 +91,8 @@ export interface PlotOutput extends PlotDeclaration {
 export interface ShapeOutput extends ShapeDeclaration {
   /** 1 on the bars it marks. */
   readonly on: Uint8Array;
+  /** Each bar's colour: 0 for the mark's own. */
+  readonly colors: BarColors;
 }
 
 export interface FillOutput extends FillDeclaration {
@@ -130,6 +141,21 @@ export interface ScriptOutput {
 /** The most colours a script's bars take: each bar keeps its colour's place in 16 bits, 0 for none. */
 const MAX_COLORS = 65535;
 
+/** The furthest a plot is drawn from the bar it is set on. */
+const MAX_OFFSET = 500;
+
+/** The longest a mark's words may be: drawn by each mark, every frame. */
+export const MAX_MARK_TEXT = 1000;
+
+/** A declaration's offset and last bars, checked; those that say nothing are left out. */
+function shiftOf(what: string, { offset, last }: ShiftOptions): ShiftDeclaration {
+  if (offset !== undefined && !(Number.isInteger(offset) && Math.abs(offset) <= MAX_OFFSET)) {
+    throw new RangeError(`${what}: offset is a whole number of bars, at most ${MAX_OFFSET} either way, not ${offset}`);
+  }
+  if (last !== undefined && !(Number.isInteger(last) && last >= 0)) throw new RangeError(`${what}: last is a whole number of bars, not ${last}`);
+  return { ...(offset ? { offset } : {}), ...(last !== undefined ? { last } : {}) };
+}
+
 interface PlotSlot {
   declaration: PlotDeclaration;
   values: Column<Float64Array>;
@@ -139,6 +165,7 @@ interface PlotSlot {
 interface ShapeSlot {
   declaration: ShapeDeclaration;
   on: Column<Uint8Array>;
+  colors: Column<Uint16Array>;
 }
 
 interface ColorSlot<D> {
@@ -167,7 +194,10 @@ export class Outputs {
         plot.values.set(bar, Number.NaN);
         plot.colors.set(bar, 0);
       }
-      for (const shape of this.shapes) shape.on.set(bar, 0);
+      for (const shape of this.shapes) {
+        shape.on.set(bar, 0);
+        shape.colors.set(bar, 0);
+      }
       for (const fill of this.fills) fill.colors.set(bar, 0);
       for (const background of this.backgrounds) background.colors.set(bar, 0);
       for (const condition of this.conditions) condition.on.set(bar, 0);
@@ -199,7 +229,7 @@ export class Outputs {
   plot(title: string, options: PlotOptions = {}): PlotHandle {
     this.declaring('plot');
     const slot: PlotSlot = {
-      declaration: { title, kind: options.kind ?? 'line', ...(options.color ? { color: options.color } : {}), ...(options.width ? { width: options.width } : {}) },
+      declaration: { title, kind: options.kind ?? 'line', ...(options.color ? { color: options.color } : {}), ...(options.width ? { width: options.width } : {}), ...shiftOf('plot', options) },
       values: floatColumn(),
       colors: colorColumn(),
     };
@@ -217,14 +247,25 @@ export class Outputs {
 
   shape(title: string, options: ShapeOptions = {}): ShapeHandle {
     this.declaring('shape');
+    if (options.text && options.text.length > MAX_MARK_TEXT) throw new RangeError(`shape: its text is at most ${MAX_MARK_TEXT} characters`);
     const slot: ShapeSlot = {
-      declaration: { title, shape: options.shape ?? 'triangleUp', position: options.position ?? 'belowBar', ...(options.color ? { color: options.color } : {}) },
+      declaration: {
+        title,
+        shape: options.shape ?? 'triangleUp',
+        position: options.position ?? 'belowBar',
+        ...(options.color ? { color: options.color } : {}),
+        ...(options.text ? { text: options.text } : {}),
+        ...(options.textColor ? { textColor: options.textColor } : {}),
+        ...shiftOf('shape', options),
+      },
       on: flagColumn(),
+      colors: colorColumn(),
     };
     this.shapes.push(slot);
     return {
-      set: (on) => {
+      set: (on, color) => {
         slot.on.set(this.scope.bar, on ? 1 : 0);
+        slot.colors.set(this.scope.bar, on && color !== undefined ? this.colorIndex(color) : 0);
         return on;
       },
     };
@@ -249,7 +290,7 @@ export class Outputs {
 
   bgcolor(options: BackgroundOptions = {}): BackgroundHandle {
     this.declaring('bgcolor');
-    const slot: ColorSlot<BackgroundDeclaration> = { declaration: { title: options.title ?? 'Background' }, colors: colorColumn() };
+    const slot: ColorSlot<BackgroundDeclaration> = { declaration: { title: options.title ?? 'Background', ...shiftOf('bgcolor', options) }, colors: colorColumn() };
     this.backgrounds.push(slot);
     return {
       set: (color) => {
@@ -309,7 +350,7 @@ export class Outputs {
     return {
       length,
       plots: this.plots.map((p) => ({ ...p.declaration, values: p.values.view(length), colors: p.colors.view(length) })),
-      shapes: this.shapes.map((s) => ({ ...s.declaration, on: s.on.view(length) })),
+      shapes: this.shapes.map((s) => ({ ...s.declaration, on: s.on.view(length), colors: s.colors.view(length) })),
       levels: [...this.levels],
       fills: this.fills.map((f) => ({ ...f.declaration, colors: f.colors.view(length) })),
       backgrounds: this.backgrounds.map((b) => ({ ...b.declaration, colors: b.colors.view(length) })),

@@ -62,7 +62,9 @@ ALMA, `linreg`, the stochastic, MFI, OBV and `sar` give the values of the built-
 
 `bar.live` is true on the live bar, the last one, which a tick runs again, and false once it closes.
 
-`chart.timeZone` in `setup` is the exchange's zone (`'UTC'` when the chart names none) and `chart.interval` its interval (`'5m'`, null when not known): a script that reads the interval in `setup` is run again when it changes (what it declares, its plots and levels, may not depend on it), and any script is when the zone does. A run without a chart is told by its options, `new ScriptRun(script, params, { exchangeTimeZone, interval })`.
+`chart.timeZone` in `setup` is the exchange's zone (`'UTC'` when the chart names none) and `chart.interval` its interval (`'5m'`, null when not known): a script that reads the interval in `setup` is run again when it changes (what it declares, its plots and levels, may not depend on it), and any script is when the zone does. `chart.dayStart` is when the trading day starts, in minutes after midnight in that zone (1020 for a 17:00 open; 0 for midnight). `chart.symbol` is what is known of the symbol, null when nothing is: its `symbol`, `description`, `exchange`, `type`, `currency`, `pricePrecision`, `minTick` and `pointValue`; a script that reads it in `setup` is run again when it changes. A run without a chart is told by its options, `new ScriptRun(script, params, { exchangeTimeZone, interval, sessionStart, symbol })`.
+
+`bar.lastIndex` is the place of the last bar there is: of the bars loaded, the last of them; of a bar that came after, its own. A script that draws by it (`bar.index > bar.lastIndex - 100`) draws otherwise once its bars are loaded again.
 
 ## Colours, fills, backgrounds
 
@@ -71,6 +73,8 @@ ALMA, `linreg`, the stochastic, MFI, OBV and `sar` give the values of the built-
 - `bgcolor()` returns a background: `.set(color)` shades the pane behind that bar, behind the candles and the levels.
 - `plot(title, { kind: 'area' })` shades the space down to zero under the line.
 - `barcolor()` returns a handle: `.set(color)` paints that bar's candle, in a script drawn over the prices (`overlay: true`), on a chart of candles or OHLC bars.
+- `plot(title, { offset: 26 })` draws a plot 26 bars on of the bars it is set on, past the last bar too (`-26`: 26 bars back; at most 500 either way). Its value at a bar, in the legend and read by alerts and other indicators, is then the one drawn there, and a fill between two plots goes with the first. `{ last: 20 }` draws only what the last 20 bars set. `shape` and `bgcolor` take both.
+- `shape(title, { text: 'Buy', textColor: '#fff' })` writes words by each mark; `shape: 'labelUp'` and `'labelDown'` are bubbles that hold them. `.set(true, color)` gives a bar's mark its own colour.
 - `shape(title, { position: 'top' })` marks the top or the bottom of the pane; in a pane of its own, `'aboveBar'` and `'belowBar'` are the top and the bottom.
 
 ## Labels, lines and boxes
@@ -83,7 +87,7 @@ ALMA, `linreg`, the stochastic, MFI, OBV and `sar` give the values of the built-
 
 ## Higher intervals
 
-`request.security('1h', () => { const avg = ta.sma(20); return (bar) => avg(bar.close); })` in `setup` gives a function to call on every bar: the value of that interval's bars, made of the chart's own (a resample of them, days cut on the exchange's clock). A bar reads the value of the last bar of the higher interval that closed before its own, which never changes after; with `{ live: true }`, the forming bar's as it was then, which repaints. Neither reads a bar after the chart's own. Same symbol only, for now.
+`request.security('1h', () => { const avg = ta.sma(20); return (bar) => avg(bar.close); })` in `setup` gives a function to call on every bar: the value of that interval's bars, made of the chart's own (a resample of them, days cut on the exchange's clock). A bar reads the value of the last bar of the higher interval that closed before its own, which never changes after (`{ atClose: true }`: also on the chart's bar that closes it, once that bar has closed); with `{ live: true }`, the forming bar's as it was then, which repaints. Neither reads a bar after the chart's own. The value may be a number, or anything else a bar returns (a tuple, an object); it is NaN before the first. Same symbol only, for now.
 
 ## Levels
 

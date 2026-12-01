@@ -12,11 +12,18 @@ import type {
 } from '@tradecanvas/commons';
 import { barIndexToX, priceToY } from '../viewport/ScaleMapping.js';
 import { renderPlots } from './plots.js';
+import type { MarkWords } from './marks.js';
 import { renderIndicatorDrawings } from './indicatorDrawings.js';
 import { LinePen, fillDenseBand, isDenseLine } from './linePen.js';
 
 /** The size of an indicator's own words when no theme gives one. */
 const DRAWING_FONT_SIZE = 11;
+
+/** The face of the words by its marks: the theme's. */
+function wordsOf(context: IndicatorRenderContext | undefined): MarkWords | undefined {
+  const theme = context?.theme;
+  return theme ? { fontSize: theme.font.sizeSmall, fontFamily: theme.font.family, ink: theme.text, ground: theme.background } : undefined;
+}
 
 export abstract class IndicatorBase implements IndicatorPlugin {
   abstract descriptor: IndicatorDescriptor;
@@ -57,7 +64,7 @@ export abstract class IndicatorBase implements IndicatorPlugin {
     context?: IndicatorRenderContext,
   ): void {
     if (this.descriptor.plots) {
-      renderPlots(ctx, output, viewport, style, this.descriptor.plots, this.descriptor.fills, this.descriptor.placement === 'overlay', context?.layer, context?.barShape);
+      renderPlots(ctx, output, viewport, style, this.descriptor.plots, this.descriptor.fills, this.descriptor.placement === 'overlay', context?.layer, context?.barShape, wordsOf(context));
     }
     // Its own labels, lines and boxes, over its plots: never behind the bars.
     if (output.drawings && context?.layer !== 'background') {

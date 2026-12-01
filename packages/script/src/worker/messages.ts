@@ -49,6 +49,8 @@ export interface PatchResponse {
   from: number;
   /** A point a bar, from `from` to the run's last bar. */
   points: (IndicatorValue | null)[];
+  /** What is drawn past the run's last bar, when plots are drawn on. */
+  ahead?: (IndicatorValue | null)[];
   palette: string[];
   drawings: IndicatorDrawing[];
   errors: ScriptError[];
