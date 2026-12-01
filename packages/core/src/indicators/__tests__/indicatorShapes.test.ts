@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { IndicatorDrawing, IndicatorLineDrawing, ViewportState } from '@tradecanvas/commons';
 import { renderIndicatorDrawings } from '../indicatorDrawings.js';
 
-interface Mark { op: 'stroke' | 'fill' | 'text'; color: string; points: { x: number; y: number }[]; rects: { x: number; y: number; w: number; h: number }[]; text?: string; at?: { x: number; y: number }; align?: string; font?: string; closed?: boolean }
+interface Mark { op: 'stroke' | 'fill' | 'text' | 'halo'; color: string; points: { x: number; y: number }[]; rects: { x: number; y: number; w: number; h: number }[]; text?: string; at?: { x: number; y: number }; align?: string; font?: string; closed?: boolean }
 
 function recorder() {
   const marks: Mark[] = [];
@@ -20,6 +20,7 @@ function recorder() {
     fill() { marks.push({ op: 'fill', color: this.fillStyle, points, rects }); },
     stroke() { marks.push({ op: 'stroke', color: this.strokeStyle, points, rects, closed }); },
     fillText(text: string, x: number, y: number) { marks.push({ op: 'text', color: this.fillStyle, points: [], rects: [], text, at: { x, y }, align: this.textAlign, font: this.font }); },
+    strokeText(text: string, x: number, y: number) { marks.push({ op: 'halo', color: this.strokeStyle, points: [], rects: [], text, at: { x, y } }); },
     measureText(text: string) { return { width: text.length * 6 }; },
     setLineDash() {}, save() {}, restore() {},
   };
@@ -106,6 +107,15 @@ describe('the space between two lines', () => {
     expect(Math.max(...carried.points.map((p) => p.x))).toBe(100);
   });
 
+  it('is there while its area is in view, though a line of it is not', () => {
+    const gone: IndicatorLineDrawing = { kind: 'line', from: { bar: -20, value: 80 }, to: { bar: -10, value: 80 } };
+    const long: IndicatorLineDrawing = { kind: 'line', from: { bar: -20, value: 60 }, to: { bar: 8, value: 60 } };
+    const [fill] = draw([{ kind: 'lineFill', lines: [gone, long], color: '#f' }]);
+    expect(Math.max(...fill.points.map((p) => p.x))).toBe(84);
+    expect(Math.min(...fill.points.map((p) => p.x))).toBe(-50);
+    expect(draw([{ kind: 'lineFill', lines: [gone, { ...long, to: { bar: -9, value: 60 } }], color: '#f' }])).toEqual([]);
+  });
+
   it('is left out where a line lacks a point, or there are not two', () => {
     expect(draw([{ kind: 'lineFill', lines: [a, { ...b, to: undefined as never }], color: '#f' }])).toEqual([]);
     expect(draw([{ kind: 'lineFill', lines: [a] as never, color: '#f' }])).toEqual([]);
@@ -152,6 +162,15 @@ describe('words of an indicator’s shapes', () => {
   it('are written in a box at the size asked', () => {
     const words = draw([{ kind: 'box', from: { bar: 1, value: 90 }, to: { bar: 8, value: 10 }, text: 'x', textSize: 18 }]).find((m) => m.op === 'text')!;
     expect(words.font).toContain('18px');
+  });
+});
+
+describe('a label in a colour that cannot be read', () => {
+  it('has the chart’s ink, its ground about it', () => {
+    const r = recorder();
+    renderIndicatorDrawings(r.ctx, [{ kind: 'label', at: { bar: 5, value: 50 }, text: 'x', color: 'yellow' }], viewport, style, 11, 'sans-serif', '#ink', '#ground');
+    expect(r.marks.find((m) => m.op === 'halo')?.color).toBe('#ground');
+    expect(r.marks.find((m) => m.op === 'text')?.color).toBe('#ink');
   });
 });
 

@@ -48,13 +48,12 @@ function drawBox(box: IndicatorBoxDrawing, d: Draw): void {
     stroke(d, edge, box.width ?? 1, box.lineStyle);
   }
   if (box.text) {
-    d.ctx.fillStyle = box.textColor ?? (edge === 'transparent' ? d.ink : edge);
-    drawBoxText(box, box.text, { x, y, width, height }, d);
+    drawBoxText(box, box.text, box.textColor ?? (edge === 'transparent' ? d.ink : edge), { x, y, width, height }, d);
   }
 }
 
 /** A box's text, in the part of it in view: a wide box half off the pane keeps its words on it. */
-function drawBoxText(box: IndicatorBoxDrawing, text: string, at: { x: number; y: number; width: number; height: number }, d: Draw): void {
+function drawBoxText(box: IndicatorBoxDrawing, text: string, ink: string, at: { x: number; y: number; width: number; height: number }, d: Draw): void {
   const pane = d.viewport.chartRect;
   const inner = { left: Math.max(at.x, pane.x), right: Math.min(at.x + at.width, pane.x + pane.width) };
   const { left, right } = inner.right > inner.left ? inner : { left: at.x, right: at.x + at.width };
@@ -64,7 +63,7 @@ function drawBoxText(box: IndicatorBoxDrawing, text: string, at: { x: number; y:
   const size = box.textSize ?? d.fontSize;
   const half = wordsSize(d, lines, size).height / 2 + BOX_PAD;
   const y = box.verticalAlign === 'top' ? at.y + half : box.verticalAlign === 'bottom' ? at.y + at.height - half : at.y + at.height / 2;
-  writeWords(d, lines, x, y, size, align);
+  writeWords(d, lines, x, y, size, align, { ink });
 }
 
 type LabelPosition = NonNullable<IndicatorLabelDrawing['position']>;
@@ -138,10 +137,10 @@ function drawLabel(label: IndicatorLabelDrawing, d: Draw): void {
     // One beside its point that had to move over it has nowhere to point from.
     if (position !== 'center' && (!beside || left === asked)) drawPointer(position, { left, top, width, height }, at, d);
   }
-  ctx.fillStyle = label.textColor ?? inkFor(isBubble ? fill : undefined, d);
   const align = label.align ?? 'center';
   const x = align === 'left' ? left + LABEL_PAD_X : align === 'right' ? left + width - LABEL_PAD_X : left + width / 2;
-  writeWords(d, lines, x, top + height / 2, size, align);
+  const ink = label.textColor !== undefined ? { ink: label.textColor } : isBubble ? inkFor([fill], d) : { ink: d.ink };
+  writeWords(d, lines, x, top + height / 2, size, align, ink);
 }
 
 /**
@@ -159,9 +158,10 @@ export function renderIndicatorDrawings(
   fontSize: number,
   fontFamily?: string,
   ink?: string,
+  ground?: string,
 ): void {
   if (drawings.length === 0) return;
-  const d = drawOf(ctx, viewport, style, { fontSize, fontFamily, ink });
+  const d = drawOf(ctx, viewport, style, { fontSize, fontFamily, ink, ground });
   faded(ctx, style, () => {
     for (const drawing of drawings) if (drawing.kind === 'lineFill') drawLineFill(drawing, d);
     for (const drawing of drawings) {

@@ -1538,7 +1538,7 @@ const SCENES = {
           upper, lower, { kind: 'lineFill', lines: [upper, lower], color: 'rgba(41, 98, 255, 0.12)' },
           { kind: 'polyline', points: [70, 62, 55, 48, 40].map((back, i) => at(back, i % 2 ? 'high' : 'low')), color: '#f7931a', width: 2 },
           { kind: 'polyline', curved: true, closed: true, points: [at(36, 'low'), at(30, 'high'), at(24, 'high'), at(20, 'low')], color: '#9c27b0', fill: 'rgba(156, 39, 176, 0.2)' },
-          { kind: 'box', from: at(16, 'high'), to: at(4, 'low'), color: DOWN, fill: 'rgba(242, 54, 69, 0.15)', extend: 'right', text: 'Supply\n4h', align: 'right', verticalAlign: 'top' },
+          { kind: 'box', from: { bar: n - 16, value: Math.min(...data.slice(-40).map((b) => b.low)) - 100 }, to: { bar: n - 4, value: Math.min(...data.slice(-40).map((b) => b.low)) - 600 }, color: DOWN, fill: 'rgba(242, 54, 69, 0.15)', extend: 'right', text: 'Supply\n4h', align: 'left', verticalAlign: 'top' },
           { kind: 'label', at: at(0, 'close'), text: 'Entry 64.2k\nStop 63.1k', position: 'right', align: 'left', color: '#363a45' },
           { kind: 'label', at: at(60, 'low'), text: 'Left', position: 'left', color: UP },
           { kind: 'table', position: 'top-left', columns: 2, rows: 4, background: theme === 'dark' ? '#1e222d' : '#f0f3fa', frameColor: '#787b86', cells: [cell(0, 0, 'Structure', { columnSpan: 2, color: '#2962ff' }), ...figures(data)] },

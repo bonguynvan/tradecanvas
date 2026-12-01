@@ -1,5 +1,5 @@
 import type { IndicatorDrawing, IndicatorTableCell, IndicatorTableDrawing, Rect, ViewportState } from '@tradecanvas/commons';
-import { alphaOf } from '@tradecanvas/commons';
+import { crispBox, crispX, crispY } from '../charts/pixelGrid.js';
 import { drawOf, faded, inkFor, linesOf, wordsHeight, wordsSize, writeWords, type Draw, type ShapeStyle, type Words } from './indicatorDraw.js';
 
 /** Room between a table and its pane's edges, and between it and what it keeps clear of. */
@@ -9,6 +9,8 @@ const PAD_X = 6;
 const PAD_Y = 4;
 /** The least a table is made smaller to fit its pane: past it, it runs off. */
 const LEAST_SCALE = 0.5;
+/** The sizes tried where there is less room than the pane. */
+const SCALES = [0.85, 0.7, 0.6, LEAST_SCALE];
 /** The most columns and rows a table has, and cells it draws. */
 const MOST_TRACKS = 100;
 const MOST_CELLS = 2000;
@@ -94,70 +96,83 @@ function layOut(table: IndicatorTableDrawing, measured: readonly Cell[], scale: 
 
 const crosses = (a: Rect, b: Rect) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
-/** Where a table goes: its place in the pane, down (or up, at the foot) past what is there; where it was when the pane has no more room. */
-function placeTable(table: IndicatorTableDrawing, { width, height }: Layout, pane: Rect, taken: readonly Rect[]): Rect {
+/** Where a table goes when the pane is clear: in its place, its head and its left side on the pane when it is larger. */
+function seatOf(table: IndicatorTableDrawing, { width, height }: Layout, pane: Rect): Rect {
   const [vertical, horizontal] = table.position.split('-');
   const x = horizontal === 'left' ? pane.x + MARGIN : horizontal === 'right' ? pane.x + pane.width - MARGIN - width : pane.x + (pane.width - width) / 2;
   const y = vertical === 'top' ? pane.y + MARGIN : vertical === 'bottom' ? pane.y + pane.height - MARGIN - height : pane.y + (pane.height - height) / 2;
-  const start = { x: Math.round(x), y: Math.round(y), width, height };
-  if (vertical === 'middle') return start;
-  let box = start;
-  // Each step leaves one box behind it: no more of them than there are boxes.
-  for (let i = 0; i <= taken.length; i++) {
-    const at = box;
-    const hit = taken.find((other) => crosses(at, other));
-    if (!hit) return box;
-    box = { ...box, y: Math.round(vertical === 'top' ? hit.y + hit.height + MARGIN : hit.y - MARGIN - height) };
-    if (box.y < pane.y || box.y + height > pane.y + pane.height) return start;
-  }
-  return start;
+  return { x: Math.round(Math.max(pane.x + MARGIN, x)), y: Math.round(Math.max(pane.y + MARGIN, y)), width, height };
+}
+
+/**
+ * The place nearest a table's own that is clear of what is there: down from
+ * the top, up from the foot, either way from the middle; null when the pane
+ * has no such room.
+ */
+function clearPlace(table: IndicatorTableDrawing, layout: Layout, pane: Rect, taken: readonly Rect[]): Rect | null {
+  const seat = seatOf(table, layout, pane);
+  const beside = taken.filter((box) => box.x < seat.x + seat.width && seat.x < box.x + box.width);
+  const under = beside.map((box) => Math.round(box.y + box.height + MARGIN));
+  const over = beside.map((box) => Math.round(box.y - MARGIN - seat.height));
+  const [vertical] = table.position.split('-');
+  const rows = vertical === 'top' ? under.filter((y) => y > seat.y) : vertical === 'bottom' ? over.filter((y) => y < seat.y) : [...under, ...over];
+  const fits = (box: Rect) => box.y >= pane.y && box.y + box.height <= pane.y + pane.height && !beside.some((other) => crosses(box, other));
+  const places = [seat.y, ...rows].sort((a, b) => Math.abs(a - seat.y) - Math.abs(b - seat.y)).map((y) => ({ ...seat, y }));
+  return places.find(fits) ?? null;
 }
 
 function paint(d: Draw, box: Rect, color: string): void {
+  const at = crispBox(d.ctx, box.x, box.y, box.width, box.height);
   d.ctx.beginPath();
-  d.ctx.rect(box.x, box.y, box.width, box.height);
+  d.ctx.rect(at.x, at.y, at.w, at.h);
   d.ctx.fillStyle = color;
   d.ctx.fill();
 }
 
-/** The outlines of boxes, in one: where two meet there is one line. */
+/** The outlines of boxes, in one: where two meet there is one line, on whole pixels of the screen. */
 function outline(d: Draw, boxes: readonly Rect[], color: string, width: number): void {
   const { ctx } = d;
   // The middle of a line of an odd width is between two pixels.
   const half = Math.round(width) % 2 === 1 ? 0.5 : 0;
   ctx.beginPath();
-  for (const box of boxes) ctx.rect(box.x + half, box.y + half, box.width, box.height);
+  for (const box of boxes) {
+    const left = crispX(ctx, box.x + half, width).x;
+    const top = crispY(ctx, box.y + half, width).y;
+    ctx.rect(left, top, crispX(ctx, box.x + box.width + half, width).x - left, crispY(ctx, box.y + box.height + half, width).y - top);
+  }
   ctx.strokeStyle = color;
-  ctx.lineWidth = width;
+  ctx.lineWidth = crispX(ctx, 0, width).width;
   ctx.stroke();
 }
 
 function drawCell({ cell, lines, size }: Cell, box: Rect, d: Draw, background: string | undefined, scale: number): void {
   if (cell.color) paint(d, box, cell.color);
   if (lines.length === 0) return;
-  const painted = cell.color && (alphaOf(cell.color) ?? 1) > 0 ? cell.color : background;
-  d.ctx.fillStyle = cell.textColor ?? inkFor(painted, d);
+  const own = inkFor([background, cell.color], d);
+  const ink = cell.textColor === undefined ? own : { ...own, ink: cell.textColor };
   const align = cell.align ?? 'center';
   const x = align === 'left' ? box.x + PAD_X * scale : align === 'right' ? box.x + box.width - PAD_X * scale : box.x + box.width / 2;
   const half = wordsHeight(lines, size) / 2 + PAD_Y * scale;
   const y = cell.verticalAlign === 'top' ? box.y + half : cell.verticalAlign === 'bottom' ? box.y + box.height - half : box.y + box.height / 2;
-  writeWords(d, lines, x, y, size, align);
+  writeWords(d, lines, x, y, size, align, ink);
 }
 
 /** A table; the box it took, null with nothing in it. */
 function drawTable(table: IndicatorTableDrawing, d: Draw, taken: readonly Rect[]): Rect | null {
   const pane = d.viewport.chartRect;
-  let scale = 1;
   // Measured once: words made smaller take as much less room.
   const cells = cellsOf(table, d);
-  let layout = layOut(table, cells, scale);
-  if (layout.width <= 0 || layout.height <= 0) return null;
-  const fit = Math.min((pane.width - MARGIN * 2) / layout.width, (pane.height - MARGIN * 2) / layout.height);
-  if (fit < 1) {
-    scale = Math.max(LEAST_SCALE, fit);
-    layout = layOut(table, cells, scale);
-  }
-  const box = placeTable(table, layout, pane, taken);
+  const whole = layOut(table, cells, 1);
+  if (whole.width <= 0 || whole.height <= 0) return null;
+  const fit = Math.min(1, (pane.width - MARGIN * 2) / whole.width, (pane.height - MARGIN * 2) / whole.height);
+  const largest = Math.max(LEAST_SCALE, fit);
+  // As large as the room that is clear lets it be, or over what is there when no size of it is.
+  const tries = [largest, ...SCALES.filter((s) => s < largest)].map((scale) => ({ scale, layout: layOut(table, cells, scale) }));
+  const clear = tries.reduce<{ scale: number; layout: Layout; box: Rect } | null>((found, one) => {
+    const box = found ? null : clearPlace(table, one.layout, pane, taken);
+    return box ? { ...one, box } : found;
+  }, null);
+  const { scale, layout, box } = clear ?? { ...tries[0], box: seatOf(table, tries[0].layout, pane) };
   if (table.background) paint(d, box, table.background);
   const boxes = layout.cells.map((cell) => ({
     cell,

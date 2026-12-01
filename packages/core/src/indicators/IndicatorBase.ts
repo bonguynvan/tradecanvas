@@ -69,7 +69,7 @@ export abstract class IndicatorBase implements IndicatorPlugin {
     // Its own labels, lines and boxes, over its plots: never behind the bars. Its tables the engine draws, over every indicator.
     if (output.drawings && context?.layer !== 'background') {
       const theme = context?.theme;
-      renderIndicatorDrawings(ctx, output.drawings, viewport, style, theme?.font.sizeSmall ?? DRAWING_FONT_SIZE, theme?.font.family, theme?.text);
+      renderIndicatorDrawings(ctx, output.drawings, viewport, style, theme?.font.sizeSmall ?? DRAWING_FONT_SIZE, theme?.font.family, theme?.text, theme?.background);
     }
   }
 

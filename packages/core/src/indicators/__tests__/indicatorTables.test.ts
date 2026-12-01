@@ -4,7 +4,7 @@ import { renderIndicatorTables } from '../indicatorTables.js';
 import { IndicatorBase } from '../IndicatorBase.js';
 import { IndicatorEngine } from '../IndicatorEngine.js';
 
-interface Mark { op: 'stroke' | 'fill' | 'text'; color: string; font: string; points: { x: number; y: number }[]; rects: Rect[]; text?: string; at?: { x: number; y: number }; align?: string }
+interface Mark { op: 'stroke' | 'fill' | 'text' | 'halo'; color: string; font: string; points: { x: number; y: number }[]; rects: Rect[]; text?: string; at?: { x: number; y: number }; align?: string }
 
 function recorder() {
   const marks: Mark[] = [];
@@ -21,6 +21,7 @@ function recorder() {
     fill() { marks.push({ op: 'fill', color: this.fillStyle, font: this.font, points, rects }); },
     stroke() { marks.push({ op: 'stroke', color: this.strokeStyle, font: this.font, points, rects }); },
     fillText(text: string, x: number, y: number) { marks.push({ op: 'text', color: this.fillStyle, font: this.font, points: [], rects: [], text, at: { x, y }, align: this.textAlign }); },
+    strokeText(text: string, x: number, y: number) { marks.push({ op: 'halo', color: this.strokeStyle, font: this.font, points: [], rects: [], text, at: { x, y }, align: this.textAlign }); },
     measureText(text: string) { return { width: text.length * Number.parseFloat(this.font) * 0.6 }; },
     setLineDash() {}, save() {}, restore() {},
   };
@@ -34,9 +35,9 @@ const viewport = {
 } as ViewportState;
 const style = { colors: ['#first'], lineWidths: [1], opacity: 1 };
 let boxes: readonly Rect[] = [];
-const draw = (drawings: IndicatorDrawing[], taken?: readonly Rect[]) => {
+const draw = (drawings: IndicatorDrawing[], taken?: readonly Rect[], onChart?: string) => {
   const r = recorder();
-  boxes = renderIndicatorTables(r.ctx, drawings, viewport, style, { fontSize: 10, fontFamily: 'sans-serif', ink: '#ink' }, taken);
+  boxes = renderIndicatorTables(r.ctx, drawings, viewport, style, { fontSize: 10, fontFamily: 'sans-serif', ink: '#ink', ground: onChart }, taken);
   return r.marks;
 };
 const table = (over: Partial<IndicatorTableDrawing> = {}): IndicatorTableDrawing => ({
@@ -86,6 +87,21 @@ describe('a table an indicator draws', () => {
       expect(texts(draw([table({ cells: [{ column: 0, row: 0, text: 'x', color }] })]))[0].color).toBe('#ink');
       expect(texts(draw([table({ background: '#ffffff', cells: [{ column: 0, row: 0, text: 'x', color: '#00000000' }] })]))[0].color).toBe('#131722');
     }
+  });
+
+  it('reads a tinted cell over what is behind it: the table, and the chart', () => {
+    const ink = (over: Partial<IndicatorTableDrawing>, color: string | undefined, chart: string) => {
+      const marks = draw([table({ ...over, cells: [{ column: 0, row: 0, text: 'x', ...(color ? { color } : {}) }] })], [], chart);
+      return { ink: texts(marks)[0].color, halo: marks.find((m) => m.op === 'halo')?.color };
+    };
+    expect(ink({ background: '#f0f3fa' }, 'rgba(242, 54, 69, 0.2)', '#131722')).toEqual({ ink: '#131722', halo: undefined });
+    expect(ink({ background: '#101418' }, 'rgba(242, 54, 69, 0.2)', '#ffffff')).toEqual({ ink: '#ffffff', halo: undefined });
+    expect(ink({}, 'rgba(242, 54, 69, 0.2)', '#131722').ink).toBe('#ffffff');
+    expect(ink({ background: 'rgba(0, 0, 0, 0.1)' }, undefined, '#ffffff').ink).toBe('#131722');
+    // With nothing painted, or a colour that cannot be read: the chart's ink, its ground about it.
+    expect(ink({}, undefined, '#131722')).toEqual({ ink: '#ink', halo: '#131722' });
+    expect(ink({}, '#00000000', '#131722')).toEqual({ ink: '#ink', halo: '#131722' });
+    expect(ink({}, 'yellow', '#131722')).toEqual({ ink: '#ink', halo: '#131722' });
   });
 
   it('writes a cell as asked: its size, its colour, its side, its lines', () => {
@@ -153,6 +169,38 @@ describe('a table an indicator draws', () => {
     expect(r.y + r.height).toBeLessThanOrEqual(290);
     const full = draw([table({ position: 'top-left', background: '#bg' })], [{ x: 10, y: 20, width: 400, height: 290 }]);
     expect(ground(full).y).toBeLessThan(40);
+  });
+
+  it('goes to the nearest place that is clear in the middle too, over or under what is there', () => {
+    const at = (taken: Rect[]) => ground(draw([table({ position: 'middle-center', background: '#bg' })], taken));
+    const free = at([]);
+    const under = at([{ x: 150, y: free.y - 60, width: 120, height: 80 }]);
+    expect(under.y).toBeGreaterThanOrEqual(free.y + 20);
+    const over = at([{ x: 150, y: free.y + 10, width: 120, height: 100 }]);
+    expect(over.y + over.height).toBeLessThanOrEqual(free.y + 10);
+    // One indicator's own, too.
+    const marks = draw([table({ position: 'top-left', background: '#a', rows: 12, cells: Array.from({ length: 12 }, (_, row) => ({ column: 0, row, text: 'row' })) }), table({ position: 'middle-left', background: '#b' })]);
+    const [a, b] = [ground(marks, '#a'), ground(marks, '#b')];
+    expect(b.y >= a.y + a.height || b.y + b.height <= a.y).toBe(true);
+  });
+
+  it('is made smaller where that fits it in the room that is left', () => {
+    const rows = Array.from({ length: 10 }, (_, row) => ({ column: 0, row, text: 'row' }));
+    const of = (taken: Rect[]) => ground(draw([table({ position: 'top-left', columns: 1, rows: 10, cells: rows, background: '#bg' })], taken));
+    const whole = of([]);
+    const left = of([{ x: 10, y: 20, width: 400, height: 300 - whole.height + 20 }]);
+    expect(left.height).toBeLessThan(whole.height);
+    expect(left.y + left.height).toBeLessThanOrEqual(320);
+    expect(left.y).toBeGreaterThanOrEqual(20 + 300 - whole.height + 20);
+  });
+
+  it('keeps its head on the pane when it is too high for it', () => {
+    const rows = Array.from({ length: 100 }, (_, row) => ({ column: 0, row, text: 'row' }));
+    for (const position of ['top-right', 'middle-right', 'bottom-right'] as const) {
+      const r = ground(draw([table({ position, columns: 1, rows: 100, cells: rows, background: '#bg' })]));
+      expect(r.y).toBeGreaterThanOrEqual(20);
+      expect(r.y).toBeLessThan(30);
+    }
   });
 
   it('passes over cells that are not in it, or not cells', () => {

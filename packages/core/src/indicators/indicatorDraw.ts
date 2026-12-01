@@ -1,5 +1,5 @@
 import type { IndicatorPoint, LineStyle, ResolvedIndicatorStyle, ViewportState } from '@tradecanvas/commons';
-import { alphaOf, inkOn, lineDash } from '@tradecanvas/commons';
+import { alphaOf, inkOn, lineDash, shownOver } from '@tradecanvas/commons';
 import { barIndexToX, priceToYMapper } from '../viewport/ScaleMapping.js';
 
 /** The dash of a dashed line an indicator draws: as its dashed plots. */
@@ -11,6 +11,8 @@ const LIGHT_INK = '#ffffff';
 const DARK_INK = '#131722';
 /** Less painted than this, the chart shows through more than what is painted. */
 const HALF_PAINTED = 0.5;
+/** The ground about words with nothing behind them, px across the stroke. */
+const HALO_WIDTH = 3;
 
 /** What an indicator's shapes are drawn with. */
 export interface Draw {
@@ -21,6 +23,8 @@ export interface Draw {
   color: string;
   /** The chart's text colour: words with no bubble behind them. */
   ink: string;
+  /** What the chart is drawn on, when known. */
+  ground?: string;
   fontSize: number;
   fontFamily: string;
 }
@@ -37,10 +41,11 @@ export interface Words {
   fontSize: number;
   fontFamily?: string;
   ink?: string;
+  ground?: string;
 }
 
-export function drawOf(ctx: CanvasRenderingContext2D, viewport: ViewportState, style: ShapeStyle, { fontSize, fontFamily = FONT_FAMILY, ink = INK }: Words): Draw {
-  return { ctx, viewport, toY: priceToYMapper(viewport), color: style.colors[0] ?? ink, ink, fontSize, fontFamily };
+export function drawOf(ctx: CanvasRenderingContext2D, viewport: ViewportState, style: ShapeStyle, { fontSize, fontFamily = FONT_FAMILY, ink = INK, ground }: Words): Draw {
+  return { ctx, viewport, toY: priceToYMapper(viewport), color: style.colors[0] ?? ink, ink, ground, fontSize, fontFamily };
 }
 
 /** Draw faded as the indicator is, the context left as found: the chart draws the next indicator on it. */
@@ -54,9 +59,26 @@ export function faded(ctx: CanvasRenderingContext2D, style: ShapeStyle, draw: ()
   }
 }
 
-/** The ink of words on what is painted behind them: one that reads on it; the chart's own where it shows through. */
-export const inkFor = (behind: string | undefined, d: Draw): string =>
-  behind === undefined || (alphaOf(behind) ?? 1) < HALF_PAINTED ? d.ink : inkOn(behind, LIGHT_INK, DARK_INK);
+/** The ink of words on what is painted behind them, and what goes about them where nothing is. */
+export interface Ink {
+  ink: string;
+  halo?: string;
+}
+
+/**
+ * The ink that reads on what is painted behind words, one over another, the
+ * chart's ground under them all; the chart's own, with its ground about the
+ * words, where nothing is painted or its colour cannot be read.
+ */
+export function inkFor(painted: readonly (string | undefined)[], d: Draw): Ink {
+  const layers = painted.filter((color): color is string => color !== undefined && color !== '' && (alphaOf(color) ?? 1) > 0);
+  const top = layers[layers.length - 1];
+  const own: Ink = d.ground === undefined ? { ink: d.ink } : { ink: d.ink, halo: d.ground };
+  // With no ground known, a thin tint is read as the chart that shows through it.
+  if (top === undefined || (d.ground === undefined && layers.every((color) => (alphaOf(color) ?? 1) < HALF_PAINTED))) return own;
+  const shown = layers.reduce((under, color) => shownOver(color, under), d.ground ?? top);
+  return alphaOf(shown) === null ? own : { ink: inkOn(shown, LIGHT_INK, DARK_INK) };
+}
 
 export type Align = 'left' | 'center' | 'right';
 export type VerticalAlign = 'top' | 'middle' | 'bottom';
@@ -102,12 +124,19 @@ export function wordsSize(d: Draw, lines: readonly string[], size: number): { wi
 export const wordsHeight = (lines: readonly string[], size: number): number => size + (lines.length - 1) * size * LINE_HEIGHT;
 
 /** Words about a point: `x` their left, middle or right, `y` the middle of them all. */
-export function writeWords(d: Draw, lines: readonly string[], x: number, y: number, size: number, align: Align): void {
+export function writeWords(d: Draw, lines: readonly string[], x: number, y: number, size: number, align: Align, { ink, halo }: Ink): void {
   const { ctx } = d;
   ctx.font = `${size}px ${d.fontFamily}`;
   ctx.textAlign = align;
   ctx.textBaseline = 'middle';
   const step = size * LINE_HEIGHT;
   const first = y - ((lines.length - 1) * step) / 2;
+  if (halo !== undefined) {
+    ctx.strokeStyle = halo;
+    ctx.lineWidth = HALO_WIDTH;
+    ctx.lineJoin = 'round';
+    lines.forEach((line, i) => ctx.strokeText(line, x, first + i * step));
+  }
+  ctx.fillStyle = ink;
   lines.forEach((line, i) => ctx.fillText(line, x, first + i * step));
 }

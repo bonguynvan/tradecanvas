@@ -781,10 +781,10 @@ export class IndicatorEngine {
   private renderTables(ctx: CanvasRenderingContext2D, of: readonly IndicatorInstance[], viewport: ViewportState, taken: () => readonly Rect[]): void {
     const shown = of.filter((instance) => isShown(instance) && hasTables(instance.output?.drawings));
     if (shown.length === 0) return;
-    const { font, text } = this.theme;
+    const { font, text, background } = this.theme;
     shown.reduce(
       (boxes, { output, style }) =>
-        renderIndicatorTables(ctx, output?.drawings ?? [], viewport, style, { fontSize: font.sizeSmall, fontFamily: font.family, ink: text }, boxes),
+        renderIndicatorTables(ctx, output?.drawings ?? [], viewport, style, { fontSize: font.sizeSmall, fontFamily: font.family, ink: text, ground: background }, boxes),
       taken(),
     );
   }

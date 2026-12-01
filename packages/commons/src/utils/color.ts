@@ -89,6 +89,15 @@ export function alphaOf(color: string): number | null {
   return color.trim() === 'transparent' ? 0 : parseColor(color)?.a ?? null;
 }
 
+/** What `color` shows over an opaque `under`: `color` as it is when it is opaque, or when either can't be read. */
+export function shownOver(color: string, under: string): string {
+  const top = parseColor(color);
+  const below = parseColor(under);
+  if (!top || !below || top.a >= 1) return color;
+  const channel = (a: number, b: number) => Math.round(a * top.a + b * (1 - top.a));
+  return `rgb(${channel(top.r, below.r)}, ${channel(top.g, below.g)}, ${channel(top.b, below.b)})`;
+}
+
 /** A colour's WCAG relative luminance, 0 (black) to 1 (white); null for a colour it can't read. */
 function relativeLuminance(color: string): number | null {
   const c = parseColor(color);
