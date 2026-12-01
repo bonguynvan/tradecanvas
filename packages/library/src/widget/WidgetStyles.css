@@ -5141,7 +5141,7 @@
 .tcw-alerts-row-fields:has(> input[hidden]) { grid-template-columns: 1fr; }
 .tcw-alerts-options { align-items: center; }
 .tcw-alerts-times,
-.tcw-alerts-row-fields:has(> .tcw-alerts-check[hidden]) { grid-template-columns: 1fr; }
+.tcw-alerts-options { grid-template-columns: 1fr; }
 .tcw-alerts-form .tcw-alerts-check {
   display: inline-flex;
   align-items: center;

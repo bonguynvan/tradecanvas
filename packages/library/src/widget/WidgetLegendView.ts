@@ -258,7 +258,7 @@ export class WidgetLegendView {
     if (above !== 'price' && can('price')) entries.push({ id: 'move:price', label: this.host.t('legend.movePrice'), icon: 'trendingUp' });
     // Settings and remove go with the row's own buttons.
     const row: ContextMenuEntry[] = [];
-    if (this.host.alerting.canOpenForm && this.host.featureState['indicatorLegend.alert']) row.push({ id: 'alert', label: this.host.t('drawingSettings.addAlert'), icon: 'bell' });
+    if (this.host.featureState['indicatorLegend.alert'] && this.host.alerting.canWatch(instanceId)) row.push({ id: 'alert', label: this.host.t('drawingSettings.addAlert'), icon: 'bell' });
     if (this.host.featureState.indicatorSettings && this.host.featureState['indicatorLegend.settings']) {
       row.push({ id: 'settings', label: this.host.t('legend.settings'), icon: 'settings' });
     }

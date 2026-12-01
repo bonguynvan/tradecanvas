@@ -1538,8 +1538,7 @@ export class ChartWidget {
       onClose: () => this.docking.closePanelByHand('alerts'),
       onAdd: ({ price, condition, message, channel, label, options }) => {
         try {
-          const made = this.chart.addAlert(price, condition, message, channel, label, options);
-          if (made && options.drawing && channel === 'price') this.alerting.sayDrawingAlert(options.drawing);
+          this.chart.addAlert(price, condition, message, channel, label, options);
           return true;
         } catch {
           this.say(this.t('alerts.invalid'), 'error');
@@ -1558,8 +1557,8 @@ export class ChartWidget {
 
     // Keep the panel list and toasts in sync with the chart's AlertManager.
     this.chart.on('alertAdd', () => this.alerting.refreshAlerts());
-    // What the form compares with: a drawing added or gone while it is open.
-    for (const event of ['drawingCreate', 'drawingRemove'] as const) this.chart.on(event, () => this.alerting.refreshOpen());
+    // What the form and the list name, as it comes, goes and changes while they are open.
+    for (const event of ['drawingCreate', 'drawingRemove', 'indicatorAdd', 'indicatorRemove', 'indicatorChange'] as const) this.chart.on(event, () => this.alerting.refreshOpen());
     this.chart.on('alertRemove', () => this.alerting.refreshAlerts());
     this.chart.on('alertUpdate', () => this.alerting.refreshAlerts());
     this.chart.on('alertExpired', (e) => {

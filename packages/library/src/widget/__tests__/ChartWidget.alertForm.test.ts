@@ -53,9 +53,8 @@ describe('the alert form, opened for something', () => {
     expect(widget.getChart().getAlerts()).toMatchObject([{ channel: `${ema}:value`, price: 100, trigger: 'oncePerBarClose', onBarClose: true }]);
   });
 
-  it('opens on a drawing, with crossings to choose from, and says what it added', () => {
+  it('opens on a drawing, with crossings to choose from, and lists what it added', () => {
     const line = trend();
-    const say = vi.spyOn(widget as unknown as { say: (text: string) => void }, 'say');
     widget.openAlertForm({ with: { drawing: line } });
     expect(value('.tcw-alerts-source')).toBe('price');
     expect(value('.tcw-alerts-target')).toBe(`drawing:${line}`);
@@ -65,7 +64,6 @@ describe('the alert form, opened for something', () => {
     choose('.tcw-alerts-trigger', 'oncePerBar');
     submit();
     expect(widget.getChart().getAlerts()).toMatchObject([{ channel: 'price', drawingId: line, condition: 'crossingUp', trigger: 'oncePerBar' }]);
-    expect(say).toHaveBeenCalledWith(expect.stringContaining('Ray'));
     expect($('.tcw-alerts-row-main').textContent).toContain('Ray');
     expect($('.tcw-alerts-row-meta').textContent).toBe('once per bar');
   });
@@ -83,14 +81,11 @@ describe('the alert form, opened for something', () => {
     expect(targets()).toContain(`drawing:${inPane}`);
     expect(targets()).not.toContain(`drawing:${onPrice}`);
     // A drawing in a pane is crossed by the indicator of the pane.
-    const say = vi.spyOn(widget as unknown as { say: (text: string) => void }, 'say');
     widget.openAlertForm({ with: { drawing: inPane } });
     expect([value('.tcw-alerts-source'), value('.tcw-alerts-target')]).toEqual([`${rsi}:value`, `drawing:${inPane}`]);
     submit();
     expect(chart.getAlerts()).toMatchObject([{ channel: `${rsi}:value`, drawingId: inPane }]);
-    expect($('.tcw-alerts-row-main').textContent).toBe('RSI 14 Crossing Ray');
-    // Its words are of the price crossing: the list says this one.
-    expect(say).not.toHaveBeenCalled();
+    expect($('.tcw-alerts-row-main').textContent).toBe('RSI 14 Crossing Ray 2');
   });
 
   it('offers a drawing drawn while it is open, and keeps what was chosen', () => {
@@ -139,7 +134,7 @@ describe('the alert form, opened for something', () => {
     const check = () => $<HTMLElement>('.tcw-alerts-check');
     expect(check().hidden).toBe(false);
     expect(options('.tcw-alerts-trigger')).toEqual(['Only once', 'Once per bar', 'Once per bar close', 'Every time']);
-    for (const [trigger, hidden] of [['oncePerBar', true], ['oncePerBarClose', true], ['everyTime', false]] as const) {
+    for (const [trigger, hidden] of [['oncePerBar', true], ['oncePerBarClose', true], ['everyTime', true], ['once', false]] as const) {
       choose('.tcw-alerts-trigger', trigger);
       expect(check().hidden).toBe(hidden);
     }
@@ -153,6 +148,102 @@ describe('the alert form, opened for something', () => {
   });
 });
 
+describe('what the list and the form say', () => {
+  const row = () => $('.tcw-alerts-row-main').textContent;
+
+  it('is an indicator as it is now, its inputs changed', () => {
+    const chart = widget.getChart();
+    const ema = chart.addIndicator('ema', { period: 9 })!;
+    widget.openAlertForm({ on: { indicator: ema }, value: 60000 });
+    submit();
+    chart.createAlert({ on: { indicator: ema }, value: 1, label: 'Mine' });
+    expect(row()).toBe('Mine Crossing 1.00');
+    chart.updateIndicator(ema, { period: 50 });
+    const rows = [...host.querySelectorAll('.tcw-alerts-row-main')].map((el) => el.textContent);
+    expect(rows).toEqual(['Mine Crossing 1.00', 'EMA 50 Crossing 60,000.00']);
+    const fired: string[] = [];
+    chart.on('alertTriggered', (e) => fired.push((e.payload as { label?: string }).label ?? ''));
+    chart.createAlert({ on: { indicator: ema }, condition: 'lessThan', value: 1e6 });
+    chart.setCurrentPrice(100);
+    chart.setCurrentPrice(101);
+    expect(fired).toContain('EMA 50');
+    // Gone from the chart, it keeps the name it had.
+    chart.removeIndicator(ema);
+    expect([...host.querySelectorAll('.tcw-alerts-row-main')].at(-1)!.textContent).toMatch(/^EMA (9|50) Crossing 60000.00$/);
+  });
+
+  it('is kept so in a layout', () => {
+    const chart = widget.getChart();
+    const ema = chart.addIndicator('ema', { period: 9 })!;
+    chart.createAlert({ on: { indicator: ema }, value: 1 });
+    chart.loadState(chart.saveState()!);
+    const again = chart.getActiveIndicators()[0].instanceId;
+    widget.openAlertForm();
+    chart.updateIndicator(again, { period: 21 });
+    expect(row()).toBe('EMA 21 Crossing 1.00');
+  });
+
+  it('is the value picked, so that typing takes its place, and written as it is read', () => {
+    const rsi = widget.getChart().addIndicator('rsi')!;
+    const select = vi.spyOn(HTMLInputElement.prototype, 'select');
+    widget.getChart().setData(BARS.map((b, i) => ({ ...b, close: 100 + Math.sin(i) })));
+    widget.openAlertForm({ on: { indicator: rsi } });
+    const input = $<HTMLInputElement>('.tcw-alerts-price');
+    expect(select.mock.contexts).toContain(input);
+    expect(input.value).toMatch(/^\d+(\.\d{1,2})?$/);
+  });
+
+  it('tells drawings of a kind apart by number', () => {
+    const first = trend();
+    const second = trend();
+    widget.openAlertForm({ with: { drawing: second } });
+    expect(options('.tcw-alerts-target')).toEqual(['A value', 'Ray', 'Ray 2']);
+    submit();
+    expect(row()).toBe('Price Crossing Ray 2');
+    expect(first).not.toBe(second);
+  });
+
+  it('reads an overlay on the prices as a price', () => {
+    const chart = widget.getChart();
+    const ema = chart.addIndicator('ema', { period: 9 })!;
+    widget.openAlertForm();
+    chart.createAlert({ on: { indicator: ema }, value: 65000 });
+    expect(row()).toBe('EMA 9 Crossing 65,000.00');
+    const rsi = chart.addIndicator('rsi')!;
+    chart.createAlert({ on: { indicator: rsi }, value: 70 });
+    expect(row()).toBe('RSI 14 Crossing 70.00');
+  });
+
+  it('follows the indicators while it is open', () => {
+    const chart = widget.getChart();
+    const rsi = chart.addIndicator('rsi')!;
+    widget.openAlertForm({ on: { indicator: rsi }, value: 70 });
+    const ema = chart.addIndicator('ema', { period: 9 })!;
+    expect([...$<HTMLSelectElement>('.tcw-alerts-source').options].map((o) => o.value)).toContain(`${ema}:value`);
+    expect([value('.tcw-alerts-source'), $<HTMLInputElement>('.tcw-alerts-price').value]).toEqual([`${rsi}:value`, '70']);
+    chart.removeIndicator(rsi);
+    expect([value('.tcw-alerts-source'), $<HTMLInputElement>('.tcw-alerts-price').value]).toEqual(['price', '100']);
+  });
+
+  it('starts clean from the plus', () => {
+    const line = trend();
+    widget.openAlertForm({ with: { drawing: line }, condition: 'crossingUp', trigger: 'oncePerBar' });
+    submit();
+    $<HTMLButtonElement>('.tcw-alerts-new').click();
+    expect([value('.tcw-alerts-target'), value('.tcw-alerts-condition'), value('.tcw-alerts-trigger')]).toEqual(['', 'crossing', 'once']);
+    expect(document.activeElement).toBe($('.tcw-alerts-price'));
+  });
+
+  it('says nothing in a toast: the list has the alert on top', () => {
+    const say = vi.spyOn(widget as unknown as { say: (text: string) => void }, 'say');
+    widget.openAlertForm({ with: { drawing: trend() } });
+    submit();
+    widget.openAlertForm({ value: 120 });
+    submit();
+    expect(say).not.toHaveBeenCalled();
+  });
+});
+
 describe('the menus that open it', () => {
   it('are an indicator’s, for its main line', () => {
     const ema = widget.getChart().addIndicator('ema', { period: 9 })!;
@@ -163,6 +254,14 @@ describe('the menus that open it', () => {
     entry.click();
     expect(form().hidden).toBe(false);
     expect(value('.tcw-alerts-source')).toBe(`${ema}:value`);
+  });
+
+  it('are none for an indicator with no line to watch', () => {
+    const fractals = widget.getChart().addIndicator('fractals')!;
+    const anchor = document.createElement('button');
+    host.appendChild(anchor);
+    (widget as unknown as { legend: { openLegendMenu(id: string, anchor: HTMLElement): void } }).legend.openLegendMenu(fractals, anchor);
+    expect([...host.querySelectorAll<HTMLElement>('[role="menuitem"]')].map((el) => el.textContent)).not.toContain('Add alert');
   });
 
   it('are a drawing’s', () => {

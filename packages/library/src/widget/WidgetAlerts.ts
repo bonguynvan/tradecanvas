@@ -61,17 +61,24 @@ export class WidgetAlerts {
       this.openForm({ with: { drawing: id } });
       return;
     }
-    if (this.host.chart.addDrawingAlert(id, { label: this.drawingName(id) })) this.sayDrawingAlert(id);
+    const name = this.drawingName(id);
+    if (this.host.chart.addDrawingAlert(id, { label: name })) this.host.say(fill(this.host.t('drawingSettings.alertAdded'), { name }));
   }
 
-  /** An alert on a drawing was added. */
-  sayDrawingAlert(id: string): void {
-    this.host.say(fill(this.host.t('drawingSettings.alertAdded'), { name: this.drawingName(id) }));
-  }
-
+  /** A drawing's name: its tool's, with a number from the second of a kind on, in the order they were made. */
   private drawingName(id: string): string {
-    const drawing = this.host.chart.getDrawings().find((d) => d.id === id);
-    return drawing ? this.host.drawingToolName(drawing.type) : '';
+    const drawings = this.host.chart.getDrawings();
+    const drawing = drawings.find((d) => d.id === id);
+    if (!drawing) return '';
+    const name = this.host.drawingToolName(drawing.type);
+    const kind = drawings.filter((d) => d.type === drawing.type).map((d) => d.id).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+    const at = kind.indexOf(id);
+    return at > 0 ? `${name} ${at + 1}` : name;
+  }
+
+  /** Whether an indicator has a line, or says a moment, that an alert can be set on. */
+  canWatch(instanceId: string): boolean {
+    return this.canOpenForm && this.buildAlertSources().some((s) => s.channel.startsWith(`${instanceId}:`));
   }
 
   toggleAlerts(): void {
@@ -92,6 +99,7 @@ export class WidgetAlerts {
   }
 
   private alertListItem(a: AlertListItem, sources: readonly AlertSource[]): AlertListItem {
+    const source = sources.find((s) => s.channel === a.channel);
     return {
       id: a.id,
       price: a.price,
@@ -99,7 +107,8 @@ export class WidgetAlerts {
       message: a.message,
       triggered: a.triggered,
       channel: a.channel,
-      label: a.label ?? (a.drawingId && a.channel === 'price' ? undefined : sources.find((s) => s.channel === a.channel)?.label),
+      label: (a.autoLabel ? source?.label : undefined) ?? a.label ?? (a.drawingId && a.channel === 'price' ? undefined : source?.label),
+      onPriceScale: source !== undefined && a.channel !== 'price' && source.kind === undefined && source.scale === undefined,
       drawingId: a.drawingId,
       target: a.target,
       targetLabel: a.drawingId ? this.drawingName(a.drawingId) : a.target ? sources.find((s) => s.channel === a.target)?.label : undefined,
@@ -129,7 +138,7 @@ export class WidgetAlerts {
     });
     const drawings = this.host.chart.getDrawings()
       .filter((d) => this.host.chart.canAddDrawingAlert(d.id))
-      .map((d) => ({ id: d.id, label: this.host.drawingToolName(d.type), ...(d.paneId !== undefined ? { paneId: d.paneId } : {}) }));
+      .map((d) => ({ id: d.id, label: this.drawingName(d.id), ...(d.paneId !== undefined ? { paneId: d.paneId } : {}) }));
     return alertSources(this.host.t('alerts.source.price'), indicators, drawings);
   }
 

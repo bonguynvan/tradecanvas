@@ -157,13 +157,22 @@ export function readAlertRequest(given: AlertRequest, context: RequestContext): 
   }
   const { channel, label, scale } = readLine(on, context);
   const { price, options } = readCompared(request, scale, context);
-  return { price, condition, message, channel, label: request.label ?? label, options: { ...readCommon(request), ...options } };
+  return { price, condition, message, channel, label: request.label ?? label, options: { ...readCommon(request), ...options, ...(request.label === undefined && label !== undefined ? { autoLabel: true } : {}) } };
 }
 
 /** A channel as a request names it. */
 function lineOf(channel: string): AlertLine {
   const sep = channel.indexOf(':');
   return sep < 0 ? 'price' : { indicator: channel.slice(0, sep), line: channel.slice(sep + 1) };
+}
+
+/** The name a line has now; null for one that is not on the chart. */
+export function lineName(channel: string, context: RequestContext): string | null {
+  const line = lineOf(channel);
+  if (line === 'price') return null;
+  const found = context.indicator(line.indicator);
+  if (!found) return null;
+  return found.lines.length > 1 ? `${found.title} ${line.line}` : found.title;
 }
 
 /** An alert as it would be asked for. */
@@ -186,7 +195,8 @@ function requestOf(alert: PriceAlert): AlertRequest {
     onBarClose: trigger === 'oncePerBarClose' ? undefined : onBarClose,
     expiresAt,
     message: alert.message,
-    label: alert.label,
+    // The line's name is read anew.
+    label: alert.autoLabel ? undefined : alert.label,
   };
 }
 

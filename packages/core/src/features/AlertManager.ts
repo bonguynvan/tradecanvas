@@ -568,7 +568,7 @@ export class AlertManager extends Emitter<AlertEvents> {
         message: a.message, triggered: a.triggered, repeating: a.repeating,
         channel: a.channel, label: a.label, drawingId: a.drawingId,
         target: a.target, percent: a.percent, bars: a.bars, onBarClose: a.onBarClose,
-        expiresAt: a.expiresAt, expired: a.expired, whenTrue: a.whenTrue, trigger: a.trigger,
+        expiresAt: a.expiresAt, expired: a.expired, whenTrue: a.whenTrue, trigger: a.trigger, autoLabel: a.autoLabel,
       }));
       localStorage.setItem(key, JSON.stringify(data));
     } catch { /* storage unavailable or full */ }

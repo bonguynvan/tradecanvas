@@ -23,6 +23,10 @@ export interface AlertListItem {
   /** How often it fires; unset: once, or each time (`repeating`). */
   trigger?: string;
   repeating?: boolean;
+  /** Its label is its line's name: the line's now, where it is on the chart. */
+  autoLabel?: boolean;
+  /** What it watches is on the price scale: its value reads as a price. */
+  onPriceScale?: boolean;
   percent?: number;
   bars?: number;
   onBarClose?: boolean;
@@ -109,7 +113,7 @@ export function describeAlert(alert: AlertListItem, t: Translator, formatPrice: 
   const crossesDrawing = alert.drawingId !== undefined && (isIndicator || source === t('alerts.source.price'));
   if (crossesDrawing && alert.targetLabel) return `${source} ${condition} ${alert.targetLabel}`;
   const valueStr = !Number.isFinite(alert.price) ? '—'
-    : isIndicator ? formatPlain(alert.price) : formatPrice(alert.price);
+    : isIndicator && !alert.onPriceScale ? formatPlain(alert.price) : formatPrice(alert.price);
   const prefix = (isIndicator || alert.drawingId) && alert.label ? `${alert.label} ` : named ? `${source} ` : '';
   return `${prefix}${condition} ${valueStr}`;
 }
@@ -154,9 +158,6 @@ const TRIGGER_NOTES: Readonly<Record<string, MessageKey>> = {
   oncePerBarClose: 'alerts.noteOncePerBarClose',
   everyTime: 'alerts.noteEveryTime',
 };
-
-/** The triggers that say themselves when a bar counts. */
-const BY_BAR: readonly string[] = ['oncePerBar', 'oncePerBarClose'];
 
 /** The conditions a drawing takes: its lines move, so only crossings. */
 const CROSSINGS: readonly string[] = ['crossing', 'crossingUp', 'crossingDown'];
@@ -369,11 +370,12 @@ export class WidgetAlertsPanel {
 
   /** Show or fold the form by hand; shown, it starts at the price now with the pointer in it. */
   private showForm(shown: boolean): void {
-    this.formChoice = shown;
+    if (shown) {
+      this.startForm();
+      return;
+    }
+    this.formChoice = false;
     this.placeForm();
-    if (!shown) return;
-    this.prefillPrice();
-    this.priceInput.focus();
   }
 
   private numberField(className: string, label: string, value: string, step: string): HTMLInputElement {
@@ -400,7 +402,8 @@ export class WidgetAlertsPanel {
     const drawing = this.targetSelect.value.startsWith(DRAWING_PREFIX);
     if (drawing && !CROSSINGS.includes(this.conditionSelect.value)) this.conditionSelect.value = CROSSINGS[0];
     for (const option of this.conditionSelect.options) option.hidden = option.disabled = drawing && !CROSSINGS.includes(option.value);
-    this.closeLabel.hidden = BY_BAR.includes(this.triggerSelect.value);
+    // Once may wait for a close; the others say themselves when a bar counts.
+    this.closeLabel.hidden = this.triggerSelect.value !== 'once';
     const move = !condition && MOVES.includes(this.conditionSelect.value);
     this.conditionSelect.hidden = condition !== null;
     this.moveRow.hidden = !move;
@@ -448,8 +451,11 @@ export class WidgetAlertsPanel {
       this.sourceSelect.appendChild(o);
     }
     // Keep the prior selection if it still exists, else default to price.
-    this.sourceSelect.value = this.sources.some((s) => s.channel === current) ? current : 'price';
+    const kept = this.sources.some((s) => s.channel === current);
+    this.sourceSelect.value = kept ? current : 'price';
     this.renderTargets();
+    // What was watched is gone: a value of the price's, not of its.
+    if (!kept) this.prefillPrice();
   }
 
   /** The panel, for the dock to hold. */
@@ -488,13 +494,18 @@ export class WidgetAlertsPanel {
     this.placeForm();
     this.prefillPrice();
     if (start.value !== undefined) this.priceInput.value = String(start.value);
-    (this.priceInput.hidden || this.levelRow.hidden ? this.conditionSelect.hidden ? this.messageInput : this.conditionSelect : this.priceInput).focus();
+    if (!this.priceInput.hidden && !this.levelRow.hidden) {
+      // Picked, so typing takes its place.
+      this.priceInput.focus();
+      this.priceInput.select();
+    } else (this.conditionSelect.hidden ? this.messageInput : this.conditionSelect).focus();
   }
 
   /** Fill the value input with the selected source's current value. */
   private prefillPrice(): void {
-    const v = this.callbacks.getChannelValue(this.sourceSelect.value || 'price');
-    this.priceInput.value = v !== null ? String(roundForInput(v)) : '';
+    const channel = this.sourceSelect.value || 'price';
+    const v = this.callbacks.getChannelValue(channel);
+    this.priceInput.value = v === null ? '' : channel === 'price' ? String(roundForInput(v)) : String(Number(formatPlain(v)));
   }
 
   close(): void {
@@ -522,7 +533,7 @@ export class WidgetAlertsPanel {
     const message = this.messageInput.value.trim() || whenTrue?.message || undefined;
     const channel = this.sourceSelect.value || 'price';
     const label = this.sources.find((s) => s.channel === channel)?.label ?? this.t('alerts.source.price');
-    const options: AlertOptions = {};
+    const options: AlertOptions = channel === 'price' || whenTrue ? {} : { autoLabel: true };
     let price = Number.NaN;
     if (whenTrue) {
       price = CONDITION_LEVEL;

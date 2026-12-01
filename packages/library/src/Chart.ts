@@ -166,7 +166,7 @@ import { overlaysForLayer, type ChartPlugin } from './plugins/contracts.js';
 import { ReplayStepLoader } from './replay/ReplayStepLoader.js';
 import { formingAt, intrabarPath, pathStop, type IntrabarPath } from './replay/intrabarPath.js';
 import { resolveReplayStep } from './replay/replayStep.js';
-import { patchedRequest, PRICE_SCALE, readAlertRequest, type AlertRequest, type RequestContext } from './model/alertRequest.js';
+import { lineName, patchedRequest, PRICE_SCALE, readAlertRequest, type AlertRequest, type RequestContext } from './model/alertRequest.js';
 import { checkAlerts, DrawingAlertStash, moveAlertsToHeirs, restoreLayoutAlerts } from './model/AlertWatch.js';
 import { firstAfter, firstAtOrAfter, formingFeed, stepFeed, type ReplayMark } from './model/ReplayMarks.js';
 
@@ -984,7 +984,7 @@ export class Chart {
     this.alertManager.on('triggered', (alert) => {
       const { value, time } = alert.fired ?? {};
       this.eventBus.emit('alertTriggered', {
-        ...alertPayload(alert),
+        ...this.alertPayload(alert),
         ...(value !== undefined && Number.isFinite(value) ? { value } : {}),
         ...(typeof time === 'number' ? { time } : {}),
         symbol: this.tradedSymbol || undefined,
@@ -994,16 +994,16 @@ export class Chart {
       this.eventBus.emit('dataUpdate', { kind: 'alert', alert: 'triggered', alertId: alert.id, price: alert.price, message: alert.message } satisfies DataUpdatePayload);
     });
     this.alertManager.on('added', (alert) => {
-      this.eventBus.emit('alertAdd', alertPayload(alert));
+      this.eventBus.emit('alertAdd', this.alertPayload(alert));
     });
     this.alertManager.on('removed', (id) => {
       this.eventBus.emit('alertRemove', { id });
     });
     this.alertManager.on('expired', (alert) => {
-      this.eventBus.emit('alertExpired', alertPayload(alert));
+      this.eventBus.emit('alertExpired', this.alertPayload(alert));
     });
     this.alertManager.on('updated', (alert) => {
-      this.eventBus.emit('alertUpdate', alertPayload(alert));
+      this.eventBus.emit('alertUpdate', this.alertPayload(alert));
     });
 
     // Signal markers
@@ -5944,6 +5944,12 @@ export class Chart {
         return this.drawingManager.hasPriceLevels(id) ? drawing.paneId ?? PRICE_SCALE : null;
       },
     };
+  }
+
+  /** An alert as its events say it, under the name its line has now. */
+  private alertPayload(alert: import('@tradecanvas/core').PriceAlert): import('@tradecanvas/commons').AlertPayload {
+    const name = alert.autoLabel ? lineName(alert.channel, this.alertContext()) : null;
+    return { ...alertPayload(alert), ...(name !== null ? { label: name } : {}) };
   }
 
   /** The scale an indicator's values are on: the price's, the left one, or its pane's. */

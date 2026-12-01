@@ -46,6 +46,8 @@ export interface AlertOptions {
    * name. Kept with the alert, so they stay so once the indicator is gone.
    */
   whenTrue?: boolean;
+  /** Its label is the name of the line it watches, which may change (its inputs), not one it was given. */
+  autoLabel?: boolean;
 }
 
 export interface PriceAlert {
@@ -78,6 +80,7 @@ export interface PriceAlert {
   expired?: boolean;
   /** See {@link AlertOptions}. */
   whenTrue?: boolean;
+  autoLabel?: boolean;
 }
 
 /** The most bars a move may be measured over. */
@@ -150,6 +153,7 @@ export function checkedOptions(condition: AlertCondition, channel: string, optio
   if (options.onBarClose || options.trigger === 'oncePerBarClose') out.onBarClose = true;
   if (options.expiresAt !== undefined && Number.isFinite(options.expiresAt)) out.expiresAt = options.expiresAt;
   if (options.whenTrue) out.whenTrue = true;
+  if (options.autoLabel) out.autoLabel = true;
   return out;
 }
 
@@ -164,5 +168,6 @@ export function readAlertOptions(raw: Record<string, unknown>): AlertOptions {
   if (raw.onBarClose === true) out.onBarClose = true;
   if (typeof raw.expiresAt === 'number' && Number.isFinite(raw.expiresAt)) out.expiresAt = raw.expiresAt;
   if (raw.whenTrue === true) out.whenTrue = true;
+  if (raw.autoLabel === true) out.autoLabel = true;
   return out;
 }
