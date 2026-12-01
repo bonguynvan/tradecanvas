@@ -3,7 +3,9 @@ import { alertSources, isConditionAlert } from './alertSources.js';
 import { indicatorPointAt } from './legendValues.js';
 import { AlertNotifier } from './AlertNotifier.js';
 import { fill } from './i18n.js';
+import { widgetIndicatorLabel } from './indicatorInputWords.js';
 import type { ChartWidget } from './ChartWidget.js';
+import type { AlertRequest } from '../model/alertRequest.js';
 
 /** What the alerts read of the widget around them, and ask of it. */
 export interface AlertsHost {
@@ -27,19 +29,66 @@ export class WidgetAlerts {
 
   alertNotifier: AlertNotifier | null = null;
 
-  /** Add a "price crosses this drawing" alert and say so. */
+  /** Whether the form can be opened: alerts on, with a panel and a dock to show it. */
+  get canOpenForm(): boolean {
+    return this.host.featureState.alerts && this.alertsPanel !== null && this.host.dock !== null;
+  }
+
+  /** The panel with its form, what it watches and compares with chosen as a request says. */
+  openForm(request: AlertRequest = {}): void {
+    if (!this.canOpenForm) return;
+    this.host.dock?.open('alerts');
+    this.refreshAlerts();
+    const { on, with: other, value, condition, trigger, message, percent, bars, onBarClose } = request;
+    const drawing = typeof other === 'object' && other !== null && 'drawing' in other ? other.drawing : undefined;
+    const sources = this.buildAlertSources();
+    const channelOf = (line: AlertRequest['on'] | undefined): string | undefined => {
+      if (typeof line !== 'object' || line === null) return line ?? undefined;
+      if ('condition' in line) return `${line.indicator}:${line.condition}`;
+      const own = `${line.indicator}:`;
+      return line.line !== undefined ? own + line.line : sources.find((s) => s.channel.startsWith(own))?.channel;
+    };
+    // A drawing in a pane is crossed by the pane's own indicator unless told.
+    const paneId = drawing ? this.host.chart.getDrawings().find((d) => d.id === drawing)?.paneId : undefined;
+    const target = drawing ? `drawing:${drawing}` : channelOf(other as AlertRequest['on']);
+    this.alertsPanel?.startForm({ channel: channelOf(on ?? (paneId ? { indicator: paneId } : undefined)), target, value, condition, trigger, message: message ?? undefined, percent, bars, onBarClose });
+  }
+
+  /** A drawing's alert: the form opened on it; where there is none to open, "price crosses this drawing", and said so. */
   addDrawingAlert(id: string): void {
     if (!this.host.featureState.alerts) return;
-    const drawing = this.host.chart.getDrawings().find((d) => d.id === id);
-    const name = drawing ? this.host.drawingToolName(drawing.type) : '';
-    if (this.host.chart.addDrawingAlert(id, { label: name })) {
-      this.host.say(fill(this.host.t('drawingSettings.alertAdded'), { name }));
+    if (this.canOpenForm) {
+      this.openForm({ with: { drawing: id } });
+      return;
     }
+    const name = this.drawingName(id);
+    if (this.host.chart.addDrawingAlert(id, { label: name })) this.host.say(fill(this.host.t('drawingSettings.alertAdded'), { name }));
+  }
+
+  /** A drawing's name: its tool's, with a number from the second of a kind on, in the order they were made. */
+  private drawingName(id: string): string {
+    const drawings = this.host.chart.getDrawings();
+    const drawing = drawings.find((d) => d.id === id);
+    if (!drawing) return '';
+    const name = this.host.drawingToolName(drawing.type);
+    const kind = drawings.filter((d) => d.type === drawing.type).map((d) => d.id).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+    const at = kind.indexOf(id);
+    return at > 0 ? `${name} ${at + 1}` : name;
+  }
+
+  /** Whether an indicator has a line, or says a moment, that an alert can be set on. */
+  canWatch(instanceId: string): boolean {
+    return this.canOpenForm && this.buildAlertSources().some((s) => s.channel.startsWith(`${instanceId}:`));
   }
 
   toggleAlerts(): void {
     if (!this.alertsPanel || !this.host.featureState.alerts) return;
     this.host.dock?.toggle('alerts');
+  }
+
+  /** Refresh the panel while it is open; it is as it opens, too. */
+  refreshOpen(): void {
+    if (this.alertsPanel?.isOpen()) this.refreshAlerts();
   }
 
   refreshAlerts(): void {
@@ -50,6 +99,7 @@ export class WidgetAlerts {
   }
 
   private alertListItem(a: AlertListItem, sources: readonly AlertSource[]): AlertListItem {
+    const source = sources.find((s) => s.channel === a.channel);
     return {
       id: a.id,
       price: a.price,
@@ -57,10 +107,13 @@ export class WidgetAlerts {
       message: a.message,
       triggered: a.triggered,
       channel: a.channel,
-      label: a.label,
+      label: (a.autoLabel ? source?.label : undefined) ?? a.label ?? (a.drawingId && a.channel === 'price' ? undefined : source?.label),
+      onPriceScale: source !== undefined && a.channel !== 'price' && source.kind === undefined && source.scale === undefined,
       drawingId: a.drawingId,
       target: a.target,
-      targetLabel: a.target ? sources.find((s) => s.channel === a.target)?.label : undefined,
+      targetLabel: a.drawingId ? this.drawingName(a.drawingId) : a.target ? sources.find((s) => s.channel === a.target)?.label : undefined,
+      trigger: a.trigger,
+      repeating: a.repeating,
       percent: a.percent,
       bars: a.bars,
       onBarClose: a.onBarClose,
@@ -75,13 +128,18 @@ export class WidgetAlerts {
     return describeAlert(this.alertListItem(p, this.buildAlertSources()), this.host.t, (price) => this.host.formatAlertPrice(price), true);
   }
 
-  /** Price, every active indicator line and every condition an indicator says, as selectable alert sources. */
+  /** Price, every active indicator line and every condition an indicator says, as selectable alert sources, and the drawings to cross. */
   private buildAlertSources(): AlertSource[] {
+    const panes = this.host.chart.getIndicatorPanes();
+    const scaleOf = (id: string) => panes.find((p) => p.instanceIds.includes(id))?.instanceId ?? (this.host.chart.getIndicatorScale(id) === 'left' ? 'left' : undefined);
     const indicators = this.host.chart.getActiveIndicators().map((ind) => {
       const series = this.host.chart.getIndicatorOutput(ind.instanceId)?.series;
-      return { instanceId: ind.instanceId, descriptor: ind.descriptor, point: series && series.length > 0 ? series[series.length - 1] : null };
+      return { instanceId: ind.instanceId, descriptor: ind.descriptor, point: series && series.length > 0 ? series[series.length - 1] : null, ...(ind.descriptor.shortName ? { title: widgetIndicatorLabel(ind, this.host.t) } : {}), scale: scaleOf(ind.instanceId) };
     });
-    return alertSources(this.host.t('alerts.source.price'), indicators);
+    const drawings = this.host.chart.getDrawings()
+      .filter((d) => this.host.chart.canAddDrawingAlert(d.id))
+      .map((d) => ({ id: d.id, label: this.drawingName(d.id), ...(d.paneId !== undefined ? { paneId: d.paneId } : {}) }));
+    return alertSources(this.host.t('alerts.source.price'), indicators, drawings);
   }
 
   /** Latest value for an alert source channel (price or indicator line). */

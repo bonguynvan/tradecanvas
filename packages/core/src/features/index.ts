@@ -1,5 +1,5 @@
 export { AlertManager } from './AlertManager.js';
-export type { PriceAlert, AlertCondition, AlertOptions } from './AlertManager.js';
+export type { AlertCondition, AlertFields, AlertOptions, AlertTrigger, DrawingLevels, PriceAlert } from './AlertManager.js';
 export { isPriceLevelAlert, readAlertOptions, MAX_ALERT_BARS, MIN_ALERT_BARS } from './AlertManager.js';
 export { ReplayManager } from './ReplayManager.js';
 export type { ReplayConfig } from './ReplayManager.js';

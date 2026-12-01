@@ -176,6 +176,28 @@ describe('describeAlert', () => {
   });
 });
 
+describe('an alert on a drawing, in words', () => {
+  const say = (alert: Partial<Parameters<typeof describeAlert>[0]>) =>
+    describeAlert({ id: 'a', price: 105, condition: 'crossing', triggered: false, channel: 'price', drawingId: 'd', targetLabel: 'Trend line', ...alert }, EN_TRANSLATOR, (p) => p.toFixed(2));
+
+  it('says what crosses it, or, named after it, where it is now', () => {
+    expect(say({})).toBe('Price Crossing Trend line');
+    expect(say({ label: 'Price' })).toBe('Price Crossing Trend line');
+    expect(say({ channel: 'rsi:value', label: 'RSI 14' })).toBe('RSI 14 Crossing Trend line');
+    expect(say({ label: 'Trend line' })).toBe('Trend line Crossing 105.00');
+    expect(say({ label: 'Resistance', targetLabel: undefined })).toBe('Resistance Crossing 105.00');
+  });
+});
+
+describe('how often, in the list', () => {
+  it('is said for what is not once', () => {
+    const at = (id: string, more: object) => ({ id, price: 1, condition: 'crossing', triggered: false, channel: 'price', ...more });
+    panel.setAlerts([at('a', {}), at('b', { trigger: 'oncePerBar' }), at('c', { trigger: 'oncePerBarClose', onBarClose: true }), at('d', { trigger: 'everyTime', onBarClose: true }), at('e', { repeating: true })]);
+    const notes = [...host.querySelectorAll('.tcw-alerts-row')].reverse().map((row) => row.querySelector('.tcw-alerts-row-meta')?.textContent ?? '');
+    expect(notes).toEqual(['', 'once per bar', 'once per bar close', 'every time · on bar close', 'every time']);
+  });
+});
+
 describe('alerts panel: the list first', () => {
   const ONE = [{ id: 'a', price: 105, condition: 'greaterThan' as const, triggered: false, channel: 'price' }];
   const form = () => $<HTMLFormElement>('form');

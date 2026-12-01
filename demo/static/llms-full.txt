@@ -13,7 +13,7 @@ Use `ChartWidget` (`@tradecanvas/chart/widget`) for a complete trading UI, or `C
 - [API reference](https://tradecanvas.dev/docs/api): Chart and ChartWidget methods, options and events
 - [Indicators](https://tradecanvas.dev/docs/indicators): every built-in indicator with its id, inputs and lines
 - [Styling](https://tradecanvas.dev/docs/styling): the widget's look as tokens: the Print (default, kept to the golden ratio), Studio, Terminal, Capsule and Desk presets, your own theme, CSS variables
-- [Customization](https://tradecanvas.dev/docs/customization): every way to customise: themes, looks, style overrides, the widget's 138 feature switches, your own toolbar, sidebar, status bar, menu entries and shortcuts, your own CSS
+- [Customization](https://tradecanvas.dev/docs/customization): every way to customise: themes, looks, style overrides, the widget's 139 feature switches, your own toolbar, sidebar, status bar, menu entries and shortcuts, your own CSS
 - [Chart types](https://tradecanvas.dev/docs/chart-types): candlestick, Heikin-Ashi, Renko, Kagi, point & figure and more
 - [Drawing tools](https://tradecanvas.dev/docs/drawing-tools): trend lines, Fibonacci, Gann, patterns, text
 - [Realtime and replay](https://tradecanvas.dev/docs/realtime): data adapters (Binance, Coinbase, Bybit, Kraken, WebSocket, polling) and replay
@@ -248,8 +248,8 @@ const line = chart.addDrawing({
   options: { extendRight: true, showPriceRange: true, rightEnd: 'arrow' }, // each tool's own: chart.getDrawingOptionDefs(type)
   intervals: { minutes: false },         // not drawn on minute charts; unset: every interval
 });
-if (line && chart.canAddDrawingAlert(line)) chart.addDrawingAlert(line, { condition: 'crossingDown' });
-chart.addAlert(65_000, 'crossingUp', 'BTC above 65k'); // checked on each live price: a stream's, updateLastBar, appendBar, setCurrentPrice
+if (line && chart.canAddDrawingAlert(line)) chart.createAlert({ with: { drawing: line }, condition: 'crossingDown', trigger: 'oncePerBarClose' });
+chart.createAlert({ value: 65_000, condition: 'crossingUp', message: 'BTC above 65k' }); // checked on each live price: a stream's, updateLastBar, appendBar, setCurrentPrice
 chart.on('alertTriggered', (e) => console.log(e.payload.message));
 chart.setPositions([{ id: 'p1', side: 'buy', entryPrice: 62_500, quantity: 0.5, stopLoss: 61_000, takeProfit: 66_000 }]);
 chart.on('positionModify', (e) => console.log('stop or target dragged', e.payload));
@@ -796,11 +796,10 @@ await chart.connect({ adapter: new BinanceAdapter(), symbol: 'BTCUSDT', timefram
 const ema = chart.addIndicator('ema', { period: 50 })!;
 const rsi = chart.addIndicator('rsi', { period: 14 })!;
 
-chart.addAlert(NaN, 'crossingUp', 'above the 50 EMA', 'price', undefined, { target: `${ema}:value` });
-chart.addAlert(NaN, 'movesDown', 'dump', 'price', undefined, { percent: 4, bars: 6 });        // bars: 2–500
-chart.addAlert(70, 'greaterThan', 'RSI closed above 70', `${rsi}:value`, 'RSI', { onBarClose: true });
-chart.addAlert(64_000, 'crossing', 'today only', 'price', undefined, { expiresAt: Date.now() + 86_400_000 });
-
+chart.createAlert({ with: { indicator: ema }, condition: 'crossingUp', message: 'above the 50 EMA' });
+chart.createAlert({ condition: 'movesDown', percent: 4, bars: 6, message: 'dump' });        // bars: 2–500
+chart.createAlert({ on: { indicator: rsi }, condition: 'greaterThan', value: 70, trigger: 'oncePerBarClose' }); // 'once' unless told; 'oncePerBar', 'everyTime'
+chart.createAlert({ value: 64_000, message: 'today only', expiresAt: Date.now() + 86_400_000 });
 chart.on('alertTriggered', (e) => console.log(e.payload.message, e.payload.channel, e.payload.target));
 chart.on('alertExpired', (e) => console.log('expired', e.payload.id));
 ```

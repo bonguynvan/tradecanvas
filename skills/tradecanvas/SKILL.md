@@ -201,8 +201,8 @@ const line = chart.addDrawing({
   options: { extendRight: true, showPriceRange: true, rightEnd: 'arrow' }, // each tool's own: chart.getDrawingOptionDefs(type)
   intervals: { minutes: false },         // not drawn on minute charts; unset: every interval
 });
-if (line && chart.canAddDrawingAlert(line)) chart.addDrawingAlert(line, { condition: 'crossingDown' });
-chart.addAlert(65_000, 'crossingUp', 'BTC above 65k'); // checked on each live price: a stream's, updateLastBar, appendBar, setCurrentPrice
+if (line && chart.canAddDrawingAlert(line)) chart.createAlert({ with: { drawing: line }, condition: 'crossingDown', trigger: 'oncePerBarClose' });
+chart.createAlert({ value: 65_000, condition: 'crossingUp', message: 'BTC above 65k' }); // checked on each live price: a stream's, updateLastBar, appendBar, setCurrentPrice
 chart.on('alertTriggered', (e) => console.log(e.payload.message));
 chart.setPositions([{ id: 'p1', side: 'buy', entryPrice: 62_500, quantity: 0.5, stopLoss: 61_000, takeProfit: 66_000 }]);
 chart.on('positionModify', (e) => console.log('stop or target dragged', e.payload));

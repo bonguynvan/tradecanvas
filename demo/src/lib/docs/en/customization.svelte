@@ -120,7 +120,7 @@ grid.setFeatures({ toasts: false })  // every chart of a ChartWidgetGrid`}</code
     </td></tr>
     <tr><td>On the chart</td><td>
       <code>indicatorLegend.values</code> <code>indicatorLegend.visibility</code> <code>indicatorLegend.settings</code>
-      <code>indicatorLegend.remove</code> <code>indicatorLegend.more</code> <code>pane.move</code> <code>pane.collapse</code>
+      <code>indicatorLegend.remove</code> <code>indicatorLegend.more</code> <code>indicatorLegend.alert</code> <code>pane.move</code> <code>pane.collapse</code>
       <code>pane.maximize</code> <code>navigation.zoom</code> <code>navigation.scroll</code> <code>navigation.reset</code> <code>selectionToolbar</code>
     </td></tr>
     <tr><td>Menus</td><td>

@@ -99,6 +99,7 @@ export function readsChartPrices(ind: { id: string; scale?: 'left' }): boolean {
 
 /** What the legend reads of the widget around it, and asks of it. */
 export interface LegendHost {
+  readonly alerting: ChartWidget['alerting'];
   readonly chart: ChartWidget['chart'];
   readonly destroyed: ChartWidget['destroyed'];
   readonly featureState: ChartWidget['featureState'];
@@ -234,8 +235,8 @@ export class WidgetLegendView {
 
   /**
    * An indicator's "more" menu: into the pane above or below it (the price
-   * pane at the top), a pane of its own, back to the price pane; then its
-   * settings and remove.
+   * pane at the top), a pane of its own, back to the price pane; then an
+   * alert on it, its settings and remove.
    */
   openLegendMenu(instanceId: string, anchor: HTMLElement): void {
     const menu = this.legendMenu;
@@ -257,6 +258,7 @@ export class WidgetLegendView {
     if (above !== 'price' && can('price')) entries.push({ id: 'move:price', label: this.host.t('legend.movePrice'), icon: 'trendingUp' });
     // Settings and remove go with the row's own buttons.
     const row: ContextMenuEntry[] = [];
+    if (this.host.featureState['indicatorLegend.alert'] && this.host.alerting.canWatch(instanceId)) row.push({ id: 'alert', label: this.host.t('drawingSettings.addAlert'), icon: 'bell' });
     if (this.host.featureState.indicatorSettings && this.host.featureState['indicatorLegend.settings']) {
       row.push({ id: 'settings', label: this.host.t('legend.settings'), icon: 'settings' });
     }
@@ -272,6 +274,7 @@ export class WidgetLegendView {
     menu.open(all, box.left - root.left, box.bottom - root.top + 2, (id) => {
       if (pickHostItem(id, extra)) return;
       if (id === 'settings') this.host.openIndicatorSettings(instanceId);
+      else if (id === 'alert') this.host.alerting.openForm({ on: { indicator: instanceId } });
       else if (id === 'remove') this.host.handleRemoveIndicator(instanceId);
       else if (id.startsWith('move:')) this.host.chart.moveIndicatorToPane(instanceId, id.slice('move:'.length));
       this.scheduleLegend();

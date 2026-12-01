@@ -489,7 +489,7 @@ describe('ChartWidget switches after review', () => {
   const inner = () => widget as unknown as Inner;
 
   it('leaves remove and settings out of an indicator’s menu with the row’s buttons off', () => {
-    make({ features: { 'indicatorLegend.remove': false, 'indicatorLegend.settings': false } });
+    make({ features: { 'indicatorLegend.remove': false, 'indicatorLegend.settings': false, 'indicatorLegend.alert': false } });
     const anchor = document.createElement('button');
     host.appendChild(anchor);
     FakeChart.last.getActiveIndicators = () => [{ instanceId: 'tc_rsi_1', id: 'rsi' }];

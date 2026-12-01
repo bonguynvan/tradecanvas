@@ -1248,24 +1248,57 @@ chart.setCompareMode('percent')      // 'percent' | 'absolute'
 chart.setScaleMode('percentage')     // each line's change, read on the axis
 chart.removeCompareSymbol('ETHUSDT')`}</code></pre>
 
-<h3>Price alerts</h3>
+<h3 id="alerts">Alerts on prices, indicators and drawings</h3>
 <p>
-  Beyond a level, an alert can compare a line with another line (the price crossing a
-  moving average, MACD crossing its signal), fire on a move of some percent within some
-  bars (2 to 500), look only at closed bars (no firing on a wick that comes back), and
-  expire. The widget's alerts panel has all of these; from code they are the last
-  argument of <code>addAlert</code>. Alerts check on every price, from
-  <code>setCurrentPrice</code> or a connected feed, together with the lines they watch:
+  <code>chart.createAlert(request)</code> sets an alert. <code>on</code> is what it watches: the price (unless
+  told), a line of an indicator, or a moment an indicator says (<code>alertConditions</code>). It is compared with a
+  <code>value</code>, or <code>with</code> another line or a drawing (a trend line, a ray, any line of a channel), or it
+  measures a move. <code>trigger</code> is how often it fires: <code>'once'</code> (unless told),
+  <code>'oncePerBar'</code>, <code>'oncePerBarClose'</code> or <code>'everyTime'</code> its condition comes to hold.
+  <code>expiresAt</code> ends it, <code>onBarClose</code> has it look only at bars that closed. A request that does not
+  fit together throws a <code>RangeError</code> that says why.
 </p>
-<pre><code>{`const ema = chart.addIndicator('ema', { period: 50 })
-const rsi = chart.addIndicator('rsi')
-chart.addAlert(NaN, 'crossingUp', 'above the 50 EMA', 'price', undefined, { target: \`\${ema}:value\` })
-chart.addAlert(NaN, 'movesUp', 'pump', 'price', undefined, { percent: 5, bars: 12 })
-chart.addAlert(70, 'greaterThan', 'RSI closed above 70', \`\${rsi}:value\`, 'RSI', { onBarClose: true })
-chart.addAlert(64_000, 'crossing', 'today only', 'price', undefined, { expiresAt: Date.now() + 86_400_000 })
+<pre><code>{`const ema = chart.addIndicator('ema', { period: 9 })
+const macd = chart.addIndicator('macd')
+const line = chart.addDrawing({ type: 'trendLine', anchors, options: { extendRight: true } })
 
-chart.on('alertExpired', (e) => e.payload)   // it reached its time without firing
-chart.on('alertTriggered', (e) => e.payload)  // { id, condition, channel, target?, percent?, bars?, … }`}</code></pre>
+// an indicator's line at a value, as each bar closes, until the end of the year
+chart.createAlert({
+  on: { indicator: ema }, condition: 'crossing', value: 30,
+  trigger: 'oncePerBarClose', expiresAt: new Date('2026-12-31T16:28'), message: 'EMA 9 crossed 30',
+})
+// the price, or an indicator, crossing a drawing
+chart.createAlert({ with: { drawing: line }, condition: 'crossingUp', message: 'Broke the trend line' })
+chart.createAlert({ on: { indicator: ema }, with: { drawing: line } })
+// one line crossing another; the price crossing one
+chart.createAlert({ on: { indicator: macd, line: 'macd' }, with: { indicator: macd, line: 'signal' }, condition: 'crossingUp' })
+chart.createAlert({ with: { indicator: ema }, condition: 'crossingDown' })
+// a move, and a moment a script or an indicator of yours says
+chart.createAlert({ condition: 'movesUp', percent: 5, bars: 12 })
+chart.createAlert({ on: { indicator: script, condition: 'a0' }, trigger: 'oncePerBar' })
+
+chart.updateAlert(id, { value: 35, trigger: 'everyTime' })   // the rest as it was, armed anew; null takes its end or its message away
+chart.removeAlert(id)
+
+chart.on('alertTriggered', (e) => {
+  // { id, message, condition, channel, drawingId?, value, time, symbol, timeframe, … }
+  fetch('/api/alerts', { method: 'POST', body: JSON.stringify(e.payload) })
+})
+chart.on('alertExpired', (e) => e.payload)   // it reached its time without firing`}</code></pre>
+<p>
+  Alerts check on every price, from <code>setCurrentPrice</code> or a connected feed, together with the lines they
+  watch. They run in the page: they fire while the chart is open. An alert on a drawing goes with it, and moves as it
+  is moved. A drawing in an indicator's pane is crossed by an indicator of that pane. Alerts are saved with a layout.
+  <code>addAlert</code>, with the same by place, is the older way:
+</p>
+<pre><code>{`chart.addAlert(NaN, 'crossingUp', 'above the 50 EMA', 'price', undefined, { target: \`\${ema}:value\` })
+chart.addAlert(70, 'greaterThan', 'RSI closed above 70', \`\${rsi}:value\`, 'RSI', { onBarClose: true })`}</code></pre>
+<p>
+  In the widget, <code>Add alert</code> in an indicator's menu or a drawing's opens the alerts panel on its form, filled
+  for it; <code>widget.openAlertForm(request)</code> does the same from your own button, with the same
+  <code>on</code>, <code>with</code>, <code>value</code>, <code>condition</code>, <code>trigger</code> and
+  <code>message</code>.
+</p>
 <p>
   The toolbar bell opens a floating panel to add, list, and delete price
   alerts; a toast fires when one triggers. Alert lines are also

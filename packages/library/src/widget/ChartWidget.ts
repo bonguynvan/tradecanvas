@@ -27,6 +27,7 @@ import { WidgetMarks, type MarksHost } from './WidgetMarks.js';
 import { chartInfoFor, cleanSymbolInfo, mergeSymbolInfo, readSymbolCatalog, splitVenue, symbolTitle } from './symbolCatalog.js';
 import { TOOL_HOTKEYS, toolShortcuts } from './drawingHotkeys.js';
 import { WidgetChartNav } from './WidgetChartNav.js';
+import type { AlertRequest } from '../model/alertRequest.js';
 import { WidgetAlertsPanel } from './WidgetAlertsPanel.js';
 import { indicatorChipLabel } from '../indicatorLabel.js';
 import { widgetIndicatorLabel } from './indicatorInputWords.js';
@@ -1556,6 +1557,8 @@ export class ChartWidget {
 
     // Keep the panel list and toasts in sync with the chart's AlertManager.
     this.chart.on('alertAdd', () => this.alerting.refreshAlerts());
+    // What the form and the list name, as it comes, goes and changes while they are open.
+    for (const event of ['drawingCreate', 'drawingRemove', 'indicatorAdd', 'indicatorRemove', 'indicatorChange'] as const) this.chart.on(event, () => this.alerting.refreshOpen());
     this.chart.on('alertRemove', () => this.alerting.refreshAlerts());
     this.chart.on('alertUpdate', () => this.alerting.refreshAlerts());
     this.chart.on('alertExpired', (e) => {
@@ -2456,6 +2459,21 @@ export class ChartWidget {
     });
   }
 
+  /**
+   * Open the alerts panel on its form, filled as asked: what it watches
+   * (`on`, the price unless told), what it compares with (a `value`, or
+   * `with` another line or a drawing), the condition (a move's `percent` and
+   * `bars`), how often it fires and its message. Nothing with alerts or the
+   * dock off.
+   *
+   * @example
+   * widget.openAlertForm({ on: { indicator: ema }, condition: 'crossing' });
+   * widget.openAlertForm({ with: { drawing: trendLine } });
+   */
+  openAlertForm(request: AlertRequest = {}): void {
+    this.alerting.openForm(request);
+  }
+
   /** A drawing tool's name in the widget's language. */
   private drawingToolName(type: DrawingToolType): string {
     const key = `tool.${type}` as MessageKey;
@@ -2556,6 +2574,7 @@ export class ChartWidget {
       ['menu.drawing', () => this.menus.drawingMenu?.close()],
       ['indicatorLegend', () => this.legend.legendMenu?.close()],
       ['indicatorLegend.more', () => this.legend.legendMenu?.close()],
+      ['indicatorLegend.alert', () => this.legend.legendMenu?.close()],
     ];
     for (const [name, close] of closers) if (turnedOff(name)) close();
   }
@@ -4132,6 +4151,7 @@ export class ChartWidget {
     // Getters, so the host reads the widget as it is when asked, not as it was now.
     const w = this;
     return {
+      get alerting() { return w.alerting; },
       get chart() { return w.chart; },
       get destroyed() { return w.destroyed; },
       get featureState() { return w.featureState; },

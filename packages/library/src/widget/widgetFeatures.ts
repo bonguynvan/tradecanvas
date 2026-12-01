@@ -38,7 +38,7 @@ export const WIDGET_FEATURES = [
   'statusBar.rangeTimeframe',
   // On the chart: the indicators' rows, the panes' buttons, the navigation.
   'indicatorLegend.values', 'indicatorLegend.visibility', 'indicatorLegend.settings', 'indicatorLegend.remove',
-  'indicatorLegend.more', 'pane.move', 'pane.collapse', 'pane.maximize',
+  'indicatorLegend.more', 'indicatorLegend.alert', 'pane.move', 'pane.collapse', 'pane.maximize',
   'navigation.zoom', 'navigation.scroll', 'navigation.reset',
   // Menus: a right-click on the chart (and the "+" by the price axis), and on a drawing.
   'menu.chart', 'menu.chart.alert', 'menu.chart.order', 'menu.chart.orderTicket', 'menu.chart.horizontalLine',
