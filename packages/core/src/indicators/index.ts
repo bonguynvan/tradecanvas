@@ -4,7 +4,9 @@ export type { DefinedIndicatorInput, IndicatorBars, IndicatorCalculation, Indica
 export { ta } from './ta.js';
 export type { Ta, TaBars, TaInput, TaSeries } from './ta.js';
 export { IndicatorEngine } from './IndicatorEngine.js';
-export type { ActiveIndicatorInfo } from './IndicatorEngine.js';
+export type { ActiveIndicatorInfo, IndicatorReplaced } from './IndicatorEngine.js';
+export type { LineHeirs } from './replacement.js';
+export { heirOf } from './replacement.js';
 export { IndicatorValueMap } from './IndicatorValueMap.js';
 export { registerBuiltInIndicators } from './registry.js';
 export { INDICATOR_CATEGORIES, indicatorCategory, indicatorGroup } from './categories.js';

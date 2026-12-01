@@ -401,7 +401,10 @@ export interface HistoryLoadPayload {
 /** What changed on an indicator (`indicatorChange`). */
 export interface IndicatorSettingsChangePayload {
   instanceId: string;
-  change: 'visible' | 'style' | 'levels' | 'params' | 'pane' | 'scale' | 'intervals';
+  /** `'plugin'`: another plugin took the place of the one it was of (`replaceIndicator`). */
+  change: 'visible' | 'style' | 'levels' | 'params' | 'pane' | 'scale' | 'intervals' | 'plugin';
+  /** For `'plugin'`: the lines (output fields) the new one has none of, when any are gone. */
+  lostLines?: string[];
 }
 
 /**

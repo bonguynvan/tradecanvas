@@ -15,7 +15,7 @@ import type {
   OverlayScale,
   Theme,
 } from '@tradecanvas/commons';
-import { DARK_THEME, isUtcTimeZone, isValidTimeZone } from '@tradecanvas/commons';
+import { DARK_THEME, indicatorSource, isUtcTimeZone, isValidTimeZone } from '@tradecanvas/commons';
 import { colorsInPane, freeColor, isShown, latestValues, overlayLatestValues, overlayPriceRange, paneRange, paneValuesAt } from './instanceReads.js';
 import { alignOutput, emptyOutput, inputSource, lineSourceBars, priceSourceBars, sourceParam } from './sources.js';
 import { cleanIntervals, shownOnInterval } from './intervals.js';
@@ -28,15 +28,21 @@ import { SYMBOL_INDICATOR_IDS } from './symbols/symbolIndicators.js';
 import type { IndicatorWorkerClient } from './worker/IndicatorWorkerPool.js';
 import { IndicatorWorkerBridge } from './worker/IndicatorWorkerBridge.js';
 import type { IndicatorWorkerOptions } from './worker/IndicatorWorkerBridge.js';
-import type { ActiveIndicatorInfo, IndicatorInstance } from './indicatorInstance.js';
+import type { ActiveIndicatorInfo, IndicatorInstance, IndicatorReplaced } from './indicatorInstance.js';
+import { DEFAULT_LINE_WIDTHS, DEFAULT_OPACITY, fittingParams, heirOf, keptParams, keptStyle, lineHeirs, lostLines, type LineHeirs } from './replacement.js';
 
-export type { ActiveIndicatorInfo } from './indicatorInstance.js';
+export type { ActiveIndicatorInfo, IndicatorReplaced } from './indicatorInstance.js';
 
 /** Minutes in a day: a trading day's start is a minute after midnight and before the next. */
 const MINUTES_A_DAY = 1440;
 export type { IndicatorWorkerOptions } from './worker/IndicatorWorkerBridge.js';
 
 let nextId = 1;
+
+/** Whether an output is one its plugin says is yet to come, and can say is in. */
+function isPending({ output, plugin }: IndicatorInstance): boolean {
+  return output?.pending === true && plugin.connect !== undefined;
+}
 
 /** Whether a plugin's values move with the exchange's zone: it says so, or it is the host's and says nothing. */
 function readsZone(plugin: IndicatorPlugin): boolean {
@@ -75,8 +81,10 @@ export class IndicatorEngine {
   private sessionStart: number | null = null;
   /** Whether the bars drawn carry times of their own: not Renko bricks, Kagi lines and the like. */
   private barsTimed = true;
-  /** What each connected plugin returned to be let go with (`IndicatorPlugin.connect`), by indicator id. */
-  private disconnects = new Map<string, () => void>();
+  /** The plugins connected, with what each returned to be let go with (`IndicatorPlugin.connect`). */
+  private connected = new Map<IndicatorPlugin, (() => void) | null>();
+  /** The indicators whose plugin was replaced: inputs kept from before may not fit the one there is now. */
+  private replacedIds = new Set<string>();
   /** Who computes an instance again when its output comes in later. */
   private recomputeHandler: ((instanceId: string) => void) | null = null;
   /** The full recomputes sent to the indicator worker (`useWorker`), and their replies. */
@@ -101,13 +109,167 @@ export class IndicatorEngine {
 
   register(plugin: IndicatorPlugin): void {
     const id = plugin.descriptor.id;
-    if (this.registry.get(id) === plugin) return;
+    const before = this.registry.get(id);
+    if (before === plugin) return;
     this.registry.set(id, plugin);
-    // The plugin it takes the place of is let go.
-    this.disconnects.get(id)?.();
-    this.disconnects.delete(id);
-    const disconnect = plugin.connect?.({ recompute: (config) => this.recomputeAsked(config) });
-    if (typeof disconnect === 'function') this.disconnects.set(id, disconnect);
+    // The plugin it takes the place of is let go, once no instance draws it.
+    if (before) this.letGo(before);
+    if (!plugin.connect || this.connected.has(plugin)) return;
+    const disconnect = plugin.connect({ recompute: (config) => this.recomputeAsked(config) });
+    this.connected.set(plugin, typeof disconnect === 'function' ? disconnect : null);
+  }
+
+  /** Disconnect a plugin that is no longer registered, and that no instance is of or waits for. */
+  private letGo(plugin: IndicatorPlugin): void {
+    if (this.registry.get(plugin.descriptor.id) === plugin) return;
+    for (const instance of this.instances.values()) {
+      if (instance.plugin === plugin || instance.incoming?.plugin === plugin) return;
+    }
+    const disconnect = this.connected.get(plugin);
+    this.connected.delete(plugin);
+    disconnect?.();
+  }
+
+  /**
+   * Register `plugin` and put it in the place of the plugin each instance of
+   * its id is of, under the same instance id: its inputs where the new one
+   * takes them, and its style, levels, pane and scale as they were. One whose
+   * output comes later (`IndicatorOutput.pending`) takes the place once it is
+   * in (`landReplacement`); till then the old one goes on being computed and
+   * drawn. Returns the instances, and those replaced now. When the new one
+   * throws, it is thrown on, with nothing replaced.
+   */
+  replace(plugin: IndicatorPlugin, data: DataSeries): { instanceIds: string[]; replaced: IndicatorReplaced[] } {
+    this.runPending();
+    const { id } = plugin.descriptor;
+    const ofKind = [...this.instances.values()].filter((instance) => instance.config.id === id);
+    const instances = ofKind.filter((instance) => instance.plugin !== plugin);
+    const registered = this.registry.get(id);
+    this.register(plugin);
+    for (const instance of ofKind) this.dropIncoming(instance);
+    try {
+      for (const instance of instances) this.compute(this.beginReplacement(instance, plugin), data, undefined, true);
+    } catch (err) {
+      if (registered) this.register(registered);
+      for (const instance of instances) this.dropIncoming(instance);
+      throw err;
+    }
+    if (instances.length > 0) this.replacedIds.add(id);
+    const replaced: IndicatorReplaced[] = [];
+    for (const instance of instances) {
+      const { incoming } = instance;
+      if (incoming && !isPending(incoming)) replaced.push(this.takePlace(instance, incoming, data));
+    }
+    return { instanceIds: instances.map((instance) => instance.config.instanceId), replaced };
+  }
+
+  /** Whether what an instance waits for has its output in, over `data`. */
+  replacementReady(instanceId: string, data: DataSeries): boolean {
+    this.runPending();
+    const instance = this.instances.get(instanceId);
+    if (!instance?.incoming) return false;
+    this.computeIncoming(instance, data);
+    return instance.incoming !== undefined && !isPending(instance.incoming);
+  }
+
+  /**
+   * Put what an instance waits for in its place when its output is in, over
+   * `data`; null when it waits for nothing, or still waits.
+   */
+  landReplacement(instanceId: string, data: DataSeries): IndicatorReplaced | null {
+    const ready = this.replacementReady(instanceId, data);
+    const instance = this.instances.get(instanceId);
+    return ready && instance?.incoming ? this.takePlace(instance, instance.incoming, data) : null;
+  }
+
+  /** Compute what waits to take an instance's place; one that throws is let go, and the one there is stays. */
+  private computeIncoming(instance: IndicatorInstance, data: DataSeries): void {
+    if (!instance.incoming) return;
+    try {
+      this.compute(instance.incoming, data, undefined, true);
+    } catch (err) {
+      console.warn(`Indicator "${instance.config.id}": the plugin to take its place failed, and the one before stays:`, err);
+      this.dropIncoming(instance);
+    }
+  }
+
+  /** `params` as the plugin there is now takes them, for an indicator whose plugin was replaced; others as they are. */
+  fitParams<P extends Record<string, unknown>>(id: string, params: P): Partial<P> {
+    const descriptor = this.registry.get(id)?.descriptor;
+    return descriptor && this.replacedIds.has(id) ? (fittingParams(descriptor, params) as Partial<P>) : params;
+  }
+
+  private beginReplacement(instance: IndicatorInstance, plugin: IndicatorPlugin): IndicatorInstance {
+    const { plugin: was, config } = instance;
+    const params = keptParams(was.descriptor, plugin.descriptor, config.params);
+    const incoming: IndicatorInstance = { ...instance, plugin, config: { ...config, params }, output: null, changedFrom: 0 };
+    delete incoming.sourceBars;
+    delete incoming.lineInput;
+    instance.incoming = incoming;
+    return incoming;
+  }
+
+  /** What an instance waits for, let go. */
+  private dropIncoming(instance: IndicatorInstance): void {
+    const { incoming } = instance;
+    if (!incoming) return;
+    delete instance.incoming;
+    incoming.plugin.release?.(incoming.config);
+    this.letGo(incoming.plugin);
+  }
+
+  /** `incoming` in the place of the instance: its plugin, config and output, and the style it had as the new plugin draws it. */
+  private takePlace(instance: IndicatorInstance, incoming: IndicatorInstance, data: DataSeries): IndicatorReplaced {
+    const { plugin: was, config: wasConfig } = instance;
+    const { plugin, config } = incoming;
+    const { instanceId } = wasConfig;
+    this.worker.drop(instanceId);
+    const lines = lineHeirs(was.descriptor, plugin.descriptor);
+    const { style, taken } = keptStyle(
+      { style: instance.style, taken: instance.themeLook }, was.descriptor, plugin.descriptor, lines, descriptorLook(plugin.descriptor, this.theme),
+    );
+    // What was changed on the instance while it waited, but for the inputs, which were brought along.
+    const { params } = config;
+    for (const key of Object.keys(config)) delete (config as unknown as Record<string, unknown>)[key];
+    Object.assign(config, wasConfig, { params });
+    // A pane has its own value scale: the left price scale is only for overlays.
+    if (plugin.descriptor.placement === 'panel') delete config.scale;
+    Object.assign(instance, { plugin, config, output: incoming.output, style, changedFrom: 0 });
+    for (const key of ['sourceBars', 'lineInput'] as const) {
+      delete instance[key];
+      if (incoming[key]) Object.assign(instance, { [key]: incoming[key] });
+    }
+    delete instance.incoming;
+    delete instance.themeLook;
+    if (taken) instance.themeLook = taken;
+    this.placeOnChartType(instance);
+    was.release?.(wasConfig);
+    this.letGo(was);
+    this.followLines(instanceId, lines);
+    this.order = null;
+    this.computeDependents(instanceId, data);
+    return { instanceId, wasPlacement: was.descriptor.placement, lines, lost: lostLines(lines) };
+  }
+
+  /** The indicators that read `instanceId`'s lines, on the keys those have now; one whose line is gone stays on it. */
+  private followLines(instanceId: string, lines: LineHeirs): void {
+    for (const instance of this.instances.values()) {
+      for (const { plugin, config } of [instance, ...(instance.incoming ? [instance.incoming] : [])]) {
+        const name = sourceParam(plugin.descriptor);
+        const source = inputSource(plugin.descriptor, config.params);
+        if (!name || source.kind !== 'line' || source.instanceId !== instanceId) continue;
+        const to = heirOf(lines, source.key);
+        if (to !== null && to !== source.key) config.params[name] = indicatorSource(instanceId, to);
+      }
+    }
+  }
+
+  /** Compute the indicators that read `instanceId`'s lines, directly or through others. */
+  private computeDependents(instanceId: string, data: DataSeries): void {
+    const readers = new Set(this.getDependents(instanceId));
+    for (const each of this.ordered()) {
+      if (readers.has(each.config.instanceId)) this.compute(each, data);
+    }
   }
 
   /**
@@ -120,16 +282,19 @@ export class IndicatorEngine {
 
   /** Let every instance and every plugin connected go: the chart is going. */
   disconnectPlugins(): void {
-    for (const instance of this.instances.values()) instance.plugin.release?.(instance.config);
-    for (const disconnect of this.disconnects.values()) disconnect();
-    this.disconnects.clear();
+    for (const { plugin, config, incoming } of this.instances.values()) {
+      plugin.release?.(config);
+      incoming?.plugin.release?.(incoming.config);
+    }
+    for (const disconnect of this.connected.values()) disconnect?.();
+    this.connected.clear();
     this.recomputeHandler = null;
   }
 
-  /** A plugin's output came in for `config`: the instance holding that very config is computed again. */
+  /** A plugin's output came in for `config`: the instance holding that very config, or waiting for it, is computed again. */
   private recomputeAsked(config: IndicatorConfig): void {
     const instance = this.instances.get(config.instanceId);
-    if (instance?.config === config) this.recomputeHandler?.(config.instanceId);
+    if (instance && (instance.config === config || instance.incoming?.config === config)) this.recomputeHandler?.(config.instanceId);
   }
 
   getAvailableIndicators(): IndicatorDescriptor[] {
@@ -174,8 +339,8 @@ export class IndicatorEngine {
     const plots = { ...defaults?.plots, ...config.style?.plots };
     const style: ResolvedIndicatorStyle = {
       colors: config.style?.colors ?? defaults?.colors?.slice() ?? fromLook('colors')?.slice() ?? paletteFrom(freeColor([...this.instances.values()], id, plugin.descriptor.placement, config.pane ?? null)),
-      lineWidths: config.style?.lineWidths ?? defaults?.lineWidths?.slice() ?? fromLook('lineWidths')?.slice() ?? [1.5],
-      opacity: config.style?.opacity ?? defaults?.opacity ?? fromLook('opacity') ?? 1,
+      lineWidths: config.style?.lineWidths ?? defaults?.lineWidths?.slice() ?? fromLook('lineWidths')?.slice() ?? [...DEFAULT_LINE_WIDTHS],
+      opacity: config.style?.opacity ?? defaults?.opacity ?? fromLook('opacity') ?? DEFAULT_OPACITY,
       ...(Object.keys(plots).length > 0 ? { plots: copyPlots(plots) } : {}),
     };
     const themed = Object.values(taken).some((value) => value !== undefined);
@@ -193,8 +358,11 @@ export class IndicatorEngine {
     this.worker.drop(instanceId);
     const gone = this.instances.get(instanceId);
     this.instances.delete(instanceId);
-    gone?.plugin.release?.(gone.config);
     this.order = null;
+    if (!gone) return;
+    this.dropIncoming(gone);
+    gone.plugin.release?.(gone.config);
+    this.letGo(gone.plugin);
   }
 
   /**
@@ -214,6 +382,8 @@ export class IndicatorEngine {
     Object.assign(instance.config.params, params);
     delete instance.sourceBars;
     delete instance.lineInput;
+    const { incoming } = instance;
+    if (incoming) Object.assign(incoming.config.params, fittingParams(incoming.plugin.descriptor, params));
     this.order = null;
     if (!data) return;
     const affected = new Set([instanceId, ...this.getDependents(instanceId)]);
@@ -308,6 +478,8 @@ export class IndicatorEngine {
    * `update` is tried first.
    */
   private compute(instance: IndicatorInstance, data: DataSeries, from?: number, here = false): void {
+    // What waits to take its place is asked for the same bars; a tick is left till it lands.
+    if (from === undefined) this.computeIncoming(instance, data);
     if (!here && this.worker.takes(instance, data, from)) return;
     const { plugin, config } = instance;
     const source = inputSource(plugin.descriptor, config.params);
@@ -672,10 +844,10 @@ export class IndicatorEngine {
     const moved = timeframe !== this.timeframe;
     this.timeframe = timeframe;
     let changed = false;
-    for (const instance of this.instances.values()) {
-      changed = this.placeOnInterval(instance) || changed;
-      if (timeframe !== null) instance.config.interval = timeframe;
-      else delete instance.config.interval;
+    for (const instance of this.instances.values()) changed = this.placeOnInterval(instance) || changed;
+    for (const config of this.configs()) {
+      if (timeframe !== null) config.interval = timeframe;
+      else delete config.interval;
     }
     if (moved && data) {
       const readers = this.intervalDependents();
@@ -685,6 +857,11 @@ export class IndicatorEngine {
       }
     }
     return changed;
+  }
+
+  /** Every instance's config, and that of what waits to take its place. */
+  private configs(): IndicatorConfig[] {
+    return [...this.instances.values()].flatMap(({ config, incoming }) => (incoming ? [config, incoming.config] : [config]));
   }
 
   /** Whether an instance's values depend on the chart's interval. */
@@ -719,7 +896,7 @@ export class IndicatorEngine {
     const next = zone && !isUtcTimeZone(zone) && isValidTimeZone(zone) ? zone : null;
     if (next === this.exchangeTimeZone) return false;
     this.exchangeTimeZone = next;
-    for (const { config } of this.instances.values()) {
+    for (const config of this.configs()) {
       if (next) config.exchangeTimeZone = next;
       else delete config.exchangeTimeZone;
     }
@@ -742,7 +919,7 @@ export class IndicatorEngine {
     const next = minute !== null && Number.isFinite(minute) && minute > 0 && minute < MINUTES_A_DAY ? Math.round(minute) : null;
     if (next === this.sessionStart) return false;
     this.sessionStart = next;
-    for (const { config } of this.instances.values()) {
+    for (const config of this.configs()) {
       if (next !== null) config.sessionStart = next;
       else delete config.sessionStart;
     }

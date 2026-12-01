@@ -47,14 +47,16 @@ interface Entry {
   readonly config: IndicatorConfig;
   /** The inputs and the clock it was loaded with. */
   readonly key: string;
-  /** The bars it was loaded with, by identity: other bars load it again. */
-  readonly bars: DataSeries;
+  /** The bars it was loaded with: others load it again, the same made anew (a price source's) take their place. */
+  bars: DataSeries;
   /** What the chart draws: the instance's last output, kept while it loads again, till the first answer. */
   readonly output: IndicatorOutput;
   /** The bars the worker's run holds once what was sent is done. */
   length: number;
   /** The bars as last sent; empty: load again at the next computation. */
   sent: string;
+  /** Its load is not answered yet. */
+  loading: boolean;
   /** Stopped: by a worker that hung on it, or one that could not run it. Loaded again only for other inputs or bars. */
   stopped: boolean;
 }
@@ -70,8 +72,27 @@ function keyOf(config: IndicatorConfig, readsInterval: boolean): string {
   return `${paramsKey(config.params)}|${config.exchangeTimeZone ?? ''}|${config.sessionStart ?? ''}|${readsInterval ? config.interval ?? '' : ''}`;
 }
 
+/** Whether two series hold the same bars. */
+function sameBars(a: DataSeries, b: DataSeries): boolean {
+  if (a === b) return true;
+  if (a.length !== b.length) return false;
+  return a.every((bar, i) => {
+    const other = b[i];
+    return bar.time === other.time && bar.open === other.open && bar.high === other.high && bar.low === other.low && bar.close === other.close
+      && (bar.volume ?? 0) === (other.volume ?? 0);
+  });
+}
+
+/** Whether `next` is `bars` with ticks or new bars: the first bar and the last closed one are its own. */
+function goesOn(bars: DataSeries, next: DataSeries): boolean {
+  if (bars === next) return true;
+  if (bars.length === 0 || next.length < bars.length) return false;
+  return [0, Math.max(0, bars.length - 2)].every((i) => bars[i].time === next[i].time && bars[i].close === next[i].close);
+}
+
+/** No values yet: what is drawn till the first answer. */
 function emptyOutput(length: number): IndicatorOutput {
-  return { values: new IndicatorValueMap(), series: new Array(length).fill(null), meta: { errors: [] } };
+  return { values: new IndicatorValueMap(), series: new Array(length).fill(null), pending: true, meta: { errors: [] } };
 }
 
 /** `output` cut or padded to `length` bars: drawn as it was while the bars load again. */
@@ -82,8 +103,13 @@ function resized(output: IndicatorOutput, length: number): IndicatorOutput {
   return output;
 }
 
+/** Which script the worker runs: one it serves, or one it makes of a source. */
+export interface WorkerScript {
+  id: string;
+  source?: string;
+}
+
 class ScriptWorkerIndicator extends IndicatorBase {
-  readonly descriptor: IndicatorDescriptor;
   private worker: ScriptWorkerLike | null = null;
   private readonly hosts = new Set<IndicatorPluginHost>();
   /** Each instance's run, by its config: a config is one instance on one chart. */
@@ -100,12 +126,12 @@ class ScriptWorkerIndicator extends IndicatorBase {
   private readonly timeoutMs: number;
 
   constructor(
-    private readonly script: Script<ScriptInputs>,
+    private readonly script: WorkerScript,
+    readonly descriptor: IndicatorDescriptor,
     private readonly options: ScriptWorkerOptions,
   ) {
     super();
-    this.descriptor = describeScript(script);
-    this.timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+    this.timeoutMs = timeoutOf(options);
   }
 
   connect(host: IndicatorPluginHost): () => void {
@@ -131,8 +157,17 @@ class ScriptWorkerIndicator extends IndicatorBase {
    */
   calculate(data: DataSeries, config: IndicatorConfig): IndicatorOutput {
     const entry = this.entries.get(config);
-    const current = entry && entry.key === this.keyOf(config) && entry.bars === data;
-    if (current && (entry.stopped || (entry.sent !== '' && entry.sent === sentOf(data)))) return entry.output;
+    // Stopped, or waiting for an answer, or answered: the same bars are not sent again.
+    const asked = entry && entry.key === this.keyOf(config) && (entry.stopped || (entry.sent !== '' && entry.sent === sentOf(data)));
+    if (asked && sameBars(entry.bars, data)) {
+      entry.bars = data;
+      return entry.output;
+    }
+    if (entry?.loading && entry.key === this.keyOf(config) && goesOn(entry.bars, data)) {
+      // The same bars, ticking: the load on its way is answered first, or a busy feed would put it off for ever.
+      entry.sent = '';
+      return resized(entry.output, data.length);
+    }
     return this.load(data, config, entry).output;
   }
 
@@ -170,6 +205,7 @@ class ScriptWorkerIndicator extends IndicatorBase {
       output: before ? resized(before.output, data.length) : emptyOutput(data.length),
       length: data.length,
       sent: sentOf(data),
+      loading: true,
       stopped: false,
     };
     this.entries.set(config, entry);
@@ -179,6 +215,7 @@ class ScriptWorkerIndicator extends IndicatorBase {
       run: entry.run,
       seq: this.nextSeq++,
       script: this.script.id,
+      ...(this.script.source !== undefined ? { source: this.script.source } : {}),
       params: { ...config.params },
       options: runOptionsOf(config, this.options.limits),
       bars: data.map((bar) => ({ ...bar })),
@@ -223,6 +260,8 @@ class ScriptWorkerIndicator extends IndicatorBase {
   }
 
   private receive(response: ScriptWorkerResponse): void {
+    // Asked on its own, never of a run.
+    if (response.type === 'described') return;
     // Answered in the order sent: the oldest request is done, and the next has its own time.
     this.pending.shift();
     if (this.timer) clearTimeout(this.timer);
@@ -231,11 +270,15 @@ class ScriptWorkerIndicator extends IndicatorBase {
     const entry = this.runs.get(response.run);
     if (!entry) return;
     if (response.type === 'patch') this.apply(entry, response.from, response.points, response.palette, response.drawings, response.errors);
-    else this.stop(entry, { bar: Math.max(0, entry.length - 1), message: response.message });
+    else {
+      const { message, line } = response;
+      this.stop(entry, { bar: Math.max(0, entry.length - 1), message, ...(line !== undefined ? { line } : {}) });
+    }
     this.recompute(entry);
   }
 
   private apply(entry: Entry, from: number, points: (IndicatorValue | null)[], palette: string[], drawings: IndicatorOutput['drawings'], errors: ScriptError[]): void {
+    entry.loading = false;
     const out = entry.output;
     const series = out.series!;
     if (from === 0) {
@@ -252,6 +295,7 @@ class ScriptWorkerIndicator extends IndicatorBase {
     }
     out.palette = palette;
     out.drawings = drawings ?? [];
+    delete out.pending;
     out.meta = { ...out.meta, errors };
   }
 
@@ -271,6 +315,7 @@ class ScriptWorkerIndicator extends IndicatorBase {
         this.stop(entry, { bar: Math.max(0, entry.length - 1), message: `the script did not answer within ${this.timeoutMs} ms, and was stopped`, limit: 'time' });
       } else {
         entry.sent = '';
+        entry.loading = false;
       }
       this.recompute(entry);
     }
@@ -278,7 +323,9 @@ class ScriptWorkerIndicator extends IndicatorBase {
 
   private stop(entry: Entry, error: ScriptError): void {
     entry.stopped = true;
+    entry.loading = false;
     this.runs.delete(entry.run);
+    delete entry.output.pending;
     entry.output.meta = { ...entry.output.meta, errors: [error] };
   }
 
@@ -313,8 +360,22 @@ class ScriptWorkerIndicator extends IndicatorBase {
  * ```
  */
 export function scriptWorkerIndicator(script: Script<ScriptInputs>, options: ScriptWorkerOptions): IndicatorPlugin {
-  // A bad limit is refused here, as the indicator is made.
+  checkedOptions(options, 'scriptWorkerIndicator');
+  return workerIndicator({ id: script.id }, describeScript(script), options);
+}
+
+/** A script as an indicator run in a worker, by what it draws. */
+export function workerIndicator(script: WorkerScript, descriptor: IndicatorDescriptor, options: ScriptWorkerOptions): IndicatorPlugin {
+  return new ScriptWorkerIndicator(script, descriptor, options);
+}
+
+/** A bad limit or timeout is refused as the indicator is made, not on its first run. */
+export function checkedOptions(options: ScriptWorkerOptions, caller: string): void {
   if (options.limits) limitsOf(options.limits);
-  if (options.timeoutMs !== undefined && !(options.timeoutMs > 0)) throw new RangeError(`scriptWorkerIndicator: timeoutMs must be a positive number, not ${options.timeoutMs}`);
-  return new ScriptWorkerIndicator(script, options);
+  if (options.timeoutMs !== undefined && !(options.timeoutMs > 0)) throw new RangeError(`${caller}: timeoutMs must be a positive number, not ${options.timeoutMs}`);
+}
+
+/** How long one request may go unanswered. */
+export function timeoutOf(options: ScriptWorkerOptions): number {
+  return options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
 }

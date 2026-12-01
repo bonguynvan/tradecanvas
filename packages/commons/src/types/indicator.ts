@@ -477,6 +477,13 @@ export interface IndicatorOutput {
    * its plots. Not on its scale: a shape far off the lines may be off the pane.
    */
   drawings?: readonly IndicatorDrawing[];
+  /**
+   * True while its values are yet to come (from a worker, a server:
+   * `IndicatorPlugin.connect`), as when the bars were first sent. An
+   * indicator replaced by one whose output is pending
+   * (`chart.replaceIndicator`) goes on being drawn till the output is in.
+   */
+  pending?: boolean;
   meta?: Record<string, unknown>;
 }
 
@@ -534,7 +541,8 @@ export interface IndicatorPlugin {
    * registered with. When an output is in, `host.recompute(config)` has that
    * chart calculate the instance again (its `calculate` then returns what
    * came) with the indicators that read it, and draw them. What it returns,
-   * if a function, is called when the chart lets the plugin go.
+   * if a function, is called when the chart lets the plugin go: the chart is
+   * destroyed, or another plugin has its id and nothing draws this one.
    */
   connect?(host: IndicatorPluginHost): (() => void) | void;
   /**

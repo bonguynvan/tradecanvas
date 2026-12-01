@@ -1,4 +1,4 @@
-import type { IndicatorDrawing, IndicatorValue, OHLCBar } from '@tradecanvas/commons';
+import type { IndicatorDescriptor, IndicatorDrawing, IndicatorValue, OHLCBar } from '@tradecanvas/commons';
 import type { ScriptError } from '../outputs.js';
 import type { ScriptRunOptions } from '../ScriptRun.js';
 
@@ -7,11 +7,21 @@ export interface LoadRequest {
   type: 'load';
   run: number;
   seq: number;
-  /** The script's id, as `serveScripts` was given it. */
+  /** The script's id, as `serveScripts` was given it, or the page's id for one made of `source`. */
   script: string;
+  /** What the worker's `resolve` makes the script of; unset: one of those served. */
+  source?: string;
   params: Record<string, unknown>;
   options: ScriptRunOptions;
   bars: OHLCBar[];
+}
+
+/** Say what the script made of `source` draws: its descriptor, under the id `script`. */
+export interface DescribeRequest {
+  type: 'describe';
+  seq: number;
+  script: string;
+  source: string;
 }
 
 /** The live bar again (`tick`), or a new bar (`next`), in a run loaded before. */
@@ -28,7 +38,7 @@ export interface DropRequest {
   run: number;
 }
 
-export type ScriptWorkerRequest = LoadRequest | BarRequest | DropRequest;
+export type ScriptWorkerRequest = LoadRequest | BarRequest | DropRequest | DescribeRequest;
 
 /** What a request changed: the bars from `from` on, as the chart reads them, and what the run holds now. */
 export interface PatchResponse {
@@ -44,12 +54,22 @@ export interface PatchResponse {
   errors: ScriptError[];
 }
 
+/** What a script made of a source draws. */
+export interface DescribedResponse {
+  type: 'described';
+  seq: number;
+  descriptor: IndicatorDescriptor;
+}
+
 /** A request the worker could not run at all: no such script, a setup that threw, a run it does not hold. */
 export interface FailedResponse {
   type: 'failed';
+  /** The run asked of; 0 for a `describe`. */
   run: number;
   seq: number;
   message: string;
+  /** The line of the source it stopped on, when known (`errorAtLine`). */
+  line?: number;
 }
 
-export type ScriptWorkerResponse = PatchResponse | FailedResponse;
+export type ScriptWorkerResponse = PatchResponse | FailedResponse | DescribedResponse;

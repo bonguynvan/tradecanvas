@@ -539,6 +539,33 @@ export class AlertManager extends Emitter<AlertEvents> {
   }
 
   /**
+   * The lines of indicator `instanceId` are other ones now: alerts on one
+   * (its channel `<instanceId>:<key>`) follow it to the key `heirOf` gives,
+   * and stay where they are when that is null. Its values before are
+   * forgotten, so the first of the new line crosses nothing.
+   */
+  followLines(instanceId: string, heirOf: (key: string) => string | null): void {
+    const prefix = `${instanceId}:`;
+    const moved = (channel: string): string => {
+      const to = channel.startsWith(prefix) ? heirOf(channel.slice(prefix.length)) : null;
+      return to === null ? channel : prefix + to;
+    };
+    for (const values of [this.lastValues, this.history]) {
+      for (const channel of [...values.keys()]) if (channel.startsWith(prefix)) values.delete(channel);
+    }
+    for (const alert of this.alerts) {
+      if (!alert.channel.startsWith(prefix) && !alert.target?.startsWith(prefix)) continue;
+      this.lastDiffs.delete(alert.id);
+      const channel = moved(alert.channel);
+      const target = alert.target === undefined ? undefined : moved(alert.target);
+      if (channel === alert.channel && target === alert.target) continue;
+      alert.channel = channel;
+      if (target !== undefined) alert.target = target;
+      this.emit('updated', { ...alert });
+    }
+  }
+
+  /**
    * Forget per-channel previous values. Call on a data context change (symbol /
    * timeframe switch) so the first value of the new context seeds cleanly
    * instead of crossing against a stale previous value.

@@ -1008,6 +1008,12 @@ export class ChartWidget {
     // The indicator list mirrors the chart's indicators, whoever adds or removes them.
     this.chart.on('indicatorAdd', () => this.syncIndicatorsFromChart());
     this.chart.on('indicatorRemove', () => this.syncIndicatorsFromChart());
+    // Another plugin in the place of one: its name may be another, and its settings' inputs were the old one's.
+    this.chart.on('indicatorChange', ({ payload }) => {
+      if (payload.change !== 'plugin') return;
+      this.indicatorSettings?.drop(payload.instanceId);
+      this.syncIndicatorsFromChart();
+    });
 
     // The OHLCV rows drawn taller or shorter (a switch wrapped their line): the stack under them follows.
     this.chart.on('legendResize', () => this.legend.scheduleLegend());

@@ -118,6 +118,30 @@ chart.registerIndicator(scriptWorkerIndicator(emaCross, {
 
 The page sends the bars once, then one bar a tick, and draws the points the worker sends back from that bar on; until the first answer the indicator draws nothing. A worker that does not answer one request within `timeoutMs` (5 seconds unless set, the first load of the bars included) is stopped: the script it hung on says so (`limit: 'time'`) and loads again only for other inputs or other bars; the others load again in a new worker. A removed indicator's run goes with it, and the worker once it runs nothing. The setup also runs once on the page, to know what the script draws. `limits` are passed on to the worker's runs.
 
+## Scripts made of a source
+
+For an editor, or a language of your own: the page sends only the source, and the worker makes the script of it with the `resolve` you give. The setup runs there too, so nothing of the script runs on the page, whose Content Security Policy need not allow `eval`.
+
+```ts
+// scripts.worker.ts
+import { errorAtLine, serveScripts } from '@tradecanvas/script'
+serveScripts([], { resolve: (source, id) => compile(source, id) })   // a defineScript of yours; throws errorAtLine(error, 12)
+
+// the page
+const spawn = () => new Worker(new URL('./scripts.worker.ts', import.meta.url), { type: 'module' })
+try {
+  chart.replaceIndicator(await scriptFromWorker({ id: 'mine', source, spawn }))
+} catch (error) {
+  if (error instanceof ScriptSourceError) show(error.message, error.line)
+}
+```
+
+- `scriptFromWorker` asks the worker what the script draws, and rejects with a `ScriptSourceError` (`line`, and `limit: 'time'` when the worker did not answer within `timeoutMs`).
+- `chart.replaceIndicator` registers it and puts it in the place of the version drawn before, which is drawn till the new one's values are in. The instance keeps its id, pane, style and the inputs it still has.
+- `scriptFromWorkerNow({ id, source, descriptor, spawn })` is there at once, with the `descriptor` kept from before (`plugin.descriptor`, plain data): register saved scripts with it before a layout that draws them is restored. A descriptor that is not a script's throws a `TypeError`: ask `scriptFromWorker` again then, and when the compiler is a newer one.
+- `errorAtLine(error, line)` says which line of the source an error stopped on, in `resolve` or on a bar; `errors` tells it as `line`.
+- A worker runs code made of text if your `resolve` does: serve the worker's file with a policy of its own (`default-src 'none'; script-src 'self' 'unsafe-eval'`), which also keeps the script off the network.
+
 ## Not there yet
 
 - Other symbols in `request.security`.

@@ -6,6 +6,7 @@ import { currentScope, inScope, type Scope } from './scope.js';
 import { arrayOf, keep, seriesOf } from './state.js';
 import { ScriptDrawings } from './drawings.js';
 import { securityOf } from './security.js';
+import { lineOf } from './errorLine.js';
 import { limitsOf, overLimit, ScriptLimitError, type ScriptLimits } from './limits.js';
 
 const PRICES = ['time', 'open', 'high', 'low', 'close', 'volume'] as const;
@@ -282,7 +283,7 @@ export class ScriptRun {
     if (failure === null) return;
     this.haltedAt = i;
     const limit = failure instanceof ScriptLimitError ? { limit: failure.limit } : {};
-    this.failures.push({ bar: i, message: failure instanceof Error ? failure.message : String(failure), ...limit });
+    this.failures.push({ bar: i, message: failure instanceof Error ? failure.message : String(failure), ...lineOf(failure), ...limit });
   }
 
   /** Start the clock of a `load`, `tick` or `next`, when the run has a time. */

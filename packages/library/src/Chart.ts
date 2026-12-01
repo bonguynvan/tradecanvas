@@ -51,9 +51,9 @@ import type { BarLayout, ChartDensity, ChartImageOptions, ChartPdfOptions, Chart
 import type { ResolvedLayout, ChartStyleKey, ChartStyleOverrides, ChartStyleOverridesPatch, IndicatorIntervals, IndicatorStyleConfig, PaneStyle, ResolvedChartStyle, StyleLayer } from '@tradecanvas/commons';
 import { readChartTypeOptions, tickBarCount, barTimeUnit, readChartStyleOverrides, readIndicatorPlotStyles, readPaneStyle } from '@tradecanvas/commons';
 import { PriceLines, type BidAsk, SymbolSeriesStore, CompareSymbolIndicator, CompareSymbolPaneIndicator, SpreadIndicator, CorrelationCoefficientIndicator, CorrelationLogIndicator, axisTimes, HiLoRenderer, PointAndFigureRenderer, isPriceLevelAlert, loadWebGL, gpuContextsLeft, whenGpuContextFree, idleCssCursor, isCrosshairCursor } from '@tradecanvas/core';
-import type { GpuRenderer, RendererMode } from '@tradecanvas/core';
+import type { GpuRenderer, IndicatorReplaced, RendererMode } from '@tradecanvas/core';
 import { canCopyImage, canvasBlob, canvasDataURL, canvasReadable, canvasesToPdf, copyImage, downloadImage, imageFileName, imageRatio, picturePixels, pictureSize, printCanvas } from '@tradecanvas/core';
-import { barShapeOf, indicatorWorkerPool, INDICATOR_WORKER_MIN_BARS, THEME_LOOK_KEYS, valuePlots, panelScale, panelScaleTexts, panelTagText, type IndicatorWorkerLease } from '@tradecanvas/core';
+import { barShapeOf, heirOf, indicatorWorkerPool, INDICATOR_WORKER_MIN_BARS, THEME_LOOK_KEYS, valuePlots, panelScale, panelScaleTexts, panelTagText, type IndicatorWorkerLease } from '@tradecanvas/core';
 import { regularHoursFilter } from './regularHours.js';
 import { ChartA11y } from './chartA11y.js';
 import { barDateZone, barsAreDaily, zonedDateFormatter } from '@tradecanvas/commons';
@@ -2017,7 +2017,15 @@ export class Chart {
   /** An indicator whose plugin's output came in later: computed again, with those that read it, and drawn. */
   private recomputeIndicator(instanceId: string): void {
     if (this.disposed) return;
-    this.indicatorEngine.updateIndicator(instanceId, {}, this.indicatorBars());
+    const bars = this.indicatorBars();
+    if (this.indicatorEngine.replacementReady(instanceId, bars)) {
+      this.indicatorHistory.aside(() => {
+        const replaced = this.indicatorEngine.landReplacement(instanceId, bars);
+        if (replaced) this.settleReplaced([replaced]);
+      });
+    } else {
+      this.indicatorEngine.updateIndicator(instanceId, {}, bars);
+    }
     this.indicatorsLandedSoon();
   }
 
@@ -2289,6 +2297,46 @@ export class Chart {
 
   registerIndicator(plugin: IndicatorPlugin): void {
     this.pluginManager.registerIndicator(plugin);
+  }
+
+  /**
+   * Register `plugin` and put it in the place of the one the chart's
+   * indicators of its id are of, as a script edited and run again: each keeps
+   * its instance id, pane, size, order, style, levels and visibility, and the
+   * inputs the new one still takes; alerts on its lines and indicators that
+   * read them follow each line by its name. An indicator the new one draws
+   * elsewhere (`placement`) moves there. Returns the instances replaced.
+   *
+   * One whose output comes later (`IndicatorOutput.pending`, a script in a
+   * worker) takes the place once it is in; till then the old one is drawn.
+   * `indicatorChange` says `'plugin'` as it does, with the lines that are
+   * gone (`lostLines`). Not an undo step: an older step is put back on the
+   * new plugin. Throws what the new one throws when it cannot be computed,
+   * with nothing replaced.
+   */
+  replaceIndicator(plugin: IndicatorPlugin): string[] {
+    if (this.disposed) return [];
+    return this.indicatorHistory.aside(() => {
+      const { instanceIds, replaced } = this.indicatorEngine.replace(plugin, this.indicatorBars());
+      this.pluginManager.registerIndicator(plugin);
+      this.settleReplaced(replaced);
+      return instanceIds;
+    });
+  }
+
+  /** Indicators another plugin took the place of: their panes, the alerts on their lines, and who hears of it. */
+  private settleReplaced(replaced: readonly IndicatorReplaced[]): void {
+    if (replaced.length === 0) return;
+    for (const { instanceId, wasPlacement, lines } of replaced) {
+      this.alertManager.followLines(instanceId, (key) => heirOf(lines, key));
+      for (const id of this.indicatorPanes.replaced(instanceId, wasPlacement)) this.eventBus.emit('indicatorChange', { instanceId: id, change: 'pane' });
+    }
+    this.updateViewportAndRender();
+    this.announceIndicatorUpdate(0);
+    this.markStateChanged();
+    for (const { instanceId, lost } of replaced) {
+      this.eventBus.emit('indicatorChange', { instanceId, change: 'plugin', ...(lost.length > 0 ? { lostLines: lost } : {}) });
+    }
   }
 
   /** The chart's plugin registry — register custom indicators / drawings / chart types / overlays. */
@@ -6779,6 +6827,8 @@ export class Chart {
 
     // Lines read from other indicators and shared panes refer to old ids: follow them.
     const renamed = (params: Record<string, unknown>) => renameSources(params, instanceIds);
+    // A step from before an indicator's plugin was replaced: the inputs there are now.
+    const fitted = (ind: SnapshotIndicator) => renamed(this.indicatorEngine.fitParams(ind.id, ind.params));
 
     for (const ind of ordered) {
       let instanceId: string | null = null;
@@ -6786,14 +6836,14 @@ export class Chart {
         instanceId = ind.instanceId;
         const params = this.indicatorEngine.getIndicatorConfig(instanceId)?.params ?? {};
         const changed: Record<string, number | string | boolean> = {};
-        for (const [name, value] of Object.entries(renamed(ind.params))) if (params[name] !== value) changed[name] = value;
+        for (const [name, value] of Object.entries(fitted(ind))) if (params[name] !== value) changed[name] = value;
         if (Object.keys(changed).length > 0) this.updateIndicator(instanceId, changed);
       } else {
         const position = (['top', 'bottom', 'left', 'right'] as const).find((p) => p === ind.position) ?? 'bottom';
         try {
           if (!known.has(ind.id)) throw new Error('no such indicator is registered');
           const pane = ind.pane ? instanceIds.get(ind.pane) : undefined;
-          instanceId = this.addIndicatorNow(ind.id, renamed(ind.params), position, {
+          instanceId = this.addIndicatorNow(ind.id, fitted(ind), position, {
             ...(pane ? { pane } : {}),
             ...(ind.scale === 'left' ? { scale: 'left' as const } : {}),
             ...(keepIds ? { instanceId: ind.instanceId } : {}),
