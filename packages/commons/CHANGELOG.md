@@ -1,5 +1,12 @@
 # @tradecanvas/commons
 
+## 3.4.0
+
+### Minor Changes
+
+- b7a6b5f: `chart.createAlert(request)` sets an alert by name: on the price, an indicator's line or a moment it says, against a value, another line or a drawing, with how often it fires (`trigger`: `'once'`, `'oncePerBar'`, `'oncePerBarClose'`, `'everyTime'`), an end and a message; `chart.updateAlert(id, patch)` changes one. An indicator's line can cross a drawing, in the price pane or in its own. `alertTriggered` also says `value`, `time`, `symbol` and `timeframe`. In the widget, `Add alert` in an indicator's or a drawing's menu opens the alerts panel on its form, filled for it, and `widget.openAlertForm(request)` does it from code; a drawing's alert is no longer added at once. `AlertManager.checkChannels` also checks the alerts on drawings that watch the channels it is given.
+- 8cfb54c: Indicators may draw past the last bar (`IndicatorOutput.ahead`, values at the bars after it), write by their marks (`text` and `textColor` on a markers plot) and mark with four more shapes: `'cross'`, `'xCross'`, and the labels `'labelUp'` and `'labelDown'`, which hold the words. They are told the chart's symbol (`config.symbol`: ticker, smallest step, currency and what else `setSymbolInfo`, the stream or `setMarket` says); one that says `readsSymbol: true` is computed again when it changes.
+
 ## 3.3.0
 
 ### Minor Changes
