@@ -38,6 +38,7 @@ export type {
   IndicatorPluginHost,
   IndicatorLayer,
   IndicatorDrawing,
+  IndicatorSymbol,
   IndicatorLabelDrawing,
   IndicatorLineDrawing,
   IndicatorBoxDrawing,

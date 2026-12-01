@@ -18,7 +18,7 @@ export interface SecuritySetupApi {
 }
 
 /** Run once, before the first bar of the higher interval: makes its sums, returns its value a bar. */
-export type SecuritySetup = (api: SecuritySetupApi) => (bar: ScriptBar) => number;
+export type SecuritySetup<T = number> = (api: SecuritySetupApi) => (bar: ScriptBar) => T;
 
 export interface SecurityOptions {
   /**
@@ -27,6 +27,13 @@ export interface SecurityOptions {
    * the forming bar does (it repaints). Unset: only bars that closed.
    */
   live?: boolean;
+  /**
+   * Also on the chart's bar that closes the bar of the higher interval, once
+   * that bar has closed: the hour's value at 11:55 on five-minute bars, not
+   * from 12:00. A bar closes the higher interval's when the next would be
+   * past its end; a session that ends before it does not say so.
+   */
+  atClose?: boolean;
 }
 
 /** Where the chart's bars are read and the higher interval is cut. */
@@ -63,13 +70,14 @@ const merged = (before: Bucket | null, bar: ScriptBar): Bucket =>
 const same = (a: Bucket | null, b: Bucket): boolean =>
   !!a && a.open === b.open && a.high === b.high && a.low === b.low && a.close === b.close && a.volume === b.volume;
 
-/** The chart's bar spacing in ms, the smallest between its bars; NaN with fewer than two. */
-function spacingMs(timeline: readonly { time: number }[]): number {
+/** The chart's bar spacing in the bars' own unit, the smallest between them; NaN with fewer than two. */
+function spacingOf(timeline: readonly { time: number }[]): number {
   let least = Infinity;
   for (let i = 1; i < timeline.length; i++) least = Math.min(least, timeline[i].time - timeline[i - 1].time);
-  if (!Number.isFinite(least) || least <= 0) return Number.NaN;
-  return timeline[timeline.length - 1].time < SECONDS_BELOW ? least * 1000 : least;
+  return Number.isFinite(least) && least > 0 ? least : Number.NaN;
 }
+
+const inSeconds = (timeline: readonly { time: number }[]): boolean => timeline[timeline.length - 1].time < SECONDS_BELOW;
 
 /**
  * A value of a higher interval of the same symbol, a chart bar at a time:
@@ -77,21 +85,21 @@ function spacingMs(timeline: readonly { time: number }[]): number {
  * cuts them), and `setup`'s sums run over them in a run of their own, the
  * forming bar run again as a tick is. Each chart bar reads, by default, the
  * value of the last bar of the higher interval that closed before its own
- * (it never changes after); with `live`, the forming bar's as it was then.
+ * (it never changes after; `atClose`: or with it); with `live`, the forming bar's as it was then.
  * Neither reads a bar after the chart's own. Called on every bar, as a `ta`
  * sum is.
  */
-export function securityOf(
+export function securityOf<T = number>(
   context: SecurityContext,
   interval: TimeFrame,
-  setup: SecuritySetup,
+  setup: SecuritySetup<T>,
   options: SecurityOptions = {},
-): (bar: ScriptBar) => number {
+): (bar: ScriptBar) => T | number {
   const span = typeof interval === 'string' ? timeframeToMs(interval) : Number.NaN;
   if (!Number.isFinite(span)) {
     throw new Error(`request.security: '${String(interval)}' is no interval it can read: a count and a unit, as '15m', '1h', '4h', '1d', '1w', '1M' (case matters)`);
   }
-  const results: number[] = [];
+  const results: T[] = [];
   /** Whether the chart bar the higher bar is run for is the live one: the higher bar is live only then. */
   let chartLive = false;
   const sub = new ScriptRun(defineScript({
@@ -106,6 +114,7 @@ export function securityOf(
     },
   }), {}, context.limits ? { limits: { loopSteps: context.limits.loopSteps, arraySize: context.limits.arraySize } } : {});
   let keyOf: ((time: number) => number) | null = null;
+  let spacing = Number.NaN;
   let lastIndex = -1;
   let key = Number.NaN;
   /** The forming bucket's time: its first chart bar's, in the chart's unit. */
@@ -135,10 +144,9 @@ export function securityOf(
   const keyer = () => {
     if (keyOf) return keyOf;
     const timeline = context.timeline();
-    const spacing = spacingMs(timeline);
-    if (Number.isFinite(spacing) && span < spacing) {
-      throw new Error(`request.security('${interval}') reads a higher interval than the chart's bars: they are ${spacing / 60_000} minutes apart`);
-    }
+    spacing = spacingOf(timeline);
+    const apart = inSeconds(timeline) ? spacing * 1000 : spacing;
+    if (span < apart) throw new Error(`request.security('${interval}') reads a higher interval than the chart's bars: they are ${apart / 60_000} minutes apart`);
     keyOf = periodKeyer(timeline, interval, context.exchangeTimeZone, context.sessionStart);
     return keyOf;
   };
@@ -178,7 +186,9 @@ export function securityOf(
       throw new Error(`request.security('${interval}') is called on every bar: it was not on bar ${lastIndex + 1}`);
     }
     const forming = sub.length - 1;
-    const value = options.live ? results[forming] : results[forming - 1];
+    // Closed, with no bar of its period to come: what it formed is closed with it.
+    const closes = options.atClose === true && !bar.live && keyOfTime(bar.time + spacing) !== key;
+    const value = options.live || closes ? results[forming] : results[forming - 1];
     return value === undefined ? Number.NaN : value;
   };
 }

@@ -3,6 +3,7 @@ import type { ViewportState } from './rendering.js';
 import type { LineStyle } from './chart.js';
 import type { BuiltInIndicators } from './builtInIndicators.js';
 import type { Theme } from './theme.js';
+import type { SymbolInfo } from './symbol.js';
 
 export type IndicatorPlacement = 'overlay' | 'panel';
 
@@ -46,8 +47,14 @@ export type IndicatorParamsFor<Id extends string> = Id extends BuiltInIndicatorI
  */
 export type IndicatorPlotKind = 'line' | 'histogram' | 'dots' | 'step' | 'markers' | 'background' | 'area' | 'barColor';
 
-/** The shape of a markers plot's marks. */
-export type IndicatorMarkerShape = 'dot' | 'triangleUp' | 'triangleDown' | 'arrowUp' | 'arrowDown' | 'square' | 'diamond';
+/**
+ * The shape of a markers plot's marks. `'cross'` is upright, `'xCross'`
+ * turned. A label is a bubble that holds the plot's `text`, its tip up
+ * (`'labelUp'`, for a mark under its bar) or down (`'labelDown'`, over it).
+ */
+export type IndicatorMarkerShape =
+  | 'dot' | 'triangleUp' | 'triangleDown' | 'arrowUp' | 'arrowDown' | 'square' | 'diamond'
+  | 'cross' | 'xCross' | 'labelUp' | 'labelDown';
 
 /**
  * Where a markers plot puts its mark on a bar: at its value, above the
@@ -75,6 +82,14 @@ export interface IndicatorPlot {
   shape?: IndicatorMarkerShape;
   /** For `kind: 'markers'`: where a mark goes on its bar; default `'value'`. */
   position?: IndicatorMarkerPosition;
+  /**
+   * For `kind: 'markers'`: words by each mark, on the side away from its bar
+   * (in the bubble of a label). `\n` starts a new row. Zoomed out below a
+   * pixel or so a bar, only the marks are drawn.
+   */
+  text?: string;
+  /** Their colour; unset: the chart's text colour, or one that reads on a label's bubble. */
+  textColor?: string;
   /**
    * Two-tone: drawn bar by bar in `color` or `downColor`, by the value's
    * sign (`'sign'`, zero counts as up) or by another output field that is
@@ -239,6 +254,12 @@ export interface IndicatorDescriptor {
    */
   readsInterval?: boolean;
   /**
+   * Whether its values depend on what the chart's symbol is
+   * (`config.symbol`): a change of it computes again only the indicators
+   * that say so and those that read their lines.
+   */
+  readsSymbol?: boolean;
+  /**
    * The look it starts with: a style, or one for each theme the chart draws
    * with (`(theme) => style`, the theme with the chart's style overrides on
    * it), which an instance follows when the theme changes. Under the
@@ -347,6 +368,21 @@ export interface IndicatorConfig {
    * not known.
    */
   interval?: string;
+  /**
+   * The chart's symbol, as far as it is known (`setSymbol`,
+   * `setSymbolInfo`, the stream, `setMarket`). Set by the chart, and never saved with a layout. Unset:
+   * not known.
+   */
+  symbol?: IndicatorSymbol;
+}
+
+/** What an indicator is told of the chart's symbol (`config.symbol`). */
+export interface IndicatorSymbol
+  extends Pick<SymbolInfo, 'description' | 'exchange' | 'type' | 'currency' | 'pricePrecision' | 'minTick'> {
+  /** Its ticker, `''` when only its market is known. */
+  symbol: string;
+  /** What a move of one in price is worth for one unit (`MarketConfig.contractMultiplier`); unset: 1. */
+  pointValue?: number;
 }
 
 /** The kinds of interval an indicator's visibility is set for. */
@@ -467,6 +503,13 @@ export interface IndicatorOutput {
   values: Map<number, IndicatorValue>;
   /** Its value at bar `i` of the chart's bars, null before it has one. */
   series?: (IndicatorValue | null)[];
+  /**
+   * Its values past the last bar, the first a bar after it (a line drawn
+   * some bars on): drawn in the empty slots there, and on the scale while
+   * the last bar is in view. Not in the legend, the axis tags or an export,
+   * which read the bars.
+   */
+  ahead?: readonly (IndicatorValue | null)[];
   /**
    * Colours its bars name by themselves, which no style lists: a plot's or a
    * fill's `paletteBy` field holds an index into these.

@@ -208,9 +208,10 @@ class TurningMacd extends IndicatorBase {
 <ul>
   <li><strong>Plots</strong> draw a field each: <code>'line'</code> (the default), <code>'step'</code>,
     <code>'histogram'</code>, <code>'dots'</code> (a line drawn as dots), <code>'markers'</code>, a shape
-    (<code>shape</code>: <code>'dot'</code>, <code>'triangleUp'</code>, <code>'triangleDown'</code>) on the bars where the field
+    (<code>shape</code>: <code>'dot'</code>, <code>'triangleUp'</code>, <code>'arrowUp'</code>, <code>'cross'</code>,
+    <code>'labelUp'</code>…) on the bars where the field
     has a value, at it, at the top or the bottom of the pane, or, on the price pane, above or below the bar
-    (<code>position</code>), or <code>'background'</code>, the pane's whole height behind each bar with a value, drawn
+    (<code>position</code>), with its <code>text</code> by it or, in a label, in it (<code>textColor</code>), or <code>'background'</code>, the pane's whole height behind each bar with a value, drawn
     behind the bars and the levels, at the plot's <code>opacity</code> (0.1 unless set), <code>'area'</code>, a line with
     the space down to zero shaded under it, or <code>'barColor'</code>, the price bars painted in its colour on the bars
     it has a value at, over candles and OHLC bars and under every line (another chart type, the left scale, a pane of
@@ -227,6 +228,11 @@ class TurningMacd extends IndicatorBase {
     price or another indicator's line.</li>
   <li><strong>The pane</strong>: <code>scale</code> fixes its bounds or keeps zero in view, <code>levels</code> draws
     reference lines the viewer can edit.</li>
+  <li><strong>Past the last bar</strong>: an output's <code>ahead</code> holds its values at the bars after the last
+    one, drawn in the empty slots there (a line drawn some bars on).</li>
+  <li><strong>What it is told of the chart</strong>: <code>readsInterval</code> and <code>readsSymbol</code> have it
+    computed again when the chart's interval (<code>config.interval</code>) or its symbol
+    (<code>config.symbol</code>: its ticker, smallest step, currency…) changes.</li>
   <li><strong>Its look</strong>: <code>defaultStyle</code>, a style or one for each theme (below).</li>
   <li><strong>Shapes of its own</strong>: an output's <code>drawings</code> are labels, lines and boxes it draws over
     its plots, at a bar (by its place among the chart's bars, past the last one too) and a value on its scale:

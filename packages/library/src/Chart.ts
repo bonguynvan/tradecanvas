@@ -147,6 +147,7 @@ import { TradingBook, ofSymbol } from './model/TradingBook.js';
 import { DisplaySeries } from './model/DisplaySeries.js';
 import { ActivityLog, type ActivityEntry } from './model/ActivityLog.js';
 import { PaneLayout } from './model/PaneLayout.js';
+import { indicatorSymbolOf } from './model/indicatorSymbol.js';
 import { IndicatorHistory, INDICATOR_EDIT_MERGE_MS } from './model/IndicatorHistory.js';
 import { IndicatorPanes } from './model/IndicatorPanes.js';
 import { captureIndicatorSetup, dependencyOrder, keptInPlace, renameSources, restorePanes } from './model/IndicatorSetup.js';
@@ -3312,6 +3313,7 @@ export class Chart {
    */
   setSymbol(symbol: string): void {
     this.showTradingOf(symbol);
+    this.tellIndicatorsSymbol(true);
   }
 
   /** Another symbol shown: its own orders, positions and fills are drawn, and the last one's are kept. */
@@ -3876,6 +3878,8 @@ export class Chart {
     this.currentSymbol = symbol;
     this.showTradingOf(symbol);
     this.streamTimeframe = timeframe;
+    // Its bars are still to come, and compute everything.
+    this.tellIndicatorsSymbol(false);
     this.tickStream = tickBarCount(timeframe) !== null;
     this.applyTimeSpacing();
     // The legend's title line names them (a name set with setSymbolName stands until the symbol changes).
@@ -5345,11 +5349,11 @@ export class Chart {
     // From the host or the feed: the indicators take the zone it brings, or none.
     this.studyZoneHeld = false;
     this.endStudyZoneWait();
-    this.useSymbolInfo(info);
+    this.useSymbolInfo(info, true);
   }
 
-  /** `setSymbolInfo`, leaving the indicators' zone held or not as it is. */
-  private useSymbolInfo(info: SymbolInfo | null): void {
+  /** `setSymbolInfo`, leaving the indicators' zone held or not as it is; those that read the symbol are computed again, or with the bars to come. */
+  private useSymbolInfo(info: SymbolInfo | null, compute: boolean): void {
     this.symbolInfo = info ? { ...info, sessions: info.sessions?.map((session) => ({ ...session })) } : null;
     this.chartLegend.setExchange(this.symbolInfo?.exchange ?? '');
     this.engine.requestRender(LayerType.Hover);
@@ -5370,12 +5374,22 @@ export class Chart {
     if (this.timeZoneSetting === EXCHANGE_TIME_ZONE) this.applyTimeZone();
     this.applyExchangeZone();
     this.reapplyExtendedHours();
+    this.tellIndicatorsSymbol(compute);
     this.updateViewportAndRender();
     this.eventBus.emit('symbolInfoChange', { info: this.symbolInfo });
   }
 
   getSymbolInfo(): SymbolInfo | null {
     return this.symbolInfo;
+  }
+
+  /** The symbol's name and what is known of it, its market's where it says nothing, for the indicators that read it. */
+  private tellIndicatorsSymbol(compute: boolean): void {
+    // On the bars they are computed on: the bricks drawn on Renko and the like.
+    const bars = this.indicatorsOnDrawn ?? this.series.bars();
+    const computes = compute && bars.length > 0;
+    const symbol = indicatorSymbolOf(this.tradedSymbol, this.symbolInfo, this.marketConfig);
+    if (this.indicatorEngine.setSymbol(symbol, computes ? bars : undefined) && computes) this.announceIndicatorUpdate(0);
   }
 
   /**
@@ -5406,7 +5420,7 @@ export class Chart {
     if (this.symbolInfo && this.symbolInfo.symbol !== symbol) {
       if (resolve) this.holdStudyZone();
       else this.studyZoneHeld = false;
-      this.useSymbolInfo(null);
+      this.useSymbolInfo(null, false);
     } else if (resolve && this.studyZoneHeld) {
       // A switch on before the last symbol's answer came: the hold lasts as
       // long from this question, as the days the feed builds wait for it.
@@ -7150,6 +7164,7 @@ export class Chart {
     this.tradingManager.setConfig({ amountMultiplier: config.contractMultiplier });
     this.drawingManager.setAmountMultiplier(config.contractMultiplier);
     this.executionAdapter?.setMultiplier?.(config.contractMultiplier, this.tradedSymbol ?? undefined);
+    this.tellIndicatorsSymbol(true);
 
     // Longer price labels may need a wider axis.
     this.updateViewportAndRender();

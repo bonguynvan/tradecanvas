@@ -2,7 +2,7 @@ import type { IndicatorValue } from '@tradecanvas/commons';
 import type { Script, ScriptInputs } from '../defineScript.js';
 import { lineOf } from '../errorLine.js';
 import { describeScript } from '../scriptIndicator.js';
-import { pointAt } from '../points.js';
+import { aheadOf, firstChanged, pointAt } from '../points.js';
 import { ScriptRun } from '../ScriptRun.js';
 import type { DescribeRequest, LoadRequest, PatchResponse, ScriptWorkerRequest, ScriptWorkerResponse } from './messages.js';
 
@@ -35,9 +35,15 @@ function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-/** What changed in `run` from bar `from`: the points as the chart reads them, and what the run holds now. */
-function patchOf(id: number, seq: number, run: ScriptRun, from: number): PatchResponse {
+/**
+ * What changed in `run` once the bars from `ranFrom` on were run, `before`
+ * bars having been there: the points as the chart reads them, and what the
+ * run holds now.
+ */
+function patchOf(id: number, seq: number, run: ScriptRun, ranFrom: number, before: number): PatchResponse {
   const output = run.output;
+  const from = firstChanged(output, ranFrom, before);
+  const ahead = aheadOf(output);
   const points: (IndicatorValue | null)[] = [];
   for (let i = from; i < output.length; i++) points.push(pointAt(output, i));
   return {
@@ -46,6 +52,7 @@ function patchOf(id: number, seq: number, run: ScriptRun, from: number): PatchRe
     seq,
     from,
     points,
+    ...(ahead ? { ahead } : {}),
     palette: [...output.palette],
     drawings: [...output.drawings],
     errors: [...output.errors],
@@ -91,7 +98,7 @@ export function createScriptHandler(
         const run = new ScriptRun(scriptOf(request), request.params, request.options);
         run.load(request.bars);
         runs.set(request.run, run);
-        post(patchOf(request.run, request.seq, run, 0));
+        post(patchOf(request.run, request.seq, run, 0, 0));
       } catch (error) {
         fail(request.run, request.seq, error);
       }
@@ -108,11 +115,11 @@ export function createScriptHandler(
     const run = runs.get(request.run);
     if (!run) return fail(request.run, request.seq, `no run ${request.run} here: load it first`);
     // A new bar closes the one before, which runs again.
-    const from = run.length - 1;
+    const before = run.length;
     try {
       if (request.type === 'tick') run.tick(request.bar);
       else run.next(request.bar);
-      post(patchOf(request.run, request.seq, run, Math.max(0, from)));
+      post(patchOf(request.run, request.seq, run, Math.max(0, before - 1), before));
     } catch (error) {
       // Always an answer: the page waits for one in order.
       runs.delete(request.run);

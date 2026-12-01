@@ -16,7 +16,7 @@ import type { Script, ScriptInputs, ShapePosition } from './defineScript.js';
 import type { LevelDeclaration, ScriptDeclarations } from './outputs.js';
 import { limitsOf, type ScriptLimits } from './limits.js';
 import { ScriptRun, type ScriptRunOptions } from './ScriptRun.js';
-import { backgroundKey, barColorKey, colorKey, conditionKey, fillColorKey, plotKey, pointAt, shapeKey } from './points.js';
+import { aheadOf, backgroundKey, barColorKey, colorKey, conditionKey, fillColorKey, firstChanged, plotKey, pointAt, reachBack, shapeKey } from './points.js';
 
 /** The colours of plots that name none, in order. */
 const FALLBACK_COLORS = ['#2962ff', '#ff6d00', '#00bfa5', '#d500f9', '#ffd600', '#ef5350', '#26a69a', '#8d6e63'];
@@ -41,12 +41,18 @@ export function runOptionsOf(config: IndicatorConfig, limits?: ScriptLimits): Sc
     ...(config.exchangeTimeZone ? { exchangeTimeZone: config.exchangeTimeZone } : {}),
     ...(config.sessionStart !== undefined ? { sessionStart: config.sessionStart } : {}),
     ...(config.interval !== undefined ? { interval: config.interval as TimeFrame } : {}),
+    ...(config.symbol ? { symbol: config.symbol } : {}),
   };
 }
 
 /** The inputs a run was made with, to tell whether a config asks for others. */
 export function paramsKey(params: Readonly<Record<string, unknown>>): string {
   return JSON.stringify(Object.keys(params).sort().map((name) => [name, params[name]]));
+}
+
+/** What a run is made for besides its inputs, of what it reads: another of either is a run of its own. */
+export function chartKey(descriptor: IndicatorDescriptor, config: IndicatorConfig): string {
+  return `${descriptor.readsInterval ? config.interval ?? '' : ''}|${descriptor.readsSymbol && config.symbol ? JSON.stringify(config.symbol) : ''}`;
 }
 
 /** What the chart draws of a script: its plots, marks, backgrounds and fills, and the colours they start in. */
@@ -72,6 +78,9 @@ function drawingOf(declared: ScriptDeclarations): Pick<IndicatorDescriptor, 'plo
     kind: 'markers',
     shape: shape.shape,
     position: markPosition(shape.position, declared.overlay),
+    paletteBy: colorKey(shapeKey(i)),
+    ...(shape.text !== undefined ? { text: shape.text } : {}),
+    ...(shape.textColor !== undefined ? { textColor: shape.textColor } : {}),
   }));
   // Drawn behind everything in a pass of their own, so last in the list: the lines keep their places for widths. A bar without a colour has no background.
   const backgrounds: IndicatorPlot[] = declared.backgrounds.map((background, i) => ({
@@ -129,12 +138,15 @@ export function describeScript(script: Script<ScriptInputs>): IndicatorDescripto
     // A higher interval of days is cut on the exchange's clock: a new zone or day start runs it again.
     readsExchangeTimeZone: true,
     ...(run.readsInterval ? { readsInterval: true } : {}),
+    ...(run.readsSymbol ? { readsSymbol: true } : {}),
   };
 }
 
 class ScriptIndicator extends IndicatorBase {
   readonly descriptor: IndicatorDescriptor;
-  private readonly runs = new WeakMap<IndicatorOutput, { run: ScriptRun; params: string; interval?: string }>();
+  private readonly runs = new WeakMap<IndicatorOutput, { run: ScriptRun; params: string; chart: string }>();
+  /** How far back an instance's bars change what is drawn: its inputs may move its plots. */
+  private readonly reaches = new WeakMap<IndicatorConfig, number>();
 
   constructor(
     private readonly script: Script<ScriptInputs>,
@@ -150,31 +162,33 @@ class ScriptIndicator extends IndicatorBase {
     run.load(data);
     const output: IndicatorOutput = { values: new IndicatorValueMap(), series: new Array(data.length).fill(null), meta: {} };
     this.writeFrom(output, data, run, 0);
-    this.runs.set(output, { run, params: paramsKey(config.params), interval: config.interval });
+    this.runs.set(output, { run, params: paramsKey(config.params), chart: chartKey(this.descriptor, config) });
+    this.reaches.set(config, reachBack(run.declarations));
     return output;
   }
 
   /** Runs the live bar again on a tick, and new bars as they come; older bars changed, or other inputs, ask for a full calculate. */
   update(data: DataSeries, config: IndicatorConfig, prev: IndicatorOutput, from: number): IndicatorOutput | null {
     const entry = this.runs.get(prev);
-    // A run was made on an interval: another is a run of its own.
-    const moved = this.descriptor.readsInterval === true && entry?.interval !== config.interval;
+    // A run was made on an interval and a symbol: another is a run of its own.
+    const moved = entry?.chart !== chartKey(this.descriptor, config);
     if (!entry || moved || entry.params !== paramsKey(config.params) || !this.canResume(data, prev, from)) return null;
     const { run } = entry;
     if (from < run.length - 1 || data.length < run.length) return null;
+    const before = run.length;
     for (let i = from; i < data.length; i++) {
       if (i === run.length - 1) run.tick(data[i]);
       else run.next(data[i]);
     }
     prev.series!.length = data.length;
     // The live bar before a new one ran again as it closed.
-    this.writeFrom(prev, data, run, Math.max(0, from - 1));
+    this.writeFrom(prev, data, run, firstChanged(run.output, Math.max(0, from - 1), before));
     return prev;
   }
 
-  /** The bar before a new one runs again as it closes, and may read otherwise then (`bar.live`). */
-  revisesBefore(): number {
-    return 1;
+  /** The bar before a new one runs again as it closes, and may read otherwise then (`bar.live`); plots drawn back change further back. */
+  revisesBefore(config: IndicatorConfig): number {
+    return this.reaches.get(config) ?? 1;
   }
 
   private writeFrom(out: IndicatorOutput, data: DataSeries, run: ScriptRun, from: number): void {
@@ -183,6 +197,8 @@ class ScriptIndicator extends IndicatorBase {
     out.palette = output.palette;
     // Its labels, lines and boxes, drawn by the chart over its plots.
     out.drawings = output.drawings;
+    const ahead = aheadOf(output);
+    if (ahead) out.ahead = ahead;
     // Where it stopped and why: its lines end there, and an app can show it.
     out.meta = { ...out.meta, errors: output.errors };
     for (let i = from; i < data.length; i++) this.writePoint(out, data, i, pointAt(output, i));

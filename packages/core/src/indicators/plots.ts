@@ -3,10 +3,8 @@ import type {
   IndicatorFill,
   IndicatorLayer,
   IndicatorMarkerPosition,
-  IndicatorMarkerShape,
   IndicatorOutput,
   IndicatorPlot,
-  IndicatorPlotStyle,
   IndicatorValue,
   ResolvedIndicatorStyle,
   ViewportState,
@@ -16,6 +14,8 @@ import { barIndexToX, priceToYMapper } from '../viewport/ScaleMapping.js';
 import { LinePen, fillDenseBand, isDenseSlots } from './linePen.js';
 import { breaksBetween } from './periods.js';
 import { paintBars, type BarShape } from './barPaint.js';
+import { drawMarks, type MarkWords } from './marks.js';
+import { finite } from './values.js';
 
 /** Room left above and below the values in an auto-fitted pane, as a share of their span. */
 const PANE_PADDING = 0.1;
@@ -254,6 +254,8 @@ function valueSpan(output: IndicatorOutput | null, from: number, to: number, key
   if (series) {
     const end = Math.min(to, series.length - 1);
     for (let i = Math.max(0, from); i <= end; i++) scan(series[i]);
+    // What is drawn past the last bar sits just right of it.
+    if (to >= series.length - 1) output.ahead?.forEach(scan);
   } else if (output) {
     // A plugin without `series`: its values in bar order stand for bars 0…n-1.
     let i = 0;
@@ -292,9 +294,16 @@ export function renderPlots(
   layer?: IndicatorLayer,
   /** The shape of the price bars a `barColor` plot paints over; none: it paints nothing. */
   barShape?: BarShape,
+  /** The face and the ink of the words by its marks. */
+  words: MarkWords = DEFAULT_WORDS,
 ): void {
   const series = output.series;
   if (!series) return;
+  const ahead = aheadInView(output, viewport);
+  if (ahead) {
+    renderPlots(ctx, ahead.output, ahead.viewport, style, plots, fills, pricePane, layer, barShape, words);
+    return;
+  }
   const from = Math.max(0, viewport.visibleRange.from);
   const to = Math.min(viewport.visibleRange.to, series.length - 1);
   if (to < from) return;
@@ -331,7 +340,7 @@ export function renderPlots(
         const every = take ?? EVERY;
         if (kind === 'histogram') drawHistogram(ctx, series, plot.key, from, to, viewport, toY, color, every);
         else if (kind === 'dots') drawDots(ctx, series, plot.key, from, to, viewport, toY, color, every);
-        else if (kind === 'markers') drawMarkers(ctx, output, series, plot, style.plots?.[plot.key], from, to, viewport, toY, color, every, pricePane);
+        else if (kind === 'markers') drawMarks({ ctx, output, series, plot, own: style.plots?.[plot.key], from, to, viewport, toY, color, take: every, position: markerPosition(plot, pricePane), words });
         else if (kind === 'barColor') drawBarColors(ctx, series, plot.key, from, to, viewport, color, every, barShape);
         else if (kind === 'area') {
           drawArea(ctx, series, plot.key, from, to, viewport, toY, fadeBy(color, plot.opacity ?? AREA_OPACITY), take, breaks);
@@ -344,6 +353,33 @@ export function renderPlots(
       ctx.globalAlpha = alpha;
     }
   }
+}
+
+/** The face of a mark's words when no theme gives one. */
+const DEFAULT_WORDS: MarkWords = { fontSize: 11, fontFamily: 'sans-serif', ink: '#787b86' };
+
+/**
+ * The bars in view and what the output has past the last of them, as an
+ * output and a viewport of their own (bars counted from the one before the
+ * first in view), when any of it is in view; null otherwise.
+ */
+function aheadInView(output: IndicatorOutput, viewport: ViewportState): { output: IndicatorOutput; viewport: ViewportState } | null {
+  const { series, ahead } = output;
+  if (!series || series.length === 0 || !ahead || ahead.length === 0) return null;
+  const unit = viewport.barWidth + viewport.barSpacing;
+  const last = Math.min(Math.ceil((viewport.offset + viewport.chartRect.width) / unit), series.length - 1 + ahead.length);
+  if (!(last >= series.length)) return null;
+  // A stretch into the first bar in view starts on the one before it.
+  const base = Math.min(Math.max(0, viewport.visibleRange.from - 1), series.length - 1);
+  return {
+    output: { ...output, series: series.slice(base).concat(ahead.slice(0, last - series.length + 1)), ahead: undefined },
+    viewport: {
+      ...viewport,
+      offset: viewport.offset - base * unit,
+      visibleRange: { from: viewport.visibleRange.from - base, to: last - base },
+      ...(viewport.data ? { data: viewport.data.slice(base) } : {}),
+    },
+  };
 }
 
 /** A fill's strength when its descriptor gives none. */
@@ -564,11 +600,6 @@ function fillPolygon(
   ctx.fill();
 }
 
-function finite(val: IndicatorValue | null, key: string): number | undefined {
-  const v = val?.[key];
-  return v !== undefined && Number.isFinite(v) ? v : undefined;
-}
-
 /**
  * A line (or steps). Two-tone: each segment takes the colour of the bar it
  * ends on. Zoomed out below a pixel per bar, the pen fills a span per pixel
@@ -618,108 +649,6 @@ function drawPath(
     hasPrev = true;
   }
   pen.finish();
-}
-
-/** A mark's size across, in CSS pixels, before it is fitted to the bars. */
-const MARKER_SIZE = 8;
-/** The smallest a mark gets when bars are close together. */
-const MIN_MARKER_SIZE = 4;
-/** The room between a mark and the bar it sits above or below. */
-const MARKER_GAP = 3;
-/** The sizes a mark's own size is kept within, px across. */
-const MARKER_SIZE_RANGE = [2, 40] as const;
-/** A square's side and an arrow's shaft, against the mark's size: they look as heavy as a triangle. */
-const SQUARE_SIDE = 0.8;
-const SHAFT_WIDTH = 0.4;
-
-/** A mark's size: its style's, kept within reason, else as wide as the bars allow. */
-function markerSize(own: IndicatorPlotStyle | undefined, viewport: ViewportState): number {
-  const set = own?.size;
-  if (typeof set === 'number' && Number.isFinite(set)) return Math.min(MARKER_SIZE_RANGE[1], Math.max(MARKER_SIZE_RANGE[0], set));
-  return Math.max(MIN_MARKER_SIZE, Math.min(MARKER_SIZE, viewport.barWidth + viewport.barSpacing));
-}
-
-/** One mark's outline, centred at (x, y), `half` its half size, added to the path. */
-function traceMark(ctx: CanvasRenderingContext2D, shape: IndicatorMarkerShape, x: number, y: number, half: number): void {
-  if (shape === 'dot') {
-    ctx.moveTo(x + half, y);
-    ctx.arc(x, y, half, 0, Math.PI * 2);
-    return;
-  }
-  if (shape === 'square') {
-    const s = half * SQUARE_SIDE;
-    ctx.moveTo(x - s, y - s);
-    ctx.lineTo(x + s, y - s);
-    ctx.lineTo(x + s, y + s);
-    ctx.lineTo(x - s, y + s);
-  } else if (shape === 'diamond') {
-    ctx.moveTo(x, y - half);
-    ctx.lineTo(x + half, y);
-    ctx.lineTo(x, y + half);
-    ctx.lineTo(x - half, y);
-  } else if (shape === 'arrowUp' || shape === 'arrowDown') {
-    // A head over the near half, a shaft down the far one.
-    const dir = shape === 'arrowUp' ? -1 : 1;
-    const shaft = half * SHAFT_WIDTH;
-    ctx.moveTo(x, y + dir * half);
-    ctx.lineTo(x + half, y);
-    ctx.lineTo(x + shaft, y);
-    ctx.lineTo(x + shaft, y - dir * half);
-    ctx.lineTo(x - shaft, y - dir * half);
-    ctx.lineTo(x - shaft, y);
-    ctx.lineTo(x - half, y);
-  } else {
-    const tip = shape === 'triangleUp' ? -half : half;
-    ctx.moveTo(x, y + tip);
-    ctx.lineTo(x + half, y - tip);
-    ctx.lineTo(x - half, y - tip);
-  }
-  ctx.closePath();
-}
-
-type MarkerBar = { time: number; high?: number; low?: number };
-
-/**
- * A shape on each bar with a value, all of one colour in one path: at the
- * value, or above the bar's high or below its low. Those read the bars the
- * viewport carries (`viewport.data`), which the chart gives the price pane
- * only, and only a bar the output has a value at (same time) is read; any
- * other mark is at its value. Zoomed out, one per pixel column.
- */
-function drawMarkers(
-  ctx: CanvasRenderingContext2D, output: IndicatorOutput, series: Series, plot: IndicatorPlot, own: IndicatorPlotStyle | undefined,
-  from: number, to: number, viewport: ViewportState, toY: (v: number) => number, color: string, take: Take, pricePane: boolean,
-): void {
-  const half = markerSize(own, viewport) / 2;
-  const shape = own?.shape ?? plot.shape ?? 'dot';
-  const position = markerPosition(plot, pricePane);
-  const bars = viewport.data as readonly MarkerBar[] | undefined;
-  // On an inverted scale a bar's high is drawn below its low: above and below follow the screen.
-  const away = viewport.invertScale ? -1 : 1;
-  const dense = isDenseSlots(viewport);
-  let lastCol = NaN;
-  ctx.beginPath();
-  ctx.fillStyle = color;
-  for (let i = from; i <= to; i++) {
-    const val = series[i];
-    const v = finite(val, plot.key);
-    if (v === undefined || !take(val!)) continue;
-    const x = barIndexToX(i, viewport);
-    if (dense) {
-      const col = Math.floor(x);
-      if (col === lastCol) continue;
-      lastCol = col;
-    }
-    const bar = bars?.[i];
-    const aligned = bar !== undefined && output.values.has(bar.time);
-    let y = toY(v);
-    if (position === 'top') y = viewport.chartRect.y + MARKER_GAP + half;
-    else if (position === 'bottom') y = viewport.chartRect.y + viewport.chartRect.height - MARKER_GAP - half;
-    else if (aligned && position === 'aboveBar' && bar.high !== undefined) y = toY(bar.high) - away * (MARKER_GAP + half);
-    else if (aligned && position === 'belowBar' && bar.low !== undefined) y = toY(bar.low) + away * (MARKER_GAP + half);
-    traceMark(ctx, shape, x, y, half);
-  }
-  ctx.fill();
 }
 
 /** Dots; zoomed out, one per pixel column (the first there). */

@@ -111,7 +111,11 @@ chart.addIndicator('emaCross', { fast: 12 })`}</code></pre>
 <p>
   <code>chart.timeZone</code> in <code>setup</code> is the exchange's zone (<code>'UTC'</code> when the chart names none) and
   <code>chart.interval</code> its interval (<code>'5m'</code>, null when not known). A script that reads the interval in
-  <code>setup</code> is run again when it changes.
+  <code>setup</code> is run again when it changes. <code>chart.symbol</code> is what is known of the symbol, null when
+  nothing is (its <code>symbol</code>, <code>minTick</code>, <code>currency</code>, <code>exchange</code>…), read the same
+  way, and <code>chart.dayStart</code> the minute of the day the trading day starts at (0 for midnight).
+  <code>bar.lastIndex</code> is the place of the last bar there is: of the bars loaded, the last of them; of one that
+  came after, its own. What is drawn by it is drawn otherwise once the bars are loaded again.
 </p>
 
 <h2>Running a script without a chart</h2>
@@ -133,6 +137,8 @@ run.output.plots[0].values`}</code></pre>
   <li><code>fill(plotA, plotB, {'{'} color {'}'})</code> shades between two plots; <code>.set(color)</code> colours one bar's stretch.</li>
   <li><code>bgcolor()</code> shades the pane behind a bar, behind the candles and the levels.</li>
   <li><code>plot(title, {'{'} kind: 'area' {'}'})</code> shades the space down to zero under the line.</li>
+  <li><code>plot(title, {'{'} offset: 26 {'}'})</code> draws a plot 26 bars on of the bars it is set on, past the last bar too (<code>-26</code>: back; at most 500 either way). Its value at a bar is then the one drawn there. <code>last: 20</code> draws only what the last 20 bars set. <code>shape</code> and <code>bgcolor</code> take both.</li>
+  <li><code>shape(title, {'{'} text: 'Buy' {'}'})</code> writes words by each mark; <code>shape: 'labelUp'</code> and <code>'labelDown'</code> are bubbles that hold them. <code>.set(true, color)</code> gives a bar's mark its own colour.</li>
   <li><code>barcolor()</code> paints a bar's candle, in a script drawn over the prices, on a chart of candles or OHLC bars.</li>
   <li><code>hline(70, {'{'} color: '#ef4444', lineStyle: 'solid' {'}'})</code> draws a level in a colour and dash of its own; without them it is faint and dashed.</li>
 </ul>
@@ -182,9 +188,11 @@ run.output.plots[0].values`}</code></pre>
 <p>
   <code>request.security(interval, setup)</code> reads a higher interval of the same symbol, made of the
   chart's own bars, with days cut on the exchange's clock. Each bar reads the value of the last bar of the
-  higher interval that closed before its own, which never changes afterwards. With
+  higher interval that closed before its own, which never changes afterwards; with
+  <code>{'{'} atClose: true {'}'}</code> the chart's bar that closes it reads it too, once that bar has closed. With
   <code>{'{'} live: true {'}'}</code> it reads the forming bar's value as it was at that bar, which repaints.
-  Neither reads a bar after the chart's own.
+  Neither reads a bar after the chart's own. The value may be a number, or a tuple or an object; it is
+  <code>NaN</code> before the first.
 </p>
 <pre><code>{`setup({ plot, request }) {
   const hourly = request.security('1h', () => {

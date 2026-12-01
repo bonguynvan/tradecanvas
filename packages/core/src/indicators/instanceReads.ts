@@ -118,9 +118,9 @@ function widenByOverlay(range: ValueRange, instance: IndicatorInstance, from: nu
   // stretch the price scale.
   const keys = shownKeys(instance, true);
   const end = Math.min(to, series.length - 1);
-  // Values drawn past the latest bar (Ichimoku's cloud ahead, `meta.ahead`)
+  // Values drawn past the latest bar (`ahead`; Ichimoku's cloud, `meta.ahead`)
   // count while that bar is in range: they sit just right of it.
-  const ahead = to >= series.length - 1 ? instance.output?.meta?.ahead : undefined;
+  const ahead = to >= series.length - 1 ? instance.output?.ahead ?? instance.output?.meta?.ahead : undefined;
   const extra = Array.isArray(ahead) ? (ahead as (IndicatorValue | null)[]) : [];
   for (let idx = Math.max(0, from); idx <= end + extra.length; idx++) {
     const val = idx <= end ? series[idx] : extra[idx - end - 1];

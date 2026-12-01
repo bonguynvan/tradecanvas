@@ -1,4 +1,4 @@
-import type { OHLCBar, TimeFrame } from '@tradecanvas/commons';
+import type { IndicatorSymbol, OHLCBar, TimeFrame } from '@tradecanvas/commons';
 import { floatColumn, type Column } from './Column.js';
 import { inputValue, type OnBar, type PriceSeries, type Script, type ScriptBar, type ScriptChart, type ScriptInputs, type ScriptPrices } from './defineScript.js';
 import { Outputs, type ScriptDeclarations, type ScriptError, type ScriptOutput } from './outputs.js';
@@ -20,6 +20,8 @@ export interface ScriptRunOptions {
   sessionStart?: number;
   /** The chart's interval (`'5m'`), which the script may read; unset: not known. */
   interval?: TimeFrame;
+  /** What is known of the symbol, which the script may read; unset: nothing. */
+  symbol?: IndicatorSymbol;
   /** How far the run may go: loop steps a bar, numbers a list, ms a run. */
   limits?: ScriptLimits;
 }
@@ -56,6 +58,9 @@ export class ScriptRun {
   /** When the `load`, `tick` or `next` running began, by `performance.now()`. */
   private began = 0;
   private intervalRead = false;
+  private symbolRead = false;
+  /** The place of the last bar there is, for the bar run. */
+  private lastIndex = -1;
 
   constructor(
     private readonly script: Script<ScriptInputs>,
@@ -86,6 +91,7 @@ export class ScriptRun {
     if (!this.fresh) this.start();
     this.fresh = false;
     this.clockIn();
+    this.lastIndex = bars.length - 1;
     for (let i = 0; i < bars.length; i++) {
       if (i === bars.length - 1) this.goLive();
       this.write(i, bars[i]);
@@ -122,6 +128,7 @@ export class ScriptRun {
     this.closeLive();
     this.goLive();
     const i = this.count;
+    this.lastIndex = i;
     this.write(i, bar);
     this.count = i + 1;
     this.runBar(i);
@@ -197,17 +204,31 @@ export class ScriptRun {
 
   /** The chart as the script reads it, noting that the interval was. */
   private chart(): ScriptChart {
-    const { exchangeTimeZone = 'UTC', interval = null } = this.options;
+    const { exchangeTimeZone = 'UTC', interval = null, sessionStart = 0 } = this.options;
+    const symbol = this.options.symbol ? Object.freeze({ ...this.options.symbol }) : null;
     const read = () => {
       this.intervalRead = true;
       return interval;
     };
+    const readSymbol = () => {
+      this.symbolRead = true;
+      return symbol;
+    };
     return Object.freeze({
       timeZone: exchangeTimeZone,
+      dayStart: sessionStart,
       get interval() {
         return read();
       },
+      get symbol() {
+        return readSymbol();
+      },
     });
+  }
+
+  /** Whether the script has read the chart's symbol, as `readsInterval`. */
+  get readsSymbol(): boolean {
+    return this.symbolRead;
   }
 
   /** Whether the script has read the chart's interval: in its setup, for one that has run no bar. */
@@ -260,6 +281,7 @@ export class ScriptRun {
       close: p.close.get(i),
       volume: p.volume.get(i),
       live: this.scope.live && i === this.count - 1,
+      lastIndex: this.lastIndex,
     };
   }
 
