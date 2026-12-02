@@ -9,6 +9,7 @@ export type { LineHeirs } from './replacement.js';
 export { heirOf } from './replacement.js';
 export { IndicatorValueMap } from './IndicatorValueMap.js';
 export { registerBuiltInIndicators } from './registry.js';
+export { registerBuiltInIndicatorsOnDemand, preloadBuiltInIndicators } from './builtInOnDemand.js';
 export { INDICATOR_CATEGORIES, indicatorCategory, indicatorGroup } from './categories.js';
 export { INTERVAL_UNITS, INTERVAL_LIMITS, shownOnInterval, cleanIntervals } from './intervals.js';
 export { isSeriesPalette } from './palette.js';

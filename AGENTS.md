@@ -89,7 +89,9 @@ These fail CI, often far from the line that caused them.
   `demo/static/llms.txt`, `llms-full.txt`, `demo/src/lib/generated/indicators.json`,
   `skills/tradecanvas/references/indicators.md`, `skills/tradecanvas/references/style-keys.md`,
   `packages/commons/src/types/builtInIndicators.ts` (the built-in indicators'
-  ids, inputs and lines as types: build again after it changes),
+  ids, inputs and lines as types: build again after it changes), `packages/core/src/indicators/builtInCatalog.ts`
+  (their descriptors, and where each one's code is, for a chart that loads it
+  when first added: build again after it changes),
   `packages/library/README.md` and `packages/mcp/src/catalog.json`. Never edit those by hand: change the
   source (the indicator registry, the docs, the root `README.md`, the option
   types and their doc comments) and regenerate. A new or renamed option,

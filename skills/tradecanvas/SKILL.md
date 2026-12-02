@@ -50,7 +50,9 @@ also works on a widget.
    `setCurrentPrice`); a correction is not. A connected feed corrects a bar by
    sending it again with `closed: true`.
 7. Read values with `chart.getIndicatorOutput(instanceId)?.series[i]` (an object
-   keyed by the indicator's line keys), not by guessing from the drawing.
+   keyed by the indicator's line keys), not by guessing from the drawing. A
+   built-in's code loads the first time one is added (a layout's too): `await
+   chart.whenIndicatorsReady()` before reading, or read in `indicatorUpdate`.
 8. **Look names up when the TradeCanvas MCP server is connected** (tools named
    `get_indicator`, `validate_options`…, from `@tradecanvas/mcp`): an
    indicator's params and line keys with `get_indicator`, drawing types with
@@ -152,7 +154,8 @@ chart.setDataTimeframe('1h');
 // An indicator on another indicator's line: an SMA of RSI is drawn in RSI's pane.
 const smoothed = chart.addIndicator('sma', { period: 9, source: indicatorSource(rsi, 'value') });
 
-// Values at the latest bar, by line key:
+// Values at the latest bar, by line key, once the indicators' code is in:
+await chart.whenIndicatorsReady();
 const series = chart.getIndicatorOutput(rsi)?.series ?? [];
 const latestRsi = series[series.length - 1]?.value;
 

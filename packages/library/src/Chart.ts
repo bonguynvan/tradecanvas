@@ -78,7 +78,8 @@ import {
   AlertDragHandler,
   CrosshairHandler,
   IndicatorEngine,
-  registerBuiltInIndicators,
+  registerBuiltInIndicatorsOnDemand,
+  preloadBuiltInIndicators,
   EventBus,
   DrawingManager,
   DrawingRenderer,
@@ -617,7 +618,8 @@ export class Chart {
     this.pluginManager = new PluginManager(this.indicatorEngine, { plugins: options.plugins });
     this.eventBus = new EventBus();
 
-    registerBuiltInIndicators(this.indicatorEngine);
+    // Each built-in's code comes the first time one is added (`whenIndicatorsReady`).
+    registerBuiltInIndicatorsOnDemand(this.indicatorEngine);
     // Indicators on other symbols' bars, kept by this chart.
     this.indicatorEngine.register(new CompareSymbolIndicator(this.symbolSeries));
     this.indicatorEngine.register(new CompareSymbolPaneIndicator(this.symbolSeries));
@@ -2354,10 +2356,31 @@ export class Chart {
     return this.pluginManager;
   }
 
+  /** The built-in indicators' descriptors, with none of their code loaded. */
   static indicators(): IndicatorDescriptor[] {
     const engine = new IndicatorEngine();
-    registerBuiltInIndicators(engine);
+    registerBuiltInIndicatorsOnDemand(engine);
     return engine.getAvailableIndicators();
+  }
+
+  /**
+   * Load now the code of the built-in indicators named, or of every one, for every chart on
+   * the page: a chart made after has them at once. A chart loads an indicator's code by itself
+   * the first time one is added; this is for a page that wants its values at the add.
+   */
+  static preloadIndicators(ids?: readonly string[]): Promise<void> {
+    return preloadBuiltInIndicators(ids);
+  }
+
+  /**
+   * Resolves once the code of every built-in indicator on the chart is in and their values
+   * computed. A built-in's code loads the first time one is added, a layout's included: till
+   * then `addIndicator` has given its id and `getActiveIndicators` lists it, and its output is
+   * `pending`. Rejects, naming them, when the code of some could not load: each is asked for
+   * again at a computation half a minute on.
+   */
+  async whenIndicatorsReady(): Promise<void> {
+    await this.indicatorEngine.whenPluginsLoaded();
   }
 
   // --- Panel layout ---

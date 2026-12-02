@@ -19,7 +19,7 @@ function inlineWorkerWithoutSourcemap(): Plugin {
     generateBundle(_options, bundle) {
       for (const [name, file] of Object.entries(bundle)) {
         if (WORKER_MAP_FILE.test(name)) delete bundle[name];
-        else if (file.type === 'chunk' && name.startsWith('indicator.worker-')) file.code = file.code.replace(WORKER_MAP_COMMENT, '');
+        else if (file.type === 'chunk' && name.includes('indicator.worker')) file.code = file.code.replace(WORKER_MAP_COMMENT, '');
       }
     },
   };
@@ -38,10 +38,15 @@ export default defineConfig({
         'patterns/index': resolve(__dirname, 'src/patterns/index.ts'),
       },
       formats: ['es', 'cjs'],
-      fileName: (format, entryName) => `${entryName}.${format === 'es' ? 'js' : 'cjs'}`,
+      // A module's name may carry a query (the inlined worker's `?worker&inline`), which no file name takes.
+      fileName: (format, entryName) => `${entryName.replace(/[?&]/g, '_')}.${format === 'es' ? 'js' : 'cjs'}`,
     },
     rollupOptions: {
       external: ['@tradecanvas/commons'],
+      // A file for each module, as in src: each built-in indicator, whose code a chart loads when
+      // one is first added, is a module of its own that an app's bundler places where it is used.
+      // Chunks made here would hold an indicator together with what the engine needs at once.
+      output: { preserveModules: true, preserveModulesRoot: 'src' },
     },
     sourcemap: true,
     target: 'es2022',

@@ -23,6 +23,7 @@ import { alignOutput, emptyOutput, inputSource, lineSourceBars, priceSourceBars,
 import { cleanIntervals, shownOnInterval } from './intervals.js';
 import { copyIntervals, copyPlots, isSeriesPalette, paletteFrom } from './palette.js';
 import { BUILT_IN_PLUGINS } from './builtIns.js';
+import { BuiltInStandIn, loadBuiltIn, loadedBuiltIn } from './builtInOnDemand.js';
 import { hasBackground, hasBarColors } from './plots.js';
 import { hasTables, renderIndicatorTables } from './indicatorTables.js';
 import type { BarShape } from './barPaint.js';
@@ -38,6 +39,8 @@ export type { ActiveIndicatorInfo, IndicatorReplaced } from './indicatorInstance
 
 /** Minutes in a day: a trading day's start is a minute after midnight and before the next. */
 const MINUTES_A_DAY = 1440;
+/** How long a built-in whose code could not load waits before it is asked for again: not at every tick. */
+const BUILT_IN_RETRY_MS = 30_000;
 export type { IndicatorWorkerOptions } from './worker/IndicatorWorkerBridge.js';
 
 let nextId = 1;
@@ -49,7 +52,7 @@ function isPending({ output, plugin }: IndicatorInstance): boolean {
 
 /** Whether a plugin's values move with the exchange's zone: it says so, or it is the host's and says nothing. */
 function readsZone(plugin: IndicatorPlugin): boolean {
-  return plugin.descriptor.readsExchangeTimeZone ?? !BUILT_IN_PLUGINS.has(plugin);
+  return plugin.descriptor.readsExchangeTimeZone ?? !(BUILT_IN_PLUGINS.has(plugin) || plugin instanceof BuiltInStandIn);
 }
 
 /**
@@ -296,6 +299,77 @@ export class IndicatorEngine {
     for (const disconnect of this.connected.values()) disconnect?.();
     this.connected.clear();
     this.recomputeHandler = null;
+    this.gone = true;
+  }
+
+  /** The built-ins whose code is on its way, for the instances that stand in for them. */
+  private readonly standInLoads = new Map<BuiltInStandIn, Promise<void>>();
+
+  /** When each built-in whose code could not load last failed: it is asked for again after a while. */
+  private readonly standInFailures = new Map<BuiltInStandIn, number>();
+
+  /** The engine's chart went (`disconnectPlugins`): code that comes after is left. */
+  private gone = false;
+
+  /** A built-in's code for the instance computed now: at once when it is in, else asked for. */
+  private bringIn(standIn: BuiltInStandIn, instance: IndicatorInstance): void {
+    const plugin = loadedBuiltIn(standIn.entry);
+    if (plugin) this.adoptBuiltIn(standIn, plugin, instance);
+    else this.loadStandIn(standIn);
+  }
+
+  /** Load a built-in's code, once; one that failed is asked for again only after a while. */
+  private loadStandIn(standIn: BuiltInStandIn): void {
+    if (this.standInLoads.has(standIn)) return;
+    const failed = this.standInFailures.get(standIn);
+    if (failed !== undefined && Date.now() - failed < BUILT_IN_RETRY_MS) return;
+    const done = loadBuiltIn(standIn.entry).then(
+      (plugin) => {
+        this.standInLoads.delete(standIn);
+        this.standInFailures.delete(standIn);
+        this.adoptBuiltIn(standIn, plugin);
+      },
+      (error: unknown) => {
+        this.standInLoads.delete(standIn);
+        this.standInFailures.set(standIn, Date.now());
+        console.warn(`Indicator "${standIn.descriptor.id}": its code could not be loaded; it is asked for again at its next computation after ${BUILT_IN_RETRY_MS / 1000} s:`, error);
+      },
+    );
+    this.standInLoads.set(standIn, done);
+  }
+
+  /**
+   * A built-in's code is in: it takes the place of what stood in for it, in the registry
+   * (unless the host registered its own plugin under the id meanwhile) and in every instance,
+   * and each instance is computed again by the chart, which holds the bars. `computing`, the
+   * instance being computed now, goes on with it; the others are computed again once that is done.
+   */
+  private adoptBuiltIn(standIn: BuiltInStandIn, plugin: IndicatorPlugin, computing?: IndicatorInstance): void {
+    if (this.gone) return;
+    if (this.registry.get(standIn.descriptor.id) === standIn) this.register(plugin);
+    for (const instance of this.instances.values()) {
+      if (instance.incoming?.plugin === standIn) instance.incoming.plugin = plugin;
+      if (instance.plugin !== standIn) continue;
+      instance.plugin = plugin;
+      if (instance === computing) continue;
+      const { instanceId } = instance.config;
+      if (computing) queueMicrotask(() => this.recomputeHandler?.(instanceId));
+      else this.recomputeHandler?.(instanceId);
+    }
+  }
+
+  /**
+   * Resolves once the code of every built-in asked for is in and their instances computed
+   * again: a built-in's values are pending till then (`IndicatorOutput.pending`). Rejects,
+   * naming them, when the code of some could not load; they are asked for again later.
+   */
+  async whenPluginsLoaded(): Promise<void> {
+    this.runPending();
+    while (this.standInLoads.size > 0) await Promise.all(this.standInLoads.values());
+    const failed = [...this.instances.values()]
+      .filter(({ plugin }) => plugin instanceof BuiltInStandIn && this.standInFailures.has(plugin))
+      .map(({ config }) => config.id);
+    if (failed.length > 0) throw new Error(`The code of these indicators could not be loaded: ${[...new Set(failed)].join(', ')}`);
   }
 
   /** A plugin's output came in for `config`: the instance holding that very config, or waiting for it, is computed again. */
@@ -489,6 +563,9 @@ export class IndicatorEngine {
     // What waits to take its place is asked for the same bars; a tick is left till it lands.
     if (from === undefined) this.computeIncoming(instance, data);
     if (!here && this.worker.takes(instance, data, from)) return;
+    // A built-in that stands in for its code: the code when it is in (another chart loaded it),
+    // else its values are pending and its code is asked for.
+    if (instance.plugin instanceof BuiltInStandIn) this.bringIn(instance.plugin, instance);
     const { plugin, config } = instance;
     const source = inputSource(plugin.descriptor, config.params);
     if (source.kind === 'line') {
