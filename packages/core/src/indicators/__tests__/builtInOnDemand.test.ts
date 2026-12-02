@@ -3,7 +3,8 @@ import type { IndicatorPlugin } from '@tradecanvas/commons';
 import { IndicatorEngine } from '../IndicatorEngine.js';
 import { registerBuiltInIndicators } from '../registry.js';
 import { BUILT_IN_CATALOG, type BuiltInEntry } from '../builtInCatalog.js';
-import { loadBuiltIn, preloadBuiltInIndicators, registerBuiltInIndicatorsOnDemand } from '../builtInOnDemand.js';
+import { loadBuiltIn } from '../builtInOnDemand.js';
+import { preloadBuiltInIndicators, registerBuiltInIndicatorsOnDemand } from '../builtInRegistryOnDemand.js';
 import { SMAIndicator } from '../overlay/SMA.js';
 import { bars } from './fixtures.js';
 

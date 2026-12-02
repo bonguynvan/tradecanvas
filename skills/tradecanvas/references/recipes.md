@@ -1510,7 +1510,7 @@ chart.on('indicatorUpdate', () => {
 });
 
 // A plain read is never out of date: what is still in the worker is computed here first,
-// once the indicator's code is in (it loads the first time one is added).
+// once the indicator's code is in (at once in 3.x; from 4.0 it loads the first time one is added).
 await chart.whenIndicatorsReady();
 const latest = chart.getIndicatorOutput(rsi)?.series?.at(-1)?.value;
 

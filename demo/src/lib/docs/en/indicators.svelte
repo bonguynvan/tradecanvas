@@ -59,15 +59,14 @@ const smoothed = chart.addIndicator('sma', { period: 9, source: indicatorSource(
 chart.updateIndicatorStyle(rsi, { colors: ['#f2a93b'], lineWidths: [2] })
 chart.setIndicatorVisible(rsi, false)
 
-await chart.whenIndicatorsReady()   // its code, the first time one is added
+await chart.whenIndicatorsReady()   // at once in 3.x; from 4.0, its code the first time one is added
 const series = chart.getIndicatorOutput(rsi)?.series ?? []
 const latest = series[series.length - 1]?.value   // keyed by the line keys below`}</code></pre>
 <p>
-  A built-in indicator's code loads the first time one is added, or a layout with one is loaded, so a page
-  that shows two indicators downloads those two. Till it is in, the indicator is listed and named, and its
-  output is <code>pending</code>; <code>await chart.whenIndicatorsReady()</code> waits for it, and
-  <code>indicatorUpdate</code> fires as its values come. <code>Chart.preloadIndicators()</code> loads the code
-  up front, for every chart on the page.
+  The values are there as an indicator is added. From 4.0 a built-in's code loads the first time one is
+  added, or a layout with one is loaded, so that a page that shows two indicators downloads those two: its
+  output is <code>pending</code> till then. <code>await chart.whenIndicatorsReady()</code> before a read, which
+  resolves at once in 3.x, keeps the read right through 4.0; <code>indicatorUpdate</code> fires as values come.
 </p>
 <p>
   The legend shows each line's latest value. To tag it on the axis as well, in the line's colour, turn on
