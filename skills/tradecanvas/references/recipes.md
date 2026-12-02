@@ -1509,7 +1509,9 @@ chart.on('indicatorUpdate', () => {
   legend.textContent = drawn?.at(-1)?.value?.toFixed(2) ?? '';
 });
 
-// A plain read is never out of date: what is still in the worker is computed here first.
+// A plain read is never out of date: what is still in the worker is computed here first,
+// once the indicator's code is in (it loads the first time one is added).
+await chart.whenIndicatorsReady();
 const latest = chart.getIndicatorOutput(rsi)?.series?.at(-1)?.value;
 
 // The widget passes it on to its chart.

@@ -3,7 +3,7 @@
 # Built-in indicators
 
 138 indicators. Add one with `chart.addIndicator(id, params)`; params you leave out take the defaults below.
-An indicator's values at bar `i` are `chart.getIndicatorOutput(instanceId).series[i]`, an object keyed by the line keys listed here.
+An indicator's values at bar `i` are `chart.getIndicatorOutput(instanceId).series[i]`, an object keyed by the line keys listed here. A built-in's code loads the first time one is added: `await chart.whenIndicatorsReady()` before reading.
 "Source ✓" means it has a `source` input: a price (`close`, `open`, `high`, `low`, `hl2`, `hlc3`, `ohlc4`, `hlcc4`) or another indicator's line (`indicatorSource(instanceId, key)`).
 
 ## On the price pane (51)

@@ -1623,8 +1623,9 @@ window.stage = stage;
 addEventListener('error', (e) => stage.errors.push(String(e.message)));
 addEventListener('unhandledrejection', (e) => stage.errors.push(String(e.reason)));
 try {
-  // The scenes open panels and look at them at once: their code first, which a page loads when idle.
-  await ChartWidget.preload();
+  // The scenes open panels, add indicators and look at them at once: their code first, which a
+  // page loads when idle (the panels) or as an indicator is first added.
+  await Promise.all([ChartWidget.preload(), Chart.preloadIndicators()]);
   Object.assign(stage, await SCENES[scene]());
 } catch (e) {
   stage.errors.push(String(e));
