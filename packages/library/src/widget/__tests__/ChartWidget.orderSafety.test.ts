@@ -1,6 +1,10 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, beforeAll, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { ChartOptions, OrderPlaceIntent } from '@tradecanvas/commons';
+import { preloadDialogs } from '../widgetDialogs.js';
+
+// The order ticket loads its code when first opened.
+beforeAll(preloadDialogs);
 
 /** Stand-in for the canvas-backed Chart: anything not written here is a no-op; tests send its events. */
 class FakeChart {
@@ -224,6 +228,8 @@ describe('ChartWidget: the depth ladder marks the orders of the symbol whose boo
     let shown = 'ETHUSDT';
     chart.getSymbol = () => shown;
     chart.getOrders = () => [BTC_SELL, ETH_BUY, UNNAMED];
+    // Made as it first opens, with the orders of the symbol shown then.
+    widget.openPanel('depthLadder');
     const ladder = (widget as unknown as { trading: { depthLadder: { setOrders(orders: unknown[]): void } } }).trading.depthLadder;
     const given = vi.spyOn(ladder, 'setOrders');
     chart.emit('ordersChange', {});

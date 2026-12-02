@@ -1,5 +1,6 @@
+// @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest';
-import { LazyPart, lazyModule } from '../lazyPart';
+import { LazyPanel, LazyPart, lazyModule } from '../lazyPart';
 
 type Part = { name: string; destroy: () => void };
 const part = (name: string): Part => ({ name, destroy: vi.fn() });
@@ -95,5 +96,85 @@ describe('LazyPart', () => {
     expect(onError).toHaveBeenCalledWith(expect.objectContaining({ message: 'offline' }));
     fail = false;
     expect((await p.load())?.name).toBe('a');
+  });
+});
+
+describe('LazyPanel', () => {
+  type Panel = { element: HTMLElement; calls: string[]; destroy: () => void };
+  const panelModule = () => lazyModule(async () => ({ make: (): Panel => ({ element: { id: 'made' } as unknown as HTMLElement, calls: [], destroy: vi.fn() }) }));
+  const make = (ref = panelModule(), placed: Panel[] = [], onError?: (e: Error) => void) =>
+    new LazyPanel(ref, (m) => m.make(), (p) => placed.push(p), onError);
+
+  it('holds a slot until the panel is made, and is not made by being looked at', () => {
+    const lazy = make();
+    expect(lazy.slot).toBeDefined();
+    expect(lazy.current()).toBeNull();
+  });
+
+  it('runs what is asked of it in order once the panel is made, which is placed first', async () => {
+    const placed: Panel[] = [];
+    const lazy = make(panelModule(), placed);
+    lazy.with((p) => p.calls.push('open'));
+    lazy.with((p) => p.calls.push('form'));
+    expect(lazy.current()).toBeNull();
+    const panel = await lazy.ready();
+    expect(panel?.calls).toEqual(['open', 'form']);
+    expect(placed).toEqual([panel]);
+    // Made: at once from now on.
+    lazy.with((p) => p.calls.push('now'));
+    expect(panel?.calls).toEqual(['open', 'form', 'now']);
+  });
+
+  it('is made at once where its code is in already', async () => {
+    const ref = panelModule();
+    await ref.load();
+    const placed: Panel[] = [];
+    const lazy = make(ref, placed);
+    let ran = false;
+    lazy.with(() => { ran = true; });
+    expect(ran).toBe(true);
+    expect(placed).toHaveLength(1);
+  });
+
+  it('drops what waited when its code failed, and tries again on the next ask', async () => {
+    let fail = true;
+    const ref = lazyModule(async () => {
+      if (fail) throw new Error('offline');
+      return { make: (): Panel => ({ element: {} as HTMLElement, calls: [], destroy: vi.fn() }) };
+    });
+    const errors: Error[] = [];
+    const lazy = make(ref as ReturnType<typeof panelModule>, [], (e) => errors.push(e));
+    const ran: string[] = [];
+    lazy.with(() => ran.push('first'));
+    expect(await lazy.ready()).toBeNull();
+    expect(errors.map((e) => e.message)).toEqual(['offline']);
+    fail = false;
+    lazy.with(() => ran.push('second'));
+    await lazy.ready();
+    expect(ran).toEqual(['second']);
+  });
+
+  it('tells what waited that its code failed, so the caller can undo what it set going', async () => {
+    const ref = lazyModule(async (): Promise<{ make: () => Panel }> => { throw new Error('offline'); });
+    const lazy = make(ref as ReturnType<typeof panelModule>);
+    const said: string[] = [];
+    lazy.with(() => said.push('ran'), () => said.push('failed'));
+    lazy.with(() => said.push('ran too'));
+    await lazy.ready();
+    expect(said).toEqual(['failed']);
+  });
+
+  it('runs nothing that waited once it is destroyed, and destroys a panel made', async () => {
+    const lazy = make();
+    const ran: string[] = [];
+    lazy.with(() => ran.push('late'));
+    lazy.destroy();
+    expect(await lazy.ready()).toBeNull();
+    expect(ran).toEqual([]);
+    const made = make();
+    const panel = await made.ready();
+    made.destroy();
+    expect(panel?.destroy).toHaveBeenCalledTimes(1);
+    expect(made.current()).toBeNull();
   });
 });

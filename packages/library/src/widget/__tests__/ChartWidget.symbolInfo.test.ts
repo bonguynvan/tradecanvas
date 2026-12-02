@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
 import type { ChartOptions, NewsItem, SymbolInfo } from '@tradecanvas/commons';
+import { preloadDialogs } from '../widgetDialogs.js';
 
 const HOUR = 3_600_000;
 /** Monday 5 Oct 2026, 21:00 UTC: 17:00 in New York, after the close. */
@@ -95,6 +96,9 @@ const panel = () => host.querySelector<HTMLElement>('.tcw-syminfo')!;
 const stats = () => Object.fromEntries([...panel().querySelectorAll('.tcw-syminfo-stat')].map((r) => [r.firstChild!.textContent, r.lastChild!.textContent]));
 
 describe('ChartWidget symbol info', () => {
+  // The panel loads its code when first opened.
+  beforeAll(preloadDialogs);
+
   it('opens from its toolbar button, with the symbol’s names, status and day', () => {
     widget = new ChartWidget(host, { symbol: 'AAPL', symbols: ['AAPL'] });
     const button = host.querySelector<HTMLButtonElement>('[data-role="symbolInfo"]')!;

@@ -104,3 +104,65 @@ export class LazyPart<M, T> implements Lazy<T> {
     this.part = null;
   }
 }
+
+/**
+ * A dock page's panel whose code loads when it is first opened, or when the page has a moment to
+ * spare: the dock holds `slot` until the panel is made, which is then put in its place
+ * (`placed`). What is asked of the panel before then waits for it and runs in order; what only
+ * updates a panel that is not made is left, since a panel reads the widget's state as it opens.
+ */
+export class LazyPanel<M, T extends { destroy(): void }> {
+  /** What the dock holds while the panel is not made. */
+  readonly slot: HTMLDivElement = document.createElement('div');
+  private readonly part: LazyPart<M, T>;
+  private waiting: { run: (panel: T) => void; failed?: () => void }[] = [];
+
+  constructor(
+    module: ModuleRef<M>,
+    build: (module: M) => T,
+    placed: (panel: T) => void,
+    onError: (error: Error) => void = () => {},
+  ) {
+    this.part = new LazyPart(module, (m) => {
+      const panel = build(m);
+      placed(panel);
+      return panel;
+    }, (panel) => panel.destroy(), onError);
+  }
+
+  /** The panel, or null while it is not made. */
+  current(): T | null {
+    return this.part.get();
+  }
+
+  /**
+   * Runs `run` with the panel: at once when it is made or its code is in, else once it is.
+   * `failed` is told when its code could not load, to undo what the ask set going.
+   */
+  with(run: (panel: T) => void, failed?: () => void): void {
+    const panel = this.part.now();
+    if (panel) {
+      run(panel);
+      return;
+    }
+    this.waiting.push({ run, failed });
+    void this.ready();
+  }
+
+  /** The panel once made; null when its code failed (what waited is dropped) or it was destroyed. */
+  async ready(): Promise<T | null> {
+    const panel = await this.part.load();
+    const waiting = this.waiting;
+    this.waiting = [];
+    for (const { run, failed } of waiting) {
+      if (panel) run(panel);
+      else failed?.();
+    }
+    return panel;
+  }
+
+  destroy(): void {
+    this.waiting = [];
+    this.part.destroy();
+  }
+}

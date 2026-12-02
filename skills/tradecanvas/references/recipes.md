@@ -1860,6 +1860,19 @@ widget's own UI; `chartOptions.features` is what stops drawing, trading or zoom
 on the chart. A `ChartWidgetGrid` takes them for every chart with
 `grid.setFeatures(patch)`.
 
+The dialogs and the panels that open on a press (the settings, the indicators,
+the alerts, the objects, the order ticket, the account panel, the tape, the
+depth ladder…) load their code the first time one opens, or once the page is
+idle. A page that opens one from code as it starts loads it first:
+
+```ts
+import { ChartWidget } from '@tradecanvas/chart/widget';
+
+await ChartWidget.preload();
+const widget = new ChartWidget(document.getElementById('chart')!, { symbol: 'BTCUSDT', tape: true });
+widget.openPanel('tape');
+```
+
 ## Watchlists with live quotes, and a tick chart
 
 ```ts

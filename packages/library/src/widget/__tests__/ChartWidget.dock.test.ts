@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
 import type { ChartOptions, FeaturesConfig } from '@tradecanvas/commons';
+import { preloadDialogs } from '../widgetDialogs.js';
 
 /** Stand-in for the canvas-backed Chart: emits the menus' events on demand and records what's switched. */
 class FakeChart {
@@ -129,6 +130,9 @@ const visible = (el: Element | null) => !!el && getComputedStyle(el).display !==
 const toolbarButton = (part: string) => host.querySelector<HTMLButtonElement>(`.tcw-toolbar [data-tcw-part~="${part}"]`)!;
 
 describe('ChartWidget dock', () => {
+  // The panels load their code when first opened.
+  beforeAll(preloadDialogs);
+
   it('docks the panels by the chart, a rail button for each, all shut until one is opened', () => {
     make({ watchlist: true });
     const body = host.querySelector('.tcw-body')!;
@@ -737,7 +741,8 @@ describe('ChartWidget: the order ticket in the dock', () => {
     resize(390);
     changes.length = 0;
     expect(widget.openPanel('orderTicket')).toBe(false);
-    expect(widget.trading.orderTicket!.isOpen()).toBe(false);
+    // Not opened, it is not even made.
+    expect(widget.trading.orderTicket?.isOpen() ?? false).toBe(false);
     expect(changes).toEqual([]);
   });
 
