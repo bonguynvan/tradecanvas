@@ -1,6 +1,10 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, beforeAll, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { ChartOptions } from '@tradecanvas/commons';
+import { preloadDialogs } from '../widgetDialogs.js';
+
+// The order ticket loads its code when first opened.
+beforeAll(preloadDialogs);
 
 /** Stand-in for the canvas-backed Chart: anything not written here is a no-op; tests send its events. */
 class FakeChart {

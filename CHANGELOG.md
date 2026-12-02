@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **`ChartWidget.preload()`** (`@tradecanvas/chart`): loads now the code of the dialogs and panels that otherwise load the first time they open, for a page that opens one from code as it starts.
+
+### Changed
+
+- **A lighter first load** (`@tradecanvas/chart`): the widget's stylesheet comes written short, and the dock's alerts, objects, symbol info, tape and depth ladder, the order ticket and the account panel load their code the first time they open, as the larger dialogs do, or once the page is idle. `new ChartWidget()` brings in 458 kB gzipped where it was 504.
+
 ## 3.5.0 (2026-12-01)
 
 ### Added

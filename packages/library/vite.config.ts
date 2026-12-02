@@ -2,6 +2,7 @@ import { defineConfig } from 'vite';
 import { resolve } from 'path';
 import { readFileSync } from 'fs';
 import dts from 'vite-plugin-dts';
+import { minifyRawCss } from '../../scripts/minify-raw-css.mjs';
 
 const pkg = JSON.parse(
   readFileSync(resolve(__dirname, 'package.json'), 'utf-8'),
@@ -15,6 +16,8 @@ export default defineConfig({
     __TC_VERSION__: JSON.stringify(pkg.version),
   },
   plugins: [
+    // The widget's stylesheets are imported as text: written short here.
+    minifyRawCss(),
     dts({ tsconfigPath: './tsconfig.json' }),
   ],
   build: {

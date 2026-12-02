@@ -21,19 +21,18 @@ import { WidgetReplay, type ReplayHost } from './WidgetReplay.js';
 import { browserStorage, pageHidden } from './pageEnv.js';
 import { type WatchlistEntry } from './WidgetWatchlist.js';
 import { type WatchlistList } from './WatchlistStore.js';
-import { WidgetSymbolInfo, type SymbolInfoView } from './WidgetSymbolInfo.js';
+import type { WidgetSymbolInfo, SymbolInfoView } from './WidgetSymbolInfo.js';
 import { SymbolNews, buildSymbolInfoView } from './symbolInfoView.js';
 import { WidgetMarks, type MarksHost } from './WidgetMarks.js';
 import { chartInfoFor, cleanSymbolInfo, mergeSymbolInfo, readSymbolCatalog, splitVenue, symbolTitle } from './symbolCatalog.js';
 import { TOOL_HOTKEYS, toolShortcuts } from './drawingHotkeys.js';
 import { WidgetChartNav } from './WidgetChartNav.js';
 import type { AlertRequest } from '../model/alertRequest.js';
-import { WidgetAlertsPanel } from './WidgetAlertsPanel.js';
 import { indicatorChipLabel } from '../indicatorLabel.js';
 import { widgetIndicatorLabel } from './indicatorInputWords.js';
 import { readChartTypeOptions, type ChartTypeOptions } from '@tradecanvas/commons';
 import { applyWidgetUI, resolveWidgetUI, scaledWidgetUI, typeSize, widgetScaleFor, widgetUIVariables, type ResolvedWidgetUI, type WidgetUIPreset, type WidgetUITheme } from './widgetUI.js';
-import { WidgetObjectTree } from './WidgetObjectTree.js';
+import type { WidgetObjectTree } from './WidgetObjectTree.js';
 import type { WidgetIndicatorSettings, IndicatorDefault } from './WidgetIndicatorSettings.js';
 import type { WidgetIndicatorPicker, IndicatorPickerItem } from './WidgetIndicatorPicker.js';
 import { IndicatorDefaultsStore } from './indicatorDefaults.js';
@@ -50,8 +49,7 @@ import { WidgetContextMenu } from './WidgetContextMenu.js';
 import { TEXT_LAYOUTS, TEXT_PLACES } from './drawingText.js';
 import { WidgetInlineText } from './WidgetInlineText.js';
 import { chartMenuEntries, priceEntries } from './chartMenu.js';
-import { MARGIN_LEVEL_DECIMALS, WidgetAccountPanel } from './WidgetAccountPanel.js';
-import { WidgetOrderTicket } from './WidgetOrderTicket.js';
+import { MARGIN_LEVEL_DECIMALS } from './accountNumbers.js';
 import { WidgetNamePrompt } from './WidgetNamePrompt.js';
 import { WidgetConfirm, type ConfirmRequest } from './WidgetConfirm.js';
 import { WidgetIntervalInput } from './WidgetIntervalInput.js';
@@ -70,8 +68,9 @@ import {
   withExtraTimeframes,
 } from './widgetTimeframes.js';
 import type { GoToTarget, WidgetGoToDate } from './WidgetGoToDate.js';
-import { LazyPart, type Lazy, type ModuleRef } from './lazyPart.js';
-import { DIALOGS, preloadDialogs } from './widgetDialogs.js';
+import { LazyPanel, LazyPart, type Lazy, type ModuleRef } from './lazyPart.js';
+import { BASE_DIALOGS, DIALOGS, preloadDialogs, preloadParts, type DialogName } from './widgetDialogs.js';
+import { ofSymbol } from '../model/TradingBook.js';
 import { utcToWallTime, wallTimeToUtc } from './wallTime.js';
 import { WidgetDock } from './WidgetDock.js';
 import { type CompareWay } from './widgetCompare.js';
@@ -83,8 +82,7 @@ import type { BracketSize } from '@tradecanvas/core';
 import { WidgetBracketBar } from './WidgetBracketBar.js';
 import { WidgetQuoteButtons } from './WidgetQuoteButtons.js';
 import { AlertNotifier } from './AlertNotifier.js';
-import { WidgetDepthLadder } from './WidgetDepthLadder.js';
-import { WidgetTape, type TapeChoices } from './WidgetTape.js';
+import type { WidgetTape, TapeChoices } from './WidgetTape.js';
 import { minSizeFor, readTapePrefs, withMinSize, writeTapePrefs } from './tapePrefs.js';
 import { WidgetDataWindow, PERCENT_DECIMALS as DATA_WINDOW_PERCENT_DECIMALS } from './WidgetDataWindow.js';
 import type { DepthData } from '@tradecanvas/commons';
@@ -227,6 +225,17 @@ function withFeedAdapter(options: ChartWidgetOptions): ChartWidgetOptions {
 }
 
 export class ChartWidget {
+  /**
+   * Load now the code of the dialogs and panels that otherwise load when first opened (the
+   * settings, the indicators, the alerts, the order ticket, the objects, the symbol info, the
+   * tape, the depth ladder…), for every widget on the page. A widget loads it by itself once
+   * the page is idle after the chart is up; this is for a page that wants it at once, before
+   * a panel is opened from code, say. A part whose code failed to load says so as it opens.
+   */
+  static preload(): Promise<void> {
+    return preloadDialogs();
+  }
+
   /** The intervals the widget offers: the menu, the ones pinned, typed ones and the range bar's. */
   private readonly intervals = new WidgetIntervals(this.intervalsHost());
   /** Editing a drawing: its toolbar, its words typed in place, its settings and its templates. */
@@ -318,7 +327,13 @@ export class ChartWidget {
   /** Bar replay: its panel over the chart and the session it drives. Made in the constructor, once the chart is up. */
   private replay!: WidgetReplay;
   private dragDrop: DragDropImporter | null = null;
-  private objectTree: WidgetObjectTree | null = null;
+  /** The objects panel: its code loads when it is first opened. */
+  private objectTreePanel: LazyPanel<typeof import('./WidgetObjectTree.js'), WidgetObjectTree> | null = null;
+
+  /** The objects panel once it is made. */
+  private get objectTree(): WidgetObjectTree | null {
+    return this.objectTreePanel?.current() ?? null;
+  }
   private indicatorSettingsPart: Lazy<WidgetIndicatorSettings> | null = null;
   private get indicatorSettings(): WidgetIndicatorSettings | null {
     return this.indicatorSettingsPart?.get() ?? null;
@@ -352,8 +367,13 @@ export class ChartWidget {
   /** The note shown over a signal marker under the pointer. */
   private markerTip: HTMLDivElement | null = null;
   private dataWindow: WidgetDataWindow | null = null;
-  /** The tape (time and sales), a page of the dock: made only with the `tape` option. */
-  private tape: WidgetTape | null = null;
+  /** The tape (time and sales), a page of the dock, only with the `tape` option: its code loads when it is first opened. */
+  private tapePart: LazyPanel<typeof import('./WidgetTape.js'), WidgetTape> | null = null;
+
+  /** The tape once it is made. */
+  private get tape(): WidgetTape | null {
+    return this.tapePart?.current() ?? null;
+  }
   /** Lets go of the feed's trades the open tape follows; null while it is shut. */
   private stopTapeTrades: (() => void) | null = null;
   /** The symbol the tape lists: a least size chosen there is that symbol's. */
@@ -377,7 +397,13 @@ export class ChartWidget {
   private customTimeframes = new DrawingFavoritesStore('tcw:tf-custom');
   /** Timeframes on offer, shortest first. */
   private timeframes: TimeFrame[] = [];
-  private symbolInfoPanel: WidgetSymbolInfo | null = null;
+  /** The symbol info panel: its code loads when it is first opened. */
+  private symbolInfoPart: LazyPanel<typeof import('./WidgetSymbolInfo.js'), WidgetSymbolInfo> | null = null;
+
+  /** The symbol info panel once it is made. */
+  private get symbolInfoPanel(): WidgetSymbolInfo | null {
+    return this.symbolInfoPart?.current() ?? null;
+  }
   /** Headlines per symbol, kept a few minutes; a late answer for an earlier symbol is dropped. */
   private news = new SymbolNews();
   private marketTimer: ReturnType<typeof setInterval> | null = null;
@@ -860,7 +886,7 @@ export class ChartWidget {
 
     // Symbol info: the panel, and the market's status in the status bar,
     // kept current as the clock runs toward the next open or close.
-    this.symbolInfoPanel = new WidgetSymbolInfo(this.root, this.t, {
+    this.symbolInfoPart = this.lazyPanel('symbolInfo', DIALOGS.symbolInfo, (m) => new m.WidgetSymbolInfo(this.root, this.t, {
       onClose: () => this.docking.closePanelByHand('symbolInfo'),
       onToggle: (open) => {
         this.markOpen('symbolInfo', open);
@@ -869,7 +895,7 @@ export class ChartWidget {
           this.loadNews();
         }
       },
-    });
+    }));
     this.marketTimer = setInterval(() => this.refreshMarket(), 30_000);
     // Back in view: the market's state now, not at the next tick of the timer.
     this.onPageShown = () => { if (!pageHidden()) this.refreshMarket(); };
@@ -1121,28 +1147,32 @@ export class ChartWidget {
     // The tape (opt-in): the trades of the chart's symbol, the feed's followed while it is open.
     if (this.options.tape) {
       const given = typeof this.options.tape === 'object' ? this.options.tape : {};
-      // What a reader chose here before, kept in this browser, over what the options start it with:
-      // each choice by itself, so what they never chose is still the host's to set.
-      const kept = readTapePrefs(this.tapeStorage());
       this.tapeSymbol = this.state.symbol;
-      const tape = new WidgetTape(this.root, {
-        formatTime: (time) => this.formatTapeTime(time),
-        formatPrice: (p) => this.formatAlertPrice(p),
-        formatSize: (size, decimals) => this.formatTapeSize(size, decimals),
-        onToggle: (open) => this.followTapeTrades(open),
-        onClose: () => this.docking.closePanelByHand('tape'),
-        onChange: (chosen, changed) => this.keepTapeChoice(chosen, changed),
-      }, {
-        ...given,
-        side: kept.side ?? given.side,
-        group: kept.group ?? given.group,
-        minSize: minSizeFor(kept, this.tapeSymbol) ?? given.minSize,
-      }, this.t);
-      this.tape = tape;
-      this.chart.on('trades', (e) => tape.push(e.payload.trades));
+      this.tapePart = this.lazyPanel('tape', DIALOGS.tape, (m) => {
+        // What a reader chose here before, kept in this browser, over what the options start it with:
+        // each choice by itself, so what they never chose is still the host's to set.
+        const kept = readTapePrefs(this.tapeStorage());
+        return new m.WidgetTape(this.root, {
+          formatTime: (time) => this.formatTapeTime(time),
+          formatPrice: (p) => this.formatAlertPrice(p),
+          formatSize: (size, decimals) => this.formatTapeSize(size, decimals),
+          onToggle: (open) => this.followTapeTrades(open),
+          onClose: () => this.docking.closePanelByHand('tape'),
+          onChange: (chosen, changed) => this.keepTapeChoice(chosen, changed),
+        }, {
+          ...given,
+          side: kept.side ?? given.side,
+          group: kept.group ?? given.group,
+          minSize: minSizeFor(kept, this.tapeSymbol) ?? given.minSize,
+        }, this.t);
+      });
+      // The feed's trades are followed only while the tape is open: before it is made, none come for it.
+      this.chart.on('trades', (e) => this.tape?.push(e.payload.trades));
       // Another symbol's trades are another tape, with a least size of its own.
       this.chart.on('symbolChange', (e) => {
         this.tapeSymbol = (e.payload as { symbol?: string }).symbol ?? this.state.symbol;
+        const tape = this.tape;
+        if (!tape) return;
         tape.clear();
         tape.setMinSize(minSizeFor(readTapePrefs(this.tapeStorage()), this.tapeSymbol) ?? given.minSize ?? 0);
       });
@@ -1371,7 +1401,7 @@ export class ChartWidget {
 
     // Account panel and order ticket.
     if (options.trading !== false) {
-      this.trading.orderTicket = new WidgetOrderTicket(this.root, {
+      this.trading.ticketPart = new LazyPanel(DIALOGS.orderTicket, (m) => new m.WidgetOrderTicket(this.root, {
         onSubmit: (intent) => {
           const text = fill(this.t('ticket.sent'), {
             side: this.t(intent.side === 'buy' ? 'ticket.buy' : 'ticket.sell'),
@@ -1403,8 +1433,8 @@ export class ChartWidget {
         onDockClose: () => this.docking.closePanelByHand('orderTicket'),
         // What the account has free, and its currency, beside the order's value.
         account: () => this.chart.getAccount(),
-      }, this.t);
-      this.trading.accountPanel = new WidgetAccountPanel(accountHost, {
+      }, this.t), (ticket) => this.docking.dock?.setPageElement('orderTicket', ticket.dockElement), () => this.say(this.t('common.partFailed'), 'error'));
+      this.trading.accountPart = this.lazyPanel(null, DIALOGS.accountPanel, (m) => new m.WidgetAccountPanel(accountHost, {
         onClosePosition: (id) => this.trading.closePosition(id),
         onReversePosition: (id) => this.trading.reversePosition(id),
         onCancelOrder: (id) => this.chart.cancelOrderIntent(id),
@@ -1422,7 +1452,7 @@ export class ChartWidget {
           this.trading.markLogStale();
           this.trading.refreshAccount();
         },
-      }, this.t);
+      }, this.t));
       // Sell and Buy under the legend, each with its price: a press opens the ticket on that side.
       this.trading.quoteButtons = new WidgetQuoteButtons(this.chartContainer, {
         onTrade: (side) => this.trading.openOrderTicket(undefined, { side }),
@@ -1512,14 +1542,20 @@ export class ChartWidget {
 
       // Depth-of-market ladder (opt-in; fed via widget.setDepth)
       if (options.depthLadder) {
-        this.trading.depthLadder = new WidgetDepthLadder(this.root, {
-          onTrade: (side, price) => this.trading.placeLadderOrder(side, price),
-          quantity: () => this.trading.oneTouchQuantity(),
-          formatPrice: (p) => this.formatAlertPrice(p),
-          priceStep: (p) => this.chart.getPriceStep(p),
-          onToggle: (open) => this.markOpen('ladder', open),
-          onClose: () => this.docking.closePanelByHand('depthLadder'),
-        }, undefined, this.t);
+        this.trading.ladderPart = this.lazyPanel('depthLadder', DIALOGS.depthLadder, (m) => {
+          const ladder = new m.WidgetDepthLadder(this.root, {
+            onTrade: (side, price) => this.trading.placeLadderOrder(side, price),
+            quantity: () => this.trading.oneTouchQuantity(),
+            formatPrice: (p) => this.formatAlertPrice(p),
+            priceStep: (p) => this.chart.getPriceStep(p),
+            onToggle: (open) => this.markOpen('ladder', open),
+            onClose: () => this.docking.closePanelByHand('depthLadder'),
+          }, undefined, this.t);
+          // Made after the book came: the book as it is now, and your orders on it.
+          ladder.setData(this.trading.lastDepth);
+          ladder.setOrders(ofSymbol(this.chart.getOrders(), this.chart.getSymbol()));
+          return ladder;
+        });
         // Your working orders, marked on the rows where they wait: those of the symbol whose book this is.
         for (const event of ['ordersChange', 'symbolChange'] as const) {
           this.chart.on(event, () => this.trading.refreshLadderOrders());
@@ -1534,7 +1570,7 @@ export class ChartWidget {
 
   /** Price alerts, and the indicators dialog. */
   private buildAlerts(options: ChartWidgetOptions): void {
-    this.alerting.alertsPanel = new WidgetAlertsPanel(this.root, {
+    this.alerting.panel = this.lazyPanel('alerts', DIALOGS.alertsPanel, (m) => new m.WidgetAlertsPanel(this.root, {
       onClose: () => this.docking.closePanelByHand('alerts'),
       onAdd: ({ price, condition, message, channel, label, options }) => {
         try {
@@ -1553,7 +1589,7 @@ export class ChartWidget {
       onClear: () => this.chart.clearAlerts(),
       getChannelValue: (channel) => this.alerting.getAlertChannelValue(channel),
       formatPrice: (p) => this.formatAlertPrice(p),
-    }, this.t);
+    }, this.t));
 
     // Keep the panel list and toasts in sync with the chart's AlertManager.
     this.chart.on('alertAdd', () => this.alerting.refreshAlerts());
@@ -1609,7 +1645,7 @@ export class ChartWidget {
       // Its changes are one undo step, none after a Cancel.
       onClose: () => this.chart.endIndicatorEdit(),
     }, this.t));
-    this.objectTree = new WidgetObjectTree(this.root, {
+    this.objectTreePanel = this.lazyPanel('objectTree', DIALOGS.objectTree, (m) => new m.WidgetObjectTree(this.root, {
       onClose: () => this.docking.closePanelByHand('objectTree'),
       onRemoveIndicator: (iid) => this.handleRemoveIndicator(iid),
       onConfigureIndicator: (iid) => this.openIndicatorSettings(iid),
@@ -1663,7 +1699,7 @@ export class ChartWidget {
       },
       onAddCompare: features.compareSymbols !== false ? () => this.comparing.handleAddCompare() : undefined,
       onRemoveCompare: (id) => this.comparing.removeCompared(id),
-    }, this.t);
+    }, this.t));
     const refresh = () => { if (this.objectTree?.isOpen()) this.docking.refreshObjects(); };
     // A drawing changes many times a second while its settings are edited
     // (a colour being picked): rebuild the list once a frame at most.
@@ -1831,13 +1867,27 @@ export class ChartWidget {
     this.preloadDialogsWhenIdle();
   }
 
+  /** The dialogs, and the panels this widget was made with: the code it may want once idle. */
+  private partsMade(): DialogName[] {
+    const panels: [DialogName, unknown][] = [
+      ['alertsPanel', this.alerting.panel],
+      ['objectTree', this.objectTreePanel],
+      ['symbolInfo', this.symbolInfoPart],
+      ['tape', this.tapePart],
+      ['accountPanel', this.trading.accountPart],
+      ['orderTicket', this.trading.ticketPart],
+      ['depthLadder', this.trading.ladderPart],
+    ];
+    return [...BASE_DIALOGS, ...panels.filter(([, part]) => part !== null).map(([name]) => name)];
+  }
+
   /**
    * The dialogs' code, loaded once the page has a moment to spare: not in the way of the chart
    * coming up, and in before the user opens one, so the first opens at once too.
    */
   private preloadDialogsWhenIdle(): void {
     const load = (): void => {
-      if (!this.destroyed) void preloadDialogs();
+      if (!this.destroyed) void preloadParts(this.partsMade());
     };
     const page = globalThis as {
       requestIdleCallback?: (run: () => void, options?: { timeout: number }) => number;
@@ -1994,9 +2044,8 @@ export class ChartWidget {
 
   /** Open or close the symbol info panel (toggle when `open` is left out). */
   toggleSymbolInfo(open?: boolean): void {
-    const panel = this.symbolInfoPanel;
-    if (!panel) return;
-    const opening = open ?? !panel.isOpen();
+    if (!this.symbolInfoPart) return;
+    const opening = open ?? !(this.docking.dock?.isOpen('symbolInfo') ?? false);
     // Switched off, it only closes.
     if (opening && !this.featureState.symbolInfo) return;
     if (opening) this.docking.dock?.open('symbolInfo');
@@ -2346,8 +2395,8 @@ export class ChartWidget {
     this.hotkeySheetPart?.destroy();
     this.replay.destroy();
     this.dragDrop?.detach();
-    this.alerting.alertsPanel?.destroy();
-    this.objectTree?.destroy();
+    this.alerting.panel?.destroy();
+    this.objectTreePanel?.destroy();
     this.indicatorSettingsPart?.destroy();
     this.indicatorPickerPart?.destroy();
     this.drawingStyle?.destroy();
@@ -2370,23 +2419,23 @@ export class ChartWidget {
     this.layouts.layoutSession?.destroy();
     this.layouts.layoutsUI?.destroy();
     this.chartSettings.settingsListeners.clear();
-    this.trading.accountPanel?.destroy();
-    this.trading.orderTicket?.destroy();
+    this.trading.accountPart?.destroy();
+    this.trading.ticketPart?.destroy();
     if (this.trading.accountFrame) cancelAnimationFrame(this.trading.accountFrame);
     this.trading.bracketBar?.destroy();
     this.trading.quoteButtons?.destroy();
     this.alerting.alertNotifier?.destroy();
-    this.trading.depthLadder?.destroy();
+    this.trading.ladderPart?.destroy();
     this.dataWindow?.destroy();
     this.followTapeTrades(false);
-    this.tape?.destroy();
+    this.tapePart?.destroy();
     if (this.watching.watchlistInterval) clearInterval(this.watching.watchlistInterval);
     if (this.marketTimer) clearInterval(this.marketTimer);
     if (this.clockTimer) clearInterval(this.clockTimer);
     if (this.onPageShown) document.removeEventListener('visibilitychange', this.onPageShown);
     this.onPageShown = null;
     this.chartNav?.destroy();
-    this.symbolInfoPanel?.destroy();
+    this.symbolInfoPart?.destroy();
     this.docking.dock?.destroy();
     this.watching.stopQuotes?.();
     this.watching.stopQuotes = null;
@@ -3488,6 +3537,17 @@ export class ChartWidget {
     this.updateUI();
   }
 
+  /**
+   * A panel made the first time it opens, a failed load said: a dock page's put on its page then
+   * (`page`), any other where it makes itself.
+   */
+  private lazyPanel<M, T extends { readonly element: HTMLElement; destroy(): void }>(page: string | null, module: ModuleRef<M>, build: (module: M) => T): LazyPanel<M, T> {
+    const placed = (panel: T) => {
+      if (page !== null) this.docking.dock?.setPageElement(page, panel.element);
+    };
+    return new LazyPanel(module, build, placed, () => this.say(this.t('common.partFailed'), 'error'));
+  }
+
   /** A dialog's code, loaded the first time it opens; a failed load says so. */
   private lazyPart<M, T extends { destroy(): void }>(module: ModuleRef<M>, build: (module: M) => T): LazyPart<M, T> {
     return new LazyPart(module, build, (part) => part.destroy(), () => this.say(this.t('common.partFailed'), 'error'));
@@ -4264,11 +4324,12 @@ export class ChartWidget {
       get lastHoverIndex() { return w.lastHoverIndex; },
       get lastHoverPrevClose() { return w.lastHoverPrevClose; },
       get objectTree() { return w.objectTree; },
+      get objectTreePanel() { return w.objectTreePanel; },
       refreshDrawingsState: (...args) => w.refreshDrawingsState(...args),
       get root() { return w.root; },
       get settingsState() { return w.chartSettings.settingsState; },
-      get symbolInfoPanel() { return w.symbolInfoPanel; },
-      get tape() { return w.tape; },
+      get symbolInfoPart() { return w.symbolInfoPart; },
+      get tapePart() { return w.tapePart; },
       get t() { return w.t; },
       get toolbar() { return w.toolbar; },
       get trading() { return w.trading; },
@@ -4313,7 +4374,7 @@ export class ChartWidget {
       get drawingSettingsPart() { return w.drawingSettingsPart; },
       drawingToolName: (...args) => w.drawingToolName(...args),
       get featureState() { return w.featureState; },
-      get orderTicketReady() { return w.trading.orderTicket !== null; },
+      get orderTicketReady() { return w.trading.ticketPart !== null; },
       get root() { return w.root; },
       say: (...args) => w.say(...args),
       get t() { return w.t; },

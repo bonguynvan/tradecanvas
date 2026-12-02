@@ -1,4 +1,6 @@
-import { WidgetAlertsPanel, describeAlert, type AlertListItem, type AlertSource } from './WidgetAlertsPanel.js';
+import type { WidgetAlertsPanel, AlertSource } from './WidgetAlertsPanel.js';
+import type { LazyPanel } from './lazyPart.js';
+import { describeAlert, type AlertListItem } from './alertWords.js';
 import { alertSources, isConditionAlert } from './alertSources.js';
 import { indicatorPointAt } from './legendValues.js';
 import { AlertNotifier } from './AlertNotifier.js';
@@ -25,13 +27,19 @@ export interface AlertsHost {
 export class WidgetAlerts {
   constructor(private readonly host: AlertsHost) {}
 
-  alertsPanel: WidgetAlertsPanel | null = null;
+  /** The alerts panel: its code loads when it is first opened. Null with alerts off. */
+  panel: LazyPanel<typeof import('./WidgetAlertsPanel.js'), WidgetAlertsPanel> | null = null;
+
+  /** The panel once it is made; what only updates it waits for nothing until then. */
+  get alertsPanel(): WidgetAlertsPanel | null {
+    return this.panel?.current() ?? null;
+  }
 
   alertNotifier: AlertNotifier | null = null;
 
   /** Whether the form can be opened: alerts on, with a panel and a dock to show it. */
   get canOpenForm(): boolean {
-    return this.host.featureState.alerts && this.alertsPanel !== null && this.host.dock !== null;
+    return this.host.featureState.alerts && this.panel !== null && this.host.dock !== null;
   }
 
   /** The panel with its form, what it watches and compares with chosen as a request says. */
@@ -51,7 +59,7 @@ export class WidgetAlerts {
     // A drawing in a pane is crossed by the pane's own indicator unless told.
     const paneId = drawing ? this.host.chart.getDrawings().find((d) => d.id === drawing)?.paneId : undefined;
     const target = drawing ? `drawing:${drawing}` : channelOf(other as AlertRequest['on']);
-    this.alertsPanel?.startForm({ channel: channelOf(on ?? (paneId ? { indicator: paneId } : undefined)), target, value, condition, trigger, message: message ?? undefined, percent, bars, onBarClose });
+    this.panel?.with((panel) => panel.startForm({ channel: channelOf(on ?? (paneId ? { indicator: paneId } : undefined)), target, value, condition, trigger, message: message ?? undefined, percent, bars, onBarClose }));
   }
 
   /** A drawing's alert: the form opened on it; where there is none to open, "price crosses this drawing", and said so. */
@@ -82,7 +90,7 @@ export class WidgetAlerts {
   }
 
   toggleAlerts(): void {
-    if (!this.alertsPanel || !this.host.featureState.alerts) return;
+    if (!this.panel || !this.host.featureState.alerts) return;
     this.host.dock?.toggle('alerts');
   }
 

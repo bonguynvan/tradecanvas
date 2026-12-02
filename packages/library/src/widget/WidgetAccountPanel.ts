@@ -5,6 +5,9 @@ import { createIcon } from './icons.js';
 import { EN_TRANSLATOR, type MessageKey, type Translator } from './i18n.js';
 import { markPart } from './widgetFeatures.js';
 import { signed, toneOf } from './signedFigure.js';
+import { MARGIN_LEVEL_DECIMALS } from './accountNumbers.js';
+
+export { MARGIN_LEVEL_DECIMALS };
 
 export interface AccountPanelCallbacks {
   onClosePosition: (id: string) => void;
@@ -47,8 +50,6 @@ type Tab = 'positions' | 'orders' | 'history' | 'log';
 const TABS: readonly Tab[] = ['positions', 'orders', 'history', 'log'];
 const EVENTS = ['placed', 'moved', 'cancelled', 'filled', 'rejected'] as const;
 const REASONS = ['order', 'close', 'reverse', 'stopLoss', 'takeProfit', 'liquidation'] as const;
-/** A margin level is written to a tenth of a percent: near a margin call the tenths are what is read. */
-export const MARGIN_LEVEL_DECIMALS = 1;
 const ORDER_TYPES = ['market', 'limit', 'stop', 'stopLimit'] as const;
 const TIME_IN_FORCE = ['gtc', 'day', 'gtd', 'ioc', 'fok'] as const;
 /** What a cell holds where there is nothing (no stop, no price yet). */
@@ -168,6 +169,11 @@ export class WidgetAccountPanel {
   private snapshot: AccountSnapshot = { positions: [], orders: [], fills: [], price: null };
   private open = false;
   private live: LiveCells[] = [];
+
+  /** The panel's own element. */
+  get element(): HTMLElement {
+    return this.el;
+  }
 
   constructor(host: HTMLElement, private readonly callbacks: AccountPanelCallbacks, private readonly t: Translator = EN_TRANSLATOR) {
     this.el = document.createElement('section');

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
 import type { ChartOptions, SymbolInfo } from '@tradecanvas/commons';
+import { preloadDialogs } from '../widgetDialogs.js';
 
 const BAR = { time: 0, open: 100_000, high: 100_085.3, low: 99_990.1, close: 100_018.7, volume: 5 };
 
@@ -103,6 +104,9 @@ const alertRow = () => host.querySelector('.tcw-alerts-row-main')?.textContent;
 const hoverBar = () => FakeChart.last.emit('crosshairMove', { barIndex: 0 });
 
 describe('ChartWidget panels’ prices', () => {
+  // The panels load their code when first opened.
+  beforeAll(preloadDialogs);
+
   it('keep the decimals of the price’s size while nothing sets the symbol’s', () => {
     widget.openPanel('dataWindow');
     hoverBar();

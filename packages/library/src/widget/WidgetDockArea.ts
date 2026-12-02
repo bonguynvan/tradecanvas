@@ -4,7 +4,7 @@ import { valuePlots } from '@tradecanvas/core';
 import type { DockPageHandle, DockPageSpec, DockPanelId, WidgetPanel } from './types.js';
 import { createIcon } from './icons.js';
 import { widgetIndicatorLabel } from './indicatorInputWords.js';
-import { drawingTypeLabel } from './WidgetObjectTree.js';
+import { drawingTypeLabel } from './drawingTypeLabels.js';
 import { NARROW_WIDGET_PX } from './narrowMode.js';
 import { WidgetDock } from './WidgetDock.js';
 import { type DataWindowModel } from './WidgetDataWindow.js';
@@ -43,11 +43,12 @@ export interface DockHost {
   readonly lastHoverIndex: ChartWidget['lastHoverIndex'];
   readonly lastHoverPrevClose: ChartWidget['lastHoverPrevClose'];
   readonly objectTree: ChartWidget['objectTree'];
+  readonly objectTreePanel: ChartWidget['objectTreePanel'];
   refreshDrawingsState: ChartWidget['refreshDrawingsState'];
   readonly root: ChartWidget['root'];
   readonly settingsState: ChartWidget['chartSettings']['settingsState'];
-  readonly symbolInfoPanel: ChartWidget['symbolInfoPanel'];
-  readonly tape: ChartWidget['tape'];
+  readonly symbolInfoPart: ChartWidget['symbolInfoPart'];
+  readonly tapePart: ChartWidget['tapePart'];
   readonly t: ChartWidget['t'];
   readonly toolbar: ChartWidget['toolbar'];
   markOpen: ChartWidget['markOpen'];
@@ -111,11 +112,11 @@ export class WidgetDockArea {
     if (this.hostPages.has(panel)) return true;
     if (!BUILT_IN_PANELS.has(panel)) return false;
     if (panel === 'watchlist') return this.host.watching.watchlist !== null;
-    if (panel === 'depthLadder' && this.host.trading.depthLadder === null) return false;
+    if (panel === 'depthLadder' && this.host.trading.ladderPart === null) return false;
     // The ticket is a page of the dock only where the widget was made to put it there.
     // And only while the dock shows: on a phone, or with the dock off, it is a dialog, not a panel to open.
     if (panel === 'orderTicket' && !(this.dock?.has('orderTicket') && this.railShown())) return false;
-    if (panel === 'tape' && this.host.tape === null) return false;
+    if (panel === 'tape' && this.host.tapePart === null) return false;
     return this.host.featureState[PANEL_FEATURES[panel as Exclude<WidgetPanel, 'watchlist'>]];
   }
 
@@ -246,7 +247,7 @@ export class WidgetDockArea {
   }
 
   toggleObjects(): void {
-    if (!this.host.objectTree || !this.host.featureState.objectTree) return;
+    if (!this.host.objectTreePanel || !this.host.featureState.objectTree) return;
     this.dock?.toggle('objectTree');
   }
 
@@ -270,32 +271,42 @@ export class WidgetDockArea {
         onHide: () => this.host.markOpen('watchlist', false),
       });
     }
-    const alerts = this.host.alerting.alertsPanel;
+    // A panel whose code could not load: its empty page shuts, and its button with it (the failure is said).
+    const shut = (page: WidgetPanel) => () => dock.closePage(page);
+    const alerts = this.host.alerting.panel;
     if (alerts) {
       dock.addPage({
-        id: 'alerts', label: this.host.t('alerts.title'), icon: 'bell', element: alerts.element, parts: ['dock.alerts', 'alerts'],
+        id: 'alerts', label: this.host.t('alerts.title'), icon: 'bell', element: alerts.current()?.element ?? alerts.slot, parts: ['dock.alerts', 'alerts'],
         onShow: () => {
-          alerts.openPanel();
-          this.host.alerting.refreshAlerts();
           this.host.markOpen('alerts', true);
+          alerts.with((panel) => {
+            // Shut again while its code came: it stays shut.
+            if (!dock.isOpen('alerts')) return;
+            panel.openPanel();
+            this.host.alerting.refreshAlerts();
+          }, shut('alerts'));
         },
         onHide: () => {
-          alerts.close();
+          alerts.current()?.close();
           this.host.markOpen('alerts', false);
         },
       });
     }
-    const tree = this.host.objectTree;
+    const tree = this.host.objectTreePanel;
     if (tree) {
       dock.addPage({
-        id: 'objectTree', label: this.host.t('objects.title'), icon: 'layers', element: tree.element, parts: ['dock.objectTree', 'objectTree'],
+        id: 'objectTree', label: this.host.t('objects.title'), icon: 'layers', element: tree.current()?.element ?? tree.slot, parts: ['dock.objectTree', 'objectTree'],
         onShow: () => {
-          tree.openPanel();
-          this.refreshObjects();
           this.host.markOpen('objects', true);
+          tree.with((panel) => {
+            // Shut again while its code came: it stays shut.
+            if (!dock.isOpen('objectTree')) return;
+            panel.openPanel();
+            this.refreshObjects();
+          }, shut('objectTree'));
         },
         onHide: () => {
-          tree.close();
+          tree.current()?.close();
           this.host.markOpen('objects', false);
         },
       });
@@ -311,45 +322,57 @@ export class WidgetDockArea {
         onHide: () => data.close(),
       });
     }
-    const info = this.host.symbolInfoPanel;
+    const info = this.host.symbolInfoPart;
     if (info) {
       dock.addPage({
-        id: 'symbolInfo', label: this.host.t('symbolInfo.title'), icon: 'info', element: info.element, parts: ['dock.symbolInfo', 'symbolInfo'],
-        onShow: () => info.open(),
-        onHide: () => info.close(),
+        id: 'symbolInfo', label: this.host.t('symbolInfo.title'), icon: 'info', element: info.current()?.element ?? info.slot, parts: ['dock.symbolInfo', 'symbolInfo'],
+        onShow: () => info.with((panel) => {
+          // Shut again while its code came: it stays shut.
+          if (dock.isOpen('symbolInfo')) panel.open();
+        }, shut('symbolInfo')),
+        onHide: () => info.current()?.close(),
       });
     }
-    const ticket = this.host.trading.orderTicket;
-    if (ticket && this.host.trading.ticketInDock) {
+    const ticketPart = this.host.trading.ticketPart;
+    if (ticketPart && this.host.trading.ticketInDock) {
       dock.addPage({
-        id: 'orderTicket', label: this.host.t('ticket.title'), icon: 'receipt', element: ticket.dockElement, parts: ['orderTicket'],
+        id: 'orderTicket', label: this.host.t('ticket.title'), icon: 'receipt', element: ticketPart.current()?.dockElement ?? ticketPart.slot, parts: ['orderTicket'],
         // Its rail button pressed, or `openPanel`: a ticket at the market. Opened by the ticket itself, it is there already.
-        onShow: () => {
-          if (!ticket.isOpen()) this.host.trading.openOrderTicket();
-        },
+        onShow: () => ticketPart.with((ticket) => {
+          // Shut again while its code came: it stays shut.
+          if (dock.isOpen('orderTicket') && !ticket.isOpen()) this.host.trading.openOrderTicket();
+        }, shut('orderTicket')),
         // Another panel in its place, or the dock shut: the ticket goes with its page, asking nothing back.
         // Not what must not be lost that way: an order on its way, and an order half typed when the widget
         // is made too narrow for a dock. Those go on as the dialog.
         onHide: () => {
+          const ticket = this.host.trading.orderTicket;
+          if (!ticket) return;
           if (ticket.isWaiting() || this.dockNarrow === true) ticket.undock();
           else ticket.dismiss();
         },
       });
     }
-    const ladder = this.host.trading.depthLadder;
+    const ladder = this.host.trading.ladderPart;
     if (ladder) {
       dock.addPage({
-        id: 'depthLadder', label: this.host.t('ladder.title'), icon: 'ladder', element: ladder.element, parts: ['dock.depthLadder', 'depthLadder'],
-        onShow: () => ladder.openPanel(),
-        onHide: () => ladder.close(),
+        id: 'depthLadder', label: this.host.t('ladder.title'), icon: 'ladder', element: ladder.current()?.element ?? ladder.slot, parts: ['dock.depthLadder', 'depthLadder'],
+        onShow: () => ladder.with((panel) => {
+          // Shut again while its code came: it stays shut.
+          if (dock.isOpen('depthLadder')) panel.openPanel();
+        }, shut('depthLadder')),
+        onHide: () => ladder.current()?.close(),
       });
     }
-    const tape = this.host.tape;
+    const tape = this.host.tapePart;
     if (tape) {
       dock.addPage({
-        id: 'tape', label: this.host.t('tape.title'), icon: 'tape', element: tape.element, parts: ['dock.tape', 'tape'],
-        onShow: () => tape.openPanel(),
-        onHide: () => tape.close(),
+        id: 'tape', label: this.host.t('tape.title'), icon: 'tape', element: tape.current()?.element ?? tape.slot, parts: ['dock.tape', 'tape'],
+        onShow: () => tape.with((panel) => {
+          // Shut again while its code came: it stays shut.
+          if (dock.isOpen('tape')) panel.openPanel();
+        }, shut('tape')),
+        onHide: () => tape.current()?.close(),
       });
     }
     this.syncRail();

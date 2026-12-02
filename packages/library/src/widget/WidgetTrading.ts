@@ -1,8 +1,9 @@
-import { WidgetAccountPanel } from './WidgetAccountPanel.js';
-import { WidgetOrderTicket, type OrderTicketStart } from './WidgetOrderTicket.js';
+import type { WidgetAccountPanel } from './WidgetAccountPanel.js';
+import type { LazyPanel } from './lazyPart.js';
+import type { WidgetOrderTicket, OrderTicketStart } from './WidgetOrderTicket.js';
 import { ticketTimeInForce, type OrderTicketRules, type PriceLimitName } from './orderTicket.js';
 import { WidgetBracketBar } from './WidgetBracketBar.js';
-import { WidgetDepthLadder } from './WidgetDepthLadder.js';
+import type { WidgetDepthLadder } from './WidgetDepthLadder.js';
 import type { WidgetQuoteButtons } from './WidgetQuoteButtons.js';
 import type { DepthData, ExecutionErrorPayload, FillEvent } from '@tradecanvas/commons';
 import { stepDecimals, tickerOf } from '@tradecanvas/commons';
@@ -52,9 +53,24 @@ export interface TradingHost {
 export class WidgetTrading {
   constructor(private readonly host: TradingHost) {}
 
-  accountPanel: WidgetAccountPanel | null = null;
+  /** The account panel: its code loads when it is first opened. Null with trading off. */
+  accountPart: LazyPanel<typeof import('./WidgetAccountPanel.js'), WidgetAccountPanel> | null = null;
 
-  orderTicket: WidgetOrderTicket | null = null;
+  /** Whether the account panel is to be open: it may still be on its way. */
+  private accountWanted = false;
+
+  /** The account panel once it is made. */
+  get accountPanel(): WidgetAccountPanel | null {
+    return this.accountPart?.current() ?? null;
+  }
+
+  /** The order ticket: its code loads when it is first opened. Null with trading off. */
+  ticketPart: LazyPanel<typeof import('./WidgetOrderTicket.js'), WidgetOrderTicket> | null = null;
+
+  /** The order ticket once it is made: what only updates it waits for nothing until then. */
+  get orderTicket(): WidgetOrderTicket | null {
+    return this.ticketPart?.current() ?? null;
+  }
 
   /** Whether the ticket is a page of the dock in this widget (`ticketPlace`), where the dock can show it. */
   get ticketInDock(): boolean {
@@ -69,7 +85,16 @@ export class WidgetTrading {
   /** The quantity last typed for a bracket: the next one starts with it. */
   private bracketQuantity: number | null = null;
 
-  depthLadder: WidgetDepthLadder | null = null;
+  /** The depth ladder (opt-in): its code loads when it is first opened. */
+  ladderPart: LazyPanel<typeof import('./WidgetDepthLadder.js'), WidgetDepthLadder> | null = null;
+
+  /** The depth ladder once it is made: what only updates it waits for nothing until then. */
+  get depthLadder(): WidgetDepthLadder | null {
+    return this.ladderPart?.current() ?? null;
+  }
+
+  /** The book as it last came (`setDepth`): a ladder made later starts on it. */
+  lastDepth: DepthData | null = null;
 
   /** Sell and Buy on the chart, under its legend. */
   quoteButtons: WidgetQuoteButtons | null = null;
@@ -117,19 +142,33 @@ export class WidgetTrading {
 
   /** Open or close the account panel (no argument: the other way from now). */
   toggleAccountPanel(open?: boolean): void {
-    const panel = this.accountPanel;
-    if (!panel || open === panel.isOpen()) return;
+    const lazy = this.accountPart;
+    if (!lazy) return;
+    const shown = lazy.current()?.isOpen() ?? this.accountWanted;
+    const want = open ?? !shown;
     // Switched off, it only closes.
-    if (!panel.isOpen() && !this.host.featureState.accountPanel) return;
-    panel.toggle();
+    if (want === shown || (want && !this.host.featureState.accountPanel)) return;
+    this.accountWanted = want;
+    // Pressed again while its code came: it opens as the last press said.
+    lazy.with((panel) => {
+      if (panel.isOpen() !== this.accountWanted) panel.toggle();
+    }, () => {
+      // Its code failed (and said so): it is shut, and the next press tries again.
+      this.accountWanted = false;
+    });
   }
 
   /** The order ticket, at a price from the chart (or the market), and with the fields a caller fills. */
   openOrderTicket(price?: number, start: Partial<OrderTicketStart> = {}): void {
     if (!this.host.featureState.orderTicket) return;
+    // Its code may come first: the ticket opens on the price and the rules as they are then.
+    this.ticketPart?.with((ticket) => this.openTicket(ticket, price, start));
+  }
+
+  private openTicket(ticket: WidgetOrderTicket, price: number | undefined, start: Partial<OrderTicketStart>): void {
+    // Switched off while its code came: it does not open.
+    if (!this.host.featureState.orderTicket) return;
     const data = this.host.chart.getData();
-    const ticket = this.orderTicket;
-    if (!ticket) return;
     // Beside the chart where the dock has the page and shows; else (no dock, a phone) the dialog.
     const docked = this.ticketInDock && this.host.dock?.has('orderTicket') === true && this.host.dockShown();
     // Open as a dialog while its page is the dock's: the page shuts, the ticket with it, before it opens again.
@@ -192,7 +231,7 @@ export class WidgetTrading {
 
   /** Redraw the account panel once a frame at most (ticks, fills and order changes come in bursts). */
   refreshAccountSoon(): void {
-    if (this.accountFrame || (!this.accountPanel && !this.quoteButtons && !this.orderTicket?.isOpen())) return;
+    if (this.accountFrame || (!this.accountPart && !this.quoteButtons && !this.orderTicket?.isOpen())) return;
     this.accountFrame = requestAnimationFrame(() => {
       this.accountFrame = 0;
       if (!this.host.destroyed) this.refreshAccount();
@@ -203,10 +242,10 @@ export class WidgetTrading {
     this.refreshQuote();
     // An account that moved with the price where it was (a fill, a cancel) is still news to the ticket.
     this.orderTicket?.refreshAccount();
-    if (!this.accountPanel) return;
     const data = this.host.chart.getData();
     const price = data.length > 0 ? data[data.length - 1].close : null;
-    this.accountPanel.update({
+    // The panel once it is made: it is given all this as it opens.
+    this.accountPanel?.update({
       positions: this.host.chart.getPositions(),
       orders: this.host.chart.getOrders(),
       fills: this.host.chart.getFills(),
@@ -353,13 +392,14 @@ export class WidgetTrading {
 
   /** The depth ladder, a page of the dock: open or shut it (the Trade menu's entry). */
   toggleLadder(): void {
-    if (!this.depthLadder || !this.host.featureState.depthLadder) return;
+    if (!this.ladderPart || !this.host.featureState.depthLadder) return;
     this.host.dock?.toggle('depthLadder');
   }
 
   /** Feed order-book depth to the chart overlay, depth ladder, and heatmap. */
   setDepth(depth: DepthData | null): void {
     this.host.chart.setDepthData(depth);
+    this.lastDepth = depth;
     this.depthLadder?.setData(depth);
     if (depth) this.host.chart.pushDepthSnapshot(depth);
   }

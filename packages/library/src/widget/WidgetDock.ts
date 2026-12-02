@@ -152,6 +152,21 @@ export class WidgetDock {
   }
 
   /**
+   * `id`'s page shown by `element` from now on, in the place of the one it held: a panel whose
+   * code loads when it is first opened is held by an empty element until it is made.
+   */
+  setPageElement(id: string, element: HTMLElement): void {
+    const entry = this.pages.get(id);
+    if (!entry || entry.page.element === element) return;
+    const held = entry.page.element;
+    element.hidden = held.hidden;
+    element.classList.add('tcw-dock-page');
+    held.replaceWith(element);
+    held.classList.remove('tcw-dock-page');
+    entry.page = { ...entry.page, element };
+  }
+
+  /**
    * Take `id`'s page away, its button and its element, shutting the dock
    * first if it is the one open.
    */

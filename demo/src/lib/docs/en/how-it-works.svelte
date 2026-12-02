@@ -20,7 +20,7 @@
     { nodes: ['areas', 'hosts', 'widget'], title: 'Areas, each through a host', text: 'Replay, trading, alerts, compares, watchlists, the legend, menus, commands, layouts, the dock, Chart Settings, drawing editing and intervals are classes of their own. Each is given a host interface that lists exactly what it uses from the widget, and a public method on ChartWidget hands on to its area.' },
     { nodes: ['chart', 'areas'], title: 'One chart', text: 'buildChart makes the one Chart the widget wraps. Every area reaches it through its host; none owns a chart of its own. The widget listens to the chart’s events to keep the toolbar and legend in step.' },
     { nodes: ['signals', 'ui', 'widget'], title: 'Signals', text: 'State that several parts show is a signal: the theme (look), which toolbar buttons are open (openRoles) and the Chart Settings. One effect updates whatever shows it, so a writer never calls each update by hand.' },
-    { nodes: ['dialogs', 'overlay', 'widget'], title: 'Dialogs when first opened', text: 'The larger dialogs, the indicators dialog, the command palette and the symbol search are in DIALOGS and load their code the first time they open. They open in overlayHost, which moves inside the widget in fullscreen.' },
+    { nodes: ['dialogs', 'overlay', 'widget'], title: 'Dialogs when first opened', text: 'The larger dialogs, the indicators dialog, the command palette, the symbol search and the panels that open on a press (the pages of the dock, the order ticket, the account panel) are in DIALOGS and load their code the first time they open. They open in overlayHost, which moves inside the widget in fullscreen.' },
   ];
 
   const replaySteps = [

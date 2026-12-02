@@ -507,7 +507,9 @@ describe('ChartWidget switches after review', () => {
     expect(inner().alerting.alertsPanel.isOpen()).toBe(false);
     widget.setFeatures({ symbolInfo: false });
     widget.toggleSymbolInfo(true);
-    expect(getComputedStyle(host.querySelector('.tcw-syminfo')!).display).toBe('none');
+    // Never opened, it is not made at all; made, it does not show.
+    const info = host.querySelector('.tcw-syminfo');
+    expect(info === null || getComputedStyle(info).display === 'none').toBe(true);
   });
 
   it('fills a new alert with the price on the chart’s grid, not every digit of the last close', () => {

@@ -250,6 +250,38 @@ describe('WidgetDock', () => {
     expect(saved).toEqual([262 + DOCK_WIDTH_STEP, 233, 377]);
   });
 
+  it('takes a page’s own element in place of the one it held, open or shut, in the same place', () => {
+    make();
+    const events: string[] = [];
+    const a = page('alerts', events);
+    const b = page('objectTree', events);
+    dock.addPage(a);
+    dock.addPage(b);
+    const made = document.createElement('section');
+    // Shut: the element takes its place and stays hidden.
+    dock.setPageElement('alerts', made);
+    expect(a.element.isConnected).toBe(false);
+    expect(made.parentElement).toBe(panel());
+    expect(made.nextElementSibling).toBe(b.element);
+    expect(made.hidden).toBe(true);
+    expect(made.classList.contains('tcw-dock-page')).toBe(true);
+    dock.open('alerts');
+    expect(made.hidden).toBe(false);
+    dock.open('objectTree');
+    expect(made.hidden).toBe(true);
+    // Open: the element shows at once, and goes with the page.
+    const tree = document.createElement('section');
+    dock.setPageElement('objectTree', tree);
+    expect(tree.hidden).toBe(false);
+    expect(b.element.isConnected).toBe(false);
+    dock.removePage('objectTree');
+    expect(tree.isConnected).toBe(false);
+    expect(tree.classList.contains('tcw-dock-page')).toBe(false);
+    // An unknown page: nothing.
+    dock.setPageElement('ladder', document.createElement('div'));
+    expect(events).toEqual(['show:alerts', 'hide:alerts', 'show:objectTree', 'hide:objectTree']);
+  });
+
   it('marks its rail and each button with their switches', () => {
     make();
     dock.addPage({ ...page('alerts'), parts: ['dock.alerts', 'alerts'] });

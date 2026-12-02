@@ -1623,6 +1623,8 @@ window.stage = stage;
 addEventListener('error', (e) => stage.errors.push(String(e.message)));
 addEventListener('unhandledrejection', (e) => stage.errors.push(String(e.reason)));
 try {
+  // The scenes open panels and look at them at once: their code first, which a page loads when idle.
+  await ChartWidget.preload();
   Object.assign(stage, await SCENES[scene]());
 } catch (e) {
   stage.errors.push(String(e));

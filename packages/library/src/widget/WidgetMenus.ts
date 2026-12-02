@@ -159,9 +159,9 @@ export class WidgetMenus {
       // On the market's grid, as the price at the click is: a click at the market is a limit there, not a stop a step over it.
       lastPrice: data.length > 0 ? this.host.chart.roundPrice(data[data.length - 1].close) : null,
       formatPrice: (p) => this.host.formatAlertPrice(p),
-      canAlert: this.host.alerting.alertsPanel !== null,
+      canAlert: this.host.alerting.panel !== null,
       canTrade: this.host.options.trading !== false,
-      canOrderTicket: this.host.trading.orderTicket !== null,
+      canOrderTicket: this.host.trading.ticketPart !== null,
       canDraw: true,
       hasDrawings: drawings.length > 0,
       drawingsHidden: drawings.length > 0 && drawings.every((d) => !d.visible),
