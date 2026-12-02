@@ -1,5 +1,11 @@
 # @tradecanvas/mcp
 
+## 3.6.0
+
+### Patch Changes
+
+- @tradecanvas/commons@3.6.0
+
 ## 3.5.0
 
 ### Patch Changes

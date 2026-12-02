@@ -1,5 +1,18 @@
 # @tradecanvas/chart
 
+## 3.6.0
+
+### Minor Changes
+
+- f765a3c: `chart.whenIndicatorsReady()` and `Chart.preloadIndicators(ids?)`: in 3.x a chart has every built-in indicator's code at once and both resolve at once. From 4.0 a chart will load each built-in's code the first time one is added, its output `pending` till then: awaiting `whenIndicatorsReady()` before reading an indicator's values keeps the read right through it. In `@tradecanvas/core`, `registerBuiltInIndicatorsOnDemand(engine)` registers the built-ins that way already, for an engine of your own, `preloadBuiltInIndicators(ids?)` loads their code, and `IndicatorEngine.whenPluginsLoaded()` waits for it. `@tradecanvas/core` is published a file per module, so that a bundler leaves out more of what a page never uses.
+- f81fffa: `ChartWidget` loads less as a page opens: its stylesheet comes written short (the widget's own CSS, a third of its code before), and the dock's alerts, objects, symbol info, tape and depth ladder, the order ticket and the account panel load their code the first time they open, as the larger dialogs do, or once the page is idle. `new ChartWidget()` brings in 458 kB gzipped where it was 504. `ChartWidget.preload()` loads that code at once, for a page that opens a panel from code as it starts.
+
+### Patch Changes
+
+- Updated dependencies [f765a3c]
+  - @tradecanvas/core@3.6.0
+  - @tradecanvas/commons@3.6.0
+
 ## 3.5.0
 
 ### Minor Changes
