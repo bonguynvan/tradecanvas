@@ -78,8 +78,7 @@ import {
   AlertDragHandler,
   CrosshairHandler,
   IndicatorEngine,
-  registerBuiltInIndicatorsOnDemand,
-  preloadBuiltInIndicators,
+  registerBuiltInIndicators,
   EventBus,
   DrawingManager,
   DrawingRenderer,
@@ -618,8 +617,9 @@ export class Chart {
     this.pluginManager = new PluginManager(this.indicatorEngine, { plugins: options.plugins });
     this.eventBus = new EventBus();
 
-    // Each built-in's code comes the first time one is added (`whenIndicatorsReady`).
-    registerBuiltInIndicatorsOnDemand(this.indicatorEngine);
+    // Every built-in's code in at once: a value is read as an indicator is added. From 4.0 each one's
+    // code comes the first time one is added (`registerBuiltInIndicatorsOnDemand`, `whenIndicatorsReady`).
+    registerBuiltInIndicators(this.indicatorEngine);
     // Indicators on other symbols' bars, kept by this chart.
     this.indicatorEngine.register(new CompareSymbolIndicator(this.symbolSeries));
     this.indicatorEngine.register(new CompareSymbolPaneIndicator(this.symbolSeries));
@@ -2356,28 +2356,28 @@ export class Chart {
     return this.pluginManager;
   }
 
-  /** The built-in indicators' descriptors, with none of their code loaded. */
+  /** The built-in indicators' descriptors. */
   static indicators(): IndicatorDescriptor[] {
     const engine = new IndicatorEngine();
-    registerBuiltInIndicatorsOnDemand(engine);
+    registerBuiltInIndicators(engine);
     return engine.getAvailableIndicators();
   }
 
   /**
-   * Load now the code of the built-in indicators named, or of every one, for every chart on
-   * the page: a chart made after has them at once. A chart loads an indicator's code by itself
-   * the first time one is added; this is for a page that wants its values at the add.
+   * Load now the code of the built-in indicators named, or of every one. In 3.x a chart has
+   * every built-in's code at once, so this resolves at once. From 4.0 a chart loads each one's
+   * code the first time one is added, and this loads it up front, for every chart on the page.
    */
-  static preloadIndicators(ids?: readonly string[]): Promise<void> {
-    return preloadBuiltInIndicators(ids);
+  static preloadIndicators(_ids?: readonly string[]): Promise<void> {
+    return Promise.resolve();
   }
 
   /**
    * Resolves once the code of every built-in indicator on the chart is in and their values
-   * computed. A built-in's code loads the first time one is added, a layout's included: till
-   * then `addIndicator` has given its id and `getActiveIndicators` lists it, and its output is
-   * `pending`. Rejects, naming them, when the code of some could not load: each is asked for
-   * again at a computation half a minute on.
+   * computed. In 3.x a chart has every built-in's code at once, so it resolves at once. From
+   * 4.0 a built-in's code loads the first time one is added, a layout's included: its output is
+   * `pending` till then, and this is what to await before a read. It will reject, naming them,
+   * when the code of some could not load. Awaiting it now keeps a read right through 4.0.
    */
   async whenIndicatorsReady(): Promise<void> {
     await this.indicatorEngine.whenPluginsLoaded();

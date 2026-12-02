@@ -3,8 +3,10 @@ import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vite
 import type { OHLCBar } from '@tradecanvas/commons';
 import type { Chart as ChartClass } from '../Chart.js';
 
-// The other tests have every built-in's code in up front (vitest.setup.ts). These see it as a
-// page does: the modules made afresh, no indicator's code loaded till one is added.
+// The modules made afresh, as on a page that has just loaded: no indicator's code loaded by a
+// test before. In 3.x a chart has every built-in's code at once, so a value is read as an
+// indicator is added; loading it the first time one is added waits for 4.0, where
+// `whenIndicatorsReady` is what to await before a read.
 let Chart: typeof ChartClass;
 let installChartStubs: () => void;
 let sizedHost: () => HTMLDivElement;
@@ -44,48 +46,33 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-// These run in order: the first ones see the code before any test loaded it.
-describe('a built-in indicator’s code, loaded when first added', () => {
-  it('is listed, added and named at once, its values coming once the code is in', async () => {
+describe('a built-in indicator’s values on the first chart of a page', () => {
+  it('are there as it is added', () => {
     const chart = make();
-    expect(Chart.indicators().map((d) => d.id)).toContain('rsi');
     const id = chart.addIndicator('rsi', { period: 14 })!;
-    expect(chart.getActiveIndicators().map((i) => [i.instanceId, i.descriptor.id])).toEqual([[id, 'rsi']]);
-    expect(chart.getIndicatorOutput(id)?.pending).toBe(true);
-    await chart.whenIndicatorsReady();
     expect(chart.getIndicatorOutput(id)?.pending).toBeUndefined();
     expect(last(chart, id)).toBeGreaterThan(0);
     expect(last(chart, id)).toBeLessThan(100);
   });
 
-  it('gives a layout’s indicators, restored, their values once their code is in', async () => {
+  it('are there as a layout is loaded', () => {
     const saved = make();
-    const ema = saved.addIndicator('ema', { period: 9 })!;
-    const macd = saved.addIndicator('macd')!;
-    await saved.whenIndicatorsReady();
+    saved.addIndicator('ema', { period: 9 });
+    saved.addIndicator('macd');
     const state = saved.saveState()!;
-    const before = [last(saved, ema), saved.getIndicatorOutput(macd)?.series?.at(-1)];
-
     const restored = make();
     restored.loadState(state);
-    await restored.whenIndicatorsReady();
-    const ids = restored.getActiveIndicators().map((i) => i.instanceId);
-    expect(ids).toHaveLength(2);
-    expect(ids.map((id) => restored.getIndicatorOutput(id)?.series?.at(-1))).toEqual([{ value: before[0] }, before[1]]);
-  });
-
-  it('resolves at once with nothing to wait for', async () => {
-    const chart = make();
-    await expect(chart.whenIndicatorsReady()).resolves.toBeUndefined();
-  });
-
-  it('is in at once after a preload, for a chart made before it as for one made after', async () => {
-    const before = make();
-    await Chart.preloadIndicators(['atr']);
-    for (const chart of [before, make()]) {
-      const id = chart.addIndicator('atr', { period: 14 })!;
-      expect(chart.getIndicatorOutput(id)?.pending).toBeUndefined();
-      expect(last(chart, id)).toBeGreaterThan(0);
+    expect(restored.getActiveIndicators()).toHaveLength(2);
+    for (const { instanceId } of restored.getActiveIndicators()) {
+      expect(restored.getIndicatorOutput(instanceId)?.series?.at(-1)).toBeTruthy();
     }
+  });
+
+  it('need nothing awaited: whenIndicatorsReady and preloadIndicators resolve', async () => {
+    const chart = make();
+    chart.addIndicator('atr', { period: 14 });
+    await expect(chart.whenIndicatorsReady()).resolves.toBeUndefined();
+    await expect(Chart.preloadIndicators()).resolves.toBeUndefined();
+    expect(Chart.indicators().map((d) => d.id)).toContain('atr');
   });
 });

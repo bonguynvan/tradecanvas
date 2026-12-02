@@ -78,8 +78,8 @@
   <thead><tr><th>Method</th><th>Purpose</th></tr></thead>
   <tbody>
     <tr><td><code>addIndicator(id, params?, position?)</code></td><td>Adds an overlay or panel indicator. Returns instance id.</td></tr>
-    <tr><td><code>whenIndicatorsReady()</code></td><td>Resolves once the code of every built-in indicator on the chart is in and their values computed. A built-in's code loads the first time one is added, a layout's included; till then its output is <code>pending</code>. Rejects, naming them, when the code of some could not load.</td></tr>
-    <tr><td><code>Chart.preloadIndicators(ids?)</code></td><td>Loads the built-ins' code now, the ones named or all, for every chart on the page: a chart made after has their values as they are added.</td></tr>
+    <tr><td><code>whenIndicatorsReady()</code></td><td>Resolves once the code of every built-in indicator on the chart is in and their values computed. In 3.x a chart has every built-in's code at once, so it resolves at once; from 4.0 a built-in's code loads the first time one is added, and its output is <code>pending</code> till then: awaiting this before a read keeps it right.</td></tr>
+    <tr><td><code>Chart.preloadIndicators(ids?)</code></td><td>Loads the built-ins' code now, the ones named or all, for every chart on the page. Resolves at once in 3.x, where every built-in's code is in; from 4.0 a chart made after it has their values as they are added.</td></tr>
     <tr><td><code>updateIndicator(instanceId, params)</code></td><td>Mutate a live indicator.</td></tr>
     <tr><td><code>removeIndicator(instanceId)</code></td><td>Remove and tear down.</td></tr>
     <tr><td><code>removeIndicators(instanceIds)</code></td><td>Remove several, as one undo step.</td></tr>

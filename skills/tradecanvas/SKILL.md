@@ -50,9 +50,9 @@ also works on a widget.
    `setCurrentPrice`); a correction is not. A connected feed corrects a bar by
    sending it again with `closed: true`.
 7. Read values with `chart.getIndicatorOutput(instanceId)?.series[i]` (an object
-   keyed by the indicator's line keys), not by guessing from the drawing. A
-   built-in's code loads the first time one is added (a layout's too): `await
-   chart.whenIndicatorsReady()` before reading, or read in `indicatorUpdate`.
+   keyed by the indicator's line keys), not by guessing from the drawing, after
+   `await chart.whenIndicatorsReady()`: it resolves at once in 3.x, and from 4.0
+   waits for a built-in's code, loaded when first added (or read in `indicatorUpdate`).
 8. **Look names up when the TradeCanvas MCP server is connected** (tools named
    `get_indicator`, `validate_options`…, from `@tradecanvas/mcp`): an
    indicator's params and line keys with `get_indicator`, drawing types with

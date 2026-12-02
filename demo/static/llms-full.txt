@@ -97,9 +97,9 @@ also works on a widget.
    `setCurrentPrice`); a correction is not. A connected feed corrects a bar by
    sending it again with `closed: true`.
 7. Read values with `chart.getIndicatorOutput(instanceId)?.series[i]` (an object
-   keyed by the indicator's line keys), not by guessing from the drawing. A
-   built-in's code loads the first time one is added (a layout's too): `await
-   chart.whenIndicatorsReady()` before reading, or read in `indicatorUpdate`.
+   keyed by the indicator's line keys), not by guessing from the drawing, after
+   `await chart.whenIndicatorsReady()`: it resolves at once in 3.x, and from 4.0
+   waits for a built-in's code, loaded when first added (or read in `indicatorUpdate`).
 8. **Look names up when the TradeCanvas MCP server is connected** (tools named
    `get_indicator`, `validate_options`…, from `@tradecanvas/mcp`): an
    indicator's params and line keys with `get_indicator`, drawing types with
@@ -2005,7 +2005,7 @@ chart.on('indicatorUpdate', () => {
 });
 
 // A plain read is never out of date: what is still in the worker is computed here first,
-// once the indicator's code is in (it loads the first time one is added).
+// once the indicator's code is in (at once in 3.x; from 4.0 it loads the first time one is added).
 await chart.whenIndicatorsReady();
 const latest = chart.getIndicatorOutput(rsi)?.series?.at(-1)?.value;
 
@@ -2424,7 +2424,7 @@ skills/tradecanvas/references/indicators.md
 # Built-in indicators
 
 138 indicators. Add one with `chart.addIndicator(id, params)`; params you leave out take the defaults below.
-An indicator's values at bar `i` are `chart.getIndicatorOutput(instanceId).series[i]`, an object keyed by the line keys listed here. A built-in's code loads the first time one is added: `await chart.whenIndicatorsReady()` before reading.
+An indicator's values at bar `i` are `chart.getIndicatorOutput(instanceId).series[i]`, an object keyed by the line keys listed here. Read them after `await chart.whenIndicatorsReady()`: at once in 3.x, it waits from 4.0 for the code a built-in loads when first added.
 "Source ✓" means it has a `source` input: a price (`close`, `open`, `high`, `low`, `hl2`, `hlc3`, `ohlc4`, `hlcc4`) or another indicator's line (`indicatorSource(instanceId, key)`).
 
 ## On the price pane (51)
