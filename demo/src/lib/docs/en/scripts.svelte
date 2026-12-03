@@ -167,7 +167,8 @@ run.output.plots[0].values`}</code></pre>
   <code>fill(a, b, {'{'} color {'}'})</code> fills the space between two lines, following them.
   <code>table({'{'} position: 'top-right', columns: 2, rows: 3 {'}'})</code> is a table in a place of the pane:
   <code>cell(column, row, {'{'} text, color, textColor, size, align, columnSpan {'}'})</code> sets a cell (set again, it
-  keeps what is not said) and <code>clear()</code> empties them. A table keeps clear of the legend.
+  keeps what is not said) and <code>clear()</code> empties them. A table keeps clear of the legend, and so does a label
+  on the price pane: it goes to the other side of its point, or beside it, or under the legend.
 </p>
 <pre><code>{`setup({ drawings }) {
   const draw = drawings({ maxLabels: 20 })

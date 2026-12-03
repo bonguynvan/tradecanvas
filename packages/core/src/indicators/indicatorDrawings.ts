@@ -2,6 +2,7 @@ import type {
   IndicatorBoxDrawing,
   IndicatorDrawing,
   IndicatorLabelDrawing,
+  Rect,
   ViewportState,
 } from '@tradecanvas/commons';
 import { drawOf, faded, inkFor, inView, isPoint, linesOf, stroke, wordsSize, writeWords, xOf, type Draw, type ShapeStyle } from './indicatorDraw.js';
@@ -12,6 +13,8 @@ const LABEL_PAD_X = 5;
 const LABEL_PAD_Y = 3;
 /** Room between a box's text and its side. */
 const BOX_PAD = 4;
+/** Room between the legend's foot and a label moved under it. */
+const LABEL_UNDER_GAP = 4;
 /** A label's pointer: how far it reaches from the bubble to the point, and half its base. */
 const POINTER_LENGTH = 5;
 const POINTER_HALF = 4;
@@ -81,6 +84,87 @@ function placeLabel(asked: LabelPosition, at: { x: number; y: number }, needs: {
   return asked;
 }
 
+/**
+ * The sides tried next, in order, when the one a label is on is behind the
+ * legend: the point's other side, then beside it. A label on its point has
+ * no other side: it stays, or goes under the legend with the point behind it.
+ */
+const SIDES_AFTER: Record<LabelPosition, readonly LabelPosition[]> = {
+  above: ['below', 'right', 'left'],
+  below: ['above', 'right', 'left'],
+  left: ['right', 'above', 'below'],
+  right: ['left', 'above', 'below'],
+  center: [],
+};
+
+/** A label's bubble on one side of its point: its top, its left kept inside the pane's sides, and the left it asked for. */
+interface Bubble {
+  top: number;
+  left: number;
+  asked: number;
+}
+
+function bubbleOn(position: LabelPosition, at: { x: number; y: number }, pointer: number, size: { width: number; height: number }, viewport: ViewportState): Bubble {
+  const { width, height } = size;
+  const top = position === 'above' ? at.y - pointer - height : position === 'below' ? at.y + pointer : at.y - height / 2;
+  const asked = position === 'left' ? at.x - pointer - width : position === 'right' ? at.x + pointer : at.x - width / 2;
+  // Inside the pane's sides, its pointer still on its point: a label at an edge keeps its words whole.
+  const { x: paneX, width: paneWidth } = viewport.chartRect;
+  const left = Math.min(Math.max(asked, paneX), Math.max(paneX, paneX + paneWidth - width));
+  return { top, left, asked };
+}
+
+function crossesAny(boxes: readonly Rect[], left: number, top: number, width: number, height: number): boolean {
+  return boxes.some((k) => left + width > k.x && left < k.x + k.width && top + height > k.y && top < k.y + k.height);
+}
+
+/** A label placed: the side of its point, its bubble, and whether its pointer reaches the point from there. */
+interface PlacedLabel extends Bubble {
+  position: LabelPosition;
+  pointed: boolean;
+}
+
+/**
+ * Where a label goes, clear of the legend's boxes: on the side it is on when
+ * that is clear, else on the first of the others that is clear and has room
+ * in the pane (beside its point, without being pushed off it). Where none
+ * is and the point itself is behind a box (a legend deep enough to cover
+ * it), under the boxes' foot and the labels moved there before it (`under`,
+ * which it joins), across from its point, with no pointer. Else, or with no
+ * room there, on the side it is on: a label is never dropped, nor drawn away
+ * from a point in view.
+ */
+function placeClear(
+  position: LabelPosition,
+  at: { x: number; y: number },
+  pointer: number,
+  size: { width: number; height: number },
+  viewport: ViewportState,
+  keepOut: readonly Rect[],
+  under: Rect[],
+): PlacedLabel {
+  const on = (side: LabelPosition): PlacedLabel => ({ position: side, pointed: true, ...bubbleOn(side, at, pointer, size, viewport) });
+  const blocked = ({ left, top }: Bubble) => crossesAny(keepOut, left, top, size.width, size.height);
+  const first = on(position);
+  if (keepOut.length === 0 || !blocked(first)) return first;
+  const { y, height } = viewport.chartRect;
+  const fits = (top: number) => top >= y && top + size.height <= y + height;
+  const roomFor = (placed: PlacedLabel) => {
+    const beside = placed.position === 'left' || placed.position === 'right';
+    return fits(placed.top) && (!beside || placed.left === placed.asked);
+  };
+  const other = SIDES_AFTER[position].map(on).find((placed) => roomFor(placed) && !blocked(placed));
+  if (other) return other;
+  if (!crossesAny(keepOut, at.x, at.y, 0, 0)) return first;
+  const { left } = bubbleOn('below', at, pointer, size, viewport);
+  // The foot of what is over the bubble's column, the box over the point among them: the bubble under it clears them all.
+  const foot = [...keepOut, ...under].reduce((low, k) => (left + size.width > k.x && left < k.x + k.width ? Math.max(low, k.y + k.height) : low), y);
+  const moved = { position, pointed: false, left, asked: left, top: foot + LABEL_UNDER_GAP };
+  if (!fits(moved.top)) return first;
+  under.push({ x: left, y: moved.top, width: size.width, height: size.height });
+  return moved;
+}
+
 /** A label's pointer: its base on the bubble, by its rounded corners, its tip on the point. */
 function drawPointer(position: LabelPosition, bubble: { left: number; top: number; width: number; height: number }, at: { x: number; y: number }, d: Draw): void {
   const { ctx } = d;
@@ -103,8 +187,12 @@ function drawPointer(position: LabelPosition, bubble: { left: number; top: numbe
   ctx.fill();
 }
 
-/** A label's bubble, its pointer to the point (none on it), and its text. */
-function drawLabel(label: IndicatorLabelDrawing, d: Draw): void {
+/**
+ * A label's bubble, its pointer to the point (none on it), and its text,
+ * clear of the legend's boxes where it can be; `under` holds the labels
+ * already moved under the legend, one under another.
+ */
+function drawLabel(label: IndicatorLabelDrawing, d: Draw, keepOut: readonly Rect[], under: Rect[]): void {
   if (!isPoint(label.at) || typeof label.text !== 'string') return;
   const { ctx } = d;
   const size = label.size ?? d.fontSize;
@@ -112,8 +200,8 @@ function drawLabel(label: IndicatorLabelDrawing, d: Draw): void {
   // How far it reaches in bars, roughly, before it is measured: a label off the bars in view by less still shows.
   const slot = Math.max(1, d.viewport.barWidth + d.viewport.barSpacing);
   const longest = lines.reduce((most, line) => Math.max(most, line.length), 0);
-  const beside = label.position === 'left' || label.position === 'right';
-  const pad = 1 + Math.ceil((longest * size * GLYPH_WIDTH + LABEL_PAD_X * 2) / (beside ? 1 : 2) / slot);
+  const askedBeside = label.position === 'left' || label.position === 'right';
+  const pad = 1 + Math.ceil((longest * size * GLYPH_WIDTH + LABEL_PAD_X * 2) / (askedBeside ? 1 : 2) / slot);
   if (!inView(label.at.bar, label.at.bar, d.viewport, false, false, pad)) return;
   const at = { x: xOf(label.at, d.viewport), y: d.toY(label.at.value) };
   const isBubble = (label.style ?? 'bubble') === 'bubble';
@@ -121,12 +209,8 @@ function drawLabel(label: IndicatorLabelDrawing, d: Draw): void {
   const width = words.width + LABEL_PAD_X * 2;
   const height = words.height + LABEL_PAD_Y * 2;
   const pointer = isBubble ? POINTER_LENGTH : 0;
-  const position = placeLabel(label.position ?? 'above', at, { x: pointer + width, y: pointer + height }, d.viewport);
-  const top = position === 'above' ? at.y - pointer - height : position === 'below' ? at.y + pointer : at.y - height / 2;
-  const asked = position === 'left' ? at.x - pointer - width : position === 'right' ? at.x + pointer : at.x - width / 2;
-  // Inside the pane's sides, its pointer still on its point: a label at an edge keeps its words whole.
-  const { x: paneX, width: paneWidth } = d.viewport.chartRect;
-  const left = Math.min(Math.max(asked, paneX), Math.max(paneX, paneX + paneWidth - width));
+  const side = placeLabel(label.position ?? 'above', at, { x: pointer + width, y: pointer + height }, d.viewport);
+  const { position, top, left, asked, pointed } = placeClear(side, at, pointer, { width, height }, d.viewport, keepOut, under);
   const fill = label.color ?? d.color;
   if (isBubble) {
     ctx.beginPath();
@@ -135,7 +219,8 @@ function drawLabel(label: IndicatorLabelDrawing, d: Draw): void {
     ctx.fillStyle = fill;
     ctx.fill();
     // One beside its point that had to move over it has nowhere to point from.
-    if (position !== 'center' && (!beside || left === asked)) drawPointer(position, { left, top, width, height }, at, d);
+    const beside = position === 'left' || position === 'right';
+    if (pointed && position !== 'center' && (!beside || left === asked)) drawPointer(position, { left, top, width, height }, at, d);
   }
   const align = label.align ?? 'center';
   const x = align === 'left' ? left + LABEL_PAD_X : align === 'right' ? left + width - LABEL_PAD_X : left + width / 2;
@@ -148,7 +233,10 @@ function drawLabel(label: IndicatorLabelDrawing, d: Draw): void {
  * on its pane's scale: the space between lines first, then the shapes in
  * their order (not its tables, see `renderIndicatorTables`). A shape with no
  * colour of its own takes the indicator's first; words with no bubble behind
- * them, `ink`.
+ * them, `ink`. Its labels keep clear of the `keepOut` boxes (on the price
+ * pane, the legend's rows): on another side of their point, else under them
+ * and under the labels in `under` (moved there before, by any indicator),
+ * which they join.
  */
 export function renderIndicatorDrawings(
   ctx: CanvasRenderingContext2D,
@@ -159,6 +247,8 @@ export function renderIndicatorDrawings(
   fontFamily?: string,
   ink?: string,
   ground?: string,
+  keepOut: readonly Rect[] = [],
+  under: Rect[] = [],
 ): void {
   if (drawings.length === 0) return;
   const d = drawOf(ctx, viewport, style, { fontSize, fontFamily, ink, ground });
@@ -167,7 +257,7 @@ export function renderIndicatorDrawings(
     for (const drawing of drawings) {
       if (drawing.kind === 'line') drawLine(drawing, d);
       else if (drawing.kind === 'box') drawBox(drawing, d);
-      else if (drawing.kind === 'label') drawLabel(drawing, d);
+      else if (drawing.kind === 'label') drawLabel(drawing, d, keepOut, under);
       else if (drawing.kind === 'polyline') drawPolyline(drawing, d);
     }
   });
