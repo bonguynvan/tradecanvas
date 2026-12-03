@@ -224,6 +224,13 @@ export interface ExecutionAdapter {
    */
   setMarkPrice?(price: number, time?: number, symbol?: string): void;
   /**
+   * The best bid and ask of the symbol named (null: none now). Optional: a paper adapter
+   * fills market orders at them, a buy at the ask and a sell at the bid, as the chart's
+   * buttons and order ticket show them. The chart calls it as its quote changes, with the
+   * symbol it shows, and with null when the quote goes (another symbol, a replay).
+   */
+  setQuote?(quote: { bid?: number; ask?: number } | null, symbol?: string): void;
+  /**
    * What a move of one in price is worth for one unit on the chart's market (its
    * `contractMultiplier`; undefined for none): the chart says it when the adapter is connected and
    * when its market or its symbol changes, with the symbol it shows, for an adapter that counts

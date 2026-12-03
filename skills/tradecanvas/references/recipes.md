@@ -353,6 +353,8 @@ chart.on('executionError', (e) => { if (e.payload.clientOrderId === sent?.client
 // give a broker's own kinds of order; the exchange's name goes with the order as exchangeType.
 // The chart names it on what it asks for; name it in an adapter of your own, and on the prices a paper account is fed:
 // broker.setMarkPrice(price, time, 'ETHUSDT') works and values that symbol alone (no symbol: the price of everything, as before)
+// broker.setQuote({ bid, ask }, 'ETHUSDT'): market orders buy at the ask and sell at the bid (null: back to the last price);
+// a chart connected to the account tells it the quote it shows
 // an expireTime is to come by chart.getTradingTime(): the clock's, or a replay's while a paper account trades on it
 // type: 'stopLimit' has price (its limit) and stopPrice (where it begins to work): the chart draws both lines; dragging the order
 // moves both, dragging its stop moves the stop alone, and 'orderModify' then carries newStopPrice beside newPrice
