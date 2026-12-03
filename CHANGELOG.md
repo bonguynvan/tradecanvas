@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **A paper account fills a market order at the quote** (`@tradecanvas/commons`, `@tradecanvas/core`, `@tradecanvas/chart`): a buy at the ask and a sell at the bid, as the chart's buttons and the order ticket show it, where it filled at the last trade; a position closed or reversed by hand at the side that takes it out. `PaperExecutionAdapter.setQuote({ bid, ask }, symbol?)` gives it the quote, and a chart tells the account connected to it the quote it shows (`ExecutionAdapter.setQuote`, optional), taking it back when another symbol is shown, when its stream is disconnected and during a replay. Without a quote, a market order fills at the last price, as before.
+
 ## 3.6.0 (2026-12-02)
 
 ### Added
