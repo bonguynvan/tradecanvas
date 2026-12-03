@@ -67,9 +67,12 @@ describe('the code a page loads before a part opens', () => {
     const widget = new ChartWidget(host, { symbol: 'AAA', trading: false });
     expect(loadedParts()).toEqual([]);
     for (const run of idle) run();
-    await vi.waitFor(() => expect(DIALOGS.settings.get()).not.toBeNull());
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(loadedParts()).toEqual(['alertsPanel', 'commandPalette', 'drawingSettings', 'goToDate', 'hotkeySheet', 'indicatorPicker', 'indicatorSettings', 'objectTree', 'settings', 'symbolInfo', 'symbolSearch']);
+    // Each part's code comes in its own time: on a busy machine the last a while after the first.
+    const expected = ['alertsPanel', 'commandPalette', 'drawingSettings', 'goToDate', 'hotkeySheet', 'indicatorPicker', 'indicatorSettings', 'objectTree', 'settings', 'symbolInfo', 'symbolSearch'];
+    await vi.waitFor(() => expect(loadedParts()).toEqual(expected), { timeout: 4000 });
+    // And no more come after: what the widget has not is never asked for.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(loadedParts()).toEqual(expected);
     widget.destroy();
     host.remove();
     vi.unstubAllGlobals();
