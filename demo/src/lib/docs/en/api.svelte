@@ -1290,7 +1290,11 @@ chart.on('alertExpired', (e) => e.payload)   // it reached its time without firi
 <p>
   Alerts check on every price, from <code>setCurrentPrice</code> or a connected feed, together with the lines they
   watch. They run in the page: they fire while the chart is open. An alert on a drawing goes with it, and moves as it
-  is moved. A drawing in an indicator's pane is crossed by an indicator of that pane. Alerts are saved with a layout.
+  is moved. A drawing in an indicator's pane is crossed by an indicator of that pane. A trend line has a price only
+  between its two points unless it is extended: once the bars pass its end, an alert on it waits, with no error, and
+  checks again if the line is extended or moved over the latest bar. Extend the line (its <code>extendRight</code> option, or
+  a ray) for an alert that is to follow it on. Alerts are saved with a layout. An alert that has fired and does not
+  repeat, or that reached its <code>expiresAt</code>, is done: a layout or <code>loadAlerts</code> does not bring it back.
   <code>addAlert</code>, with the same by place, is the older way:
 </p>
 <pre><code>{`chart.addAlert(NaN, 'crossingUp', 'above the 50 EMA', 'price', undefined, { target: \`\${ema}:value\` })

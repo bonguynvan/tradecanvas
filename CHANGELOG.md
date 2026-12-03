@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **An indicator’s labels, boxes and fills drawn once** (`@tradecanvas/core`): an indicator that paints the bars (a `barColor` plot) drew its own `drawings` twice a frame, once under the other indicators’ lines, so a translucent fill came out darker.
+- **The newest bars stay in view when the plot changes width** (`@tradecanvas/core`, `@tradecanvas/chart`): with the newest bar on view, as after `setVisibleRange` up to it, a panel opened beside the chart, a window made smaller or larger, or a price scale grown wider keeps the plot’s right edge; before, it kept the left edge and pushed the newest bars off. A view of older bars keeps its left edge, as before.
+- **Ichimoku’s cloud ahead in `output.ahead`** (`@tradecanvas/core`): the cloud past the latest bar is in the output’s `ahead`, from the bar after the last, as any indicator’s, so code that reads `ahead` gets it. `meta.ahead` and `meta.aheadFrom` still hold it in 3.x.
+
 ## 3.6.0 (2026-12-02)
 
 ### Added

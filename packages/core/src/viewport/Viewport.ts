@@ -263,19 +263,23 @@ export class Viewport {
   }
 
   resize(width: number, height: number): void {
+    const was = this.state.chartRect.width;
     this.state.chartRect = this.computeChartRect(width, height);
+    this.keepNewestInView(was);
     this.invalidate();
     this.clampUnit();
     this.clampOffset();
   }
 
   setChartRect(rect: Rect): void {
+    const was = this.state.chartRect.width;
     this.state.chartRect = {
       x: rect.x,
       y: rect.y,
       width: Math.max(0, rect.width),
       height: Math.max(0, rect.height),
     };
+    this.keepNewestInView(was);
     this.invalidate();
     this.clampUnit();
     this.clampOffset();
@@ -631,6 +635,22 @@ export class Viewport {
 
     this.state.offset = clamp(this.state.offset, minOffset, maxOffset);
     this.invalidate();
+  }
+
+  /**
+   * A plot made narrower or wider with the newest bar on view keeps its right
+   * edge, not its left: a panel opened beside the chart, a window made
+   * smaller, leave the newest bars where they were. A view of older bars
+   * keeps its left edge, as before. `was`: the plot's width before.
+   */
+  private keepNewestInView(was: number): void {
+    const now = this.state.chartRect.width;
+    const barUnit = this.state.barWidth + this.state.barSpacing;
+    if (this.dataLength === 0 || was <= 0 || now === was || barUnit <= 0) return;
+    // The newest bar's slot ends this far from the plot's left edge.
+    const newestEnd = this.dataLength * barUnit - this.state.offset;
+    if (newestEnd <= 0 || newestEnd > was + barUnit / 2) return;
+    this.state.offset += was - now;
   }
 
   private updateVisibleRange(): void {

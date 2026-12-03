@@ -17,7 +17,9 @@ const CHIKOU_FALLBACK = TC_SERIES_COLORS[CHIKOU_COLOR];
  * displacement back (26 bars by default), so it reads against the price of
  * then. The lead lines go the displacement ahead: each bar's cloud is the one
  * worked out that many bars before, and the last bars' cloud, ahead of the
- * latest bar, is kept in `meta.ahead` and drawn past it.
+ * latest bar, is its output's `ahead` (from the bar after the last, as any
+ * indicator's) and drawn past it. `meta.ahead` and `meta.aheadFrom` hold the
+ * same, as before, for a reader of them.
  */
 export class IchimokuIndicator extends IndicatorBase {
   descriptor: IndicatorDescriptor = {
@@ -100,7 +102,10 @@ export class IchimokuIndicator extends IndicatorBase {
     const first = Math.max(0, data.length - displacement);
     const ahead: IndicatorValue[] = [];
     for (let i = first; i < data.length; i++) ahead.push(leadAt(i));
-    return { values, series, meta: { ahead, aheadFrom: first + displacement } };
+    const aheadFrom = first + displacement;
+    // As any indicator gives it: from the bar after the last, none on the bars before the first cloud.
+    const past: (IndicatorValue | null)[] = [...new Array<null>(Math.max(0, aheadFrom - data.length)).fill(null), ...ahead];
+    return { values, series, ahead: past, meta: { ahead, aheadFrom } };
   }
 
   render(ctx: CanvasRenderingContext2D, output: IndicatorOutput, viewport: ViewportState, style: ResolvedIndicatorStyle): void {
@@ -108,8 +113,9 @@ export class IchimokuIndicator extends IndicatorBase {
     if (!series) return;
     const { from, to } = viewport.visibleRange;
 
-    const ahead = output.meta?.ahead as readonly IndicatorValue[] | undefined;
-    const aheadFrom = (output.meta?.aheadFrom as number | undefined) ?? series.length;
+    // Its cloud ahead: the output's own, from the bar after the last; an output of before has it in `meta`.
+    const ahead = output.ahead ?? (output.meta?.ahead as readonly IndicatorValue[] | undefined);
+    const aheadFrom = output.ahead ? series.length : (output.meta?.aheadFrom as number | undefined) ?? series.length;
 
     // Single pass to collect points using typed arrays
     const maxPts = to - from + 1;
@@ -148,7 +154,8 @@ export class IchimokuIndicator extends IndicatorBase {
       for (let k = 0; k < ahead.length; k++) {
         const x = barIndexToX(aheadFrom + k, viewport);
         if (x > right) break;
-        if (x >= left) addLead(x, ahead[k]);
+        const lead = ahead[k];
+        if (lead && x >= left) addLead(x, lead);
       }
     }
 

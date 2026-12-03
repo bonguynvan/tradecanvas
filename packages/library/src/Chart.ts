@@ -6083,6 +6083,9 @@ export class Chart {
    * is at the latest bar, any line of a channel. In an indicator's pane, the
    * pane's own indicator is what crosses it. Removed with the drawing. Null
    * when the drawing has no line to cross. `createAlert` takes any line.
+   * A trend line not extended has no price past its end: once the bars pass
+   * it, the alert waits, with no error, until the line reaches the latest
+   * bar again (extended or moved).
    */
   addDrawingAlert(
     drawingId: string,
