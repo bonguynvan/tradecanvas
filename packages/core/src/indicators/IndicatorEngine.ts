@@ -55,16 +55,16 @@ function readsZone(plugin: IndicatorPlugin): boolean {
   return plugin.descriptor.readsExchangeTimeZone ?? !(BUILT_IN_PLUGINS.has(plugin) || plugin instanceof BuiltInStandIn);
 }
 
-/**
- * A computation waiting for the next read: every instance from bar `from` on
- * (Infinity: none of them), and the ones in `full` from the start.
- */
 /** What a frame's price-pane labels share: the legend's boxes they keep clear of, and the labels moved under them. */
 interface SharedKeepOut {
   keepOut: readonly Rect[];
   labelsUnder: Rect[];
 }
 
+/**
+ * A computation waiting for the next read: every instance from bar `from` on
+ * (Infinity: none of them), and the ones in `full` from the start.
+ */
 interface PendingComputation {
   /** The series, or what makes it (`deferRecalculateAll`). */
   data: DataSeries | (() => DataSeries);
