@@ -147,6 +147,10 @@ export class PaperExecutionAdapter implements ExecutionAdapter {
    * symbols) it is one market, as it was: everything is worked and valued at `markPrice`.
    */
   private marks = new Map<string, number>();
+  /** The best bid and ask of each symbol the account was given a quote of: what a market order of it trades at. */
+  private quotes = new Map<string, TradeQuote>();
+  /** The quote of everything held, given with no symbol; null: none. */
+  private quote: TradeQuote | null = null;
   /** The symbol the price now being worked is of: only its orders and positions are worked by it. Undefined: all are. */
   private working: string | undefined;
   /** The orders placed, by the id they came with: one sent again is the order it was. */
@@ -362,6 +366,49 @@ export class PaperExecutionAdapter implements ExecutionAdapter {
     this.tellAccount();
   }
 
+  /**
+   * Feed the best bid and ask: a market order then buys at the ask and sells at the bid, as the
+   * buttons and the ticket show it, and a position is closed or turned round at the side that
+   * takes it out (a long at the bid). Without both sides, with a bid over its ask, or with null,
+   * there is no quote, and a market order fills at the last traded price (`setMarkPrice`), as
+   * before. Limit orders, stops and what positions are worth stay on the last traded price.
+   *
+   * `symbol` says what the quote is of, as for `setMarkPrice`; left out, it is of everything held.
+   * A quote of a symbol replaces one of everything, and an order or a position that names no
+   * symbol then has none. A quote stands until another or null replaces it: a feed that stops
+   * sending them should say null.
+   */
+  setQuote(quote: { bid?: number; ask?: number } | null, symbol?: string): void {
+    const pair = tradeQuote(quote);
+    if (symbol === undefined) {
+      this.quotes.clear();
+      this.quote = pair;
+      return;
+    }
+    for (const known of [...this.quotes.keys()]) if (sameSymbol(known, symbol)) this.quotes.delete(known);
+    if (!pair) return;
+    // Quoted by symbol, the account is quoted symbol by symbol: a quote of everything is of none now.
+    this.quote = null;
+    this.quotes.set(symbol, pair);
+  }
+
+  /** The quote an order or a position trades at: its symbol's, or the one of everything; null with none. */
+  private quoteOf(item: { symbol?: string }): TradeQuote | null {
+    const symbol = item.symbol;
+    if (symbol === undefined || this.quotes.size === 0) return this.quote;
+    const named = this.quotes.get(symbol);
+    if (named) return named;
+    for (const [known, pair] of this.quotes) if (sameSymbol(known, symbol)) return pair;
+    return null;
+  }
+
+  /** What a market order on this side trades at now: the ask to buy, the bid to sell, and the last trade with no quote. */
+  private marketPrice(item: { symbol?: string }, side: 'buy' | 'sell'): number {
+    const pair = this.quoteOf(item);
+    if (pair) return side === 'buy' ? pair.ask : pair.bid;
+    return this.markOf(item);
+  }
+
   /** Whether the price being worked is this order's or position's: its symbol's, or it names none, or the price names none. */
   private mine(item: { symbol?: string }): boolean {
     return this.working === undefined || item.symbol === undefined || sameSymbol(item.symbol, this.working);
@@ -501,12 +548,14 @@ export class PaperExecutionAdapter implements ExecutionAdapter {
     if (levels) order.takeProfits = levels;
 
     // An order that fills now is sized at the price there is; one that waits, at where it will fill.
+    // A market order's is its side's: the ask to buy, the bid to sell, where there is a quote.
+    const now = intent.type === 'market' ? this.marketPrice(order, order.side) : mark;
     const fillsNow = intent.type === 'market' || (atOnce && mark > 0);
-    const lack = this.cannotCarry(order, fillsNow ? mark || intent.price : this.sizedAt(order));
+    const lack = this.cannotCarry(order, fillsNow ? now || intent.price : this.sizedAt(order));
     if (lack) throw new Error(lack);
 
     if (intent.type === 'market') {
-      this.fill(order, mark || intent.price);
+      this.fill(order, now || intent.price);
     } else if (atOnce) {
       // With no price yet there is nothing to fill it at.
       if (!(mark > 0) || !this.isTriggered(order, mark)) throw new Error(`The ${intent.timeInForce} order was not filled at once: it is cancelled`);
@@ -566,16 +615,19 @@ export class PaperExecutionAdapter implements ExecutionAdapter {
   async closePosition(intent: PositionCloseIntent): Promise<void> {
     const position = this.positions.find((p) => p.id === intent.positionId);
     if (!position) return;
-    this.close(position, this.worthOf(position), 'close');
+    this.close(position, this.closingPrice(position), 'close');
     this.emit('positions', this.positions);
     this.tellAccount();
   }
 
-  /** Close a position at the mark and open the same size the other way. */
+  /**
+   * Close a position and open the same size the other way, both at one price: the side that
+   * takes it out (a long's bid, which the short it turns into sells at too), or the mark.
+   */
   async reversePosition(intent: PositionReverseIntent): Promise<void> {
     const position = this.positions.find((p) => p.id === intent.positionId);
     if (!position) return;
-    const price = this.worthOf(position);
+    const price = this.closingPrice(position);
     const quantity = position.quantity - (position.closedQuantity ?? 0);
     // Both halves or neither: the close frees the position's margin and costs a commission, as the opening does.
     const account = this.getAccount();
@@ -590,6 +642,13 @@ export class PaperExecutionAdapter implements ExecutionAdapter {
     this.orderWorth.set(order.id, this.multiplierOf(position));
     if (position.symbol !== undefined) order.symbol = position.symbol;
     this.fill(order, price);
+  }
+
+  /** What a position is taken out at by hand: a long sold at the bid, a short bought at the ask, or its price with no quote. */
+  private closingPrice(position: TradingPosition): number {
+    const pair = this.quoteOf(position);
+    if (pair) return position.side === 'buy' ? pair.bid : pair.ask;
+    return this.worthOf(position);
   }
 
   on<T = unknown>(event: ExecutionEventType, listener: ExecutionListener<T>): void {
@@ -607,6 +666,8 @@ export class PaperExecutionAdapter implements ExecutionAdapter {
 
   dispose(): void {
     this.placedById.clear();
+    this.quotes.clear();
+    this.quote = null;
     this.disconnect();
     this.listeners.clear();
     this.orders = [];
@@ -1007,4 +1068,20 @@ function labelFor(type: OrderType): OrderLabel {
     default:
       return 'LIMIT';
   }
+}
+
+/** A best bid and ask a market order can trade at. */
+interface TradeQuote {
+  bid: number;
+  ask: number;
+}
+
+/**
+ * The pair of prices a quote gives, or null: both sides, each a price, the bid at most the ask. A
+ * bid over its ask is a feed that fell behind on one side, as the order ticket reads it.
+ */
+function tradeQuote(quote: { bid?: number; ask?: number } | null): TradeQuote | null {
+  const bid = quote?.bid;
+  const ask = quote?.ask;
+  return positive(bid) && positive(ask) && bid <= ask ? { bid, ask } : null;
 }

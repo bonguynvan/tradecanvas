@@ -273,6 +273,11 @@ export class Chart {
    * set by hand (`setSymbol`), whichever was told last. `''` with neither: all are drawn.
    */
   private tradedSymbol = '';
+  /**
+   * The symbol the connected account was last told a quote of (undefined: of everything held),
+   * so that it can be taken back there; null: none told since the account was connected.
+   */
+  private quotedAs: string | undefined | null = null;
   /** This chart's own mark in the ids it gives orders, and how many it has given. */
   private readonly clientOrderMark = Math.random().toString(ID_RADIX).slice(2, 2 + ID_MARK_LENGTH).padEnd(ID_MARK_LENGTH, '0');
   private clientOrderSeq = 0;
@@ -1957,6 +1962,29 @@ export class Chart {
     this.priceLines.setBidAsk(quote);
     this.engine.requestRender(LayerType.Overlay);
     this.eventBus.emit('bidAskChange', quote ? { ...quote } : null);
+    this.tellQuote();
+  }
+
+  /**
+   * The quote shown, to the connected account that takes one (a paper account fills a market
+   * order at it, as the buttons and the ticket show it), of the symbol shown. None during a
+   * replay, whose bars carry no quote.
+   */
+  private tellQuote(): void {
+    const adapter = this.executionAdapter;
+    if (!adapter?.setQuote) return;
+    const symbol = this.tradedSymbol || undefined;
+    if (this.quotedAs !== null && this.quotedAs !== symbol) adapter.setQuote(null, this.quotedAs);
+    const quote = this.replaySession ? null : this.priceLines.getBidAsk();
+    adapter.setQuote(quote ? { bid: quote.bid, ask: quote.ask } : null, symbol);
+    this.quotedAs = symbol;
+  }
+
+  /** The account told the quote is of no symbol now: it trades the last one's at its last price. */
+  private takeBackQuote(): void {
+    if (this.quotedAs === null) return;
+    this.executionAdapter?.setQuote?.(null, this.quotedAs);
+    this.quotedAs = null;
   }
 
   getBidAsk(): BidAsk | null {
@@ -3351,6 +3379,8 @@ export class Chart {
   /** Another symbol shown: its own orders, positions and fills are drawn, and the last one's are kept. */
   private showTradingOf(symbol: string): void {
     if (symbol === this.tradedSymbol) return;
+    // The quote shown is the last symbol's: the account is no longer told it, nor given it for this one.
+    this.takeBackQuote();
     this.tradedSymbol = symbol;
     // The account is told what a price of this symbol is worth, as the market now set has it.
     this.executionAdapter?.setMultiplier?.(this.marketConfig?.contractMultiplier, symbol);
@@ -4012,6 +4042,8 @@ export class Chart {
     this.feedToldAt = null;
     this.releaseStudyZoneAfterCaller();
     this.priceLines.setBidAsk(null);
+    // The account trades on no quote the chart no longer shows.
+    this.tellQuote();
     if (this.streamManager) {
       this.streamManager.dispose();
       this.streamManager = null;
@@ -4048,6 +4080,9 @@ export class Chart {
     this.executionAdapter = adapter;
     // An adapter that counts money counts it as the chart's market does.
     adapter.setMultiplier?.(this.marketConfig?.contractMultiplier, this.tradedSymbol ?? undefined);
+    // And it trades at the quote shown.
+    this.quotedAs = null;
+    if (this.priceLines.getBidAsk()) this.tellQuote();
     this.executionBrackets = config.brackets ?? 'place';
     this.execTeardown = wireExecution(adapter, {
       onIntent: (type, handler) => {
@@ -4104,6 +4139,8 @@ export class Chart {
       this.execTeardown = null;
     }
     if (this.executionAdapter) {
+      // No longer kept up to date from here.
+      this.takeBackQuote();
       this.executionAdapter.disconnect();
       this.executionAdapter = null;
       this.activity.rebase();
@@ -6300,6 +6337,8 @@ export class Chart {
       if (this.series.length() === 0) return; // nothing to replay
       this.series.beginReplay();
       this.replaySession = newReplaySession(this.currentSymbol);
+      // The replayed bars carry no quote: the account trades them at their prices.
+      this.tellQuote();
     }
     const session = this.replaySession;
     // Replay the live series as it stands now (a restart includes bars that
@@ -6854,6 +6893,8 @@ export class Chart {
     this.returnMarkToLive();
     const live = this.series.endReplay();
     this.replaySession = null;
+    // Back to the live quote.
+    this.tellQuote();
     this.depthHeatmap.setShownUntil(null);
     this.setFootprintShownUntil(null);
     this.replayStepsSeries = null;

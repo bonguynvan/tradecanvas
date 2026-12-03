@@ -345,6 +345,17 @@ chart.setPositions([
   the account one market again. In a replay the chart names the symbol on the prices it feeds.
 </p>
 <pre><code>{`feed.onTrade((trade) => broker.setMarkPrice(trade.price, trade.time, trade.symbol))`}</code></pre>
+<p>
+  Give it the quote too, and a market order fills at it: a buy at the ask, a sell at the bid, as the chart's
+  buttons and the order ticket show it, and a position closed or reversed by hand at the side that takes it out (a
+  long at the bid). Without both sides, with a bid over its ask, or with <code>null</code>, a market order fills at
+  the last price, as before; limit orders, stops and what positions are worth stay on the last price. A chart tells
+  the account connected to it the quote it shows (<code>setBidAsk</code>, or the ticks of its feed), of the symbol it
+  shows, and takes it back when another symbol is shown, when its stream is disconnected and during a replay. Feed it
+  yourself to an account no chart
+  is connected to, and say <code>null</code> when the quotes stop.
+</p>
+<pre><code>{`feed.onQuote((q) => broker.setQuote({ bid: q.bid, ask: q.ask }, q.symbol))`}</code></pre>
 
 <h3 id="live-price">A price that is no longer live</h3>
 <p>
