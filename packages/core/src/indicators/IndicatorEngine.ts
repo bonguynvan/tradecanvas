@@ -59,6 +59,12 @@ function readsZone(plugin: IndicatorPlugin): boolean {
  * A computation waiting for the next read: every instance from bar `from` on
  * (Infinity: none of them), and the ones in `full` from the start.
  */
+/** What a frame's price-pane labels share: the legend's boxes they keep clear of, and the labels moved under them. */
+interface SharedKeepOut {
+  keepOut: readonly Rect[];
+  labelsUnder: Rect[];
+}
+
 interface PendingComputation {
   /** The series, or what makes it (`deferRecalculateAll`). */
   data: DataSeries | (() => DataSeries);
@@ -804,6 +810,9 @@ export class IndicatorEngine {
   overlayDraws(viewport: ViewportState, leftViewport?: ViewportState, layer: IndicatorLayer = 'front'): ((ctx: CanvasRenderingContext2D) => void)[] {
     this.runPending();
     const draws: ((ctx: CanvasRenderingContext2D) => void)[] = [];
+    // The legend's boxes, asked for once as the frame's first label-drawing part is drawn, and the labels moved under them.
+    let shared: SharedKeepOut | undefined;
+    const sharedOf = (): SharedKeepOut => (shared ??= { keepOut: this.keepOut?.() ?? [], labelsUnder: [] });
     for (const instance of this.instances.values()) {
       const output = instance.output;
       if (!output || !isShown(instance)) continue;
@@ -813,7 +822,8 @@ export class IndicatorEngine {
       const onLeft = instance.config.scale === 'left';
       const vp = onLeft ? leftViewport ?? viewport : viewport;
       // On the left scale its values are not prices: it paints no bars.
-      draws.push((ctx) => instance.plugin.render(ctx, output, vp, instance.style, this.renderContext(part, !onLeft, true)));
+      const labels = part === undefined || part === 'front';
+      draws.push((ctx) => instance.plugin.render(ctx, output, vp, instance.style, this.renderContext(part, !onLeft, labels ? sharedOf() : undefined)));
     }
     return draws;
   }
@@ -833,16 +843,16 @@ export class IndicatorEngine {
 
   /**
    * What an instance's render is told: the theme, the part to draw, on the
-   * price scale the bars' shape, and on the price pane (either scale) the
-   * legend's boxes its labels keep clear of.
+   * price scale the bars' shape, and on the price pane (either scale), in
+   * the part with its labels, the legend's boxes they keep clear of and the
+   * labels of the frame moved under them.
    */
-  private renderContext(layer: IndicatorLayer | undefined, onPrices = false, onPricePane = false): IndicatorRenderContext {
-    const keepOut = onPricePane ? this.keepOut?.() : undefined;
+  private renderContext(layer: IndicatorLayer | undefined, onPrices = false, shared?: SharedKeepOut): IndicatorRenderContext {
     return {
       theme: this.theme,
       ...(layer !== undefined ? { layer } : {}),
       ...(onPrices && this.barShape ? { barShape: this.barShape } : {}),
-      ...(keepOut && keepOut.length > 0 ? { keepOut } : {}),
+      ...(shared && shared.keepOut.length > 0 ? shared : {}),
     };
   }
 

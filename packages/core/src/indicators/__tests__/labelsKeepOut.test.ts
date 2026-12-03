@@ -136,6 +136,40 @@ describe('a price-pane indicator’s labels, drawn by the engine', () => {
     expect(r.written.find((w) => w.text === 'PH')!.y).toBeGreaterThan(35);
   });
 
+  it('of two indicators, moved under the legend, sit one under the other, not on each other', () => {
+    class Second extends LabelledHigh {
+      descriptor: IndicatorDescriptor = { ...this.descriptor, id: 'labelledSecond' };
+      calculate(data: DataSeries): IndicatorOutput {
+        return { ...super.calculate(data), drawings: [{ kind: 'label', at: { bar: 3, value: 62 }, text: 'PL' }] };
+      }
+    }
+    const engine = new IndicatorEngine();
+    engine.register(new LabelledHigh());
+    engine.register(new Second());
+    engine.addIndicator('labelledHigh', {}, BARS);
+    engine.addIndicator('labelledSecond', {}, BARS);
+    // A legend deep enough to cover both points (x 24, y 35 and x 34, y 38) and every side of them.
+    engine.setKeepOut(() => [{ x: 0, y: 0, width: 80, height: 50 }]);
+    const r = recorder();
+    for (const draw of engine.overlayDraws({ ...viewport, data: BARS } as ViewportState)) draw(r.ctx);
+    const first = r.written.find((w) => w.text === 'PH')!;
+    const second = r.written.find((w) => w.text === 'PL')!;
+    expect(first.y).toBeGreaterThan(50);
+    expect(second.y - first.y).toBeGreaterThanOrEqual(17 + 4);
+  });
+
+  it('ask the chart for the legend’s boxes once a frame, not once an indicator', () => {
+    const engine = new IndicatorEngine();
+    engine.register(new LabelledHigh());
+    engine.addIndicator('labelledHigh', {}, BARS);
+    engine.addIndicator('labelledHigh', {}, BARS);
+    let asked = 0;
+    engine.setKeepOut(() => { asked++; return [LEGEND]; });
+    const r = recorder();
+    for (const draw of engine.overlayDraws({ ...viewport, data: BARS } as ViewportState)) draw(r.ctx);
+    expect(asked).toBe(1);
+  });
+
   it('in a pane of its own, are not moved for the price legend', () => {
     class InPane extends LabelledHigh {
       descriptor: IndicatorDescriptor = { ...this.descriptor, id: 'labelledPane', placement: 'panel' };

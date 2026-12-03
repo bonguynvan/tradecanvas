@@ -84,7 +84,11 @@ function placeLabel(asked: LabelPosition, at: { x: number; y: number }, needs: {
   return asked;
 }
 
-/** The sides tried next, in order, when the one a label is on is behind the legend: the point's other side, then beside it. */
+/**
+ * The sides tried next, in order, when the one a label is on is behind the
+ * legend: the point's other side, then beside it. A label on its point has
+ * no other side: it stays, or goes under the legend with the point behind it.
+ */
 const SIDES_AFTER: Record<LabelPosition, readonly LabelPosition[]> = {
   above: ['below', 'right', 'left'],
   below: ['above', 'right', 'left'],
@@ -230,7 +234,9 @@ function drawLabel(label: IndicatorLabelDrawing, d: Draw, keepOut: readonly Rect
  * their order (not its tables, see `renderIndicatorTables`). A shape with no
  * colour of its own takes the indicator's first; words with no bubble behind
  * them, `ink`. Its labels keep clear of the `keepOut` boxes (on the price
- * pane, the legend's rows): on another side of their point, else under them.
+ * pane, the legend's rows): on another side of their point, else under them
+ * and under the labels in `under` (moved there before, by any indicator),
+ * which they join.
  */
 export function renderIndicatorDrawings(
   ctx: CanvasRenderingContext2D,
@@ -242,10 +248,10 @@ export function renderIndicatorDrawings(
   ink?: string,
   ground?: string,
   keepOut: readonly Rect[] = [],
+  under: Rect[] = [],
 ): void {
   if (drawings.length === 0) return;
   const d = drawOf(ctx, viewport, style, { fontSize, fontFamily, ink, ground });
-  const under: Rect[] = [];
   faded(ctx, style, () => {
     for (const drawing of drawings) if (drawing.kind === 'lineFill') drawLineFill(drawing, d);
     for (const drawing of drawings) {

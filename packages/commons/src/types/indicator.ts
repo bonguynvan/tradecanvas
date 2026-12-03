@@ -451,7 +451,8 @@ export interface IndicatorLabelDrawing {
    * it (`'center'`, no pointer). It turns to the point's other side when
    * there is no room on the one asked, or when the price legend covers it
    * there: then below or above it, else beside it, else (the legend over
-   * the point itself) under the legend, with no pointer.
+   * the point itself) under the legend at the point's bar, with no pointer:
+   * its height there is not its value.
    */
   position?: 'above' | 'below' | 'left' | 'right' | 'center';
   /** `'text'`: the words alone, no bubble. Default `'bubble'`. */
@@ -736,6 +737,12 @@ export interface IndicatorRenderContext {
    * clear of.
    */
   keepOut?: readonly Rect[];
+  /**
+   * The labels moved under the legend so far in the frame, by every
+   * indicator on the price pane: a label moved there goes under them, and
+   * is added. Set with `keepOut`.
+   */
+  labelsUnder?: Rect[];
 }
 
 /**
