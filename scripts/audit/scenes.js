@@ -1514,6 +1514,39 @@ const SCENES = {
     return { ...s, checks };
   },
 
+  /**
+   * An indicator's labels at the highest bar of the view, by its left edge,
+   * under a legend made deep by four more indicators' rows: a label the
+   * legend would cover goes to its point's other side, else beside it.
+   */
+  async labelsUnderLegend() {
+    const s = await widget();
+    const data = s.chart.getData();
+    const SPAN = 60;
+    // The latest bar that is the highest of the view it starts (two bars before it, SPAN after).
+    let top = Math.max(2, data.length - SPAN - 1);
+    while (top > 2 && data.slice(top - 2, top + SPAN + 1).some((b) => b.high > data[top].high)) top--;
+    class HighWords extends IndicatorBase {
+      descriptor = { id: 'highWords', name: 'High words', placement: 'overlay', defaultConfig: {}, plots: [{ key: 'mid', title: 'Mid', color: 0 }] };
+      calculate(bars) {
+        const values = new IndicatorValueMap();
+        const series = bars.map((b) => { const point = { mid: (b.high + b.low) / 2 }; values.set(b.time, point); return point; });
+        const at = { bar: top, value: bars[top].high };
+        return { values, series, drawings: [
+          { kind: 'label', at, text: 'High ' + at.value.toFixed(0), color: '#ef4444' },
+          { kind: 'label', at: { bar: top + 4, value: bars[top + 4].high }, text: 'Left of it', position: 'left', color: '#2962ff' },
+        ] };
+      }
+    }
+    for (const id of ['sma', 'ema', 'bb', 'vwap']) s.chart.addIndicator(id);
+    s.chart.registerIndicator(new HighWords());
+    s.chart.addIndicator('highWords');
+    s.chart.setVisibleRange(data[top - 2].time, data[top + SPAN].time);
+    // The widget reports the legend's rows a frame or two after they are laid out.
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    return s;
+  },
+
   /** Tables in the pane's corners, under the legend's rows and one another, over lines through many points, spaces between lines and boxes. */
   async indicatorTables() {
     const s = await widget();

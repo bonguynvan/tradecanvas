@@ -71,7 +71,7 @@ export abstract class IndicatorBase implements IndicatorPlugin {
     // draws, over every indicator.
     if (output.drawings && (context?.layer === undefined || context.layer === 'front')) {
       const theme = context?.theme;
-      renderIndicatorDrawings(ctx, output.drawings, viewport, style, theme?.font.sizeSmall ?? DRAWING_FONT_SIZE, theme?.font.family, theme?.text, theme?.background);
+      renderIndicatorDrawings(ctx, output.drawings, viewport, style, theme?.font.sizeSmall ?? DRAWING_FONT_SIZE, theme?.font.family, theme?.text, theme?.background, context?.keepOut);
     }
   }
 

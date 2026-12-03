@@ -813,7 +813,7 @@ export class IndicatorEngine {
       const onLeft = instance.config.scale === 'left';
       const vp = onLeft ? leftViewport ?? viewport : viewport;
       // On the left scale its values are not prices: it paints no bars.
-      draws.push((ctx) => instance.plugin.render(ctx, output, vp, instance.style, this.renderContext(part, !onLeft)));
+      draws.push((ctx) => instance.plugin.render(ctx, output, vp, instance.style, this.renderContext(part, !onLeft, true)));
     }
     return draws;
   }
@@ -831,12 +831,18 @@ export class IndicatorEngine {
     return parts ? layer : undefined;
   }
 
-  /** What an instance's render is told: the theme, the part to draw, and on the price pane the bars' shape. */
-  private renderContext(layer: IndicatorLayer | undefined, onPrices = false): IndicatorRenderContext {
+  /**
+   * What an instance's render is told: the theme, the part to draw, on the
+   * price scale the bars' shape, and on the price pane (either scale) the
+   * legend's boxes its labels keep clear of.
+   */
+  private renderContext(layer: IndicatorLayer | undefined, onPrices = false, onPricePane = false): IndicatorRenderContext {
+    const keepOut = onPricePane ? this.keepOut?.() : undefined;
     return {
       theme: this.theme,
       ...(layer !== undefined ? { layer } : {}),
       ...(onPrices && this.barShape ? { barShape: this.barShape } : {}),
+      ...(keepOut && keepOut.length > 0 ? { keepOut } : {}),
     };
   }
 
@@ -849,7 +855,7 @@ export class IndicatorEngine {
     this.barShape = shape;
   }
 
-  /** The boxes on the price pane an indicator's table keeps clear of (the legend's rows), asked for as one is drawn. */
+  /** The boxes on the price pane an indicator's tables and labels keep clear of (the legend's rows), asked for as one is drawn. */
   setKeepOut(boxes: (() => readonly Rect[]) | null): void {
     this.keepOut = boxes;
   }

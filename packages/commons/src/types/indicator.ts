@@ -1,5 +1,5 @@
 import type { DataSeries } from './ohlc.js';
-import type { ViewportState } from './rendering.js';
+import type { Rect, ViewportState } from './rendering.js';
 import type { LineStyle } from './chart.js';
 import type { BuiltInIndicators } from './builtInIndicators.js';
 import type { Theme } from './theme.js';
@@ -449,7 +449,9 @@ export interface IndicatorLabelDrawing {
    * Where the bubble sits: above the point, pointing down at it (default);
    * below it, pointing up; to its left or its right, pointing across; or on
    * it (`'center'`, no pointer). It turns to the point's other side when
-   * there is no room on the one asked.
+   * there is no room on the one asked, or when the price legend covers it
+   * there: then below or above it, else beside it, else (the legend over
+   * the point itself) under the legend, with no pointer.
    */
   position?: 'above' | 'below' | 'left' | 'right' | 'center';
   /** `'text'`: the words alone, no bubble. Default `'bubble'`. */
@@ -727,6 +729,13 @@ export interface IndicatorRenderContext {
    * its own `render` and has background plots passes it on to `super.render`.
    */
   layer?: IndicatorLayer;
+  /**
+   * The boxes its labels keep clear of, in CSS px on the canvas, as
+   * `viewport.chartRect`: on the price pane, the legend's rows and what is
+   * stacked under them. Unset in a pane, and when there is nothing to keep
+   * clear of.
+   */
+  keepOut?: readonly Rect[];
 }
 
 /**
