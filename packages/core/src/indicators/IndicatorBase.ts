@@ -66,8 +66,10 @@ export abstract class IndicatorBase implements IndicatorPlugin {
     if (this.descriptor.plots) {
       renderPlots(ctx, output, viewport, style, this.descriptor.plots, this.descriptor.fills, this.descriptor.placement === 'overlay', context?.layer, context?.barShape, wordsOf(context));
     }
-    // Its own labels, lines and boxes, over its plots: never behind the bars. Its tables the engine draws, over every indicator.
-    if (output.drawings && context?.layer !== 'background') {
+    // Its own labels, lines and boxes, over its plots: never behind the bars, and once a frame, in its
+    // front pass (or its only one), not again in the pass that paints the bars. Its tables the engine
+    // draws, over every indicator.
+    if (output.drawings && (context?.layer === undefined || context.layer === 'front')) {
       const theme = context?.theme;
       renderIndicatorDrawings(ctx, output.drawings, viewport, style, theme?.font.sizeSmall ?? DRAWING_FONT_SIZE, theme?.font.family, theme?.text, theme?.background);
     }

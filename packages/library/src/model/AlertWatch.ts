@@ -32,9 +32,12 @@ export function checkAlerts(alerts: WatchedAlerts, moment: AlertMoment): void {
 /**
  * The latest values of the indicator lines alerts watch or compare with.
  * Channel format: `<instanceId>:<key>`; instanceIds are `tc_<id>_<n>` and
- * built-in keys are colon-free, so the first colon splits them. Values come
- * from the recalculated series, so indicator alerts evaluate at bar cadence
- * (the live intrabar tick doesn't repaint closed-bar indicator values).
+ * built-in keys are colon-free, so the first colon splits them. Each value is
+ * the line's at the last bar, as last computed: a bar update from the feed
+ * computes the lines again before the check, so an indicator alert is checked
+ * against the forming bar's value (an RSI crossing 70 inside a bar fires
+ * there), and its `trigger` says how often it may fire. A bare price
+ * (`setCurrentPrice`) checks against the lines as they were.
  * Cheap: only walks alerts whose channel isn't `'price'`, usually none.
  */
 function collectLineValues(alerts: readonly PriceAlert[], lines: IndicatorLines, into: Map<string, number>): void {
@@ -105,8 +108,8 @@ export type RestoredAlerts = Pick<AlertManager, 'clearAlerts' | 'addAlert'>;
  * A layout's alerts in place of the chart's: their lines following the
  * indicators to their new ids (`ids`), an alert on a drawing only when the
  * drawing has a line to cross (`crossable`). A one-shot alert that already
- * fired stays fired (as AlertManager's own storage does), an expired one
- * stays gone, and one that no longer fits together goes to `leftOut`.
+ * fired is done and left out (as AlertManager's own storage does), an
+ * expired one too, and one that no longer fits together goes to `leftOut`.
  */
 export function restoreLayoutAlerts(
   alerts: RestoredAlerts,
