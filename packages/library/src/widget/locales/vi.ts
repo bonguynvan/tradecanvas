@@ -979,6 +979,7 @@ export const VI_MESSAGES: WidgetMessages = {
   'ladder.ask': 'Ask',
   'ladder.total': 'Tổng',
   'ladder.empty': 'Không có dữ liệu sổ lệnh',
+  'ladder.stale': 'Sổ lệnh chưa cập nhật',
   'ladder.sellAt': 'Bán @ {price}',
   'ladder.buyAt': 'Mua @ {price}',
   'ladder.spread': 'Spread {spread}',

@@ -102,6 +102,8 @@ export type {
   TradingPosition,
   DepthData,
   DepthLevel,
+  BookSnapshot,
+  BookDelta,
   DepthOverlayConfig,
   TradingConfig,
   OrderSide,
@@ -267,6 +269,8 @@ export type { IndicatorInputInfo } from '@tradecanvas/core';
 export { positionLevels } from '@tradecanvas/core';
 // The trading activity log's lines (`chart.getActivityLog()`).
 export type { ActivityEntry, ActivityKind } from './model/ActivityLog.js';
+export type { BookStep } from './model/SequencedBook.js';
+export type { BookState } from './BookFeed.js';
 // A bracket being placed (`chart.getBracket()`), what sizes it, and the quantity a size gives it.
 export { bracketQuantity } from '@tradecanvas/core';
 export type { BracketDraft, BracketSize } from '@tradecanvas/core';

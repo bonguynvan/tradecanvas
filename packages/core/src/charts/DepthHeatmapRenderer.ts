@@ -1,6 +1,7 @@
 import type { DepthData, DepthLevel, Point, ViewportState, Theme } from '@tradecanvas/commons';
 import { timeToX, priceToY } from '../viewport/ScaleMapping.js';
 import { DepthHeatmapBuffer, levelStep } from './DepthHeatmapBuffer.js';
+import { STALE_BOOK_ALPHA } from '../style/staleBook.js';
 
 /**
  * Order-book liquidity heatmap. Each accumulated depth snapshot becomes a
@@ -49,6 +50,25 @@ export class DepthHeatmapRenderer {
   }
   isVisible(): boolean {
     return this.visible;
+  }
+
+  private stale = false;
+
+  /**
+   * Draw its newest column faint: the book's feed went quiet or is reconnecting, or the book
+   * missed a change. The columns before it are books recorded at their time, and stay as they are.
+   */
+  setStale(stale: boolean): void {
+    this.stale = stale;
+  }
+
+  isStale(): boolean {
+    return this.stale;
+  }
+
+  /** The opacity a column's cells are drawn at: its own, the newest fainter while the book is out of date. */
+  private columnOpacity(newest: boolean): number {
+    return this.stale && newest ? this.opacity * STALE_BOOK_ALPHA : this.opacity;
   }
 
   /** Whether it has a book to draw: on with none, it draws nothing. */
@@ -142,13 +162,16 @@ export class DepthHeatmapRenderer {
 
     ctx.save();
     const until = this.shownUntil;
-    for (const snap of snapshots) {
+    const last = snapshots.length - 1;
+    for (let i = 0; i <= last; i++) {
+      const snap = snapshots[i];
       if (until !== null && snap.time >= until) continue;
       const cx = timeToX(snap.time, viewport);
       if (cx < left - stripWidth || cx > right + stripWidth) continue;
       const x = cx - stripWidth / 2;
-      this.drawSide(ctx, snap.bids, snap.bidStep ?? levelStep(snap.bids), this.bidColor ?? theme.candleUp, x, stripWidth, viewport, invMax, top, bottom);
-      this.drawSide(ctx, snap.asks, snap.askStep ?? levelStep(snap.asks), this.askColor ?? theme.candleDown, x, stripWidth, viewport, invMax, top, bottom);
+      const strip = { x, width: stripWidth, opacity: this.columnOpacity(i === last) };
+      this.drawSide(ctx, snap.bids, snap.bidStep ?? levelStep(snap.bids), this.bidColor ?? theme.candleUp, strip, viewport, invMax, top, bottom);
+      this.drawSide(ctx, snap.asks, snap.askStep ?? levelStep(snap.asks), this.askColor ?? theme.candleDown, strip, viewport, invMax, top, bottom);
     }
     ctx.restore();
   }
@@ -158,8 +181,7 @@ export class DepthHeatmapRenderer {
     levels: DepthLevel[],
     step: number,
     color: string,
-    x: number,
-    width: number,
+    strip: { x: number; width: number; opacity: number },
     viewport: ViewportState,
     invMax: number,
     top: number,
@@ -173,8 +195,8 @@ export class DepthHeatmapRenderer {
       const y = priceToY(level.price, viewport);
       if (y < top - cellH || y > bottom + cellH) continue;
       // Perceptual ramp — sqrt makes mid-size walls visible without washing out.
-      ctx.globalAlpha = Math.min(1, Math.sqrt(level.volume * invMax)) * this.opacity;
-      ctx.fillRect(x, y - cellH / 2, width, cellH);
+      ctx.globalAlpha = Math.min(1, Math.sqrt(level.volume * invMax)) * strip.opacity;
+      ctx.fillRect(strip.x, y - cellH / 2, strip.width, cellH);
     }
     ctx.globalAlpha = 1;
   }

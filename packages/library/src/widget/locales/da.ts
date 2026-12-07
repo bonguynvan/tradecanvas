@@ -979,6 +979,7 @@ export const DA_MESSAGES: WidgetMessages = {
   'ladder.ask': 'Udbud',
   'ladder.total': 'I alt',
   'ladder.empty': 'Ingen data for ordredybde',
+  'ladder.stale': 'Ordredybden er forældet',
   'ladder.sellAt': 'Sælg @ {price}',
   'ladder.buyAt': 'Køb @ {price}',
   'ladder.spread': 'Spread {spread}',

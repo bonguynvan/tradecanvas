@@ -979,6 +979,7 @@ export const HE_MESSAGES: WidgetMessages = {
   'ladder.ask': 'היצע',
   'ladder.total': 'סה״כ',
   'ladder.empty': 'אין נתוני ספר פקודות',
+  'ladder.stale': 'ספר הפקודות אינו עדכני',
   'ladder.sellAt': 'מכירה @ {price}',
   'ladder.buyAt': 'קנייה @ {price}',
   'ladder.spread': 'מרווח {spread}',

@@ -968,6 +968,7 @@ export const ID_MESSAGES: WidgetMessages = {
   'ladder.ask': 'Ask',
   'ladder.total': 'Total',
   'ladder.empty': 'Tidak ada data buku order',
+  'ladder.stale': 'Buku order tidak terbaru',
   'ladder.sellAt': 'Jual @ {price}',
   'ladder.buyAt': 'Beli @ {price}',
   'ladder.spread': 'Selisih {spread}',

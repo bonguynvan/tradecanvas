@@ -968,6 +968,7 @@ export const CS_MESSAGES: WidgetMessages = {
   'ladder.ask': 'Nabídka',
   'ladder.total': 'Celkem',
   'ladder.empty': 'Žádná data o hloubce trhu',
+  'ladder.stale': 'Hloubka trhu není aktuální',
   'ladder.sellAt': 'Prodat @ {price}',
   'ladder.buyAt': 'Koupit @ {price}',
   'ladder.spread': 'Spread {spread}',

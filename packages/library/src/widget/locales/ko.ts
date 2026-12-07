@@ -968,6 +968,7 @@ export const KO_MESSAGES: WidgetMessages = {
   'ladder.ask': '매도',
   'ladder.total': '누적',
   'ladder.empty': '호가 데이터가 없습니다',
+  'ladder.stale': '호가가 최신이 아닙니다',
   'ladder.sellAt': '매도 @ {price}',
   'ladder.buyAt': '매수 @ {price}',
   'ladder.spread': '스프레드 {spread}',

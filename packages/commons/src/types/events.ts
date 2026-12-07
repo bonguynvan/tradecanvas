@@ -6,7 +6,7 @@ import type { DrawingToolType } from './drawing.js';
 import type { SymbolInfo } from './symbol.js';
 import type { MarketConfig } from '../market/types.js';
 import type { AccountSummary, FillEvent, MarginCall } from './execution.js';
-import type { TradingOrder, TradingPosition } from './trading.js';
+import type { DepthData, TradingOrder, TradingPosition } from './trading.js';
 
 export type ChartEventType =
   | 'crosshairMove'
@@ -56,6 +56,12 @@ export type ChartEventType =
   | 'accountChange'
   | 'marginCall'
   | 'trades'
+  /** A book delta came after a gap: fetch a snapshot. */
+  | 'bookGap'
+  /** The book fed by snapshots and deltas, as drawn: once a frame at most. */
+  | 'bookUpdate'
+  /** The book became out of date, or current again. */
+  | 'bookStale'
   | 'executionChange'
   | 'bidAskChange'
   | 'executionError'
@@ -531,6 +537,27 @@ export interface ChartEventMap {
    * them; `chart.getTrades()` has the ones told before a listener came.
    */
   trades: { trades: Trade[]; recent: boolean };
+  /**
+   * A book delta came after a gap (`chart.applyBookDelta`), or the deltas held
+   * when a snapshot came begin after it (the snapshot is older than they are):
+   * the book now waits for a snapshot, and is drawn out of date until one comes.
+   * Fetch one and give it to `chart.setBookSnapshot`. `seq`: the book's number;
+   * `firstSeq`, `prevSeq`: the delta's, which did not follow it. Told once a
+   * gap, not for each delta after it.
+   */
+  bookGap: { seq: number; firstSeq: number; prevSeq: number | null };
+  /**
+   * The book fed by `setBookSnapshot` and `applyBookDelta`, as drawn: once a
+   * frame at most, however many deltas came in it. Best first on each side.
+   * The chart keeps this object until the book changes: read it, do not change it.
+   */
+  bookUpdate: { depth: DepthData; seq: number };
+  /**
+   * The book became out of date, or current again: `setDepthStale`, or a gap
+   * waiting for a snapshot. The overlay and the heatmap are drawn faint while
+   * it is.
+   */
+  bookStale: { stale: boolean };
   /** The reverse button on a position's tag was pressed. */
   positionReverse: { positionId: string };
   /** A right-click off any drawing, where it landed: only while something listens. */

@@ -979,6 +979,7 @@ export const MS_MESSAGES: WidgetMessages = {
   'ladder.ask': 'Tawaran',
   'ladder.total': 'Jumlah',
   'ladder.empty': 'Tiada data buku pesanan',
+  'ladder.stale': 'Buku pesanan tidak terkini',
   'ladder.sellAt': 'Jual @ {price}',
   'ladder.buyAt': 'Beli @ {price}',
   'ladder.spread': 'Sebaran {spread}',

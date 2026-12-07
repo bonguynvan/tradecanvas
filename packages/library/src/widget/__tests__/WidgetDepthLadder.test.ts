@@ -172,6 +172,20 @@ describe('WidgetDepthLadder', () => {
     expect(onClose).toHaveBeenCalled();
   });
 
+  // A 0.4 fade alone was missed on the one panel where a press places an order, and a screen reader heard nothing.
+  it('says the book is out of date, in its header and to a screen reader, while dimmed', () => {
+    const note = () => host.querySelector<HTMLElement>('.tcw-ladder-stale');
+    expect(note()?.hidden ?? true).toBe(true);
+    ladder.setStale(true);
+    expect(ladder.element.hasAttribute('data-stale')).toBe(true);
+    expect(note()!.hidden).toBe(false);
+    expect(note()!.textContent).toBe('Book out of date');
+    expect(host.querySelector('.tcw-ladder-body')!.getAttribute('aria-description')).toBe('Book out of date');
+    ladder.setStale(false);
+    expect(note()!.hidden).toBe(true);
+    expect(host.querySelector('.tcw-ladder-body')!.hasAttribute('aria-description')).toBe(false);
+  });
+
   it('says when there is no book', () => {
     ladder.setData(null);
     expect(host.querySelector('.tcw-ladder-empty')?.textContent).toBe('No order-book data');

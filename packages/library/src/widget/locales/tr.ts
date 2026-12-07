@@ -968,6 +968,7 @@ export const TR_MESSAGES: WidgetMessages = {
   'ladder.ask': 'Satış',
   'ladder.total': 'Toplam',
   'ladder.empty': 'Emir defteri verisi yok',
+  'ladder.stale': 'Emir defteri güncel değil',
   'ladder.sellAt': 'Sat @ {price}',
   'ladder.buyAt': 'Al @ {price}',
   'ladder.spread': 'Makas {spread}',

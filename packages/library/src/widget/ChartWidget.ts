@@ -3,6 +3,7 @@ import { barTimeUnit, marketStatus, offsetAt, stepDecimals, timeframeFollowsDays
 import { settingToTimezone, timezoneOptions, timezoneToSetting } from './widgetTimezones.js';
 import { installFormControls } from './formControls.js';
 import { Chart } from '../Chart.js';
+import type { BookStep } from '../model/SequencedBook.js';
 import { DARK_THEME, LIGHT_THEME, GRAPHITE_DARK_THEME, GRAPHITE_LIGHT_THEME, MODERN_DARK_THEME, MODERN_LIGHT_THEME, indicatorSource, parseIndicatorSource } from '@tradecanvas/commons';
 import type { ActiveIndicatorInfo, BrokerOrderRules, ChartWidgetOptions, WidgetState, ChartSettingsState, DockPageHandle, DockPageSpec, DockPanelId } from './types.js';
 import { CHART_TYPES, DRAWING_TOOL_GROUPS, DEFAULT_SYMBOLS, DEFAULT_SETTINGS } from './widgetConfig.js';
@@ -85,7 +86,7 @@ import { AlertNotifier } from './AlertNotifier.js';
 import type { WidgetTape, TapeChoices } from './WidgetTape.js';
 import { minSizeFor, readTapePrefs, withMinSize, writeTapePrefs } from './tapePrefs.js';
 import { WidgetDataWindow, PERCENT_DECIMALS as DATA_WINDOW_PERCENT_DECIMALS } from './WidgetDataWindow.js';
-import type { DepthData } from '@tradecanvas/commons';
+import type { BookDelta, BookSnapshot, DepthData } from '@tradecanvas/commons';
 import { DragDropImporter, resampleOHLCV, inferTimeframeMs } from '../io/index.js';
 import type { CrosshairMovePayload, CrosshairSyncPayload, DataSeries } from '@tradecanvas/commons';
 import { formatVolumeLoc, timeframeToMs } from '@tradecanvas/commons';
@@ -1564,6 +1565,7 @@ export class ChartWidget {
           }, undefined, this.t);
           // Made after the book came: the book as it is now, and your orders on it.
           ladder.setData(this.trading.lastDepth);
+          ladder.setStale(this.trading.bookStale);
           ladder.setOrders(ofSymbol(this.chart.getOrders(), this.chart.getSymbol()));
           return ladder;
         });
@@ -1571,6 +1573,9 @@ export class ChartWidget {
         for (const event of ['ordersChange', 'symbolChange'] as const) {
           this.chart.on(event, () => this.trading.refreshLadderOrders());
         }
+        // The book fed by snapshots and deltas: the ladder shows what the chart draws, and dims as it does.
+        this.chart.on('bookUpdate', (e) => this.trading.showBook(e.payload.depth));
+        this.chart.on('bookStale', (e) => this.trading.setBookStale(e.payload.stale));
       }
       // Esc-cancel originates in the chart; reflect it in the bar.
       this.chart.on('dataUpdate', (e) => {
@@ -3276,6 +3281,24 @@ export class ChartWidget {
   }
 
   /**
+   * Give the whole order book, numbered: the chart puts the deltas after it
+   * (`applyBookDelta`) in it, and draws it on the overlay, the ladder and the
+   * heatmap once a frame. See `Chart.setBookSnapshot`.
+   */
+  setBookSnapshot(snapshot: BookSnapshot): boolean {
+    return this.chart.setBookSnapshot(snapshot);
+  }
+
+  /**
+   * Put a change of the book in it, if it follows the book's last change. After
+   * a gap the chart tells `bookGap` and draws the book faint until a new
+   * snapshot. See `Chart.applyBookDelta`.
+   */
+  applyBookDelta(delta: BookDelta): BookStep {
+    return this.chart.applyBookDelta(delta);
+  }
+
+  /**
    * Begin a draggable bracket order at the latest price and show the action
    * bar, where its quantity is typed. `size` gives the quantity the field
    * starts with (`{ quantity: 2 }`; else the one last typed, else the
@@ -3978,10 +4001,26 @@ export class ChartWidget {
       quietAfter: this.options.feedQuietAfter ?? FEED_QUIET_AFTER_S,
       marketOpen: market === 'open' ? true : market === 'closed' ? false : null,
     });
+    this.showBookFeed(health);
     if (health === this.feed) return;
     this.feed = health;
     this.trading?.setFeed(health);
     this.showConnection();
+  }
+
+  /** Whether the book was last drawn faint for the feed's sake. */
+  private bookStaleByFeed = false;
+
+  /**
+   * A book is no fresher than its feed: drawn faint while the feed is quiet, or
+   * connecting, reconnecting or failed. A stream disconnected on purpose leaves
+   * the book as the host gives it.
+   */
+  private showBookFeed(health: FeedHealth): void {
+    const stale = health === 'quiet' || (health === 'down' && this.state.connectionState !== 'disconnected');
+    if (stale === this.bookStaleByFeed) return;
+    this.bookStaleByFeed = stale;
+    this.chart.setDepthStale?.(stale);
   }
 
   /** The feed's state in the status bar: "Live", how far behind a delayed symbol runs, or that it tells nothing. */

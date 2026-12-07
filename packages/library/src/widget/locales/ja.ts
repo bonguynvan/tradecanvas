@@ -968,6 +968,7 @@ export const JA_MESSAGES: WidgetMessages = {
   'ladder.ask': '売り',
   'ladder.total': '累計',
   'ladder.empty': '板情報のデータがありません',
+  'ladder.stale': '板情報が最新ではありません',
   'ladder.sellAt': '売り @ {price}',
   'ladder.buyAt': '買い @ {price}',
   'ladder.spread': 'スプレッド {spread}',

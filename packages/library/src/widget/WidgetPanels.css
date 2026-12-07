@@ -324,6 +324,26 @@
 .tcw-ladder-cols span:last-child { padding-inline-start: var(--tcw-space-4); }
 
 .tcw-ladder-body { flex: 1; padding-inline: var(--tcw-space-3); }
+/*
+ * A book out of date (its feed quiet or reconnecting, or a missed change): the bars as faint as
+ * the chart's book (STALE_BOOK_ALPHA), the figures less, so they still read, and your own
+ * orders whole: they are live. The header says so in words.
+ */
+.tcw-ladder {
+  --tcw-stale-alpha: 0.4;
+  --tcw-stale-text-alpha: 0.6;
+}
+.tcw-ladder-stale {
+  flex: none;
+  color: var(--tcw-text-muted);
+  font-size: var(--tcw-font-size-xs);
+  text-transform: var(--tcw-label-case);
+  letter-spacing: var(--tcw-label-tracking);
+  white-space: nowrap;
+}
+.tcw-ladder[data-stale] :is(.tcw-ladder-cell, .tcw-ladder-figure, .tcw-ladder-spread) { opacity: var(--tcw-stale-text-alpha); }
+/* Inside a cell already at the figures' alpha: brought down to the bars'. */
+.tcw-ladder[data-stale] .tcw-ladder-cell::before { opacity: calc(var(--tcw-stale-alpha) / var(--tcw-stale-text-alpha)); }
 
 /* A row 21 tall: the bid's size, the price, the ask's size, in the mono figures. */
 .tcw-ladder-row {
@@ -409,6 +429,10 @@
 /* Narrow (a finger, not a pointer): rows a control tall, 26 not 21. */
 .tcw-root[data-tcw-narrow] .tcw-ladder-row {
   height: var(--tcw-control-h);
+}
+/* Under a finger on a wide screen too (a tablet): a row is pressed to place an order, so it takes a finger's press. */
+@media (pointer: coarse) {
+  .tcw-ladder-row { height: var(--tcw-control-h); }
 }
 
 /* Forced colours drop the bars' and the marks' fills: the bars show in the system's highlight, the marks framed. */

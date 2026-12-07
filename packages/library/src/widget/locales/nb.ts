@@ -979,6 +979,7 @@ export const NB_MESSAGES: WidgetMessages = {
   'ladder.ask': 'Selger',
   'ladder.total': 'Totalt',
   'ladder.empty': 'Ingen data for ordredybde',
+  'ladder.stale': 'Ordredybden er utdatert',
   'ladder.sellAt': 'Selg @ {price}',
   'ladder.buyAt': 'Kjøp @ {price}',
   'ladder.spread': 'Spread {spread}',

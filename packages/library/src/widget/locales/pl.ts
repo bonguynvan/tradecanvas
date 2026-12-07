@@ -968,6 +968,7 @@ export const PL_MESSAGES: WidgetMessages = {
   'ladder.ask': 'Ask',
   'ladder.total': 'Łącznie',
   'ladder.empty': 'Brak danych arkusza zleceń',
+  'ladder.stale': 'Arkusz zleceń nieaktualny',
   'ladder.sellAt': 'Sprzedaj @ {price}',
   'ladder.buyAt': 'Kup @ {price}',
   'ladder.spread': 'Spread {spread}',

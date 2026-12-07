@@ -980,6 +980,7 @@ export const EN_MESSAGES = {
   'ladder.ask': 'Ask',
   'ladder.total': 'Total',
   'ladder.empty': 'No order-book data',
+  'ladder.stale': 'Book out of date',
   'ladder.sellAt': 'Sell @ {price}',
   'ladder.buyAt': 'Buy @ {price}',
   'ladder.spread': 'Spread {spread}',

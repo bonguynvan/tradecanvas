@@ -968,6 +968,7 @@ export const RO_MESSAGES: WidgetMessages = {
   'ladder.ask': 'Vânzare',
   'ladder.total': 'Total',
   'ladder.empty': 'Nu există date din registrul de ordine',
+  'ladder.stale': 'Registrul de ordine nu este actualizat',
   'ladder.sellAt': 'Vânzare @ {price}',
   'ladder.buyAt': 'Cumpărare @ {price}',
   'ladder.spread': 'Spread {spread}',

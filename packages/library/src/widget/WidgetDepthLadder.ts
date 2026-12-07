@@ -49,6 +49,8 @@ export class WidgetDepthLadder {
   private orders: readonly TradingOrder[] = [];
   private drawn: DrawnRow[] = [];
   private spreadEl: HTMLDivElement;
+  /** "Book out of date" in the header, shown while the rows are dimmed. */
+  private staleEl: HTMLSpanElement;
   /** The spread was brought into view since the ladder opened: a scroll of the user's stays. */
   private placed = false;
 
@@ -73,7 +75,11 @@ export class WidgetDepthLadder {
     closeBtn.setAttribute('aria-label', this.t('common.close'));
     closeBtn.innerHTML = createIcon('x', 14);
     closeBtn.addEventListener('click', () => (this.callbacks.onClose ? this.callbacks.onClose() : this.close()));
-    header.append(title, closeBtn);
+    this.staleEl = document.createElement('span');
+    this.staleEl.className = 'tcw-ladder-stale';
+    this.staleEl.textContent = this.t('ladder.stale');
+    this.staleEl.hidden = true;
+    header.append(title, this.staleEl, closeBtn);
 
     this.colsEl = document.createElement('div');
     this.colsEl.className = 'tcw-ladder-cols';
@@ -123,6 +129,15 @@ export class WidgetDepthLadder {
   setData(depth: DepthData | null): void {
     this.model = depth ? buildLadderRows(depth, this.levels) : null;
     this.render();
+  }
+
+  /** Dim the rows: the book's feed went quiet or is reconnecting, or the book missed a change. */
+  setStale(stale: boolean): void {
+    this.el.toggleAttribute('data-stale', stale);
+    this.staleEl.hidden = !stale;
+    // The rows are read with it: a press on one places an order at a price that may be gone.
+    if (stale) this.bodyEl.setAttribute('aria-description', this.t('ladder.stale'));
+    else this.bodyEl.removeAttribute('aria-description');
   }
 
   /** The working orders, marked on the rows at their prices. */

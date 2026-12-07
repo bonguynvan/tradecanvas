@@ -979,6 +979,7 @@ export const FA_MESSAGES: WidgetMessages = {
   'ladder.ask': 'فروش',
   'ladder.total': 'مجموع',
   'ladder.empty': 'داده‌ای از دفتر سفارش‌ها وجود ندارد',
+  'ladder.stale': 'دفتر سفارش‌ها به‌روز نیست',
   'ladder.sellAt': 'فروش @ {price}',
   'ladder.buyAt': 'خرید @ {price}',
   'ladder.spread': 'اسپرد {spread}',

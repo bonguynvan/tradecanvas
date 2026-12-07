@@ -968,6 +968,7 @@ export const ZH_MESSAGES: WidgetMessages = {
   'ladder.ask': '卖价',
   'ladder.total': '累计',
   'ladder.empty': '暂无盘口数据',
+  'ladder.stale': '盘口数据已过时',
   'ladder.sellAt': '卖出 @ {price}',
   'ladder.buyAt': '买入 @ {price}',
   'ladder.spread': '价差 {spread}',
