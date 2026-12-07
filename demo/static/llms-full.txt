@@ -844,6 +844,11 @@ chart.on('executionError', (e) => { if (e.payload.clientOrderId === sent?.client
 // and answer a repeat of a clientOrderId with the order already made.
 // An account of several symbols: orders, positions and fills each name their `symbol`; the chart draws those of the one it shows
 // (chart.getSymbol(); chart.setSymbol('ETHUSDT') says it for bars set by hand) and keeps the rest in getOrders()/getPositions()/getFills().
+// Where the market's day stands, from your feed or broker, wins over the symbol's hours:
+chart.setSessionPhase({ phase: 'halted', reason: 'Volatility pause', until: Date.now() + 5 * 60_000 });
+chart.setSessionPhase('regular'); // 'premarket' | 'postmarket' | 'overnight' | 'auction' | 'closed' | 'maintenance'; null: back to the hours
+// ChartWidget says it in its status bar; halted or in maintenance, its ticket sends no market order and positions are not
+// closed (orders at a price still go). Another symbol starts with none; 'sessionPhaseChange' tells each change.
 // ChartWidget: orderRules / widget.setOrderRules({ orderKinds: [{ code: 'ATO', type: 'market' }], timesInForce: ['day'], lot: 100 })
 // give a broker's own kinds of order; the exchange's name goes with the order as exchangeType.
 // The chart names it on what it asks for; name it in an adapter of your own, and on the prices a paper account is fed:

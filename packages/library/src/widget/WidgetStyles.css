@@ -5394,6 +5394,17 @@
 .tcw-status-market[data-state='open']::before {
   background: var(--tcw-green);
 }
+/* Trading outside the regular hours (before or after them, overnight, an auction): a ring of the open colour. */
+.tcw-syminfo-status[data-state='extended']::before,
+.tcw-status-market[data-state='extended']::before {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--tcw-green);
+}
+/* Trading halted, or the venue down for maintenance. */
+.tcw-syminfo-status[data-state='halted']::before,
+.tcw-status-market[data-state='halted']::before {
+  background: var(--tcw-red);
+}
 .tcw-syminfo-stats {
   display: grid;
   gap: 4px;

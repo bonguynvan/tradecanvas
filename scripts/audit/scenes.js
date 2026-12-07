@@ -181,6 +181,19 @@ const SCENES = {
     return s;
   },
 
+  /**
+   * Trading halted by the host's feed, with a reason and an end: the status bar's red dot and
+   * word, and the ticket open on a market order it will not send, saying why.
+   */
+  async sessionHalted() {
+    const s = await widget({ trading: true, confirmOrders: false, ticketPlace: 'dialog' });
+    s.chart.setSessionPhase({ phase: 'halted', reason: 'Volatility pause', until: Date.now() + 15 * 60_000 });
+    s.widget.trading.openOrderTicket();
+    const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+    for (let i = 0; i < 50 && !document.querySelector('.tcw-ticket-place'); i++) await wait(20);
+    return s;
+  },
+
   /** Four linked charts; the audit puts the pointer on the first. */
   async linkedGrid() {
     const symbols = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT'];

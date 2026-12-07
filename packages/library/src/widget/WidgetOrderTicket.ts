@@ -169,6 +169,8 @@ export class WidgetOrderTicket {
   private unanswered = false;
   /** The price it values the order at is live. Not so (a feed down or quiet), it says so, and sends no order at the market. */
   private priceLive = true;
+  /** Why no order at the market can trade now (trading halted, the venue in maintenance), in the ticket's words; null when one can. */
+  private marketStop: MessageKey | null = null;
   /** Rules given while an order was on its way: taken once it is answered. */
   private rulesToCome: OrderTicketRules | null = null;
   private answerTimer: ReturnType<typeof setTimeout> | null = null;
@@ -570,10 +572,23 @@ export class WidgetOrderTicket {
     this.check();
   }
 
-  /** A market order trades at a price the ticket does not have: it is not sent on the last one known. */
+  /** Why a market order cannot trade now (`'order.marketHalted'`), or null: the ticket sends none and says so. */
+  setMarketStop(reason: MessageKey | null): void {
+    if (reason === this.marketStop) return;
+    this.marketStop = reason;
+    this.check();
+  }
+
+  /**
+   * A market order trades at a price the ticket does not have, or cannot trade at all (a halt): it
+   * is not sent on the last price known.
+   */
   private blind(draft: OrderTicketDraft): boolean {
-    // One of the broker's own kinds (an auction's ATO) is the exchange's to price: it waits for no live price.
-    return !this.priceLive && draft.type === 'market' && ticketKind(draft, this.rules) === undefined;
+    if (draft.type !== 'market') return false;
+    // A halted venue takes no order at the market, the broker's own kinds (an auction's ATO) included.
+    if (this.marketStop !== null) return true;
+    // One of the broker's own kinds is the exchange's to price: it waits for no live price.
+    return !this.priceLive && ticketKind(draft, this.rules) === undefined;
   }
 
   private place(): void {
@@ -990,6 +1005,7 @@ export class WidgetOrderTicket {
     // What the broker refused the last order for comes first, and stays until the order is changed.
     const said = [
       ...(this.unanswered ? [this.t('ticket.noAnswer')] : []),
+      ...(this.marketStop !== null && this.blind(draft) ? [this.t(this.marketStop)] : []),
       ...(this.priceLive ? [] : [this.t(draft.type === 'market' ? 'ticket.noLiveMarket' : 'ticket.noLivePrice')]),
       ...(this.refusal === null ? [] : [fill(this.t('order.refused'), { reason: this.refusal })]),
       ...problems.map((p) => this.problemText(p)),

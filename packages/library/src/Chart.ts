@@ -37,6 +37,8 @@ import type {
   DataAdapter,
   TimeZoneSetting,
   SymbolInfo,
+  SessionPhase,
+  SessionPhaseInfo,
   OverlayScale,
   Point,
   ViewportState,
@@ -45,7 +47,7 @@ import type {
   ExecutionConfig,
   CrosshairCursor,
 } from '@tradecanvas/commons';
-import { isValidTimeZone, sessionMinute, symbolTimeZone, tradingDayStart, LayerType, setLocale as setGlobalLocale, computePriceLimits, createMarketTheme, priceStepAt, PRICE_AXIS_WIDTH, autoPricePrecision, formatPrice, stepDecimals, priceFormatterFor, fractionTick } from '@tradecanvas/commons';
+import { isValidTimeZone, sessionMinute, symbolTimeZone, tradingDayStart, LayerType, setLocale as setGlobalLocale, computePriceLimits, readSessionPhase, createMarketTheme, priceStepAt, PRICE_AXIS_WIDTH, autoPricePrecision, formatPrice, stepDecimals, priceFormatterFor, fractionTick } from '@tradecanvas/commons';
 import { CHART_SPACING } from '@tradecanvas/commons';
 import type { BarLayout, ChartDensity, ChartImageOptions, ChartPdfOptions, ChartPrintOptions, ChartSpacing, ChartTypeOptions, DataUpdatePayload, FontConfig, IndicatorId, IndicatorParamsFor, PriceFormatter, PriceFraction, ShapeConfig, TimeFormatter } from '@tradecanvas/commons';
 import type { ResolvedLayout, ChartStyleKey, ChartStyleOverrides, ChartStyleOverridesPatch, IndicatorIntervals, IndicatorStyleConfig, PaneStyle, ResolvedChartStyle, StyleLayer } from '@tradecanvas/commons';
@@ -514,6 +516,8 @@ export class Chart {
   private streamAdapter: DataAdapter | null = null;
   /** When the stream last told anything (bars, a bar's update or close, a trade, a quote, a price), by the clock; null before it has. */
   private feedToldAt: number | null = null;
+  /** Where the market's day stands, as the host said it (`setSessionPhase`); null: not said, for the symbol on the chart. */
+  private sessionPhase: SessionPhaseInfo | null = null;
   /** Asked before a button on the chart closes or reverses a position (`setPositionGuard`). */
   private positionGuard: ((action: 'positionClose' | 'positionReverse', positionId: string, send: () => void) => void) | null = null;
   /** Asked before a bracket or a draft order is sent on being confirmed (`setOrderGate`). */
@@ -4095,6 +4099,9 @@ export class Chart {
     if (symbol !== previousSymbol) this.chartLegend.setSymbol(symbol);
     if (symbol !== previousSymbol) {
       this.announcedSymbol = symbol;
+      // The phase said was the other symbol's: this one's is not known until the host says it. Taken
+      // back first, so what follows symbolChange reads none.
+      if (previousSymbol !== null) this.setSessionPhase(null);
       this.eventBus.emit('symbolChange', { symbol, previous: previousSymbol });
     }
     // Its bars are still to come, and compute everything: the old ones are not computed for the new interval.
@@ -4136,6 +4143,36 @@ export class Chart {
    */
   getFeedTime(): number | null {
     return this.feedToldAt;
+  }
+
+  /**
+   * Where the market's day stands, as your feed or broker says it: regular
+   * hours, before or after them, overnight, an auction, closed, trading
+   * halted, or the venue down for maintenance, with the reason and when it
+   * ends if known. It says more than the symbol's hours can (a halt, a
+   * maintenance window) and wins over them where the chart reads the
+   * market's state; `ChartWidget` shows it in its status bar and sends no
+   * order at the market while trading is halted or in maintenance. Null, or
+   * a phase not known, goes back to the hours. It is the symbol's: another
+   * symbol starts with none (`sessionPhaseChange` with null comes before
+   * its `symbolChange`). `sessionPhaseChange` tells each change.
+   *
+   * ```ts
+   * chart.setSessionPhase({ phase: 'halted', reason: 'Volatility pause', until: resumesAt });
+   * chart.setSessionPhase('regular');
+   * ```
+   */
+  setSessionPhase(phase: SessionPhaseInfo | SessionPhase | null): void {
+    const next = readSessionPhase(phase);
+    const was = this.sessionPhase;
+    if (next?.phase === was?.phase && next?.reason === was?.reason && next?.until === was?.until) return;
+    this.sessionPhase = next;
+    this.eventBus.emit('sessionPhaseChange', { phase: next ? { ...next } : null });
+  }
+
+  /** The session phase the host gave with `setSessionPhase` (a copy), or null. */
+  getSessionPhase(): SessionPhaseInfo | null {
+    return this.sessionPhase ? { ...this.sessionPhase } : null;
   }
 
   /**

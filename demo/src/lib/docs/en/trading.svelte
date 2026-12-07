@@ -407,6 +407,26 @@ chart.setPositions([
 <pre><code>{`new ChartWidget(host, { adapter, symbol: 'BTCUSDT', trading: true, feedQuietAfter: 30 })   // seconds; 0: never
 chart.getFeedTime()   // when the stream last told anything, ms; null before it has`}</code></pre>
 
+<h3 id="session-phase">Where the market's day stands</h3>
+<p>
+  The symbol's <code>sessions</code> say when its market opens and shuts. What only your feed or broker knows (trading
+  halted by a circuit breaker, the venue down for maintenance, an auction, the hours before or after the regular
+  ones) is given with <code>chart.setSessionPhase</code>: <code>'regular'</code>, <code>'premarket'</code>,
+  <code>'postmarket'</code>, <code>'overnight'</code>, <code>'auction'</code>, <code>'closed'</code>,
+  <code>'halted'</code> or <code>'maintenance'</code>, with a <code>reason</code> and an <code>until</code> (ms) if
+  known. It wins over the hours: <code>ChartWidget</code>'s status bar and its symbol info say it (the reason and the
+  end in the status bar's tooltip), a feed that tells nothing in an auction, a halt or maintenance is not called
+  quiet, and while trading is halted or in maintenance the ticket sends no order at the market and a position is not
+  closed or reversed, each with a note. An order at a price is still sent: it waits on the book, and your broker
+  decides. The phase is the symbol's: another symbol starts with none, and <code>null</code> goes back to the hours.
+  <code>sessionPhaseChange</code> tells each change; <code>stopsMarketOrders(phase)</code> is the widget's rule, for
+  a headless chart of your own.
+</p>
+<pre><code>{`feed.onStatus((s) => chart.setSessionPhase(s.halted
+  ? { phase: 'halted', reason: s.reason, until: s.resumesAt }
+  : s.phase))   // 'premarket', 'regular'…
+chart.on('sessionPhaseChange', (e) => console.log(e.payload.phase))   // { phase: 'halted', reason: 'Volatility pause', until: … } or null`}</code></pre>
+
 <h3 id="confirmations">Confirmations</h3>
 <p>
   A trade that one press would make is confirmed first in <code>ChartWidget</code>: a position closed or reversed

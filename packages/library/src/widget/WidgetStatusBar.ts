@@ -68,6 +68,9 @@ export interface StatusBarScale {
   onAuto: () => void;
 }
 
+/** The market's state as the status bar's dot shows it: trading, outside its regular hours, halted or in maintenance, closed, or around the clock. */
+export type MarketBadgeState = 'open' | 'extended' | 'halted' | 'closed' | 'always';
+
 /**
  * Bottom bar: range presets and "go to date" on the left (when `range` is
  * given); the market's status, the connection, the clock and the price
@@ -374,12 +377,13 @@ export class WidgetStatusBar {
   }
 
   /**
-   * The market's status (open or closed); hidden for a market around the
-   * clock. `short` ("Closed") shows instead of `text` ("Market closed") on a
-   * bar out of room, which leaves `text` to screen readers and the tooltip.
+   * The market's status (open, outside its regular hours, halted, closed);
+   * hidden for a market around the clock. `short` ("Closed") shows instead
+   * of `text` ("Market closed") on a bar out of room, which leaves `text` to
+   * screen readers; `title` (a halt's reason) is the tooltip.
    */
-  setMarket(state: 'open' | 'closed' | 'always', text: string, short = text): void {
-    const shown = `${state}|${text}|${short}`;
+  setMarket(state: MarketBadgeState, text: string, short = text, title = text): void {
+    const shown = `${state}|${text}|${short}|${title}`;
     if (shown === this.marketShown) return;
     this.marketShown = shown;
     this.marketEl.hidden = state === 'always';
@@ -389,7 +393,7 @@ export class WidgetStatusBar {
       this.marketEl.removeAttribute('title');
       return;
     }
-    this.marketEl.title = text;
+    this.marketEl.title = title;
     const shortEl = textSpan('tcw-status-market-short', short);
     shortEl.setAttribute('aria-hidden', 'true');
     this.marketEl.replaceChildren(textSpan('tcw-status-market-text', text), shortEl);

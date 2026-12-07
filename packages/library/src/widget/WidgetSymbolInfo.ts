@@ -2,6 +2,7 @@ import { createIcon } from './icons.js';
 import { EN_TRANSLATOR, type Translator } from './i18n.js';
 import { markPart } from './widgetFeatures.js';
 import { splitVenue } from './symbolCatalog.js';
+import type { MarketBadgeState } from './WidgetStatusBar.js';
 
 /** What the symbol info panel shows, formatted by the widget. */
 export interface SymbolInfoView {
@@ -11,7 +12,7 @@ export interface SymbolInfoView {
   meta?: string;
   price?: string;
   change?: { text: string; up: boolean };
-  status: { state: 'open' | 'closed' | 'always'; text: string };
+  status: { state: MarketBadgeState; text: string };
   stats: { label: string; value: string }[];
 }
 

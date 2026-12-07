@@ -1,7 +1,8 @@
-import type { NewsItem, Quote, SymbolInfo } from '@tradecanvas/commons';
+import type { NewsItem, Quote, SessionPhaseInfo, SymbolInfo } from '@tradecanvas/commons';
 import { barTimeUnit, formatPrice, isValidTimeZone, marketStatus, readNews, symbolTimeZone, zoneOffsetMinutes } from '@tradecanvas/commons';
 import { fill, type Translator } from './i18n.js';
 import type { SymbolInfoNews, SymbolInfoView } from './WidgetSymbolInfo.js';
+import { sessionPhaseText } from './sessionPhaseView.js';
 
 /** Headlines asked for at once, and how long a symbol's stay fresh. */
 const NEWS_LIMIT = 10;
@@ -32,6 +33,10 @@ export interface SymbolInfoInput {
   textLocale: string;
   numberLocale: string;
   now: number;
+  /** Where the market's day stands, as the host said it: said in place of the hours' open or closed. */
+  phase?: SessionPhaseInfo | null;
+  /** A time of day as the chart writes it, for the phase's end. */
+  timeOfDay?: (ms: number) => string;
 }
 
 /** The symbol info panel's content: price and change, market status, the day's numbers. */
@@ -47,12 +52,7 @@ export function buildSymbolInfoView(input: SymbolInfoInput): SymbolInfoView {
   const base = last !== undefined && change !== undefined ? last - change : undefined;
   const percent = quote?.changePercent ?? (change !== undefined && base ? (change / base) * 100 : undefined);
 
-  const status = marketStatus(info, input.now);
-  let statusText = t(status.state === 'open' ? 'symbolInfo.open' : status.state === 'closed' ? 'symbolInfo.closed' : 'symbolInfo.always');
-  if (status.state !== 'always' && status.next !== null) {
-    const when = relativeTime(status.next - input.now, textLocale);
-    statusText += ` · ${fill(t(status.state === 'open' ? 'symbolInfo.closesIn' : 'symbolInfo.opensIn'), { when })}`;
-  }
+  const status = phaseStatus(input) ?? hoursStatus(input);
 
   const stats: { label: string; value: string }[] = [];
   const add = (label: string, value: string | undefined) => {
@@ -82,9 +82,29 @@ export function buildSymbolInfoView(input: SymbolInfoInput): SymbolInfoView {
     change: change !== undefined
       ? { text: `${sign}${fp(Math.abs(change))}${percent !== undefined ? ` (${sign}${fixedNumber(Math.abs(percent), PERCENT_DECIMALS, input.numberLocale)}%)` : ''}`, up: change >= 0 }
       : undefined,
-    status: { state: status.state, text: statusText },
+    status,
     stats,
   };
+}
+
+/** The phase the host gave, as the panel says it; null without one. */
+function phaseStatus(input: SymbolInfoInput): SymbolInfoView['status'] | null {
+  if (!input.phase) return null;
+  const time = input.timeOfDay ?? ((ms: number) => new Date(ms).toISOString().slice(11, 16));
+  const said = sessionPhaseText(input.phase, input.t, time);
+  return { state: said.state, text: said.full };
+}
+
+/** The market's state by the symbol's hours, and when it next changes. */
+function hoursStatus(input: SymbolInfoInput): SymbolInfoView['status'] {
+  const { t, textLocale } = input;
+  const status = marketStatus(input.info, input.now);
+  let text = t(status.state === 'open' ? 'symbolInfo.open' : status.state === 'closed' ? 'symbolInfo.closed' : 'symbolInfo.always');
+  if (status.state !== 'always' && status.next !== null) {
+    const when = relativeTime(status.next - input.now, textLocale);
+    text += ` · ${fill(t(status.state === 'open' ? 'symbolInfo.closesIn' : 'symbolInfo.opensIn'), { when })}`;
+  }
+  return { state: status.state, text };
 }
 
 type NewsSource = (symbol: string, limit: number) => unknown;
