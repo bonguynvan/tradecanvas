@@ -12,6 +12,67 @@ beforeEach(() => {
 });
 const kinds = () => log.entries().map((entry) => entry.kind);
 
+// A refused order was logged placed, then cancelled as the adapter dropped it: the broker's refusal, and why, were nowhere.
+describe('ActivityLog: an order the broker refused', () => {
+  it('logs the refusal with its reason, and no cancellation as the order goes', () => {
+    log.orders([limit('a', 95, { state: 'submitted' })], 100);
+    log.orders([limit('a', 95, { state: 'rejected', rejectReason: 'Insufficient margin' })], 110);
+    log.orders([], 120);
+    expect(log.entries()).toEqual([
+      { time: 100, kind: 'placed', orderId: 'a', side: 'buy', type: 'limit', quantity: 2, price: 95 },
+      { time: 110, kind: 'rejected', orderId: 'a', side: 'buy', type: 'limit', quantity: 2, price: 95, message: 'Insufficient margin' },
+    ]);
+  });
+
+  it('logs one that comes refused as refused, not placed, and once', () => {
+    log.orders([limit('a', 95, { state: 'rejected' })], 100);
+    log.orders([limit('a', 95, { state: 'rejected' })], 110);
+    expect(kinds()).toEqual(['rejected']);
+    expect(log.entries()[0].message).toBeUndefined();
+  });
+
+  it('logs a stop refused when it was triggered', () => {
+    log.orders([limit('a', 95, { type: 'stop', state: 'working' })], 100);
+    log.orders([limit('a', 95, { type: 'stop', state: 'rejected', rejectReason: 'Price out of band' })], 110);
+    expect(kinds()).toEqual(['placed', 'rejected']);
+  });
+
+  // A broker adapter both lists the order refused and raises executionError: the Log showed two refusals for one order.
+  it('logs one refusal when the error and the refused order both tell of it, whichever comes first', () => {
+    log.orders([limit('a', 95, { state: 'submitted' })], 100);
+    log.error({ message: 'Insufficient margin', orderId: 'a' }, 105);
+    log.orders([limit('a', 95, { state: 'rejected', rejectReason: 'Insufficient margin' })], 110);
+    log.orders([limit('b', 90, { state: 'rejected', clientOrderId: 'c-b' })], 120);
+    log.error({ message: 'No margin', command: 'orderPlace', clientOrderId: 'c-b' }, 125);
+    expect(kinds()).toEqual(['placed', 'rejected', 'rejected']);
+    expect(log.entries()[1]).toMatchObject({ orderId: 'a', message: 'Insufficient margin' });
+  });
+
+  it('logs no cancellation for an order an error said was refused, as it goes', () => {
+    log.orders([limit('a', 95, { state: 'submitted' })], 100);
+    log.error({ message: 'Refused', orderId: 'a' }, 105);
+    log.orders([], 110);
+    expect(kinds()).toEqual(['placed', 'rejected']);
+  });
+
+  // A refused change to an order left it working, but marked it refused: its later cancellation and refusal went unlogged.
+  it('takes an error about a change to an order as no refusal of the order', () => {
+    log.orders([limit('a', 95)], 100);
+    log.error({ message: 'Price outside band', command: 'orderModify', orderId: 'a' }, 105);
+    log.orders([limit('a', 95, { state: 'rejected' })], 110);
+    log.orders([limit('b', 90)], 120);
+    log.error({ message: 'Too late', command: 'orderCancel', orderId: 'b' }, 125);
+    log.orders([], 130);
+    expect(kinds()).toEqual(['placed', 'rejected', 'rejected', 'placed', 'rejected', 'cancelled']);
+  });
+
+  it('still logs each error that names no order', () => {
+    log.error({ message: 'Execution connect failed' }, 100);
+    log.error({ message: 'Execution connect failed' }, 110);
+    expect(kinds()).toEqual(['rejected', 'rejected']);
+  });
+});
+
 describe('ActivityLog: the orders', () => {
   it('takes the orders it first hears of as what was there, and logs none of them', () => {
     const fresh = new ActivityLog();

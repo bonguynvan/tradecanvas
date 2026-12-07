@@ -886,7 +886,7 @@ export class PaperExecutionAdapter implements ExecutionAdapter {
       this.orders = this.orders.map((o) => {
         if (!reached.has(o.id)) return o;
         const { stopPrice: _stop, ...rest } = o;
-        return { ...rest, type: 'limit', label: 'LIMIT' };
+        return { ...rest, type: 'limit', label: 'LIMIT', state: 'triggered' };
       });
       this.emit('orders', this.orders);
     }

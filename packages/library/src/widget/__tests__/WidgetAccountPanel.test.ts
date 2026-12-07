@@ -73,6 +73,26 @@ describe('WidgetAccountPanel', () => {
     expect(callbacks.formatTime).toHaveBeenCalledWith(5);
   });
 
+  // A triggered stop and a refused order read as any order waiting, and the reason was nowhere.
+  it('says where an order stands with the broker beside its type, and why one was refused, all of it', () => {
+    const reason = 'Margin is insufficient for this order at the price it was triggered';
+    panel.update({ ...current, orders: [
+      { id: 'a', side: 'buy', type: 'limit', price: 100, quantity: 1, state: 'working' },
+      { id: 'b', side: 'buy', type: 'limit', price: 100, quantity: 1, state: 'submitted' },
+      { id: 'c', side: 'sell', type: 'limit', price: 110, quantity: 1, state: 'triggered', ocoGroup: 'exit' },
+      { id: 'd', side: 'sell', type: 'limit', price: 110, quantity: 1, state: 'rejected', rejectReason: reason },
+      { id: 'e', side: 'sell', type: 'limit', price: 110, quantity: 1, state: 'rejected' },
+    ] });
+    tab(/Orders/).click();
+    expect(cells().map((row) => row[1])).toEqual([
+      'Limit', 'Limit · Sent', 'Limit · Triggered · OCO', `Limit · Rejected: ${reason}`, 'Limit · Rejected',
+    ]);
+    // A state the panel does not know, from an untyped adapter, says nothing, as on its tag.
+    panel.update({ ...current, orders: [{ id: 'x', side: 'buy', type: 'limit', price: 100, quantity: 1, state: 'pendingNew' as never }] });
+    tab(/Orders/).click();
+    expect(cells().map((row) => row[1])).toEqual(['Limit']);
+  });
+
   it('names a stop-limit order, and writes its stop before its limit', () => {
     panel.update({ ...current, orders: [
       { id: 'a', side: 'buy', type: 'stopLimit', price: 106, stopPrice: 105, quantity: 1 },

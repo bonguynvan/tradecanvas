@@ -74,6 +74,22 @@ describe('drawTags', () => {
     expect(rects).toEqual([{ x: 1000 - TAG_GAP - width, y: 50 - Math.floor(TAG_HEIGHT / 2), width, height: TAG_HEIGHT }]);
   });
 
+  // A refused order's reason made its tag wider than a phone's plot: it lay off the edge, and its × could not be pressed.
+  it('writes the short form of a cell when the tag is wider than the plot, and keeps its buttons', () => {
+    const { ctx, texts } = recordingCtx();
+    const buttons: LineButton[] = [];
+    const long: TradingTag = { ...tag, cells: [tag.cells[0], { kind: 'text', text: 'R'.repeat(200), short: 'Rejected' }, tag.cells[2]] };
+    drawTags(ctx, [long], unitViewport, theme, buttons);
+    expect(texts).toEqual(['2', 'Rejected']);
+    expect(buttons).toHaveLength(1);
+  });
+
+  it('keeps the whole text of a cell where the tag fits', () => {
+    const { ctx, texts } = recordingCtx();
+    drawTags(ctx, [{ ...tag, cells: [tag.cells[0], { kind: 'text', text: 'Rejected: No margin', short: 'Rejected' }] }], unitViewport, theme, []);
+    expect(texts).toEqual(['2', 'Rejected: No margin']);
+  });
+
   it('writes the stamp and the text; a button is an icon, not a glyph', () => {
     const { ctx, texts } = recordingCtx();
     drawTags(ctx, [tag], unitViewport, theme, []);
