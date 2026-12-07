@@ -87,6 +87,10 @@ describe('WidgetAccountPanel', () => {
     expect(cells().map((row) => row[1])).toEqual([
       'Limit', 'Limit · Sent', 'Limit · Triggered · OCO', `Limit · Rejected: ${reason}`, 'Limit · Rejected',
     ]);
+    // A state the panel does not know, from an untyped adapter, says nothing, as on its tag.
+    panel.update({ ...current, orders: [{ id: 'x', side: 'buy', type: 'limit', price: 100, quantity: 1, state: 'pendingNew' as never }] });
+    tab(/Orders/).click();
+    expect(cells().map((row) => row[1])).toEqual(['Limit']);
   });
 
   it('names a stop-limit order, and writes its stop before its limit', () => {

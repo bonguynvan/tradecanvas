@@ -660,7 +660,8 @@ export class WidgetAccountPanel {
    */
   private orderTypeText(order: TradingOrder, type: (typeof ORDER_TYPES)[number]): string {
     const parts = [this.t(`ticket.type.${type}` as MessageKey)];
-    const state = order.state && order.state !== 'working' ? known(ORDER_STATES, order.state, 'submitted') : null;
+    // One it does not know, from an untyped adapter, says nothing, as on its tag.
+    const state = ORDER_STATES.find((known) => known === order.state) ?? null;
     if (state !== null) {
       const word = this.t(`account.state.${state}` as MessageKey);
       const reason = state === 'rejected' && typeof order.rejectReason === 'string' ? order.rejectReason.trim() : '';

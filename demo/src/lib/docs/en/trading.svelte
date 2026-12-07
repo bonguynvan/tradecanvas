@@ -227,7 +227,13 @@ chart.on('ordersChange', (e) => console.log(e.payload.orders[0]?.filledQuantity)
 <p>
   The widget's account panel writes the state beside the order's type, with the whole reason, and its Log writes a
   refusal once, with the reason, and no cancellation as the order goes. An order sent or refused waits at no price: its
-  lines and its price on the axis are drawn faint, they cannot be dragged, and the depth ladder does not mark it.
+  lines and its price on the axis are drawn faint while its tag stays readable, they cannot be dragged, and the depth
+  ladder does not mark it.
+</p>
+<p>
+  An adapter that also raises an <code>executionError</code> for a refusal (for the toast, or the order ticket) names the
+  order in it: <code>orderId</code> for one already listed, or the <code>clientOrderId</code> it was sent with, which an
+  order listed can carry too. The Log then writes that refusal once, whichever comes first.
 </p>
 <pre><code>{`// an adapter of your own, telling its 'orders' listeners as its broker answers
 emit('orders', [

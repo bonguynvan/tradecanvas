@@ -23,6 +23,12 @@ export interface ActivityEntry {
   message?: string;
 }
 
+/** The keys an order's refusal is known by: its id, and the id its sender gave it. */
+const refusalKeys = (ids: { orderId?: string; clientOrderId?: string }): string[] => [
+  ...(ids.orderId ? [`id:${ids.orderId}`] : []),
+  ...(ids.clientOrderId ? [`client:${ids.clientOrderId}`] : []),
+];
+
 /** The entries kept when not told how many. */
 const DEFAULT_LIMIT = 200;
 /** How near an order's size its fills may add up and be the whole of it: a sum's rounding. */
@@ -54,6 +60,8 @@ export class ActivityLog {
   private known: Map<string, TradingOrder> | null = null;
   /** How much of each working order the fills told of have filled: one filled whole leaves without a cancellation. */
   private readonly filled = new Map<string, number>();
+  /** The orders whose refusal was logged, by `refusalKeys`: an error and the refused order tell of one refusal. */
+  private readonly refused = new Set<string>();
 
   constructor(private readonly limit = DEFAULT_LIMIT) {}
 
@@ -68,13 +76,13 @@ export class ActivityLog {
       const was = before.get(order.id);
       // Refused when sent, or when its stop was reached: logged once, as the broker said it.
       if (order.state === 'rejected') {
-        if (was?.state !== 'rejected') this.add(refusedEntry(order, time));
+        if (was?.state !== 'rejected') this.refusal(refusalKeys({ orderId: order.id, clientOrderId: order.clientOrderId }), () => refusedEntry(order, time));
       } else if (!was) this.add(orderEntry('placed', order, time));
       else if (was.price !== order.price || stopMoved(was, order)) this.add(orderEntry('moved', order, time));
     }
     for (const [id, order] of before) {
       // A refused order that goes was never cancelled: its refusal was logged.
-      if (now.has(id) || order.state === 'rejected') continue;
+      if (now.has(id) || order.state === 'rejected' || this.refused.has(`id:${id}`)) continue;
       // Filled whole: that was logged. Filled in part, or not at all: what was left was cancelled.
       const done = this.filled.get(id) ?? 0;
       const whole = done >= order.quantity * (1 - PART_SLACK);
@@ -111,8 +119,22 @@ export class ActivityLog {
   }
 
   /** Something was refused, by the broker or by the chart before it got there. */
-  error(error: Pick<ExecutionErrorPayload, 'message' | 'cause'>, time: number): void {
-    this.add({ time, kind: 'rejected', message: reasonOf(error) });
+  error(error: Pick<ExecutionErrorPayload, 'message' | 'cause' | 'orderId' | 'clientOrderId'>, time: number): void {
+    const entry: ActivityEntry = { time, kind: 'rejected', message: reasonOf(error) };
+    if (error.orderId) entry.orderId = error.orderId;
+    this.refusal(refusalKeys(error), () => entry);
+  }
+
+  /** Log a refusal unless one of `keys` was logged refused already, and know it by all of them. One with no keys is always logged. */
+  private refusal(keys: readonly string[], entry: () => ActivityEntry): void {
+    const known = keys.some((key) => this.refused.has(key));
+    for (const key of keys) this.refused.add(key);
+    // The oldest go first: a refusal is told of within moments, not across a session.
+    for (const key of this.refused) {
+      if (this.refused.size <= this.limit * 2) break;
+      this.refused.delete(key);
+    }
+    if (!known) this.add(entry());
   }
 
   /** The entries, oldest first: copies. */

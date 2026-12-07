@@ -58,6 +58,8 @@ export interface TradingOrder {
   state?: OrderState;
   /** Why the broker refused it, with `state: 'rejected'`: on its tag (cut short) and its row. */
   rejectReason?: string;
+  /** The `clientOrderId` it was sent with, when the adapter keeps it: an `executionError` naming that id is then known as this order's. */
+  clientOrderId?: string;
   label?: OrderLabel;
   draggable?: boolean;
   /** Stop-loss and take-profit the position gets when the order fills. */

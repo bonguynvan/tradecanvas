@@ -141,6 +141,8 @@ export interface ExecutionError {
   command?: string;
   /** The `clientOrderId` of the order that failed, for an `'orderPlace'`. */
   clientOrderId?: string;
+  /** The id of an order listed already that the broker refused (after it was sent, or at its trigger): the Log then writes its refusal once. */
+  orderId?: string;
   /**
    * Why the chart sent it no further, when that was the chart's call and not
    * the adapter's: a bracket with no quantity (`'noQuantity'`), or no price yet
