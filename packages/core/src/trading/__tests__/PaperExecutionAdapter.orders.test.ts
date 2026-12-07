@@ -46,7 +46,7 @@ describe('PaperExecutionAdapter: a stop-limit order', () => {
     const order = await adapter.placeOrder({ side: 'buy', type: 'stopLimit', stopPrice: 105, price: 104, quantity: 1 });
     adapter.setMarkPrice(106);
     expect(adapter.getPositions()).toEqual([]);
-    expect(adapter.getOrders()).toEqual([expect.objectContaining({ id: order.id, type: 'limit', price: 104, label: 'LIMIT' })]);
+    expect(adapter.getOrders()).toEqual([expect.objectContaining({ id: order.id, type: 'limit', price: 104, label: 'LIMIT', state: 'triggered' })]);
     expect(adapter.getOrders()[0].stopPrice).toBeUndefined();
     adapter.setMarkPrice(103.5);
     expect(adapter.getOrders()).toEqual([]);

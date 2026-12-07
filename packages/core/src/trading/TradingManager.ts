@@ -12,7 +12,7 @@ import type {
 import { DARK_THEME, DEFAULT_TRADING_CONFIG, priceTagText } from '@tradecanvas/commons';
 import { inPlot } from './plot.js';
 import { priceToY, yToPrice } from '../viewport/ScaleMapping.js';
-import { OrderRenderer, stopOf } from './OrderRenderer.js';
+import { OrderRenderer, canMove, stopOf } from './OrderRenderer.js';
 import { PositionRenderer } from './PositionRenderer.js';
 import { TradingDragHandler, type DragResult } from './TradingDragHandler.js';
 import { TradingContextMenu } from './TradingContextMenu.js';
@@ -386,7 +386,7 @@ export class TradingManager {
     if (this.locked) return false;
     for (const o of this.shownOrders()) {
       // An order's line, and a stop-limit's stop.
-      if (o.draggable !== false && (near(o.price) || near(stopOf(o, null)))) return true;
+      if (canMove(o) && (near(o.price) || near(stopOf(o, null)))) return true;
     }
     for (const p of this.shownPositions()) {
       if (near(p.stopLoss) || near(p.takeProfit) || p.takeProfits?.some((level) => near(level.price))) return true;
@@ -725,12 +725,12 @@ export class TradingManager {
         const y = at[i] ?? badge.y;
         // One pushed past the plot's edge is left out: it would sit on the time axis.
         if (!Number.isFinite(y) || y - AXIS_LABEL_HEIGHT / 2 < chartRect.y - 0.5 || y + AXIS_LABEL_HEIGHT / 2 > chartRect.y + chartRect.height + 0.5) return;
-        drawAxisBadge(ctx, y, badge.text, badge.color, viewport, theme);
+        drawAxisBadge(ctx, y, badge.text, badge.color, viewport, theme, badge.alpha);
       });
       return;
     }
     for (const badge of spreadAxisBadges(this.axisBadges(viewport, theme), viewport)) {
-      drawAxisBadge(ctx, badge.at, badge.text, badge.color, viewport, theme);
+      drawAxisBadge(ctx, badge.at, badge.text, badge.color, viewport, theme, badge.alpha);
     }
   }
 

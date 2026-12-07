@@ -24,7 +24,8 @@ const ROW = TAG_HEIGHT + 1;
  */
 export type TagCell =
   | { kind: 'stamp'; text: string }
-  | { kind: 'text'; text: string; color?: string }
+  /** `short`: what it says instead where the whole tag does not fit the plot (a refused order's reason left out). */
+  | { kind: 'text'; text: string; color?: string; short?: string }
   /** `active`: what the button switches is on (a stop that is trailing); it is drawn filled. */
   | { kind: 'button'; icon: IconDef; action: LineButtonAction; active?: boolean }
   /** A button of words (SL, TP), in their colour: as wide as they are. */
@@ -146,12 +147,14 @@ export function drawTags(
 ): void {
   if (tags.length === 0) return;
   const { chartRect } = viewport;
-  const widths = tags.map((tag) => tag.cells.map((cell) => cellWidth(ctx, cell, theme)));
-  const sums = widths.map((w) => w.reduce((a, b) => a + b, 0));
-  const places = layoutTags(
-    tags.map((tag, i) => ({ y: tag.y, width: sums[i] })),
-    { left: chartRect.x, right: chartRect.x + chartRect.width - rightInset },
-  );
+  const plot = { left: chartRect.x, right: chartRect.x + chartRect.width - rightInset };
+  let laid = layOut(ctx, tags, theme, plot);
+  // One that does not fit says less, where it can, and is laid out again with the others.
+  if (laid.places.some((place, i) => !place.fits && shortened(tags[i]) !== null)) {
+    tags = tags.map((tag, i) => (laid.places[i].fits ? tag : shortened(tag) ?? tag));
+    laid = layOut(ctx, tags, theme, plot);
+  }
+  const { widths, sums, places } = laid;
   const order = tags.map((_, i) => i).sort((a, b) => Number(places[a].fits) - Number(places[b].fits));
   for (const i of order) {
     const { x, fits } = places[i];
@@ -165,6 +168,23 @@ export function drawTags(
     const y1 = Math.min(top + TAG_HEIGHT, chartRect.y + chartRect.height);
     if (y1 > y0) boxes.push({ x, y: y0, width: sums[i], height: y1 - y0, lineY: tags[i].y, grab });
   }
+}
+
+/** Each tag's cells measured, their sums, and where each tag goes. */
+function layOut(ctx: CanvasRenderingContext2D, tags: readonly TradingTag[], theme: Theme, plot: { left: number; right: number }) {
+  const widths = tags.map((tag) => tag.cells.map((cell) => cellWidth(ctx, cell, theme)));
+  const sums = widths.map((w) => w.reduce((a, b) => a + b, 0));
+  const places = layoutTags(tags.map((tag, i) => ({ y: tag.y, width: sums[i] })), plot);
+  return { widths, sums, places };
+}
+
+/** A tag with each cell that has a short form saying that; null when none has one. */
+function shortened(tag: TradingTag): TradingTag | null {
+  if (!tag.cells.some((cell) => cell.kind === 'text' && cell.short !== undefined)) return null;
+  const cells = tag.cells.map((cell): TagCell => (cell.kind === 'text' && cell.short !== undefined
+    ? { kind: 'text', text: cell.short, ...(cell.color === undefined ? {} : { color: cell.color }) }
+    : cell));
+  return { ...tag, cells };
 }
 
 /**
@@ -227,6 +247,8 @@ export interface AxisBadge {
   y: number;
   text: string;
   color: string;
+  /** How strongly it is drawn: 1 when left out; less for an order not on the book. */
+  alpha?: number;
 }
 
 /**
@@ -247,7 +269,17 @@ export function spreadAxisBadges<T extends { y: number }>(badges: readonly T[], 
  * with its text in the ink that reads on it, or, where the theme outlines the
  * values on its axis, outlined in that colour. Drawn after the axis, over its labels.
  */
-export function drawAxisBadge(ctx: CanvasRenderingContext2D, y: number, text: string, color: string, viewport: ViewportState, theme: Theme): void {
+export function drawAxisBadge(ctx: CanvasRenderingContext2D, y: number, text: string, color: string, viewport: ViewportState, theme: Theme, alpha = 1): void {
+  const was = ctx.globalAlpha;
+  ctx.globalAlpha = was * alpha;
+  try {
+    drawBadge(ctx, y, text, color, viewport, theme);
+  } finally {
+    ctx.globalAlpha = was;
+  }
+}
+
+function drawBadge(ctx: CanvasRenderingContext2D, y: number, text: string, color: string, viewport: ViewportState, theme: Theme): void {
   const { chartRect } = viewport;
   const x = chartRect.x + chartRect.width + 1;
   const top = Math.round(y) - AXIS_LABEL_HEIGHT / 2;

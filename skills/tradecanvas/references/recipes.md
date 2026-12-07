@@ -363,6 +363,7 @@ chart.on('executionError', (e) => { if (e.payload.clientOrderId === sent?.client
 // draws the true cumulative delta from such bars (an estimate from the close where they do not say). BinanceAdapter fills both in.
 // new PaperExecutionAdapter({ fillSize: 2 }) fills a limit order in parts, two at each price that reaches it:
 // the order stays in chart.getOrders() with its filledQuantity, each part is an 'executionFill' with what it left in `remaining`;
+// an adapter's order carries `state` ('submitted' | 'working' | 'triggered' | 'rejected') and `rejectReason`: its tag and its panel row say so;
 // 'ioc' then fills what there is and drops the rest (its fill says how much in `dropped`), 'fok' larger than the size is refused;
 // market and stop orders fill whole
 // new PaperExecutionAdapter({ positions: 'net' }) keeps one net position, as a futures account does

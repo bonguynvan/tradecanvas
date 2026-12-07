@@ -138,6 +138,26 @@ const SCENES = {
     return s;
   },
 
+  /**
+   * Orders in each state a broker gives, the account panel open on them: one sent, one working,
+   * a triggered stop-limit, and one refused with a long reason. The refused and the sent are faint.
+   */
+  async orderStates() {
+    const s = await widget({ trading: true });
+    const last = lastClose(s.chart);
+    s.chart.setOrders([
+      { id: 'sent', side: 'buy', type: 'limit', price: last * 0.996, quantity: 1, state: 'submitted' },
+      { id: 'work', side: 'buy', type: 'limit', price: last * 0.992, quantity: 2 },
+      { id: 'trig', side: 'sell', type: 'limit', label: 'LIMIT', price: last * 1.004, quantity: 1, state: 'triggered' },
+      { id: 'rej', side: 'sell', type: 'stop', price: last * 1.008, stopPrice: last * 1.008, quantity: 3, ocoGroup: 'exit', state: 'rejected', rejectReason: 'Insufficient margin for this order at the trigger price' },
+    ]);
+    s.widget.toggleAccountPanel(true);
+    // Its code loads when first opened: wait for the panel, then show its orders.
+    for (let i = 0; i < 50 && !document.querySelector('.tcw-account-tab'); i++) await new Promise((done) => setTimeout(done, 20));
+    [...document.querySelectorAll('.tcw-account-tab')].find((tab) => /Orders/.test(tab.textContent ?? ''))?.click();
+    return s;
+  },
+
   /** Four linked charts; the audit puts the pointer on the first. */
   async linkedGrid() {
     const symbols = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT'];

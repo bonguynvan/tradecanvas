@@ -210,6 +210,41 @@ chart.on('ordersChange', (e) => console.log(e.payload.orders[0]?.filledQuantity)
   <code>filledQuantity</code> in <code>orders</code>, and a <code>fill</code> for each.
 </p>
 
+<h3 id="order-state">Where an order stands</h3>
+<p>
+  An adapter says where each order stands with its broker in its <code>state</code>. An order with none is
+  <code>'working'</code>: on the book, waiting for its price.
+</p>
+<ul>
+  <li><code>'submitted'</code>: sent, and not yet taken onto the book. Its tag says "Sent".</li>
+  <li><code>'triggered'</code>: a stop or a stop-limit whose stop was reached, now worked; a stop-limit works as a limit at
+    its price. Its tag says "Triggered". The paper account marks a stop-limit so once its stop is reached.</li>
+  <li><code>'rejected'</code>: refused, when it was sent or when its stop was reached (a trigger reject), with the broker's
+    words in <code>rejectReason</code>. Its tag says "Rejected" and the start of the reason (the word alone where the
+    tag would not fit the plot). It stays on the chart until
+    the adapter leaves it out of its orders; its × still asks to cancel it, which an adapter can take as clearing it.</li>
+</ul>
+<p>
+  The widget's account panel writes the state beside the order's type, with the whole reason, and its Log writes a
+  refusal once, with the reason, and no cancellation as the order goes. An order sent or refused waits at no price: its
+  lines and its price on the axis are drawn faint while its tag stays readable, they cannot be dragged, and the depth
+  ladder does not mark it.
+</p>
+<p>
+  An adapter that also raises an <code>executionError</code> for a refusal (for the toast, or the order ticket) names the
+  order in it: <code>orderId</code> for one already listed, or the <code>clientOrderId</code> it was sent with, which an
+  order listed can carry too. The Log then writes that refusal once, whichever comes first. An error about a change to
+  an order (its <code>command</code> an <code>'orderModify'</code> or an <code>'orderCancel'</code>) is logged, but the
+  order stays working: it is not taken as refused.
+</p>
+<pre><code>{`// an adapter of your own, telling its 'orders' listeners as its broker answers
+emit('orders', [
+  { id: 'a1', side: 'buy', type: 'limit', price: 64_000, quantity: 1, state: 'submitted' },
+  { id: 'a2', side: 'sell', type: 'limit', price: 66_500, quantity: 1, state: 'triggered' },
+  { id: 'a3', side: 'sell', type: 'stop', price: 63_000, stopPrice: 63_000, quantity: 1,
+    state: 'rejected', rejectReason: 'Insufficient margin' },
+])`}</code></pre>
+
 <h3 id="take-profit-levels">Taking profit in parts</h3>
 <p>
   A position can be taken off in parts. <code>takeProfits</code> on an order's intent, or on a position

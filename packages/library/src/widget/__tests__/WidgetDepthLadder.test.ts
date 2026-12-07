@@ -186,6 +186,17 @@ describe('WidgetDepthLadder', () => {
     expect(host.querySelector('.tcw-ladder-body')!.hasAttribute('aria-description')).toBe(false);
   });
 
+  // A refused order, or one sent and not yet taken, does not wait at its price.
+  it('marks only the orders on the book at their rows', () => {
+    ladder.setOrders([
+      { id: 'w', side: 'buy', type: 'limit', price: 99, quantity: 2, state: 'triggered' },
+      { id: 'r', side: 'buy', type: 'limit', price: 98, quantity: 5, state: 'rejected', rejectReason: 'No margin' },
+      { id: 's', side: 'sell', type: 'limit', price: 101, quantity: 7, state: 'submitted' },
+    ]);
+    const marks = [...host.querySelectorAll('.tcw-ladder-own')].map((el) => el.textContent);
+    expect(marks).toEqual(['2']);
+  });
+
   it('says when there is no book', () => {
     ladder.setData(null);
     expect(host.querySelector('.tcw-ladder-empty')?.textContent).toBe('No order-book data');

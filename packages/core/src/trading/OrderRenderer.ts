@@ -1,6 +1,6 @@
 import type { TradingOrder, TradingConfig, ViewportState, Theme } from '@tradecanvas/commons';
 import { priceToY } from '../viewport/ScaleMapping.js';
-import { UI_ICONS, orderQuantityText, priceTagText } from '@tradecanvas/commons';
+import { UI_ICONS, isOffBook, orderQuantityText, priceTagText } from '@tradecanvas/commons';
 import type { LineButton } from './lineButtons.js';
 import { inPlot, levelLine } from './plot.js';
 import { amountAt, amountDecimals, formatAmount } from './positionFormat.js';
@@ -40,6 +40,38 @@ const STOP_STAMP = 'STOP';
 /** Where a dragged order was: dotted and faint. */
 const GHOST_DASH = [2, 4];
 const GHOST_ALPHA = 0.3;
+/** An order sent and not yet on the book, or refused: its lines this faint. */
+const OFF_BOOK_ALPHA = 0.5;
+/** The most of a refusal's reason a tag holds; the row in the account panel has all of it. */
+const TAG_REASON_CHARS = 32;
+
+/** What an order's tag says of where it stands, after its kind: nothing for one working on the book. */
+const STATE_WORDS: Record<NonNullable<TradingOrder['state']>, string | null> = {
+  submitted: 'Sent',
+  working: null,
+  triggered: 'Triggered',
+  rejected: 'Rejected',
+};
+
+/** Whether an order's lines can be dragged: it lets them be, and it is on the book. */
+export function canMove(order: Pick<TradingOrder, 'draggable' | 'state'>): boolean {
+  return order.draggable !== false && !isOffBook(order);
+}
+
+/** The word for where an order stands, without a reason ("Rejected"); null for one working. */
+function stateWord(order: Pick<TradingOrder, 'state'>): string | null {
+  return order.state ? STATE_WORDS[order.state] ?? null : null;
+}
+
+/** The words on an order's tag for where it stands ("Triggered", "Rejected: Insufficient margin"); null for one working. */
+export function orderStateText(order: Pick<TradingOrder, 'state' | 'rejectReason'>): string | null {
+  const word = stateWord(order);
+  if (word === null || order.state !== 'rejected') return word;
+  // On one line, and cut by characters: half of one would draw as a broken glyph.
+  const reason = Array.from(typeof order.rejectReason === 'string' ? order.rejectReason.replace(/\s+/g, ' ').trim() : '');
+  if (reason.length === 0) return word;
+  return `${word}: ${reason.length > TAG_REASON_CHARS ? `${reason.slice(0, TAG_REASON_CHARS - 1).join('')}…` : reason.join('')}`;
+}
 
 /** The words for an order's kind ("Buy limit", "Sell stop limit"), or its own label's for a stop or a target. */
 export function orderKindText(order: Pick<TradingOrder, 'side' | 'type' | 'label'>): string {
@@ -108,6 +140,9 @@ export class OrderRenderer {
     for (const order of orders) {
       const y = priceToY(priceOf(order, dragState), viewport);
       const color = order.side === 'buy' ? colors.buy : colors.sell;
+      // Not on the book: drawn, so the trader sees what was sent or refused, but not as an order that waits.
+      const alpha = isOffBook(order) ? OFF_BOOK_ALPHA : 1;
+      ctx.globalAlpha = alpha;
       if (inPlot(y, viewport)) levelLine(ctx, viewport, y, color, ORDER_DASH);
       // Where a stop-limit begins to work: a price of the order's own, in its colour.
       const stop = stopOf(order, dragState);
@@ -118,9 +153,9 @@ export class OrderRenderer {
       for (const was of ghosts) {
         const wasY = was === undefined ? NaN : priceToY(was, viewport);
         if (!inPlot(wasY, viewport)) continue;
-        ctx.globalAlpha = GHOST_ALPHA;
+        ctx.globalAlpha = alpha * GHOST_ALPHA;
         levelLine(ctx, viewport, wasY, color, GHOST_DASH);
-        ctx.globalAlpha = 1;
+        ctx.globalAlpha = alpha;
       }
       for (const [price, stopColor] of [[order.stopLoss, colors.loss], [order.takeProfit, colors.profit]] as const) {
         const stopY = price === undefined ? NaN : priceToY(price, viewport);
@@ -131,6 +166,7 @@ export class OrderRenderer {
         if (inPlot(levelY, viewport)) levelLine(ctx, viewport, levelY, colors.profit, PLANNED_DASH);
       }
     }
+    ctx.globalAlpha = 1;
   }
 
   /**
@@ -152,19 +188,25 @@ export class OrderRenderer {
           { kind: 'stamp', text: orderQuantityText(order) },
           { kind: 'text', text: orderKindText(order) },
         ];
+        // Where it stands with the broker, where that is not simply working.
+        // Where the tag does not fit, the state alone, without the reason.
+        const state = orderStateText(order);
+        const word = stateWord(order);
+        if (state !== null) cells.push(word === null || state === word ? { kind: 'text', text: state } : { kind: 'text', text: state, short: word });
         // One of a group where one cancels the others: its filling takes the rest off.
         if (order.ocoGroup) cells.push({ kind: 'text', text: 'OCO' });
         if (config.lineButtons?.cancel !== false && !isDragged(order, dragState)) {
           cells.push({ kind: 'button', icon: UI_ICONS.x, action: { type: 'cancelOrder', orderId: order.id } });
         }
-        const grab = order.draggable === false ? undefined : { kind: 'order' as const, orderId: order.id };
+        // Not on the book, it has no price there to move.
+        const grab = !canMove(order) ? undefined : { kind: 'order' as const, orderId: order.id };
         tags.push({ y, color: order.side === 'buy' ? colors.buy : colors.sell, cells, grab });
       }
       // A stop-limit's stop says what it is, and takes its own line: the stop moves alone, the order by its own.
       const trigger = stopOf(order, dragState);
       const triggerY = trigger === undefined ? NaN : priceToY(trigger, viewport);
       if (inPlot(triggerY, viewport)) {
-        const grab = order.draggable === false ? undefined : { kind: 'orderStop' as const, orderId: order.id };
+        const grab = !canMove(order) ? undefined : { kind: 'orderStop' as const, orderId: order.id };
         stops.push({ y: triggerY, color: order.side === 'buy' ? colors.buy : colors.sell, cells: [{ kind: 'stamp', text: STOP_STAMP }], grab });
       }
       // What its stop and its target would make is of what is left of it: what has filled is a position, with tags of its own.
@@ -203,7 +245,7 @@ export class OrderRenderer {
     dragState: DragState | null,
   ): void {
     for (const badge of this.axisBadges(orders, viewport, config, dragState)) {
-      drawAxisBadge(ctx, badge.y, badge.text, badge.color, viewport, theme);
+      drawAxisBadge(ctx, badge.y, badge.text, badge.color, viewport, theme, badge.alpha);
     }
   }
 
@@ -213,10 +255,12 @@ export class OrderRenderer {
     const badges: AxisBadge[] = [];
     for (const order of orders) {
       const color = order.side === 'buy' ? colors.buy : colors.sell;
+      // Faint, as its line is, for one not on the book.
+      const faint = isOffBook(order) ? { alpha: OFF_BOOK_ALPHA } : {};
       // The order's price, and a stop-limit's stop.
       for (const price of [priceOf(order, dragState), stopOf(order, dragState)]) {
         const y = price === undefined ? NaN : priceToY(price, viewport);
-        if (price !== undefined && inPlot(y, viewport)) badges.push({ y, text: priceTagText(price, viewport, config.pricePrecision), color });
+        if (price !== undefined && inPlot(y, viewport)) badges.push({ y, text: priceTagText(price, viewport, config.pricePrecision), color, ...faint });
       }
     }
     return badges;
@@ -229,7 +273,7 @@ export class OrderRenderer {
     tolerance: number,
   ): TradingOrder | null {
     for (const order of orders) {
-      if (order.draggable === false) continue;
+      if (!canMove(order)) continue;
       const orderY = priceToY(order.price, viewport);
       if (Math.abs(y - orderY) <= tolerance) return order;
     }

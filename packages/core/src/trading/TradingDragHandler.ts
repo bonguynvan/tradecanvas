@@ -1,6 +1,6 @@
 import type { TradingOrder, TradingPosition, ViewportState, Point } from '@tradecanvas/commons';
 import { priceToY, yToPrice } from '../viewport/ScaleMapping.js';
-import { stopOf, type DragState } from './OrderRenderer.js';
+import { canMove, stopOf, type DragState } from './OrderRenderer.js';
 import { inPlot } from './plot.js';
 import { boundsWithRoom, onGrid, withinBounds, type PriceBounds, type PriceRounding } from '../viewport/priceGrid.js';
 
@@ -48,7 +48,7 @@ export class TradingDragHandler {
       const y = priceToY(price, viewport);
       return inPlot(y, viewport) && Math.abs(pos.y - y) <= tolerance;
     };
-    const order = orders.find((o) => o.draggable !== false && near(o.price));
+    const order = orders.find((o) => canMove(o) && near(o.price));
     // A stop-limit's stop is a line of its own: of an order's two lines, the nearer to the press.
     const stopped = this.nearestStop(pos, orders, viewport, tolerance);
     if (stopped && (!order || stopped.distance < Math.abs(pos.y - priceToY(order.price, viewport)))) return this.beginOrderStop(stopped.order, pos.y);
@@ -76,7 +76,7 @@ export class TradingDragHandler {
 
   /** Drag `order`'s line, pressed at `y`. */
   beginOrder(order: TradingOrder, y: number): boolean {
-    if (order.draggable === false) return false;
+    if (!canMove(order)) return false;
     // A stop-limit takes its stop with it: how far apart the two are is kept, at the day's limits too.
     const stop = stopOf(order, null);
     const state: DragState = { orderId: order.id, sourceType: 'order', startPrice: order.price, currentPrice: order.price };
@@ -86,7 +86,7 @@ export class TradingDragHandler {
   /** Drag the stop of a stop-limit `order`, pressed at `y`: the stop alone, the order where it is. */
   beginOrderStop(order: TradingOrder, y: number): boolean {
     const stop = stopOf(order, null);
-    if (order.draggable === false || stop === undefined) return false;
+    if (!canMove(order) || stop === undefined) return false;
     return this.start({ orderId: order.id, sourceType: 'orderStop', startPrice: stop, currentPrice: stop }, y);
   }
 
@@ -94,7 +94,7 @@ export class TradingDragHandler {
   private nearestStop(pos: Point, orders: readonly TradingOrder[], viewport: ViewportState, tolerance: number): { order: TradingOrder; distance: number } | null {
     let nearest: { order: TradingOrder; distance: number } | null = null;
     for (const order of orders) {
-      const stop = order.draggable === false ? undefined : stopOf(order, null);
+      const stop = !canMove(order) ? undefined : stopOf(order, null);
       if (stop === undefined) continue;
       const y = priceToY(stop, viewport);
       const distance = Math.abs(pos.y - y);
