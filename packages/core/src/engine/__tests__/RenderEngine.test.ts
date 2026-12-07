@@ -144,6 +144,22 @@ describe('RenderEngine — two canvases', () => {
     }
   });
 
+  // The heatmap's bid and ask cells are the candles' colours: a profile in the same two read as more of the book.
+  it.each([
+    ['in a neutral colour over the liquidity heatmap', true],
+    ['in its own colours with no heatmap', false],
+  ])('draws the volume profile %s', (_, heatmap) => {
+    const { ctx } = makeContext();
+    const profile = vi.fn();
+    ctx.volumeProfile = { render: profile, isVisible: () => true } as unknown as RenderContext['volumeProfile'];
+    ctx.depthHeatmap = { render: () => {}, isVisible: () => heatmap } as unknown as RenderContext['depthHeatmap'];
+    engine.setRenderContext(ctx);
+    engine.start();
+    runFrame();
+    expect(profile).toHaveBeenCalled();
+    expect(profile.mock.calls.at(-1)![4]).toEqual({ neutral: heatmap });
+  });
+
   it('a hover repaints only the top canvas', () => {
     const { ctx, scene, top } = makeContext();
     engine.setRenderContext(ctx);

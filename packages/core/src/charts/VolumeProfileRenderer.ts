@@ -18,6 +18,12 @@ import { PROFILE_ROW_ALPHA } from '../style/profileRows.js';
  *     viewport.
  *   - No look-ahead: only bars currently inside `visibleRange` contribute.
  */
+/** How a volume profile is drawn in one frame. */
+export interface VolumeProfileDraw {
+  /** Each row whole in a neutral colour: drawn over the liquidity heatmap. */
+  readonly neutral?: boolean;
+}
+
 export class VolumeProfileRenderer {
   private visible = false;
   /** Number of horizontal buckets the visible price range is split into. */
@@ -44,7 +50,12 @@ export class VolumeProfileRenderer {
    */
   setRightInset(px: number): void { this.rightInset = Number.isFinite(px) && px > 0 ? px : 0; }
 
-  render(ctx: CanvasRenderingContext2D, data: DataSeries, viewport: ViewportState, theme: Theme): void {
+  /**
+   * Draw the profile. `neutral`: each row whole in the theme's secondary text colour, not
+   * split into rising and falling volume. Over the liquidity heatmap, whose bid and ask cells
+   * are the candles' colours, rows in those two read as more of the book.
+   */
+  render(ctx: CanvasRenderingContext2D, data: DataSeries, viewport: ViewportState, theme: Theme, options: VolumeProfileDraw = {}): void {
     if (!this.visible || data.length === 0) return;
 
     const { from, to } = viewport.visibleRange;
@@ -108,12 +119,16 @@ export class VolumeProfileRenderer {
       const upW = (upBuckets[b] * inv) * profileWidth;
       const downW = (downBuckets[b] * inv) * profileWidth;
 
+      if (options.neutral) {
+        ctx.fillStyle = theme.textSecondary;
+        ctx.fillRect(profileRight - totalW, row.top + 0.5, totalW, row.height - 1);
+      }
       // Layered: green block first, red stacks on top of it horizontally.
-      if (upW > 0) {
+      if (!options.neutral && upW > 0) {
         ctx.fillStyle = theme.candleUp;
         ctx.fillRect(profileRight - upW, row.top + 0.5, upW, row.height - 1);
       }
-      if (downW > 0) {
+      if (!options.neutral && downW > 0) {
         ctx.fillStyle = theme.candleDown;
         ctx.fillRect(profileRight - totalW, row.top + 0.5, downW, row.height - 1);
       }
