@@ -101,7 +101,8 @@ ALMA, `linreg`, the stochastic, MFI, OBV and `sar` give the values of the built-
 
 A run stops a script at the bar that goes past one of its limits, and says which in `errors` (`limit: 'loop' | 'array' | 'time'`):
 
-- **Loop steps**: `loop()`, called once each time round a loop, counts the bar's steps; past a million (`loopSteps`) the bar stops, so a loop that never ends does not hang the chart.
+- **Loop steps**: `loop()`, called once each time round a loop, counts the bar's steps; past a million (`loopSteps`) the bar stops, so a loop that never ends does not hang the chart. `loop(n)` counts `n` steps, for work done at once (a list of `n` sorted). The `ta` sums that read a window of values each bar (`median`, `highest`, `pivothigh`, `correlation`…) count the values they read.
+- **Windows**: a `ta` sum that keeps a window of values (`sma`, `highest`, `median`, `valuewhen`…) keeps at most 5,000 bars (`MAX_PERIOD`), as Pine's; a longer one throws when it is made, before it takes its memory. One that keeps none (`ema`, `rma`, `atr`) takes any length.
 - **Lists**: a `state.array` holds at most 100,000 numbers (`arraySize`). A list that takes a number every bar and is never cut needs a larger `arraySize` on a longer chart, or a `shift()` to keep it short.
 - **Time**: with `runMs` set, a `load`, `tick` or `next` that is past that many ms after a bar stops there.
 
@@ -124,7 +125,7 @@ chart.registerIndicator(scriptWorkerIndicator(emaCross, {
 }))
 ```
 
-The page sends the bars once, then one bar a tick, and draws the points the worker sends back from that bar on; until the first answer the indicator draws nothing. A worker that does not answer one request within `timeoutMs` (5 seconds unless set, the first load of the bars included) is stopped: the script it hung on says so (`limit: 'time'`) and loads again only for other inputs or other bars; the others load again in a new worker. A removed indicator's run goes with it, and the worker once it runs nothing. The setup also runs once on the page, to know what the script draws. `limits` are passed on to the worker's runs.
+The page sends the bars once, then one bar a tick, and draws the points the worker sends back from that bar on; until the first answer the indicator draws nothing. A worker that does not answer one request within `timeoutMs` (5 seconds unless set, the first load of the bars included) is stopped: the script it hung on says so (`limit: 'time'`) and loads again only for other inputs, or bars that do not go on from the ones it hung on (another symbol or interval), not on each tick; the others load again in a new worker. A removed indicator's run goes with it, and the worker once it runs nothing. The setup also runs once on the page, to know what the script draws. `limits` are passed on to the worker's runs.
 
 ## Scripts made of a source
 
@@ -148,7 +149,12 @@ try {
 - `chart.replaceIndicator` registers it and puts it in the place of the version drawn before, which is drawn till the new one's values are in. The instance keeps its id, pane, style and the inputs it still has.
 - `scriptFromWorkerNow({ id, source, descriptor, spawn })` is there at once, with the `descriptor` kept from before (`plugin.descriptor`, plain data): register saved scripts with it before a layout that draws them is restored. A descriptor that is not a script's throws a `TypeError`: ask `scriptFromWorker` again then, and when the compiler is a newer one.
 - `errorAtLine(error, line)` says which line of the source an error stopped on, in `resolve` or on a bar; `errors` tells it as `line`.
-- A worker runs code made of text if your `resolve` does: serve the worker's file with a policy of its own (`default-src 'none'; script-src 'self' 'unsafe-eval'`), which also keeps the script off the network.
+- A worker runs code made of text if your `resolve` does: serve the worker's file with a policy of its own (`default-src 'none'; script-src 'self' 'unsafe-eval'`), which also keeps the script off the network. The policy is needed even when the worker takes `fetch` and the like off its scope: `import()` is syntax, which nothing in the worker can take away, and the policy is what keeps it to your own files.
+- One script to a worker: `spawn` starts a new worker each time it is called. A worker given to several scripts would let one read the sources and bars sent for another.
+
+### What the page takes from a worker
+
+The page reads a worker's answers as code it did not write may have sent them. It takes only the answer to the oldest request waiting, of that run; a field of another type, a point of a bar it was not sent, more drawings or errors than a run keeps, or an answer nobody asked for stops the worker and every run in it (the error says why), and those load again only as one that hung does. Text past 4,096 characters is cut, and a colour that is no colour (one with a quote, a colon or `url(`) is left out, so nothing a script draws makes the page load anything.
 
 ## Not there yet
 

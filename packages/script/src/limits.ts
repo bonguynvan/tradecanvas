@@ -45,6 +45,12 @@ export function limitsOf(given: ScriptLimits = {}): Required<ScriptLimits> {
   return limits;
 }
 
+/** Count `steps` loop steps on the bar; past the run's `loopSteps` the bar is stopped. */
+export function countSteps(scope: Scope, steps: number): void {
+  scope.steps += steps;
+  if (scope.steps > scope.limits.loopSteps) overLimit(scope, 'loop', `a bar takes at most ${scope.limits.loopSteps} loop steps`);
+}
+
 /**
  * Stop the bar for `limit`. The run keeps it too, so a script that catches
  * the error and goes on is stopped all the same once the bar returns.

@@ -232,9 +232,10 @@ export interface ScriptSetup<V> {
   /**
    * Count one step of a loop, on a bar: call it once each time round. Past
    * the run's `loopSteps` (a million unless set) the script stops at that
-   * bar, so a loop that never ends is stopped.
+   * bar, so a loop that never ends is stopped. `loop(n)` counts `n` steps,
+   * for work done at once: a list of `n` sorted or copied.
    */
-  loop(): void;
+  loop(steps?: number): void;
   readonly state: {
     /** A value kept from bar to bar: a number, a text, or a handle (a drawing's), put back as it was on a tick. */
     var<T>(init: T): Var<T>;

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { IndicatorConfig, IndicatorOutput } from '@tradecanvas/commons';
-import { defineScript, ScriptRun, scriptIndicator } from '../index.js';
+import { defineScript, ScriptRun, scriptIndicator, ta } from '../index.js';
 import { seededBars } from './bars.js';
 
 const BARS = seededBars(60);
@@ -252,3 +252,117 @@ describe('limits through the indicator', () => {
     expect((out.meta as { errors: { bar: number; limit?: string }[] }).errors[0]).toMatchObject({ bar: 4, limit: 'loop' });
   });
 });
+
+// A script made of a source someone else wrote may ask the runtime for work no loop of its own counts.
+describe('work the runtime does for a script, counted as loop steps', () => {
+  it('counts what loop(n) is told, for work done at once', () => {
+    const big = defineScript({
+      id: 'big', name: 'Big',
+      setup({ plot, loop }) {
+        const line = plot('x');
+        return (bar) => {
+          loop(bar.index === 3 ? 1001 : 10);
+          line.set(1);
+        };
+      },
+    });
+    const run = new ScriptRun(big, {}, { limits: { loopSteps: 1000 } });
+    run.load(BARS);
+    expect(run.errors[0]).toMatchObject({ bar: 3, limit: 'loop' });
+  });
+
+  it('takes loop(Infinity) as past any limit, and a step for one of no number', () => {
+    const odd = defineScript({
+      id: 'odd', name: 'Odd',
+      setup({ plot, loop }) {
+        const line = plot('x');
+        return (bar) => {
+          loop(bar.index === 2 ? Number.POSITIVE_INFINITY : Number.NaN);
+          line.set(1);
+        };
+      },
+    });
+    const run = new ScriptRun(odd, {}, { limits: { loopSteps: 5 } });
+    run.load(BARS);
+    expect(run.errors[0]).toMatchObject({ bar: 2, limit: 'loop' });
+  });
+
+  it('counts a window of values a sum reads each bar', () => {
+    const medians = defineScript({
+      id: 'medians', name: 'Medians',
+      setup({ plot }) {
+        const a = ta.median(40);
+        const b = ta.median(40);
+        const line = plot('x');
+        return (bar) => {
+          line.set(a(bar.close) + b(bar.close));
+        };
+      },
+    });
+    const run = new ScriptRun(medians, {}, { limits: { loopSteps: 70 } });
+    run.load(BARS);
+    expect(run.errors[0]).toMatchObject({ bar: 39, limit: 'loop' });
+  });
+
+  it('counts the values a highest and a pivot read each bar', () => {
+    const reads = defineScript({
+      id: 'reads', name: 'Reads',
+      setup({ plot }) {
+        const high = ta.highest(30);
+        const top = ta.pivothigh(20, 20);
+        const line = plot('x');
+        return (bar) => {
+          line.set(high(bar.high) + top(bar.high));
+        };
+      },
+    });
+    const run = new ScriptRun(reads, {}, { limits: { loopSteps: 60 } });
+    run.load(BARS);
+    expect(run.errors[0]).toMatchObject({ bar: 40, limit: 'loop' });
+  });
+
+  it('refuses a length no chart has bars for, before it takes the memory', () => {
+    const huge = defineScript({
+      id: 'huge', name: 'Huge',
+      setup({ plot }) {
+        const avg = ta.sma(1e9);
+        const line = plot('x');
+        return (bar) => {
+          line.set(avg(bar.close));
+        };
+      },
+    });
+    expect(() => new ScriptRun(huge, {}).load(BARS)).toThrow(/at most 5000 bars/);
+  });
+
+  it('refuses an occurrence of a value further back than a window', () => {
+    const far = defineScript({
+      id: 'far', name: 'Far',
+      setup({ plot }) {
+        const when = ta.valuewhen(3e8);
+        const line = plot('x');
+        return (bar) => {
+          line.set(when(bar.close > bar.open, bar.close));
+        };
+      },
+    });
+    expect(() => new ScriptRun(far, {}).load(BARS)).toThrow(/at most 5000 back/);
+  });
+
+  it('takes any length for a sum that keeps no window', () => {
+    const long = defineScript({
+      id: 'long', name: 'Long',
+      setup({ plot }) {
+        const avg = ta.ema(10_000);
+        const line = plot('x');
+        return (bar) => {
+          line.set(avg(bar.close));
+        };
+      },
+    });
+    const run = new ScriptRun(long, {});
+    run.load(BARS);
+    expect(run.errors).toEqual([]);
+  });
+});
+

@@ -1,7 +1,8 @@
 import type { IndicatorDescriptor, IndicatorPlugin } from '@tradecanvas/commons';
 import type { ScriptLimit } from '../limits.js';
-import type { DescribeRequest, ScriptWorkerResponse } from './messages.js';
+import type { DescribeRequest } from './messages.js';
 import { readDescriptor } from './readDescriptor.js';
+import { readFailed } from './readResponse.js';
 import { checkedOptions, timeoutOf, workerIndicator, type ScriptWorkerOptions } from './scriptWorkerIndicator.js';
 
 /** A script made of its source in the worker, which makes scripts of sources (`serveScripts`, `resolve`). */
@@ -33,10 +34,14 @@ function checked(options: ScriptSourceOptions, caller: string): void {
   checkedOptions(options, caller);
 }
 
-/** What the worker answered: what the source draws, or a throw of why it is no script. */
-function descriptorIn(response: ScriptWorkerResponse, id: string): IndicatorDescriptor {
-  if (response.type === 'described') return readDescriptor(response.descriptor, id);
-  if (response.type === 'failed') throw new ScriptSourceError(response.message, response);
+/** What the worker answered: what the source draws, or a throw of why it is no script; each read as a worker's answer may be anything. */
+function descriptorIn(response: unknown, id: string): IndicatorDescriptor {
+  const { type, seq, descriptor } = (typeof response === 'object' && response !== null ? response : {}) as { type?: unknown; seq?: unknown; descriptor?: unknown };
+  if (seq === 0 && type === 'described') return readDescriptor(descriptor, id);
+  if (seq === 0 && type === 'failed') {
+    const failed = readFailed(response, 'it');
+    throw new ScriptSourceError(failed.message, failed);
+  }
   throw new ScriptSourceError('the worker did not say what the script draws');
 }
 
@@ -57,7 +62,7 @@ function describe(options: ScriptSourceOptions): Promise<IndicatorDescriptor> {
     }
     worker.addEventListener('message', (event) => {
       try {
-        resolve(descriptorIn(event.data as ScriptWorkerResponse, id));
+        resolve(descriptorIn(event.data, id));
       } catch (error) {
         reject(error as Error);
       }

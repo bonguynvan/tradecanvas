@@ -1,7 +1,7 @@
 import { Ring } from '../Ring.js';
 import { cell } from '../scope.js';
 import { windowOf } from './averages.js';
-import { num, whole, type Step } from './common.js';
+import { num, whole, windowed, type Step } from './common.js';
 
 /*
  * Sums over a window of the last `period` values. As the simple average, a
@@ -12,7 +12,7 @@ import { num, whole, type Step } from './common.js';
 
 /** A sum over each whole window of `p` values. */
 function overWindow(period: number, of: (values: number[], p: number) => number): Step {
-  const p = whole(period);
+  const p = windowed(period);
   const ring = new Ring(p);
   return (value) => {
     ring.push(num(value));
@@ -84,7 +84,7 @@ export function percentileLinearInterpolation(period: number, percentage: number
 
 /** How many of the `period` values before this one are at or under it, as a percentage. */
 export function percentrank(period: number): Step {
-  const p = whole(period);
+  const p = windowed(period);
   const ring = new Ring(p + 1);
   return (value) => {
     ring.push(num(value));
@@ -121,7 +121,7 @@ export function variance(period: number): Step {
 
 /** How closely two values move together over the last `period` bars, from -1 to 1; none while either stays flat. */
 export function correlation(period: number): (a: number, b: number) => number {
-  const p = whole(period);
+  const p = windowed(period);
   const as = new Ring(p);
   const bs = new Ring(p);
   return (a, b) => {
@@ -147,7 +147,7 @@ export function correlation(period: number): (a: number, b: number) => number {
 /** The least-squares line through the last `period` values (2 to 5000), read at the newest (or `offset` bars before it), as the built-in LSMA. */
 export function linreg(period: number, offset = 0): Step {
   const back = Math.max(-1000, Math.round(Number.isFinite(offset) ? offset : 0));
-  return overWindow(Math.min(MAX_WINDOW, Math.max(2, whole(period))), (values, p) => {
+  return overWindow(Math.max(2, whole(Math.min(MAX_WINDOW, period))), (values, p) => {
     const sx = (p * (p - 1)) / 2;
     const sxx = ((p - 1) * p * (2 * p - 1)) / 6;
     const denom = p * sxx - sx * sx;
@@ -164,7 +164,7 @@ export function linreg(period: number, offset = 0): Step {
 
 /** The Arnaud Legoux moving average, as the built-in ALMA: weights in a bell `offset` of the way along the window, `sigma` setting its width. */
 export function alma(period: number, offset = 0.85, sigma = 6): Step {
-  const p = Math.min(MAX_WINDOW, whole(period));
+  const p = whole(Math.min(MAX_WINDOW, period));
   // A setting that is no number is the default, as the built-in reads it.
   const m = Math.min(1, Math.max(0, Number.isFinite(offset) ? offset : 0.85)) * (p - 1);
   const s = p / Math.max(0.5, Number.isFinite(sigma) ? sigma : 6);

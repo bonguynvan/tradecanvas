@@ -11,7 +11,8 @@ import type { Script, ScriptInputs } from '../defineScript.js';
 import { limitsOf, type ScriptLimits } from '../limits.js';
 import type { ScriptError } from '../outputs.js';
 import { chartKey, describeScript, paramsKey, runOptionsOf } from '../scriptIndicator.js';
-import type { PatchResponse, ScriptWorkerRequest, ScriptWorkerResponse } from './messages.js';
+import type { PatchResponse, ScriptWorkerRequest } from './messages.js';
+import { readRunAnswer, type Awaited } from './readResponse.js';
 
 /** How long a request may go unanswered by default, in ms. */
 const DEFAULT_TIMEOUT_MS = 5000;
@@ -27,7 +28,8 @@ export interface ScriptWorkerOptions {
   /**
    * Start the worker that serves the script (its module calls
    * `serveScripts`). Called when first needed, and again after a worker
-   * was stopped.
+   * was stopped. Start a new one each call: a worker given to several
+   * scripts lets one read what is sent for another.
    */
   spawn: () => ScriptWorkerLike;
   /**
@@ -58,6 +60,13 @@ interface Entry {
   loading: boolean;
   /** Stopped: by a worker that hung on it, or one that could not run it. Loaded again only for other inputs or bars. */
   stopped: boolean;
+  /**
+   * Stopped by its worker: one that hung on it, or answered what no worker
+   * answers. Loaded again only for other inputs or bars that do not go on
+   * from these: a script that always hangs would otherwise start a worker
+   * on every tick.
+   */
+  held: boolean;
 }
 
 /** How the bars stand for what was sent: how many, and the last one. */
@@ -115,8 +124,8 @@ class ScriptWorkerIndicator extends IndicatorBase {
   private readonly entries = new WeakMap<IndicatorConfig, Entry>();
   /** The runs in the worker, by number. */
   private readonly runs = new Map<number, Entry>();
-  /** The run of each request not yet answered, in the order sent: the worker answers in that order. */
-  private pending: number[] = [];
+  /** Each request not yet answered, in the order sent: the worker answers in that order, and nothing else. */
+  private pending: Awaited[] = [];
   /** The instances whose answers came this task: the chart is asked once for each. */
   private readonly due = new Set<Entry>();
   private nextRun = 1;
@@ -156,6 +165,11 @@ class ScriptWorkerIndicator extends IndicatorBase {
    */
   calculate(data: DataSeries, config: IndicatorConfig): IndicatorOutput {
     const entry = this.entries.get(config);
+    if (entry?.held && entry.key === this.keyOf(config) && goesOn(entry.bars, data)) {
+      // Its worker hung on it, or broke the protocol: the bars ticking on start no other.
+      entry.bars = data;
+      return resized(entry.output, data.length);
+    }
     // Stopped, or waiting for an answer, or answered: the same bars are not sent again.
     const asked = entry && entry.key === this.keyOf(config) && (entry.stopped || (entry.sent !== '' && entry.sent === sentOf(data)));
     if (asked && sameBars(entry.bars, data)) {
@@ -181,8 +195,8 @@ class ScriptWorkerIndicator extends IndicatorBase {
     }
     for (let i = from; i < data.length; i++) {
       const type = i === entry.length - 1 ? 'tick' : 'next';
-      this.send(entry, { type, run: entry.run, seq: this.nextSeq++, bar: data[i] });
       if (type === 'next') entry.length = i + 1;
+      this.send(entry, { type, run: entry.run, seq: this.nextSeq++, bar: data[i] }, entry.length);
     }
     resized(prev, data.length);
     entry.sent = sentOf(data);
@@ -206,6 +220,7 @@ class ScriptWorkerIndicator extends IndicatorBase {
       sent: sentOf(data),
       loading: true,
       stopped: false,
+      held: false,
     };
     this.entries.set(config, entry);
     this.runs.set(entry.run, entry);
@@ -218,7 +233,7 @@ class ScriptWorkerIndicator extends IndicatorBase {
       params: { ...config.params },
       options: runOptionsOf(config, this.options.limits),
       bars: data.map((bar) => ({ ...bar })),
-    });
+    }, data.length);
     return entry;
   }
 
@@ -228,8 +243,9 @@ class ScriptWorkerIndicator extends IndicatorBase {
     this.worker?.postMessage({ type: 'drop', run: entry.run } satisfies ScriptWorkerRequest);
   }
 
-  private send(entry: Entry, request: ScriptWorkerRequest): void {
-    this.pending.push(entry.run);
+  /** `bars`: how many the run holds once the request is done. */
+  private send(entry: Entry, request: Exclude<ScriptWorkerRequest, { type: 'drop' | 'describe' }>, bars: number): void {
+    this.pending.push({ run: entry.run, seq: request.seq, bars });
     this.ensureWorker().postMessage(request);
     if (this.pending.length === 1) this.armTimer();
   }
@@ -238,7 +254,7 @@ class ScriptWorkerIndicator extends IndicatorBase {
     if (this.worker) return this.worker;
     const worker = this.options.spawn();
     worker.addEventListener('message', (event) => {
-      if (this.worker === worker) this.receive(event.data as ScriptWorkerResponse);
+      if (this.worker === worker) this.receive(event.data);
     });
     this.worker = worker;
     return worker;
@@ -258,9 +274,16 @@ class ScriptWorkerIndicator extends IndicatorBase {
     this.timer = setTimeout(() => this.timedOut(), this.timeoutMs);
   }
 
-  private receive(response: ScriptWorkerResponse): void {
-    // Asked on its own, never of a run.
-    if (response.type === 'described') return;
+  private receive(data: unknown): void {
+    const awaited = this.pending[0];
+    let response;
+    try {
+      // Only the answer to the oldest request: the worker answers in order, once each.
+      if (!awaited) throw new TypeError('not a script worker’s answer: no request was waiting');
+      response = readRunAnswer(data, awaited);
+    } catch (error) {
+      return this.brokeProtocol((error as Error).message);
+    }
     // Answered in the order sent: the oldest request is done, and the next has its own time.
     this.pending.shift();
     if (this.timer) clearTimeout(this.timer);
@@ -307,13 +330,13 @@ class ScriptWorkerIndicator extends IndicatorBase {
    */
   private timedOut(): void {
     this.timer = null;
-    const hung = this.pending[0];
+    const hung = this.pending[0]?.run;
     this.stopWorker();
     const runs = [...this.runs.values()];
     this.runs.clear();
     for (const entry of runs) {
       if (entry.run === hung) {
-        this.stop(entry, { bar: Math.max(0, entry.length - 1), message: `the script did not answer within ${this.timeoutMs} ms, and was stopped`, limit: 'time' });
+        this.stop(entry, { bar: Math.max(0, entry.length - 1), message: `the script did not answer within ${this.timeoutMs} ms, and was stopped`, limit: 'time' }, true);
       } else {
         entry.sent = '';
         entry.loading = false;
@@ -322,8 +345,24 @@ class ScriptWorkerIndicator extends IndicatorBase {
     }
   }
 
-  private stop(entry: Entry, error: ScriptError): void {
+  /**
+   * The worker sent what no worker of this package sends, or sent it
+   * unasked: what runs in it is not what was asked for. It is stopped, and
+   * every run it held with it; none starts another on its own.
+   */
+  private brokeProtocol(why: string): void {
+    this.stopWorker();
+    const runs = [...this.runs.values()];
+    this.runs.clear();
+    for (const entry of runs) {
+      this.stop(entry, { bar: Math.max(0, entry.length - 1), message: `the worker was stopped: ${why}` }, true);
+      this.recompute(entry);
+    }
+  }
+
+  private stop(entry: Entry, error: ScriptError, held = false): void {
     entry.stopped = true;
+    entry.held = held;
     entry.loading = false;
     this.runs.delete(entry.run);
     delete entry.output.pending;
