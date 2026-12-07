@@ -1022,6 +1022,7 @@ export const DA_MESSAGES: WidgetMessages = {
   'order.buyStop': 'Køb stop @ {price}',
   'order.sellStop': 'Sælg stop @ {price}',
   'order.refused': 'Mægleren afviste ordren: {reason}',
+  'order.reopenTicket': 'Åbn ordren igen',
   'order.noLivePrice': 'Ingen livepris: ordren blev ikke sendt',
   'order.kindNotTaken': 'Mægleren modtager ikke denne ordretype her',
   'confirm.close': 'Luk {side} {quantity} {symbol} til markedspris?',

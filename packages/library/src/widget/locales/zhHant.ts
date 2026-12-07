@@ -1010,6 +1010,7 @@ export const ZH_HANT_MESSAGES: WidgetMessages = {
   'order.buyStop': '停損買進 @ {price}',
   'order.sellStop': '停損賣出 @ {price}',
   'order.refused': '經紀商拒絕了委託：{reason}',
+  'order.reopenTicket': '重新開啟下單視窗',
   'order.noLivePrice': '沒有即時價格：訂單未送出',
   'order.kindNotTaken': '經紀商在此不接受這種訂單',
   'confirm.close': '以市價平掉 {side} {quantity} {symbol}？',

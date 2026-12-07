@@ -1010,6 +1010,7 @@ export const CS_MESSAGES: WidgetMessages = {
   'order.buyStop': 'Stop nákup @ {price}',
   'order.sellStop': 'Stop prodej @ {price}',
   'order.refused': 'Broker pokyn odmítl: {reason}',
+  'order.reopenTicket': 'Znovu otevřít pokyn',
   'order.noLivePrice': 'Žádná živá cena: příkaz nebyl odeslán',
   'order.kindNotTaken': 'Broker zde tento druh příkazu nepřijímá',
   'confirm.close': 'Uzavřít {side} {quantity} {symbol} za tržní cenu?',

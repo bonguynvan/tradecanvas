@@ -1010,6 +1010,7 @@ export const RO_MESSAGES: WidgetMessages = {
   'order.buyStop': 'Cumpărare stop @ {price}',
   'order.sellStop': 'Vânzare stop @ {price}',
   'order.refused': 'Brokerul a respins ordinul: {reason}',
+  'order.reopenTicket': 'Redeschide ordinul',
   'order.noLivePrice': 'Fără preț în timp real: ordinul nu a fost trimis',
   'order.kindNotTaken': 'Brokerul nu acceptă aici acest tip de ordin',
   'confirm.close': 'Închideți {side} {quantity} {symbol} la piață?',

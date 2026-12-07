@@ -1010,6 +1010,7 @@ export const ZH_MESSAGES: WidgetMessages = {
   'order.buyStop': '止损买入 @ {price}',
   'order.sellStop': '止损卖出 @ {price}',
   'order.refused': '经纪商拒绝了委托：{reason}',
+  'order.reopenTicket': '重新打开下单窗口',
   'order.noLivePrice': '没有实时价格：订单未发送',
   'order.kindNotTaken': '经纪商在此不接受这种订单',
   'confirm.close': '以市价平掉 {side} {quantity} {symbol}？',

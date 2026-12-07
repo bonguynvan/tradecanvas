@@ -2712,6 +2712,59 @@
   color: var(--tcw-red);
 }
 
+/* One that stays until it is closed (an order refused after its ticket was shut): its words, then a
+   button that does something of it and one that closes it, which take a press. */
+.tcw-toast.tcw-toast-held {
+  display: flex;
+  align-items: center;
+  gap: var(--tcw-space-4);
+  padding-block: var(--tcw-space-3);
+  padding-inline-end: var(--tcw-space-3);
+  text-align: start;
+  pointer-events: auto;
+}
+
+.tcw-toast-held .tcw-toast-text { flex: 1 1 auto; }
+
+.tcw-toast-action,
+.tcw-toast-close {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--tcw-control-h-sm);
+  border: 0;
+  border-radius: var(--tcw-control-radius);
+  font: inherit;
+  cursor: pointer;
+  transition: background var(--tcw-dur-fast) var(--tcw-ease), color var(--tcw-dur-fast) var(--tcw-ease);
+}
+
+.tcw-toast-action {
+  padding-inline: var(--tcw-space-4);
+  background: var(--tcw-active-bg);
+  color: var(--tcw-text);
+  font-weight: var(--tcw-weight-strong);
+  white-space: nowrap;
+}
+
+.tcw-toast-close {
+  width: var(--tcw-control-h-sm);
+  background: transparent;
+  color: var(--tcw-text-dim);
+}
+
+.tcw-toast-action:hover:not(:disabled) { background: var(--tcw-accent-soft); color: var(--tcw-accent); }
+/* Off while a ticket is open: it waits for that one to be shut. */
+.tcw-toast-action:disabled { color: var(--tcw-text-dim); cursor: default; }
+.tcw-toast-close:hover { background: var(--tcw-hover-bg); color: var(--tcw-text); }
+
+.tcw-toast-action:focus-visible,
+.tcw-toast-close:focus-visible {
+  outline: none;
+  box-shadow: var(--tcw-ring);
+}
+
 /* === Replay bar ===
  * A strip under the chart, across the widget: step back / play / step
  * forward, where the replay is (its date and a track with the played part

@@ -191,6 +191,141 @@ describe('ChartWidget: an order from the ticket, with a broker connected', () =>
   });
 });
 
+// A reader asked: the ticket shut while the order was on its way, then the broker refused it. The refusal
+// was a note gone in eight seconds, and what was typed was lost.
+describe('ChartWidget: an order refused after its ticket was shut', () => {
+  const quantityField = () => host.querySelector<HTMLInputElement>('.tcw-order-ticket [data-ticket-field="quantity"]')!;
+  const shut = () => host.querySelector<HTMLButtonElement>('.tcw-order-ticket .tcw-footer-cancel')!.click();
+  const reopen = () => host.querySelector<HTMLButtonElement>('.tcw-toast .tcw-toast-action');
+  const refuse = (id: string, reason = 'Not enough margin') =>
+    FakeChart.last.emit('executionError', { message: 'Execution command failed: orderPlace', cause: new Error(reason), command: 'orderPlace', clientOrderId: id });
+
+  beforeEach(() => {
+    widget = new ChartWidget(host, { symbol: 'AAA', trading: true, confirmOrders: false });
+    FakeChart.last.broker = {};
+    trading().openOrderTicket();
+    quantityField().value = '3';
+    quantityField().dispatchEvent(new Event('input'));
+    place().click();
+    shut();
+  });
+
+  it('says the refusal until it is closed, and reopens the ticket as it was, with the reason', () => {
+    vi.useFakeTimers();
+    expect(ticketOpen()).toBe(false);
+    refuse('c1');
+    vi.advanceTimersByTime(60_000);
+    expect(host.querySelector('.tcw-toast-text')?.textContent).toBe('The broker refused the order: Not enough margin');
+    reopen()!.click();
+    expect(ticketOpen()).toBe(true);
+    expect(quantityField().value).toBe('3');
+    expect(problems()).toContain('Not enough margin');
+    expect(place().disabled).toBe(false);
+    // The note has done its work.
+    expect(toasts()).toEqual([]);
+  });
+
+  it('goes when its close button is pressed, and keeps nothing to reopen', () => {
+    refuse('c1');
+    host.querySelector<HTMLButtonElement>('.tcw-toast .tcw-toast-close')!.click();
+    expect(toasts()).toEqual([]);
+    trading().openOrderTicket();
+    expect(quantityField().value).toBe('1');
+  });
+
+  it('comes back after a note that took its place has gone', () => {
+    vi.useFakeTimers();
+    refuse('c1');
+    (widget as unknown as { toast(message: string): void }).toast('Alert at 101');
+    expect(host.querySelector('.tcw-toast-text')?.textContent).toBe('Alert at 101');
+    vi.advanceTimersByTime(5000);
+    expect(host.querySelector('.tcw-toast-text')?.textContent).toBe('The broker refused the order: Not enough margin');
+  });
+
+  it('keeps nothing once the broker took the order: no note to reopen, a fresh ticket next', () => {
+    FakeChart.last.emit('orderPlaced', { intent: FakeChart.last.placed[0], order: { id: 'o1' } });
+    refuse('c1');
+    expect(reopen()).toBeNull();
+    trading().openOrderTicket();
+    expect(quantityField().value).toBe('1');
+  });
+
+  it('says a refusal of another order as before: a note that goes, with nothing to reopen', () => {
+    vi.useFakeTimers();
+    refuse('c9', 'Market closed');
+    expect(reopen()).toBeNull();
+    vi.advanceTimersByTime(10_000);
+    expect(toasts()).toEqual([]);
+  });
+
+  it('lets a later order from the ticket be said to be sent while the note stays', () => {
+    refuse('c1');
+    trading().openOrderTicket();
+    place().click();
+    FakeChart.last.emit('orderPlaced', { intent: FakeChart.last.placed[1], order: { id: 'o2' } });
+    expect(host.querySelector('.tcw-toast-text')?.textContent).toBe('Order sent: Buy 1 @ 100.00');
+  });
+
+  it('takes Reopen off the note once the chart shows another symbol, and keeps what it says', async () => {
+    refuse('c1');
+    await widget.setSymbol('BBB');
+    FakeChart.last.emit('symbolChange', { symbol: 'BBB' });
+    expect(reopen()).toBeNull();
+    expect(host.querySelector('.tcw-toast-text')?.textContent).toBe('The broker refused the order: Not enough margin');
+    expect(host.querySelector('.tcw-toast .tcw-toast-close')).not.toBeNull();
+  });
+
+  // Turned on a phone with the note up, it lay on the drawing button again: it was measured only as it came.
+  it('keeps above the drawing button on a phone as the chart is laid out again', () => {
+    refuse('c1');
+    const root = host.querySelector<HTMLElement>('.tcw-root')!;
+    const fab = root.querySelector<HTMLElement>(':scope > .tcw-body > .tcw-sidebar-fab')!;
+    const rect = (top: number, bottom: number) => ({ top, bottom, left: 0, right: 0, width: 0, height: bottom - top, x: 0, y: top, toJSON: () => ({}) });
+    Object.defineProperty(fab, 'offsetWidth', { configurable: true, value: 44 });
+    root.getBoundingClientRect = () => rect(0, 800);
+    fab.getBoundingClientRect = () => rect(700, 744);
+    FakeChart.last.emit('resize', {});
+    expect(host.querySelector<HTMLElement>('.tcw-toast-held')!.style.bottom).toBe('108px');
+    fab.getBoundingClientRect = () => rect(400, 444);
+    FakeChart.last.emit('resize', {});
+    expect(host.querySelector<HTMLElement>('.tcw-toast-held')!.style.bottom).toBe('408px');
+  });
+
+  it('is told again as a polite note, not an alert, when it comes back after another', () => {
+    vi.useFakeTimers();
+    refuse('c1');
+    expect(host.querySelector('.tcw-toast-held')?.getAttribute('role')).toBe('alert');
+    (widget as unknown as { toast(message: string): void }).toast('Alert at 101');
+    vi.advanceTimersByTime(5000);
+    expect(host.querySelector('.tcw-toast-held')?.getAttribute('role')).toBe('status');
+  });
+
+  it('leaves a ticket open since as it is: a refusal then is a note that goes, and Reopen waits for the ticket to be shut', () => {
+    trading().openOrderTicket();
+    quantityField().value = '7';
+    quantityField().dispatchEvent(new Event('input'));
+    refuse('c1');
+    expect(reopen()).toBeNull();
+    expect(quantityField().value).toBe('7');
+  });
+
+  it('opens nothing over a ticket opened after the note came, and stays until it can', () => {
+    refuse('c1');
+    trading().openOrderTicket();
+    quantityField().value = '7';
+    quantityField().dispatchEvent(new Event('input'));
+    // Off while that ticket is open, so a press is not lost; on again once it is shut.
+    expect(reopen()!.disabled).toBe(true);
+    reopen()!.click();
+    expect(quantityField().value).toBe('7');
+    expect(reopen()).not.toBeNull();
+    shut();
+    expect(reopen()!.disabled).toBe(false);
+    reopen()!.click();
+    expect(quantityField().value).toBe('3');
+  });
+});
+
 describe('ChartWidget: an order with nothing to wait for', () => {
   it('shuts the ticket as it places and says it is sent, with no broker connected', () => {
     widget = new ChartWidget(host, { symbol: 'AAA', trading: true, confirmOrders: false });

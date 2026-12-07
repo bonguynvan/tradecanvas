@@ -1010,6 +1010,7 @@ export const ES_MESSAGES: WidgetMessages = {
   'order.buyStop': 'Compra stop @ {price}',
   'order.sellStop': 'Venta stop @ {price}',
   'order.refused': 'El bróker rechazó la orden: {reason}',
+  'order.reopenTicket': 'Reabrir el ticket',
   'order.noLivePrice': 'Sin precio en vivo: la orden no se envió',
   'order.kindNotTaken': 'El bróker no acepta aquí esta clase de orden',
   'confirm.close': '¿Cerrar {side} {quantity} {symbol} a mercado?',

@@ -34,6 +34,8 @@ export interface TradingHost {
   readonly featureState: ChartWidget['featureState'];
   formatAlertPrice: ChartWidget['formatAlertPrice'];
   say: ChartWidget['say'];
+  sayHeld: ChartWidget['sayHeld'];
+  setHeldAction: ChartWidget['setHeldAction'];
   /** The order the ticket shows the day's ceiling, reference and floor in (`priceLimitOrder`). */
   readonly priceLimitOrder: readonly PriceLimitName[] | undefined;
   /** Where the ticket opens (`ticketPlace`): a page of the dock unless the widget says a dialog. */
@@ -123,6 +125,54 @@ export class WidgetTrading {
     this.host.say(fill(this.host.t('order.refused'), { reason: refusalReason(error) }), 'error');
   }
 
+  /**
+   * An order from the ticket refused after the ticket was shut: a note that stays until it is
+   * closed, which opens the ticket again on what was typed, with why it was refused. On another
+   * symbol now, a note as for any order refused: the ticket would send it on this one.
+   */
+  sayTicketRefused(error: ExecutionErrorPayload): void {
+    const ticket = this.orderTicket;
+    const symbol = ticket?.refusedSymbol();
+    if (!ticket || (symbol !== undefined && symbol !== this.host.state.symbol)) {
+      ticket?.forgetRefused();
+      this.sayOrderRefused(error);
+      return;
+    }
+    const message = fill(this.host.t('order.refused'), { reason: refusalReason(error) });
+    this.host.sayHeld(message, { label: this.host.t('order.reopenTicket'), run: () => this.reopenRefusedTicket() }, () => ticket.forgetRefused());
+  }
+
+  /**
+   * The ticket opened or shut, or another symbol shows: Reopen on the note of an order refused while
+   * the ticket was shut waits while a ticket is open, and goes on another symbol, with what was kept.
+   */
+  heldChanged(): void {
+    const ticket = this.orderTicket;
+    if (!ticket?.hasRefused()) return;
+    const symbol = ticket.refusedSymbol();
+    if (symbol !== undefined && symbol !== this.host.state.symbol) {
+      ticket.forgetRefused();
+      this.host.setHeldAction('gone');
+      return;
+    }
+    this.host.setHeldAction(ticket.isOpen() ? 'waiting' : 'on');
+  }
+
+  /**
+   * The ticket again on the order refused while it was shut. Not over a ticket open now (what is
+   * typed there would go): the note stays until it is shut. On another symbol now, or with the
+   * ticket switched off, there is nothing to open, and the note goes.
+   */
+  private reopenRefusedTicket(): boolean {
+    const ticket = this.orderTicket;
+    if (!ticket || !this.host.featureState.orderTicket) return true;
+    if (ticket.isOpen()) return false;
+    const symbol = ticket.refusedSymbol();
+    if (symbol !== undefined && symbol !== this.host.state.symbol) return true;
+    this.openTicket(ticket, undefined, {}, true);
+    return true;
+  }
+
   /** A fill that dropped the rest of its order (immediate-or-cancel, filled in part): how much filled, of how much. */
   sayPartDropped(event: FillEvent): void {
     const { quantity, dropped } = event;
@@ -180,7 +230,8 @@ export class WidgetTrading {
     this.ticketPart?.with((ticket) => this.openTicket(ticket, price, start));
   }
 
-  private openTicket(ticket: WidgetOrderTicket, price: number | undefined, start: Partial<OrderTicketStart>): void {
+  /** `again`: on the order refused while the ticket was shut (`reopenRefused`), not a new one. */
+  private openTicket(ticket: WidgetOrderTicket, price: number | undefined, start: Partial<OrderTicketStart>, again = false): void {
     // Switched off while its code came: it does not open.
     if (!this.host.featureState.orderTicket) return;
     const data = this.host.chart.getData();
@@ -188,7 +239,7 @@ export class WidgetTrading {
     const docked = this.ticketInDock && this.host.dock?.has('orderTicket') === true && this.host.dockShown();
     // Open as a dialog while its page is the dock's: the page shuts, the ticket with it, before it opens again.
     if (!docked) this.host.dock?.closePage('orderTicket');
-    ticket.open({
+    const opened: OrderTicketStart = {
       ...start,
       price: price ?? start.price,
       lastPrice: data.length > 0 ? data[data.length - 1].close : null,
@@ -198,7 +249,9 @@ export class WidgetTrading {
       // − and + move a price by the market's step; a click on the chart lands between steps.
       step: (p) => this.host.chart.getPriceStep(p),
       round: (p) => this.host.chart.roundPrice(p),
-    }, docked ? 'dock' : 'dialog');
+    };
+    if (again) ticket.reopenRefused(opened, docked ? 'dock' : 'dialog');
+    else ticket.open(opened, docked ? 'dock' : 'dialog');
     ticket.setPriceLive(this.feed === 'live');
     // After the ticket has its order: the page's `onShow` finds it open and starts no other. Then the
     // keyboard, which a page still hidden could not take.

@@ -1010,6 +1010,7 @@ export const SK_MESSAGES: WidgetMessages = {
   'order.buyStop': 'Stop nákup @ {price}',
   'order.sellStop': 'Stop predaj @ {price}',
   'order.refused': 'Broker pokyn odmietol: {reason}',
+  'order.reopenTicket': 'Znova otvoriť pokyn',
   'order.noLivePrice': 'Žiadna živá cena: príkaz nebol odoslaný',
   'order.kindNotTaken': 'Broker tu tento druh príkazu neprijíma',
   'confirm.close': 'Uzavrieť {side} {quantity} {symbol} za trhovú cenu?',

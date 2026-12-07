@@ -1022,6 +1022,7 @@ export const FA_MESSAGES: WidgetMessages = {
   'order.buyStop': 'خرید استاپ @ {price}',
   'order.sellStop': 'فروش استاپ @ {price}',
   'order.refused': 'بروکر سفارش را رد کرد: {reason}',
+  'order.reopenTicket': 'بازکردن دوباره سفارش',
   'order.noLivePrice': 'قیمت زنده وجود ندارد: سفارش ارسال نشد',
   'order.kindNotTaken': 'کارگزار این نوع سفارش را اینجا نمی‌پذیرد',
   'confirm.close': '{side} {quantity} {symbol} با قیمت بازار بسته شود؟',

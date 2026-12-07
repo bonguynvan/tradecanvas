@@ -1010,6 +1010,7 @@ export const RU_MESSAGES: WidgetMessages = {
   'order.buyStop': 'Стоп-покупка @ {price}',
   'order.sellStop': 'Стоп-продажа @ {price}',
   'order.refused': 'Брокер отклонил ордер: {reason}',
+  'order.reopenTicket': 'Открыть заявку снова',
   'order.noLivePrice': 'Нет актуальной цены: заявка не отправлена',
   'order.kindNotTaken': 'Брокер не принимает здесь заявки этого вида',
   'confirm.close': 'Закрыть {side} {quantity} {symbol} по рынку?',
