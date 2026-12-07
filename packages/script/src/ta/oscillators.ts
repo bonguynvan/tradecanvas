@@ -1,7 +1,7 @@
 import { Ring } from '../Ring.js';
 import { cell } from '../scope.js';
 import { ema, sma, stdev } from './averages.js';
-import { holdGaps, num, whole, type Step } from './common.js';
+import { holdGaps, num, whole, windowed, type Step } from './common.js';
 
 /** Relative Strength Index, 0 to 100, as the built-in RSI: Wilder's smoothing of the gains and losses, started as their simple average. */
 export function rsi(period = 14): Step {
@@ -90,7 +90,7 @@ function bandsOf(period: number, mult: number): (value: number) => BandsValue {
 
 /** How far a value is from the one `bars` before it. */
 export function change(bars = 1): Step {
-  const n = whole(bars);
+  const n = windowed(bars);
   const ring = new Ring(n);
   return (value) => {
     ring.push(num(value));
@@ -109,7 +109,7 @@ export function roc(period = 12): Step {
 }
 
 function rocOf(period: number): Step {
-  const n = whole(period);
+  const n = windowed(period);
   const ring = new Ring(n);
   return (value) => {
     ring.push(num(value));

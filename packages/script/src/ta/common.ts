@@ -5,9 +5,23 @@ export function num(value: number): number {
   return Number.isFinite(value) ? value : Number.NaN;
 }
 
+/**
+ * The longest window a sum keeps, in bars, as Pine's. A longer one would
+ * take its memory at once, eight bytes a bar, and its time on every bar.
+ * A sum that keeps no window (`ema`, `rma`) takes any length.
+ */
+export const MAX_PERIOD = 5000;
+
 /** A period of at least one, as the built-in indicators take one: its whole part. */
 export function whole(period: number): number {
   return Number.isFinite(period) ? Math.max(1, Math.floor(period)) : 1;
+}
+
+/** The period of a sum that keeps a window of it: its whole part, and throws past `MAX_PERIOD`. */
+export function windowed(period: number): number {
+  const p = whole(period);
+  if (p > MAX_PERIOD) throw new RangeError(`a window of at most ${MAX_PERIOD} bars, not ${period}`);
+  return p;
 }
 
 /** A sum a bar at a time: given this bar's value, it gives this bar's result. */

@@ -7,7 +7,7 @@ import { arrayOf, keep, seriesOf } from './state.js';
 import { ScriptDrawings } from './drawings.js';
 import { securityOf } from './security.js';
 import { lineOf } from './errorLine.js';
-import { limitsOf, overLimit, ScriptLimitError, type ScriptLimits } from './limits.js';
+import { countSteps, limitsOf, ScriptLimitError, type ScriptLimits } from './limits.js';
 
 const PRICES = ['time', 'open', 'high', 'low', 'close', 'volume'] as const;
 type Price = (typeof PRICES)[number];
@@ -168,9 +168,8 @@ export class ScriptRun {
       chart: this.chart(),
       prices: this.priceSeries(),
       plot: (title, options) => this.outputs.plot(title, options),
-      loop: () => {
-        if (++scope.steps > scope.limits.loopSteps) overLimit(scope, 'loop', `a bar takes at most ${scope.limits.loopSteps} loop steps`);
-      },
+      // Work done at once (a list sorted, a text repeated) counts as the steps it takes.
+      loop: (steps = 1) => countSteps(scope, steps > 1 ? Math.ceil(steps) : 1),
       shape: (title, options) => this.outputs.shape(title, options),
       fill: (a, b, options) => this.outputs.fill(a, b, options),
       bgcolor: (options) => this.outputs.bgcolor(options),

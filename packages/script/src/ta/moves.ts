@@ -1,7 +1,7 @@
 import { Ring } from '../Ring.js';
 import { cell } from '../scope.js';
 import { windowOf } from './averages.js';
-import { cleanPrices, num, whole, type BarPrices, type Step } from './common.js';
+import { cleanPrices, num, windowed, type BarPrices, type Step } from './common.js';
 
 /*
  * Sums of where the price stands within its range, of volume, and of how
@@ -11,7 +11,7 @@ import { cleanPrices, num, whole, type BarPrices, type Step } from './common.js'
 
 /** The raw stochastic %K: where `value` stands between the lowest low and the highest high of the last `period` bars, 0 to 100; 50 when they are one. */
 export function stoch(period: number): (value: number, high: number, low: number) => number {
-  const p = whole(period);
+  const p = windowed(period);
   const highs = new Ring(p);
   const lows = new Ring(p);
   return (value, high, low) => {
@@ -33,7 +33,7 @@ export function stoch(period: number): (value: number, high: number, low: number
  * came on bars where it rose, 0 to 100; 100 when it never fell.
  */
 export function mfi(period: number): (value: number, volume: number) => number {
-  const p = whole(period);
+  const p = windowed(period);
   const prices = new Ring(p + 1);
   const volumes = new Ring(p + 1);
   return (value, volume) => {
@@ -129,7 +129,7 @@ export function sar(start = 0.02, increment = 0.02, max = 0.2): (bar: BarPrices)
 
 /** How many bars back the extreme of the last `period` values is, as an offset at or under 0; the newest of equal ones. */
 function extremeBars(period: number, beats: (a: number, b: number) => boolean): Step {
-  const p = whole(period);
+  const p = windowed(period);
   const ring = new Ring(p);
   return (value) => {
     ring.push(num(value));
@@ -153,7 +153,7 @@ export function lowestbars(period: number): Step {
 
 /** Whether a value is beyond every one of the `period` before it. */
 function beyond(period: number, beats: (a: number, b: number) => boolean): (value: number) => boolean {
-  const p = whole(period);
+  const p = windowed(period);
   const ring = new Ring(p + 1);
   return (value) => {
     ring.push(num(value));

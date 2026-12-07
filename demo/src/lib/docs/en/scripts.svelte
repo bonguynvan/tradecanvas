@@ -222,7 +222,8 @@ run.output.plots[0].values`}</code></pre>
   (<code>limit: 'loop'</code>, <code>'array'</code> or <code>'time'</code>).
 </p>
 <ul>
-  <li><strong>Loop steps.</strong> <code>loop()</code>, called once each time round a loop, counts a bar's steps; past a million (<code>loopSteps</code>) the bar stops, so a loop that never ends does not hang the chart.</li>
+  <li><strong>Loop steps.</strong> <code>loop()</code>, called once each time round a loop, counts a bar's steps; past a million (<code>loopSteps</code>) the bar stops, so a loop that never ends does not hang the chart. <code>loop(n)</code> counts <code>n</code> steps, for work done at once (a list of <code>n</code> sorted). The <code>ta</code> sums that read a window of values each bar (<code>median</code>, <code>highest</code>, <code>pivothigh</code>, <code>correlation</code>…) count the values they read.</li>
+  <li><strong>Windows.</strong> A <code>ta</code> sum that keeps a window of values (<code>sma</code>, <code>highest</code>, <code>median</code>, <code>valuewhen</code>…) keeps at most 5,000 bars, as Pine's; a longer one throws when it is made, before it takes its memory. One that keeps none (<code>ema</code>, <code>rma</code>, <code>atr</code>) takes any length.</li>
   <li><strong>Lists.</strong> A <code>state.array</code> holds at most 100,000 numbers (<code>arraySize</code>). A list that takes a number every bar and is never cut needs a larger <code>arraySize</code> on a longer chart, or a <code>shift()</code> to keep it short.</li>
   <li><strong>Time.</strong> With <code>runMs</code> set, a <code>load</code>, <code>tick</code> or <code>next</code> past that many ms after a bar stops there.</li>
 </ul>
@@ -264,7 +265,8 @@ chart.registerIndicator(scriptWorkerIndicator(emaCross, {
   The page sends the bars once, then one bar a tick, and draws the points the worker sends back; until the first
   answer the indicator draws nothing. A worker that does not answer one request within <code>timeoutMs</code> (5 seconds
   unless set, the first load of the bars included) is stopped: the script it hung on says so (<code>limit: 'time'</code>)
-  and loads again only for other inputs or other bars; the others load again in a new worker. A removed indicator's
+  and loads again only for other inputs, or bars that do not go on from the ones it hung on (another symbol or
+  interval), not on each tick; the others load again in a new worker. A removed indicator's
   run goes with it, and the worker once it runs nothing. The setup also runs once on the page, to know what the script draws.
 </p>
 
@@ -308,9 +310,24 @@ try {
   <li>
     A worker runs code made of text if your <code>resolve</code> does: serve the worker's file with a policy of its
     own (<code>default-src 'none'; script-src 'self' 'unsafe-eval'</code>), which also keeps the script off the
-    network.
+    network. The policy is needed even when the worker takes <code>fetch</code> and the like off its scope:
+    <code>import()</code> is syntax, which nothing in the worker can take away, and the policy is what keeps it to
+    your own files.
+  </li>
+  <li>
+    One script to a worker: <code>spawn</code> starts a new worker each time it is called. A worker given to several
+    scripts would let one read the sources and bars sent for another.
   </li>
 </ul>
+
+<h3>What the page takes from a worker</h3>
+<p>
+  The page reads a worker's answers as code it did not write may have sent them. It takes only the answer to the
+  oldest request waiting, of that run. A field of another type, a point of a bar it was not sent, more drawings or
+  errors than a run keeps, or an answer nobody asked for stops the worker and every run in it (the error says why),
+  and those load again only as one that hung does. Text past 4,096 characters is cut, and a colour that is no colour
+  (one with a quote, a colon or <code>url(</code>) is left out, so nothing a script draws makes the page load anything.
+</p>
 
 <h2>What is not there yet</h2>
 <ul>

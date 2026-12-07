@@ -64,6 +64,7 @@ export type {
   TableProps,
 } from './drawings.js';
 export { ta } from './ta/index.js';
+export { MAX_PERIOD } from './ta/common.js';
 export type { BandsValue, BarPrices, MacdValue, ScriptTa, Step, SupertrendValue } from './ta/index.js';
 export { errorAtLine } from './errorLine.js';
 export { scriptIndicator } from './scriptIndicator.js';

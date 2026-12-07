@@ -1,3 +1,4 @@
+import { countSteps } from './limits.js';
 import { currentScope } from './scope.js';
 
 /**
@@ -32,7 +33,11 @@ export class Ring {
       },
     });
     this.live = () => scope.live;
+    this.charge = (steps) => countSteps(scope, steps);
   }
+
+  /** Count `steps` loop steps on the bar, for a reading of that many values. */
+  readonly charge: (steps: number) => void;
 
   private readonly live: () => boolean;
 

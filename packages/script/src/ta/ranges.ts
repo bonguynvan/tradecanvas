@@ -1,6 +1,6 @@
 import { Ring } from '../Ring.js';
 import { cell } from '../scope.js';
-import { cleanPrices, num, whole, type BarPrices, type Step } from './common.js';
+import { cleanPrices, num, whole, windowed, type BarPrices, type Step } from './common.js';
 
 /** A bar's true range: its range, stretched to the close before it; the first bar's is its own range. */
 export function tr(): (bar: BarPrices) => number {
@@ -73,11 +73,12 @@ export function supertrend(factor = 3, period = 10): (bar: BarPrices) => Supertr
 
 /** The extreme of the last `period` values, by `better`; none while one is missing. */
 function extreme(period: number, better: (a: number, b: number) => boolean): Step {
-  const p = whole(period);
+  const p = windowed(period);
   const ring = new Ring(p);
   return (value) => {
     ring.push(num(value));
     if (ring.given < p) return Number.NaN;
+    ring.charge(p);
     let best = ring.at(0);
     for (let k = 0; k < p; k++) {
       const v = ring.at(k);

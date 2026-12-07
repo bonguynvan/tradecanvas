@@ -1,6 +1,6 @@
 import { Ring } from '../Ring.js';
 import { cell } from '../scope.js';
-import { holdGaps, num, whole, type Step } from './common.js';
+import { holdGaps, num, whole, windowed, type Step } from './common.js';
 
 /*
  * Each sum here does, a bar at a time, the steps the whole-series sums of
@@ -11,7 +11,7 @@ import { holdGaps, num, whole, type Step } from './common.js';
 
 /** Simple moving average of the last `period` values; a gap starts it again. */
 export function sma(period: number): Step {
-  const p = whole(period);
+  const p = windowed(period);
   const ring = new Ring(p);
   const state = cell({ sum: 0 });
   return (value) => {
@@ -59,6 +59,8 @@ export function rma(period: number): Step {
 /** The last `period` values, oldest first, or null when one of them is missing. */
 export function windowOf(ring: Ring, p: number): number[] | null {
   if (ring.given < p) return null;
+  // Read a bar at a time, `p` values each: as many loop steps.
+  ring.charge(p);
   const values: number[] = new Array(p);
   for (let k = 0; k < p; k++) {
     const v = ring.at(p - 1 - k);
@@ -70,7 +72,7 @@ export function windowOf(ring: Ring, p: number): number[] | null {
 
 /** Linearly weighted moving average: the newest of `period` values weighs `period`, the oldest 1. */
 export function wma(period: number): Step {
-  const p = whole(period);
+  const p = windowed(period);
   const ring = new Ring(p);
   const denominator = (p * (p + 1)) / 2;
   return (value) => {
@@ -85,7 +87,7 @@ export function wma(period: number): Step {
 
 /** Standard deviation of the whole population of the last `period` values. */
 export function stdev(period: number): Step {
-  const p = whole(period);
+  const p = windowed(period);
   const ring = new Ring(p);
   return (value) => {
     ring.push(num(value));
@@ -121,7 +123,7 @@ function hullOf(period: number): Step {
 
 /** Volume-weighted moving average of the last `period` bars, as the built-in VWMA: none while their volume is nothing. */
 export function vwma(period: number): (value: number, volume: number) => number {
-  const p = whole(period);
+  const p = windowed(period);
   const prices = new Ring(p);
   const volumes = new Ring(p);
   const state = cell({ pv: 0, volume: 0, last: Number.NaN });

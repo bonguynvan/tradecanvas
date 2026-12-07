@@ -1,6 +1,6 @@
 import { Ring } from '../Ring.js';
 import { cell } from '../scope.js';
-import { num, whole, type Step } from './common.js';
+import { MAX_PERIOD, num, windowed, type Step } from './common.js';
 
 /** Whether `a` went from one side of `b` to the other since the bar before; `up`: from at or under it to over it. */
 function crossing(up: boolean): (a: number, b: number) => boolean {
@@ -40,12 +40,13 @@ export function cross(): (a: number, b: number) => boolean {
 
 /** A pivot `right` values back: strictly beyond the `left` values before it and the `right` after it, by `beyond`. */
 function pivot(left: number, right: number, beyond: (a: number, b: number) => boolean): Step {
-  const l = whole(left);
-  const r = whole(right);
+  const l = windowed(left);
+  const r = windowed(right);
   const ring = new Ring(l + r);
   return (value) => {
     ring.push(num(value));
     if (ring.given < l + r + 1) return Number.NaN;
+    ring.charge(l + r + 1);
     const center = ring.at(r);
     if (Number.isNaN(center)) return Number.NaN;
     for (let k = 0; k <= l + r; k++) {
@@ -78,7 +79,8 @@ export function barssince(): (condition: boolean) => number {
 
 /** The value on the bar of the condition's `occurrence`-th last true (0: the last); NaN until there is one. */
 export function valuewhen(occurrence = 0): (condition: boolean, value: number) => number {
-  const back = Math.max(0, Math.floor(occurrence));
+  const back = Number.isNaN(occurrence) ? 0 : Math.max(0, Math.floor(occurrence));
+  if (!(back <= MAX_PERIOD)) throw new RangeError(`an occurrence at most ${MAX_PERIOD} back, not ${occurrence}`);
   const seen = new Ring(back);
   return (condition, value) => {
     if (condition) seen.push(num(value));
