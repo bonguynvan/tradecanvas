@@ -16,12 +16,13 @@ const CSS = `/* Why the toolbar is this tall: a finger's press. */
 }
 `;
 
-function withCss(run) {
+// Awaited before the folder goes: a read still on its way would find no file.
+async function withCss(run) {
   const dir = mkdtempSync(join(tmpdir(), 'tc-css-'));
   try {
     const file = join(dir, 'Widget.css');
     writeFileSync(file, CSS);
-    return run(file);
+    return await run(file);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
