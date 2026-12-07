@@ -4007,7 +4007,8 @@ export class ChartWidget {
     this.sidebar.setPlotLeft(chartRect.left - bodyRect.left + plot.x);
     // On a price pane too short for it, as high as keeps its top in the pane: over the panes a little, not the toolbar.
     const highest = bodyRect.bottom - plotTop - DRAWING_BUTTON_ROOM;
-    this.sidebar.setPlotBottom(Math.min(bodyRect.bottom - (plotTop + plot.height), Math.max(0, highest)));    // The note that stays follows it (a phone turned, the widget resized), and keeps clear of it.
+    this.sidebar.setPlotBottom(Math.min(bodyRect.bottom - (plotTop + plot.height), Math.max(0, highest)));
+    // The note that stays follows it (a phone turned, the widget resized), and keeps clear of it.
     if (this.heldToast?.isConnected) this.clearFab(this.heldToast);
   }
 
