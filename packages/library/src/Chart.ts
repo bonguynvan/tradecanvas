@@ -3697,12 +3697,12 @@ export class Chart {
     this.engine.requestRender(LayerType.Overlay);
   }
 
-  /** The book is drawn: on, fed, and not in a replay, whose prices it is not the book of. */
   /** Whether the book's and the heatmap's card follows the pointer: pointer-tied, as the floating tooltip is, so not in a picture or with the tooltip switched off. */
   private depthReadoutShown(): boolean {
     return this.features.crosshair && this.features.crosshairTooltip !== false && !this.picturing && this.depthLayer.getConfig().readout !== false;
   }
 
+  /** The book is drawn: on, fed, and not in a replay, whose prices it is not the book of. */
   private bookDrawn(): boolean {
     return (this.features.trading || this.features.depth) && !this.replaySession && this.depthLayer.isActive();
   }

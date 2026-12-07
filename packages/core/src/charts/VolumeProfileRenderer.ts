@@ -2,6 +2,12 @@ import type { DataSeries, ViewportState, Theme } from '@tradecanvas/commons';
 import { priceBucketRow, priceToYMapper } from '../viewport/ScaleMapping.js';
 import { PROFILE_ROW_ALPHA } from '../style/profileRows.js';
 
+/** How a volume profile is drawn in one frame. */
+export interface VolumeProfileDraw {
+  /** Each row whole in a neutral colour: drawn over the liquidity heatmap. */
+  readonly neutral?: boolean;
+}
+
 /**
  * Volume Profile — horizontal histogram of traded volume bucketed by price.
  *
@@ -18,12 +24,6 @@ import { PROFILE_ROW_ALPHA } from '../style/profileRows.js';
  *     viewport.
  *   - No look-ahead: only bars currently inside `visibleRange` contribute.
  */
-/** How a volume profile is drawn in one frame. */
-export interface VolumeProfileDraw {
-  /** Each row whole in a neutral colour: drawn over the liquidity heatmap. */
-  readonly neutral?: boolean;
-}
-
 export class VolumeProfileRenderer {
   private visible = false;
   /** Number of horizontal buckets the visible price range is split into. */

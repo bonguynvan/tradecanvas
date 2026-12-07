@@ -146,18 +146,19 @@ describe('RenderEngine — two canvases', () => {
 
   // The heatmap's bid and ask cells are the candles' colours: a profile in the same two read as more of the book.
   it.each([
-    ['in a neutral colour over the liquidity heatmap', true],
-    ['in its own colours with no heatmap', false],
-  ])('draws the volume profile %s', (_, heatmap) => {
+    ['in a neutral colour over the liquidity heatmap', true, true, true],
+    ['in its own colours with no heatmap', false, true, false],
+    ['in its own colours with the heatmap on but no book in it yet', true, false, false],
+  ])('draws the volume profile %s', (_, heatmap, books, neutral) => {
     const { ctx } = makeContext();
     const profile = vi.fn();
     ctx.volumeProfile = { render: profile, isVisible: () => true } as unknown as RenderContext['volumeProfile'];
-    ctx.depthHeatmap = { render: () => {}, isVisible: () => heatmap } as unknown as RenderContext['depthHeatmap'];
+    ctx.depthHeatmap = { render: () => {}, isVisible: () => heatmap, hasData: () => books } as unknown as RenderContext['depthHeatmap'];
     engine.setRenderContext(ctx);
     engine.start();
     runFrame();
     expect(profile).toHaveBeenCalled();
-    expect(profile.mock.calls.at(-1)![4]).toEqual({ neutral: heatmap });
+    expect(profile.mock.calls.at(-1)![4]).toEqual({ neutral });
   });
 
   it('a hover repaints only the top canvas', () => {
@@ -779,7 +780,7 @@ describe('RenderEngine — a GPU layer under the scene', () => {
     const { ctx, volume } = await candleContext();
     const heat = vi.fn();
     const profile = vi.fn();
-    ctx.depthHeatmap = { render: heat, isVisible: () => true } as unknown as RenderContext['depthHeatmap'];
+    ctx.depthHeatmap = { render: heat, isVisible: () => true, hasData: () => true } as unknown as RenderContext['depthHeatmap'];
     ctx.volumeProfile = { render: profile, isVisible: () => true } as unknown as RenderContext['volumeProfile'];
     // The second of the steps under the bars (volume) can't be recorded.
     const { gpu } = fakeGpu(undefined, fakeRecorder((i) => i !== 1));

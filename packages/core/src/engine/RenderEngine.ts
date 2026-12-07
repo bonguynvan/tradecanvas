@@ -64,12 +64,12 @@ interface AxisTagPlan {
   /** By the order of `axisBadgeLines`; undefined when the badges spread among themselves. */
   trading: number[] | undefined;
 }
-/** Of a theme's ground and text, the one a filled tag is written in: its darker for a fill that takes dark ink, its lighter for one that takes light. */
-/** How the volume profile is drawn this frame: neutral over the liquidity heatmap, whose cells are the candles' colours. */
+/** How the volume profile is drawn this frame: neutral over the liquidity heatmap, whose cells are the candles' colours, once it has a book to draw. */
 function profileDraw(ctx: RenderContext): VolumeProfileDraw {
-  return { neutral: !!ctx.depthHeatmap?.isVisible() };
+  return { neutral: !!(ctx.depthHeatmap?.isVisible() && ctx.depthHeatmap.hasData()) };
 }
 
+/** Of a theme's ground and text, the one a filled tag is written in: its darker for a fill that takes dark ink, its lighter for one that takes light. */
 function themeInkOn(fill: string, ground: string, text: string): string {
   const darker = inkOn('#ffffff', ground, text);
   const lighter = darker === ground ? text : ground;

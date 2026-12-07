@@ -50,6 +50,11 @@ export class DepthHeatmapRenderer {
   isVisible(): boolean {
     return this.visible;
   }
+
+  /** Whether it has a book to draw: on with none, it draws nothing. */
+  hasData(): boolean {
+    return this.buffer.size > 0;
+  }
   setOpacity(o: number): void {
     this.opacity = Math.max(0.1, Math.min(1, o));
   }
