@@ -36,11 +36,16 @@ export interface SessionPhaseText {
   full: string;
 }
 
-/** How `info` is said; `time` writes its end as a time of day in the zone the chart shows. */
-export function sessionPhaseText(info: SessionPhaseInfo, t: Translator, time: (ms: number) => string): SessionPhaseText {
+/**
+ * How `info` is said at `now`; `time` writes its end as a time of day in the zone the chart shows.
+ * An end gone by is not said: the phase stands until the host says another, and "until 10:15" at
+ * 10:20 would be wrong.
+ */
+export function sessionPhaseText(info: SessionPhaseInfo, t: Translator, time: (ms: number) => string, now: number): SessionPhaseText {
   const word = t(PHASE_WORDS[info.phase]);
   const said = info.reason ? `${word}: ${info.reason}` : word;
-  const full = info.until !== undefined ? `${said} · ${fill(t('session.until'), { time: time(info.until) })}` : said;
+  const ends = info.until !== undefined && info.until > now;
+  const full = ends ? `${said} · ${fill(t('session.until'), { time: time(info.until!) })}` : said;
   return { state: PHASE_STATES[info.phase], word, full };
 }
 

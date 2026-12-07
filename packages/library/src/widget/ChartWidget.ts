@@ -2091,7 +2091,7 @@ export class ChartWidget {
     if (pageHidden()) return;
     const phase = this.chart.getSessionPhase?.() ?? null;
     if (phase) {
-      const said = sessionPhaseText(phase, this.t, (ms) => this.timeOfDay(ms));
+      const said = sessionPhaseText(phase, this.t, (ms) => this.timeOfDay(ms), Date.now());
       this.statusBar?.setMarket(said.state, said.word, said.word, said.full);
     } else {
       const status = marketStatus(this.chart.getSymbolInfo(), Date.now());

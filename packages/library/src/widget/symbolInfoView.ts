@@ -91,7 +91,7 @@ export function buildSymbolInfoView(input: SymbolInfoInput): SymbolInfoView {
 function phaseStatus(input: SymbolInfoInput): SymbolInfoView['status'] | null {
   if (!input.phase) return null;
   const time = input.timeOfDay ?? ((ms: number) => new Date(ms).toISOString().slice(11, 16));
-  const said = sessionPhaseText(input.phase, input.t, time);
+  const said = sessionPhaseText(input.phase, input.t, time, input.now);
   return { state: said.state, text: said.full };
 }
 

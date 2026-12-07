@@ -418,7 +418,8 @@ chart.getFeedTime()   // when the stream last told anything, ms; null before it 
   end in the status bar's tooltip), a feed that tells nothing in an auction, a halt or maintenance is not called
   quiet, and while trading is halted or in maintenance the ticket sends no order at the market and a position is not
   closed or reversed, each with a note. An order at a price is still sent: it waits on the book, and your broker
-  decides. The phase is the symbol's: another symbol starts with none, and <code>null</code> goes back to the hours.
+  decides. The phase stands until you say another: <code>until</code> is shown, not acted on, and no longer shown
+  once it has gone by. The phase is the symbol's: another symbol starts with none, and <code>null</code> goes back to the hours.
   <code>sessionPhaseChange</code> tells each change; <code>stopsMarketOrders(phase)</code> is the widget's rule, for
   a headless chart of your own.
 </p>

@@ -44,7 +44,9 @@ describe('the symbol info view', () => {
       phase,
       timeOfDay: () => '10:15',
     }).status;
-    expect(view({ phase: 'halted', reason: 'Volatility pause', until: T0 })).toEqual({ state: 'halted', text: 'Halted: Volatility pause · until 10:15' });
+    expect(view({ phase: 'halted', reason: 'Volatility pause', until: T0 + 16 * 3_600_000 })).toEqual({ state: 'halted', text: 'Halted: Volatility pause · until 10:15' });
+    // Its end gone by: the phase stands, and no end is said.
+    expect(view({ phase: 'halted', reason: 'Volatility pause', until: T0 })).toEqual({ state: 'halted', text: 'Halted: Volatility pause' });
     expect(view({ phase: 'overnight' })).toEqual({ state: 'extended', text: 'Overnight' });
     expect(view(null).text.startsWith('Market open')).toBe(true);
   });
