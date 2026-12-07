@@ -34,6 +34,13 @@ const orderEntry = (kind: ActivityKind, order: TradingOrder, time: number): Acti
   time, kind, orderId: order.id, side: order.side, type: order.type, quantity: order.quantity, price: order.price,
 });
 
+/** An order the broker refused, with the broker's words when it gave any. */
+const refusedEntry = (order: TradingOrder, time: number): ActivityEntry => {
+  const entry = orderEntry('rejected', order, time);
+  const reason = typeof order.rejectReason === 'string' ? order.rejectReason.trim() : '';
+  return reason === '' ? entry : { ...entry, message: reason };
+};
+
 /**
  * What happened to the orders, told from what the chart is told: each new
  * set of working orders (an order that appears was placed, one whose price
@@ -59,11 +66,15 @@ export class ActivityLog {
     if (!before) return;
     for (const order of next) {
       const was = before.get(order.id);
-      if (!was) this.add(orderEntry('placed', order, time));
+      // Refused when sent, or when its stop was reached: logged once, as the broker said it.
+      if (order.state === 'rejected') {
+        if (was?.state !== 'rejected') this.add(refusedEntry(order, time));
+      } else if (!was) this.add(orderEntry('placed', order, time));
       else if (was.price !== order.price || stopMoved(was, order)) this.add(orderEntry('moved', order, time));
     }
     for (const [id, order] of before) {
-      if (now.has(id)) continue;
+      // A refused order that goes was never cancelled: its refusal was logged.
+      if (now.has(id) || order.state === 'rejected') continue;
       // Filled whole: that was logged. Filled in part, or not at all: what was left was cancelled.
       const done = this.filled.get(id) ?? 0;
       const whole = done >= order.quantity * (1 - PART_SLACK);

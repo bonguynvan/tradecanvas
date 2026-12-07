@@ -12,6 +12,32 @@ beforeEach(() => {
 });
 const kinds = () => log.entries().map((entry) => entry.kind);
 
+// A refused order was logged placed, then cancelled as the adapter dropped it: the broker's refusal, and why, were nowhere.
+describe('ActivityLog: an order the broker refused', () => {
+  it('logs the refusal with its reason, and no cancellation as the order goes', () => {
+    log.orders([limit('a', 95, { state: 'submitted' })], 100);
+    log.orders([limit('a', 95, { state: 'rejected', rejectReason: 'Insufficient margin' })], 110);
+    log.orders([], 120);
+    expect(log.entries()).toEqual([
+      { time: 100, kind: 'placed', orderId: 'a', side: 'buy', type: 'limit', quantity: 2, price: 95 },
+      { time: 110, kind: 'rejected', orderId: 'a', side: 'buy', type: 'limit', quantity: 2, price: 95, message: 'Insufficient margin' },
+    ]);
+  });
+
+  it('logs one that comes refused as refused, not placed, and once', () => {
+    log.orders([limit('a', 95, { state: 'rejected' })], 100);
+    log.orders([limit('a', 95, { state: 'rejected' })], 110);
+    expect(kinds()).toEqual(['rejected']);
+    expect(log.entries()[0].message).toBeUndefined();
+  });
+
+  it('logs a stop refused when it was triggered', () => {
+    log.orders([limit('a', 95, { type: 'stop', state: 'working' })], 100);
+    log.orders([limit('a', 95, { type: 'stop', state: 'rejected', rejectReason: 'Price out of band' })], 110);
+    expect(kinds()).toEqual(['placed', 'rejected']);
+  });
+});
+
 describe('ActivityLog: the orders', () => {
   it('takes the orders it first hears of as what was there, and logs none of them', () => {
     const fresh = new ActivityLog();

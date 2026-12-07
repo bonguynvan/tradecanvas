@@ -4,6 +4,19 @@ export type OrderStatus = 'pending' | 'filled' | 'cancelled' | 'rejected';
 export type OrderLabel = 'LIMIT' | 'STOP' | 'SL' | 'TP' | 'STOP LIMIT';
 
 /**
+ * Where an order stands with the broker (`TradingOrder.state`).
+ *
+ * - `'submitted'`: sent, and not yet taken onto the book.
+ * - `'working'`: on the book, waiting for its price. An order with no state is this.
+ * - `'triggered'`: a stop or a stop-limit whose stop was reached, now worked (a
+ *   stop-limit as a limit at its price).
+ * - `'rejected'`: refused, when it was sent or when its stop was reached (a
+ *   trigger reject), with `rejectReason`. It stays on the chart, faint, until
+ *   the adapter leaves it out of its orders.
+ */
+export type OrderState = 'submitted' | 'working' | 'triggered' | 'rejected';
+
+/**
  * How long an order works: good till cancelled (`'gtc'`), for the day
  * (`'day'`), till a date (`'gtd'`, with `expireTime`), or not at all unless
  * it fills at once: immediate or cancel (`'ioc'`), fill or kill (`'fok'`).
@@ -37,6 +50,14 @@ export interface TradingOrder {
    * rest still works. Left out while nothing of it has filled.
    */
   filledQuantity?: number;
+  /**
+   * Where it stands with the broker, as the adapter says: its tag and its row
+   * in the account panel say so. A sent or refused order is drawn faint and
+   * cannot be dragged. Left out: working.
+   */
+  state?: OrderState;
+  /** Why the broker refused it, with `state: 'rejected'`: on its tag (cut short) and its row. */
+  rejectReason?: string;
   label?: OrderLabel;
   draggable?: boolean;
   /** Stop-loss and take-profit the position gets when the order fills. */

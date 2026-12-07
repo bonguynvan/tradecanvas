@@ -1,4 +1,5 @@
 import type { DepthData, TradingOrder } from '@tradecanvas/commons';
+import { isOffBook } from '@tradecanvas/commons';
 import { createIcon } from './icons.js';
 import { buildLadderRows, type LadderModel, type LadderRow } from './ladderRows.js';
 import { EN_TRANSLATOR, fill, type Translator } from './i18n.js';
@@ -142,7 +143,8 @@ export class WidgetDepthLadder {
 
   /** The working orders, marked on the rows at their prices. */
   setOrders(orders: readonly TradingOrder[]): void {
-    this.orders = orders;
+    // One sent and not yet taken, or refused, waits at no price.
+    this.orders = orders.filter((order) => !isOffBook(order));
     this.render();
   }
 

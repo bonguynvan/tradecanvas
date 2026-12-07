@@ -51,6 +51,8 @@ const TABS: readonly Tab[] = ['positions', 'orders', 'history', 'log'];
 const EVENTS = ['placed', 'moved', 'cancelled', 'filled', 'rejected'] as const;
 const REASONS = ['order', 'close', 'reverse', 'stopLoss', 'takeProfit', 'liquidation'] as const;
 const ORDER_TYPES = ['market', 'limit', 'stop', 'stopLimit'] as const;
+/** Where an order stands, of those its row names (a working order's names nothing more). */
+const ORDER_STATES = ['submitted', 'triggered', 'rejected'] as const;
 const TIME_IN_FORCE = ['gtc', 'day', 'gtd', 'ioc', 'fok'] as const;
 /** What a cell holds where there is nothing (no stop, no price yet). */
 const NONE = '—';
@@ -631,8 +633,7 @@ export class WidgetAccountPanel {
       return [
         ...(named ? [this.symbolText(o)] : []),
         this.sideCell(o.side, 'trade'),
-        // One of a group where one cancels the others says so beside its type, as its tag on the chart does.
-        o.ocoGroup ? `${this.t(`ticket.type.${type}` as MessageKey)} · ${this.t('account.oco')}` : this.t(`ticket.type.${type}` as MessageKey),
+        this.orderTypeText(o, type),
         quantity === String(o.quantity) ? quantity : ltr(quantity),
         stop === null ? formatPrice(o.price) : ltr(`${formatPrice(stop)} / ${formatPrice(o.price)}`),
         this.price(o.stopLoss),
@@ -650,6 +651,23 @@ export class WidgetAccountPanel {
       rows,
       'account.noOrders',
     );
+  }
+
+  /**
+   * An order's type, then where it stands with the broker where it is not simply working (and why
+   * one was refused, all of it), then OCO for one of a group where one cancels the others: as its
+   * tag on the chart says.
+   */
+  private orderTypeText(order: TradingOrder, type: (typeof ORDER_TYPES)[number]): string {
+    const parts = [this.t(`ticket.type.${type}` as MessageKey)];
+    const state = order.state && order.state !== 'working' ? known(ORDER_STATES, order.state, 'submitted') : null;
+    if (state !== null) {
+      const word = this.t(`account.state.${state}` as MessageKey);
+      const reason = state === 'rejected' && typeof order.rejectReason === 'string' ? order.rejectReason.trim() : '';
+      parts.push(reason === '' ? word : `${word}: ${reason}`);
+    }
+    if (order.ocoGroup) parts.push(this.t('account.oco'));
+    return parts.join(' · ');
   }
 
   private renderHistory(): void {
