@@ -66,7 +66,7 @@ describe('depth heatmap during a replay', () => {
     const draw = vi.spyOn(DepthHeatmapRenderer.prototype as never as { drawSide: (...a: unknown[]) => void }, 'drawSide');
     chart.setDepthHeatmapVisible(true);
     vi.advanceTimersByTime(100);
-    const strips = new Set(draw.mock.calls.map((call) => call[4] as number));
+    const strips = new Set(draw.mock.calls.map((call) => (call[4] as { x: number }).x));
     draw.mockRestore();
     return [...strips];
   }

@@ -979,6 +979,7 @@ export const AR_MESSAGES: WidgetMessages = {
   'ladder.ask': 'العرض',
   'ladder.total': 'الإجمالي',
   'ladder.empty': 'لا توجد بيانات لدفتر الأوامر',
+  'ladder.stale': 'دفتر الأوامر غير محدَّث',
   'ladder.sellAt': 'بيع @ {price}',
   'ladder.buyAt': 'شراء @ {price}',
   'ladder.spread': 'الفارق {spread}',

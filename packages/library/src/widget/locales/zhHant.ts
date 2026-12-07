@@ -968,6 +968,7 @@ export const ZH_HANT_MESSAGES: WidgetMessages = {
   'ladder.ask': '賣價',
   'ladder.total': '累計',
   'ladder.empty': '尚無委託簿資料',
+  'ladder.stale': '委託簿資料已過時',
   'ladder.sellAt': '賣出 @ {price}',
   'ladder.buyAt': '買進 @ {price}',
   'ladder.spread': '價差 {spread}',

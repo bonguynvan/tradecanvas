@@ -55,6 +55,15 @@ describe('BookFeed', () => {
     expect(stale).toEqual([true, false]);
   });
 
+  it('tells of a gap found as the deltas held are put in after a snapshot', () => {
+    const { book, gaps, stale } = feed();
+    book.delta({ firstSeq: 20, seq: 25 });
+    book.snapshot(snap(10));
+    expect(gaps).toEqual([{ seq: 10, firstSeq: 20, prevSeq: null }]);
+    expect(book.isStale()).toBe(true);
+    expect(stale).toEqual([true]);
+  });
+
   it('is out of date while told so, a gap or not, and says so once a change', () => {
     const { book, stale } = feed();
     book.snapshot(snap(10));

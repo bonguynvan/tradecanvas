@@ -968,6 +968,7 @@ export const RU_MESSAGES: WidgetMessages = {
   'ladder.ask': 'Продажа',
   'ladder.total': 'Всего',
   'ladder.empty': 'Нет данных стакана',
+  'ladder.stale': 'Стакан устарел',
   'ladder.sellAt': 'Продать @ {price}',
   'ladder.buyAt': 'Купить @ {price}',
   'ladder.spread': 'Спред {spread}',

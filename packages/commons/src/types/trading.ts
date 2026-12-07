@@ -144,6 +144,8 @@ export interface DepthData {
 export interface BookSnapshot {
   /** The number of the last change in it: the exchange's update id (Binance `lastUpdateId`, OKX `seqId`). */
   seq: number;
+  /** The symbol whose book it is: when given, a chart showing another symbol refuses it (one fetched before the symbol changed). */
+  symbol?: string;
   bids: DepthLevel[];
   asks: DepthLevel[];
 }
@@ -157,10 +159,17 @@ export interface BookSnapshot {
  * `firstSeq`…`seq` (Binance `U`…`u`; `firstSeq` is `seq` when left out, for
  * a feed that numbers each change). One that comes after a gap is not
  * applied: the book waits for a snapshot and is drawn out of date until then.
+ * Deltas that come while it waits are held (the latest 1,000) and put in after
+ * the snapshot, those it already has dropped.
+ *
+ * A level is taken away only by a size of 0: a feed that stops naming far
+ * levels without one keeps them in the book.
  */
 export interface BookDelta {
   /** The number of the last change in it. */
   seq: number;
+  /** The symbol whose book it changes: when given, a chart showing another symbol refuses it. */
+  symbol?: string;
   /** The number of the first change in it; `seq` when left out. */
   firstSeq?: number;
   /** The number of the change it follows: when given, the book's `seq` must be this. */

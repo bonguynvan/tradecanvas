@@ -968,6 +968,7 @@ export const PT_MESSAGES: WidgetMessages = {
   'ladder.ask': 'Venda',
   'ladder.total': 'Total',
   'ladder.empty': 'Sem dados do livro de ofertas',
+  'ladder.stale': 'Livro de ofertas desatualizado',
   'ladder.sellAt': 'Vender @ {price}',
   'ladder.buyAt': 'Comprar @ {price}',
   'ladder.spread': 'Spread {spread}',

@@ -968,6 +968,7 @@ export const HU_MESSAGES: WidgetMessages = {
   'ladder.ask': 'Eladás',
   'ladder.total': 'Összesen',
   'ladder.empty': 'Nincsenek ajánlatikönyv-adatok',
+  'ladder.stale': 'Az ajánlati könyv elavult',
   'ladder.sellAt': 'Eladás @ {price}',
   'ladder.buyAt': 'Vétel @ {price}',
   'ladder.spread': 'Spread {spread}',

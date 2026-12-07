@@ -968,6 +968,7 @@ export const EL_MESSAGES: WidgetMessages = {
   'ladder.ask': 'Πώληση',
   'ladder.total': 'Σύνολο',
   'ladder.empty': 'Δεν υπάρχουν δεδομένα βιβλίου εντολών',
+  'ladder.stale': 'Το βιβλίο εντολών δεν είναι ενημερωμένο',
   'ladder.sellAt': 'Πώληση @ {price}',
   'ladder.buyAt': 'Αγορά @ {price}',
   'ladder.spread': 'Spread {spread}',

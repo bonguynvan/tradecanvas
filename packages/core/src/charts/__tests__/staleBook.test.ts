@@ -53,15 +53,18 @@ describe('a book out of date', () => {
     expect(alphas((c) => layer.render(c, viewport, DARK_THEME))).toEqual(live);
   });
 
-  it('draws the heatmap faint', () => {
+  // The older columns are books recorded at their time, and stay true: only the newest claims to be the book now.
+  it('draws the heatmap’s newest column faint, and the columns before it as they were', () => {
     const heat = new DepthHeatmapRenderer();
     heat.setVisible(true);
     heat.push(0, book);
+    heat.push(5, book);
     const live = alphas((c) => heat.render(c, viewport, DARK_THEME));
     heat.setStale(true);
     const stale = alphas((c) => heat.render(c, viewport, DARK_THEME));
-    expect(live.length).toBeGreaterThan(0);
-    stale.forEach((a, i) => expect(a).toBeCloseTo(live[i] * STALE_BOOK_ALPHA, 6));
+    expect(live.length).toBe(8);
+    stale.slice(0, 4).forEach((a, i) => expect(a).toBeCloseTo(live[i], 6));
+    stale.slice(4).forEach((a, i) => expect(a).toBeCloseTo(live[i + 4] * STALE_BOOK_ALPHA, 6));
     expect(heat.isStale()).toBe(true);
   });
 });

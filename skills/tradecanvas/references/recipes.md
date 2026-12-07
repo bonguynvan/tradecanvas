@@ -644,7 +644,7 @@ chart.setDepthData(orderBook); // on every book update; null clears it
 chart.setDepthOverlay({ mode: 'cumulative', rowSize: 0.5 }); // rows of 0.5 in price
 ```
 
-A feed that sends the book once, then numbered changes (an exchange's depth stream): give the book to `setBookSnapshot` and each change to `applyBookDelta`, not each to `setDepthData`. The chart keeps the book, draws it once a frame, drops a change it already has, and after a gap draws the book faint, tells `bookGap` and drops changes until the next snapshot. A size of 0 removes a level. `setDepthStale(true)` draws the book faint while your feed is down (the widget does it from its own feed's health).
+A feed that sends the book once, then numbered changes (an exchange's depth stream): give the book to `setBookSnapshot` and each change to `applyBookDelta`, not each to `setDepthData`. Start the stream, then fetch the snapshot: changes that come before it are held and put in after it. The chart keeps the book, draws it once a frame, drops a change it already has, and after a gap draws the book faint and tells `bookGap` until the next snapshot. Name the `symbol` on both, so a snapshot fetched before the symbol changed is refused. A size of 0 removes a level. `setDepthStale(true)` draws the book faint while your feed is down (the widget does it from its own feed's health).
 
 ```ts
 import { Chart } from '@tradecanvas/chart';
@@ -654,9 +654,12 @@ declare function fetchSnapshot(): Promise<{ seq: number; bids: { price: number; 
 declare const diff: { U: number; u: number; b: [string, string][]; a: [string, string][] };
 
 const levels = (rows: [string, string][]) => rows.map(([price, volume]) => ({ price: Number(price), volume: Number(volume) }));
-chart.on('bookGap', async () => chart.setBookSnapshot(await fetchSnapshot()));
-void fetchSnapshot().then((book) => chart.setBookSnapshot(book));
-const step = chart.applyBookDelta({ firstSeq: diff.U, seq: diff.u, bids: levels(diff.b), asks: levels(diff.a) }); // 'applied' | 'old' | 'gap' | 'waiting' | 'refused'
+const symbol = 'BTCUSDT';
+const resync = () => void fetchSnapshot().then((book) => chart.setBookSnapshot({ ...book, symbol }));
+chart.on('bookGap', resync);
+// On each message of the stream, opened before the first resync():
+const step = chart.applyBookDelta({ symbol, firstSeq: diff.U, seq: diff.u, bids: levels(diff.b), asks: levels(diff.a) }); // 'applied' | 'old' | 'gap' | 'waiting' | 'refused'
+resync();
 chart.setDepthStale(false);
 ```
 

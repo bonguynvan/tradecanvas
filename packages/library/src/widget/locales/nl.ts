@@ -968,6 +968,7 @@ export const NL_MESSAGES: WidgetMessages = {
   'ladder.ask': 'Laten',
   'ladder.total': 'Totaal',
   'ladder.empty': 'Geen orderboekgegevens',
+  'ladder.stale': 'Orderboek niet actueel',
   'ladder.sellAt': 'Verkopen @ {price}',
   'ladder.buyAt': 'Kopen @ {price}',
   'ladder.spread': 'Spread {spread}',

@@ -538,9 +538,10 @@ export interface ChartEventMap {
    */
   trades: { trades: Trade[]; recent: boolean };
   /**
-   * A book delta came after a gap (`chart.applyBookDelta`): the book now waits
-   * for a snapshot, and is drawn out of date until one comes. Fetch one and
-   * give it to `chart.setBookSnapshot`. `seq`: the book's number;
+   * A book delta came after a gap (`chart.applyBookDelta`), or the deltas held
+   * when a snapshot came begin after it (the snapshot is older than they are):
+   * the book now waits for a snapshot, and is drawn out of date until one comes.
+   * Fetch one and give it to `chart.setBookSnapshot`. `seq`: the book's number;
    * `firstSeq`, `prevSeq`: the delta's, which did not follow it. Told once a
    * gap, not for each delta after it.
    */

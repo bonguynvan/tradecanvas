@@ -968,6 +968,7 @@ export const SV_MESSAGES: WidgetMessages = {
   'ladder.ask': 'Sälj',
   'ladder.total': 'Totalt',
   'ladder.empty': 'Ingen orderboksdata',
+  'ladder.stale': 'Orderboken är inte aktuell',
   'ladder.sellAt': 'Sälj @ {price}',
   'ladder.buyAt': 'Köp @ {price}',
   'ladder.spread': 'Spread {spread}',

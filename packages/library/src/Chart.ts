@@ -3702,21 +3702,29 @@ export class Chart {
    * (`applyBookDelta`) are put in it in their order. After a gap, give a new one.
    * The book is drawn on the plot and recorded for the heatmap, as with
    * `setDepthData` and `pushDepthSnapshot`, once a frame at most. Feed the book
-   * this way or with `setDepthData`, not both. False for a snapshot whose `seq`
-   * is no number, which is not taken. Another symbol shown forgets the book.
+   * this way or with `setDepthData`, not both. False for a snapshot not taken:
+   * its `seq` is no number, or its `symbol` is not the one shown (fetched before
+   * the symbol changed). Another symbol shown forgets the book.
    */
   setBookSnapshot(snapshot: import('@tradecanvas/commons').BookSnapshot): boolean {
-    return this.bookFeed.snapshot(snapshot);
+    return this.isShownSymbol(snapshot.symbol) && this.bookFeed.snapshot(snapshot);
   }
 
   /**
    * Put a change of the book in it (`BookDelta`), if it follows the book's last
    * change. One the book already has is dropped (`'old'`). One after a gap is not
    * put in (`'gap'`): `bookGap` is told, the book is drawn faint, and every delta
-   * is dropped (`'waiting'`) until `setBookSnapshot` gives a new book.
+   * is held (`'waiting'`) until `setBookSnapshot` gives a new book, then put in
+   * after it, as an exchange asks: start the stream, then fetch the snapshot.
+   * `'refused'`: its `seq` is no number, or its `symbol` is not the one shown.
    */
   applyBookDelta(delta: import('@tradecanvas/commons').BookDelta): BookStep {
-    return this.bookFeed.delta(delta);
+    return this.isShownSymbol(delta.symbol) ? this.bookFeed.delta(delta) : 'refused';
+  }
+
+  /** Whether a book named `symbol` is of the symbol shown: one not named, or shown before any symbol was named, is. */
+  private isShownSymbol(symbol: string | undefined): boolean {
+    return symbol === undefined || this.tradedSymbol === '' || symbol === this.tradedSymbol;
   }
 
   /**
@@ -3744,7 +3752,8 @@ export class Chart {
     if (this.disposed) return;
     this.setDepthData(depth);
     this.pushDepthSnapshot(depth);
-    this.eventBus.emit('bookUpdate', { depth, seq: this.bookFeed.state().seq ?? 0 });
+    // A book to draw has a number: it was drawn from a snapshot.
+    this.eventBus.emit('bookUpdate', { depth, seq: this.bookFeed.state().seq! });
   }
 
   private showBookStale(stale: boolean): void {

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { SequencedBook } from '../SequencedBook.js';
+import { BOOK_DELTAS_HELD, SequencedBook } from '../SequencedBook.js';
 
 const snap = (seq: number) => ({
   seq,
@@ -72,10 +72,12 @@ describe('a book kept by its snapshots and their deltas', () => {
     expect(book.delta({ prevSeq: 9, seq: 2 })).toBe('gap');
   });
 
-  it('stops at a gap: keeps the book it had, and drops every delta until a snapshot', () => {
+  it('stops at a gap: keeps the book it had, and puts no delta in until a snapshot', () => {
     const book = new SequencedBook();
     book.snapshot(snap(10));
     expect(book.delta({ seq: 12, bids: [{ price: 100, volume: 9 }] })).toBe('gap');
+    expect(book.takeGap()).toEqual({ seq: 10, delta: { seq: 12, bids: [{ price: 100, volume: 9 }] } });
+    expect(book.takeGap()).toBeNull();
     expect(book.isWaiting()).toBe(true);
     expect(book.depth()!.bids[0]).toEqual({ price: 100, volume: 1 });
     expect(book.delta({ seq: 13 })).toBe('waiting');
@@ -83,6 +85,61 @@ describe('a book kept by its snapshots and their deltas', () => {
     expect(book.isWaiting()).toBe(false);
     expect(book.delta({ seq: 21, asks: [{ price: 101, volume: 0 }] })).toBe('applied');
     expect(book.depth()!.asks).toEqual([{ price: 102, volume: 4 }]);
+  });
+
+  // Binance: the stream runs while the snapshot is fetched, so the snapshot is older than deltas already come.
+  it('holds the deltas that come before a snapshot, and puts in those after it once it comes', () => {
+    const book = new SequencedBook();
+    expect(book.delta({ firstSeq: 1, seq: 8, bids: [{ price: 100, volume: 3 }] })).toBe('waiting');
+    expect(book.delta({ firstSeq: 9, seq: 12, bids: [{ price: 100, volume: 4 }] })).toBe('waiting');
+    expect(book.delta({ firstSeq: 13, seq: 15, asks: [{ price: 101, volume: 9 }] })).toBe('waiting');
+    book.snapshot(snap(10));
+    expect(book.isWaiting()).toBe(false);
+    expect(book.takeGap()).toBeNull();
+    expect(book.getSeq()).toBe(15);
+    expect(book.depth()!.bids[0]).toEqual({ price: 100, volume: 4 });
+    expect(book.depth()!.asks[0]).toEqual({ price: 101, volume: 9 });
+  });
+
+  it('drops the deltas held when the snapshot is newer than all of them', () => {
+    const book = new SequencedBook();
+    book.delta({ seq: 4, bids: [{ price: 100, volume: 7 }] });
+    book.delta({ seq: 5, bids: [{ price: 100, volume: 8 }] });
+    book.snapshot(snap(10));
+    expect(book.getSeq()).toBe(10);
+    expect(book.depth()!.bids[0]).toEqual({ price: 100, volume: 1 });
+    expect(book.delta({ seq: 11 })).toBe('applied');
+  });
+
+  it('waits again when the snapshot is older than the deltas held: one is missing between', () => {
+    const book = new SequencedBook();
+    book.delta({ firstSeq: 20, seq: 25 });
+    book.delta({ firstSeq: 26, seq: 30, bids: [{ price: 100, volume: 6 }] });
+    book.snapshot(snap(10));
+    expect(book.isWaiting()).toBe(true);
+    expect(book.takeGap()).toEqual({ seq: 10, delta: { firstSeq: 20, seq: 25 } });
+    // The next snapshot puts in the deltas still held after it.
+    book.snapshot(snap(25));
+    expect(book.isWaiting()).toBe(false);
+    expect(book.getSeq()).toBe(30);
+    expect(book.depth()!.bids[0]).toEqual({ price: 100, volume: 6 });
+  });
+
+  it('holds a delta after a gap for the next snapshot', () => {
+    const book = new SequencedBook();
+    book.snapshot(snap(10));
+    book.delta({ firstSeq: 15, seq: 18, bids: [{ price: 100, volume: 2 }] });
+    book.snapshot(snap(16));
+    expect(book.getSeq()).toBe(18);
+    expect(book.depth()!.bids[0]).toEqual({ price: 100, volume: 2 });
+  });
+
+  it('holds the latest deltas only: more than it holds and the oldest are gone, which a snapshot as old finds a gap', () => {
+    const book = new SequencedBook();
+    for (let seq = 11; seq <= 10 + BOOK_DELTAS_HELD + 5; seq++) book.delta({ seq });
+    book.snapshot(snap(10));
+    expect(book.isWaiting()).toBe(true);
+    expect(book.takeGap()!.delta.seq).toBe(16);
   });
 
   it('refuses a number that is no number, and leaves out a level of no price or size', () => {
@@ -105,9 +162,13 @@ describe('a book kept by its snapshots and their deltas', () => {
     expect(book.depth()).not.toBe(first);
   });
 
-  it('forgets all of it when cleared', () => {
+  it('forgets all of it when cleared, the deltas held too', () => {
     const book = new SequencedBook();
     book.snapshot(snap(10));
+    book.delta({ seq: 15 });
+    book.clear();
+    book.snapshot(snap(14));
+    expect(book.getSeq()).toBe(14);
     book.clear();
     expect(book.depth()).toBeNull();
     expect(book.isWaiting()).toBe(true);

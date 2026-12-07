@@ -968,6 +968,7 @@ export const FR_MESSAGES: WidgetMessages = {
   'ladder.ask': 'Vente',
   'ladder.total': 'Total',
   'ladder.empty': 'Aucune donnée de carnet d’ordres',
+  'ladder.stale': 'Carnet d’ordres pas à jour',
   'ladder.sellAt': 'Vendre @ {price}',
   'ladder.buyAt': 'Acheter @ {price}',
   'ladder.spread': 'Écart {spread}',

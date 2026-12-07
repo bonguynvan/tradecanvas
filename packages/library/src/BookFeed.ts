@@ -38,21 +38,21 @@ export class BookFeed {
 
   constructor(private readonly host: BookFeedHost, private readonly schedule: (run: () => void) => void = nextFrame) {}
 
-  /** Take the whole book; false for one with no number. */
+  /** Take the whole book, and the deltas held after it; false for one with no number. */
   snapshot(snapshot: BookSnapshot): boolean {
     if (!this.book.snapshot(snapshot)) return false;
     this.changed();
+    this.tellGap();
     this.tellStale();
     return true;
   }
 
   /** Put a delta in the book, if it follows it; after a gap the host is told, once. */
   delta(delta: BookDelta): BookStep {
-    const before = this.book.getSeq();
     const step = this.book.delta(delta);
     if (step === 'applied') this.changed();
-    if (step === 'gap' && before !== null) {
-      this.host.gap({ seq: before, firstSeq: Number.isFinite(delta.firstSeq) ? delta.firstSeq! : delta.seq, prevSeq: delta.prevSeq ?? null });
+    if (step === 'gap') {
+      this.tellGap();
       this.tellStale();
     }
     return step;
@@ -92,6 +92,13 @@ export class BookFeed {
       const depth = this.book.depth();
       if (depth) this.host.draw(depth);
     });
+  }
+
+  private tellGap(): void {
+    const gap = this.book.takeGap();
+    if (!gap) return;
+    const { delta } = gap;
+    this.host.gap({ seq: gap.seq, firstSeq: Number.isFinite(delta.firstSeq) ? delta.firstSeq! : delta.seq, prevSeq: delta.prevSeq ?? null });
   }
 
   private tellStale(): void {

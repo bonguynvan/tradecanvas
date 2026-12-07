@@ -968,6 +968,7 @@ export const TH_MESSAGES: WidgetMessages = {
   'ladder.ask': 'เสนอขาย',
   'ladder.total': 'รวม',
   'ladder.empty': 'ไม่มีข้อมูลสมุดคำสั่ง',
+  'ladder.stale': 'สมุดคำสั่งไม่เป็นปัจจุบัน',
   'ladder.sellAt': 'ขาย @ {price}',
   'ladder.buyAt': 'ซื้อ @ {price}',
   'ladder.spread': 'สเปรด {spread}',

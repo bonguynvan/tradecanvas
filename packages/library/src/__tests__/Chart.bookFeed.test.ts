@@ -91,6 +91,16 @@ describe('a book fed by snapshots and numbered deltas', () => {
     expect(chart.applyBookDelta({ seq: 11 })).toBe('waiting');
   });
 
+  // A snapshot fetched for the last symbol came in after another was shown.
+  it('refuses a snapshot or a delta of another symbol than the one shown', () => {
+    chart.setSymbol('ETHUSDT');
+    expect(chart.setBookSnapshot({ ...snap(10), symbol: 'BTCUSDT' })).toBe(false);
+    expect(chart.getBookState().seq).toBeNull();
+    expect(chart.setBookSnapshot({ ...snap(10), symbol: 'ETHUSDT' })).toBe(true);
+    expect(chart.applyBookDelta({ seq: 11, symbol: 'BTCUSDT' })).toBe('refused');
+    expect(chart.applyBookDelta({ seq: 11, symbol: 'ETHUSDT' })).toBe('applied');
+  });
+
   it('keeps a book given before the symbol was first named', () => {
     chart.setBookSnapshot(snap(10));
     chart.setSymbol('BTCUSDT');

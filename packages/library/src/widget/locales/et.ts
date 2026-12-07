@@ -979,6 +979,7 @@ export const ET_MESSAGES: WidgetMessages = {
   'ladder.ask': 'Müük',
   'ladder.total': 'Kokku',
   'ladder.empty': 'Orderiraamatu andmed puuduvad',
+  'ladder.stale': 'Orderiraamat pole ajakohane',
   'ladder.sellAt': 'Müü @ {price}',
   'ladder.buyAt': 'Osta @ {price}',
   'ladder.spread': 'Vahe {spread}',
