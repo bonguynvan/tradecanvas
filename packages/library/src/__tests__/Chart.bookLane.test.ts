@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import type { DepthData, OHLCBar, ViewportState } from '@tradecanvas/commons';
+import { LayerType, type DepthData, type OHLCBar, type ViewportState } from '@tradecanvas/commons';
 import { RenderEngine, VolumeProfileRenderer, type RenderContext } from '@tradecanvas/core';
 import { Chart } from '../Chart.js';
 import { installChartStubs, sizedHost } from './chartTestEnv.js';
@@ -119,5 +119,20 @@ describe('the readout of the book under the pointer', () => {
     expect(readout({ features: { trading: false, depth: true, crosshairTooltip: false } })).toBeNull();
     chart?.destroy();
     expect(readout({ features: { trading: false, depth: true }, depthOverlay: { readout: false } })).toBeNull();
+  });
+});
+
+// The floating tooltip moves after the frame that found a new bar has drawn the book's card:
+// one more paint of the pointer's layer draws the card against where the tooltip is now.
+describe('the book card beside a floating tooltip', () => {
+  it('is drawn again once the tooltip has moved to another bar', () => {
+    const request = vi.spyOn(RenderEngine.prototype, 'requestRender');
+    chart = new Chart(host, { features: { trading: false, depth: true, crosshairTooltip: true, legend: false } });
+    chart.setData(bars);
+    chart.setDepthData(book);
+    const moved = (chart as unknown as { crosshairHandler: { callback: (i: number, p: { x: number; y: number }) => void } }).crosshairHandler;
+    request.mockClear();
+    moved.callback(bars.length - 1, { x: 400, y: 200 });
+    expect(request.mock.calls.some((c) => c[0] === LayerType.Hover)).toBe(true);
   });
 });

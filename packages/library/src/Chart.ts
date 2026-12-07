@@ -827,6 +827,11 @@ export class Chart {
 
         // Update tooltip (DOM, lightweight update only when bar changes).
         this.placeCrosshairTooltip(barIndex, point, times);
+        // This runs after the frame that found the bar, whose book card kept off where the
+        // tooltip was: one more paint of the pointer's layer keeps it off where it is now.
+        if (this.crosshairTooltip.isVisible() && (this.bookDrawn() || this.depthHeatmap.isVisible())) {
+          this.engine.requestRender(LayerType.Hover);
+        }
 
         // Refresh the pinned tooltip's delta strip against the hovered bar.
         // Cheap when there's nothing pinned (early returns inside reposition).
