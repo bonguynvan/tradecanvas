@@ -266,6 +266,24 @@ describe('ChartWidget: an order refused after its ticket was shut', () => {
     expect(host.querySelector('.tcw-toast-text')?.textContent).toBe('Order sent: Buy 1 @ 100.00');
   });
 
+  it('takes Reopen off the note once the chart shows another symbol, and keeps what it says', async () => {
+    refuse('c1');
+    await widget.setSymbol('BBB');
+    FakeChart.last.emit('symbolChange', { symbol: 'BBB' });
+    expect(reopen()).toBeNull();
+    expect(host.querySelector('.tcw-toast-text')?.textContent).toBe('The broker refused the order: Not enough margin');
+    expect(host.querySelector('.tcw-toast .tcw-toast-close')).not.toBeNull();
+  });
+
+  it('is told again as a polite note, not an alert, when it comes back after another', () => {
+    vi.useFakeTimers();
+    refuse('c1');
+    expect(host.querySelector('.tcw-toast-held')?.getAttribute('role')).toBe('alert');
+    (widget as unknown as { toast(message: string): void }).toast('Alert at 101');
+    vi.advanceTimersByTime(5000);
+    expect(host.querySelector('.tcw-toast-held')?.getAttribute('role')).toBe('status');
+  });
+
   it('leaves a ticket open since as it is: a refusal then is a note that goes, and Reopen waits for the ticket to be shut', () => {
     trading().openOrderTicket();
     quantityField().value = '7';
@@ -280,10 +298,13 @@ describe('ChartWidget: an order refused after its ticket was shut', () => {
     trading().openOrderTicket();
     quantityField().value = '7';
     quantityField().dispatchEvent(new Event('input'));
+    // Off while that ticket is open, so a press is not lost; on again once it is shut.
+    expect(reopen()!.disabled).toBe(true);
     reopen()!.click();
     expect(quantityField().value).toBe('7');
     expect(reopen()).not.toBeNull();
     shut();
+    expect(reopen()!.disabled).toBe(false);
     reopen()!.click();
     expect(quantityField().value).toBe('3');
   });

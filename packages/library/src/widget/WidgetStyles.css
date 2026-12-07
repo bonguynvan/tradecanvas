@@ -2754,7 +2754,9 @@
   color: var(--tcw-text-dim);
 }
 
-.tcw-toast-action:hover { background: var(--tcw-accent-soft); color: var(--tcw-accent); }
+.tcw-toast-action:hover:not(:disabled) { background: var(--tcw-accent-soft); color: var(--tcw-accent); }
+/* Off while a ticket is open: it waits for that one to be shut. */
+.tcw-toast-action:disabled { color: var(--tcw-text-dim); cursor: default; }
 .tcw-toast-close:hover { background: var(--tcw-hover-bg); color: var(--tcw-text); }
 
 .tcw-toast-action:focus-visible,

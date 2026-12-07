@@ -35,6 +35,7 @@ export interface TradingHost {
   formatAlertPrice: ChartWidget['formatAlertPrice'];
   say: ChartWidget['say'];
   sayHeld: ChartWidget['sayHeld'];
+  setHeldAction: ChartWidget['setHeldAction'];
   /** The order the ticket shows the day's ceiling, reference and floor in (`priceLimitOrder`). */
   readonly priceLimitOrder: readonly PriceLimitName[] | undefined;
   /** Where the ticket opens (`ticketPlace`): a page of the dock unless the widget says a dialog. */
@@ -139,6 +140,22 @@ export class WidgetTrading {
     }
     const message = fill(this.host.t('order.refused'), { reason: refusalReason(error) });
     this.host.sayHeld(message, { label: this.host.t('order.reopenTicket'), run: () => this.reopenRefusedTicket() }, () => ticket.forgetRefused());
+  }
+
+  /**
+   * The ticket opened or shut, or another symbol shows: Reopen on the note of an order refused while
+   * the ticket was shut waits while a ticket is open, and goes on another symbol, with what was kept.
+   */
+  heldChanged(): void {
+    const ticket = this.orderTicket;
+    if (!ticket?.hasRefused()) return;
+    const symbol = ticket.refusedSymbol();
+    if (symbol !== undefined && symbol !== this.host.state.symbol) {
+      ticket.forgetRefused();
+      this.host.setHeldAction('gone');
+      return;
+    }
+    this.host.setHeldAction(ticket.isOpen() ? 'waiting' : 'on');
   }
 
   /**

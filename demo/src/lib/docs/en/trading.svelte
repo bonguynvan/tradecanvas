@@ -531,8 +531,9 @@ chart.on('priceAxisAdd', (e) => openMyMenu(e.payload.x, e.payload.y, e.payload.p
   when the order is refused it keeps what was typed and says why until the order is changed. After ten seconds with no answer it says so, and waits on: check your orders before sending again. A press outside the
   ticket does not shut it; Escape, Cancel and the cross do. Shut while the order is on its way, the ticket keeps what was
   typed until the answer comes: a refusal then stays as a note until it is closed, with <strong>Reopen ticket</strong>,
-  which opens the ticket on what was typed and says why it was refused, as if it had stayed open. It opens nothing over
-  a ticket open meanwhile, and waits for it to be shut; on another symbol it only closes the note. A ticket opened again
+  which opens the ticket on what was typed and says why it was refused, as if it had stayed open. It is off while a
+  ticket is open meanwhile, and on again once that is shut; once another symbol shows it goes, and the note keeps only
+  what it says. On a phone the note sits above the drawing button. A ticket opened again
   before the answer comes is left as it is, and the refusal is a note that goes. An order taken keeps nothing. An order asked for in one press, from the right-click menu
   or a rung of the depth ladder, is for the market's lot (<code>volumeUnit</code>) where it has one, else for one.
 </p>

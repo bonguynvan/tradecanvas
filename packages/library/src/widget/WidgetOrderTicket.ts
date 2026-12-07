@@ -53,6 +53,8 @@ export interface OrderTicketCallbacks {
   now?: () => number;
   /** The ticket, a page of the dock, was shut by its own Cancel, cross or Escape: the dock shuts the page. */
   onDockClose?: () => void;
+  /** It opened, or shut, however that came. */
+  onOpenChange?: (open: boolean) => void;
   /**
    * The account the order is paid from, read each time the receipt is written: its free margin is
    * shown over the order's value, followed by its currency. Unset, or null: neither.
@@ -291,6 +293,7 @@ export class WidgetOrderTicket {
     this.problemsEl.replaceChildren();
     this.render();
     this.opened = true;
+    this.callbacks.onOpenChange?.(true);
     this.backdrop.hidden = this.place_ !== 'dialog';
     // A page of the dock is hidden until the dock opens it: the one who opens it gives it the keyboard then.
     if (this.place_ === 'dialog') this.focusStart();
@@ -346,6 +349,7 @@ export class WidgetOrderTicket {
     this.release();
     this.refusal = null;
     this.draft = null;
+    this.callbacks.onOpenChange?.(false);
   }
 
   isOpen(): boolean {
@@ -441,12 +445,18 @@ export class WidgetOrderTicket {
 
   /**
    * The broker refused an order sent from this ticket, which was shut since: kept, to open again
-   * as it was (`reopenRefused`). False for any other order.
+   * as it was (`reopenRefused`). False for any other order. Not asked while the ticket is open
+   * again: what was kept then stays with no reason, offered nowhere, until another is kept.
    */
   refusedWhileShut(id: string, reason: string): boolean {
     if (this.left?.id !== id || this.waiting === id) return false;
     this.left = { ...this.left, reason };
     return true;
+  }
+
+  /** Whether an order refused while the ticket was shut is kept, to open again. */
+  hasRefused(): boolean {
+    return this.left?.reason !== undefined;
   }
 
   /** The symbol of the order refused while the ticket was shut; undefined with none, or none named. */

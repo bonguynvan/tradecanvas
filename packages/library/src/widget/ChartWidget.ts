@@ -128,6 +128,8 @@ const TEXT_PROMPT_FALLBACK_MS = 600;
 /** How long a note of what was done stays, and one of what went wrong: that one is there to be read (ms). */
 const TOAST_MS = 3500;
 const TOAST_ERROR_MS = 8000;
+/** The room between a note that stays and the drawing button under it, on a phone. */
+const TOAST_FAB_GAP = 8;
 /** How far past a scale step (px) the widget must be before its look changes size: no flicker at the edge. */
 const SCALE_DEAD_BAND = 24;
 /** The tokens a bigger scale changes: bars, buttons, icons, menu rows, type and the lines it sits on. */
@@ -1414,6 +1416,7 @@ export class ChartWidget {
     // Account panel and order ticket.
     if (options.trading !== false) {
       this.trading.ticketPart = new LazyPanel(DIALOGS.orderTicket, (m) => new m.WidgetOrderTicket(this.root, {
+        onOpenChange: () => this.trading.heldChanged(),
         onSubmit: (intent) => {
           const text = fill(this.t('ticket.sent'), {
             side: this.t(intent.side === 'buy' ? 'ticket.buy' : 'ticket.sell'),
@@ -1490,6 +1493,8 @@ export class ChartWidget {
     this.chart.setOrderGate(() => this.trading.feedUp());
     if (options.orderRules) this.trading.setOrderRules(options.orderRules);
     for (const event of ['symbolChange', 'executionChange', 'replayState'] as const) this.chart.on(event, () => this.dropConfirmation());
+    // The note of an order refused after its ticket was shut: Reopen goes once another symbol shows.
+    this.chart.on('symbolChange', () => this.trading.heldChanged());
     this.chart.on('positionsChange', () => this.dropConfirmation('position'));
     // A button on a position's line closes or reverses it in one press: confirmed first, as its row in the panel is.
     this.chart.setPositionGuard((action, id, send) => {
@@ -3652,8 +3657,13 @@ export class ChartWidget {
       el.remove();
       if (this.shownToast !== el) return;
       this.shownToast = null;
-      // A note that stays until it is closed was put aside for this one: it comes back.
-      if (this.heldToast) this.placeToast(this.heldToast);
+      // A note that stays until it is closed was put aside for this one: it comes back, told again
+      // politely (it was an alert once).
+      const held = this.heldToast;
+      if (!held) return;
+      held.setAttribute('role', 'status');
+      this.placeToast(held);
+      this.clearFab(held);
     };
     setTimeout(() => {
       el.classList.remove('tcw-toast-in');
@@ -3732,6 +3742,31 @@ export class ChartWidget {
     close.addEventListener('click', closeHeld);
     el.append(act, close);
     this.heldToast = el;
+    this.clearFab(el);
+  }
+
+  /**
+   * What Reopen on the note that stays can do now: `waiting` while a ticket is open (off, so a
+   * press is not lost), `on` once it is shut, `gone` when it can no longer be done (another symbol).
+   */
+  private setHeldAction(state: 'on' | 'waiting' | 'gone'): void {
+    const act = this.heldToast?.querySelector<HTMLButtonElement>('.tcw-toast-action');
+    if (!act) return;
+    if (state === 'gone') act.remove();
+    else act.disabled = state === 'waiting';
+  }
+
+  /**
+   * On a phone a note that stays sits above the drawing button at the plot's foot: under it, the
+   * button could not be pressed until the note was closed.
+   */
+  private clearFab(el: HTMLElement): void {
+    el.style.removeProperty('bottom');
+    const fab = this.root.querySelector<HTMLElement>(':scope > .tcw-body > .tcw-sidebar-fab');
+    if (!fab || fab.offsetWidth === 0 || el.parentElement !== this.root) return;
+    const above = this.root.getBoundingClientRect().bottom - fab.getBoundingClientRect().top + TOAST_FAB_GAP;
+    const bottom = parseFloat(getComputedStyle(el).bottom);
+    if (!Number.isFinite(bottom) || above > bottom) el.style.bottom = `${Math.round(above)}px`;
   }
 
   /** The note that stays goes, shown or put aside. */
@@ -4280,6 +4315,7 @@ export class ChartWidget {
       formatAlertPrice: (...args) => w.formatAlertPrice(...args),
       say: (...args) => w.say(...args),
       sayHeld: (...args) => w.sayHeld(...args),
+      setHeldAction: (...args) => w.setHeldAction(...args),
       confirm: (...args) => w.confirmTrade(...args),
       get priceLimitOrder() { return w.options.priceLimitOrder; },
       get ticketPlace() { return w.options.ticketPlace === 'dialog' ? 'dialog' as const : 'dock' as const; },
