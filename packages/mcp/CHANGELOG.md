@@ -1,5 +1,16 @@
 # @tradecanvas/mcp
 
+## 3.7.0
+
+### Patch Changes
+
+- Updated dependencies [2d38490]
+- Updated dependencies [abe1ad8]
+- Updated dependencies [320664b]
+- Updated dependencies [1c85480]
+- Updated dependencies [298110a]
+  - @tradecanvas/commons@3.7.0
+
 ## 3.6.0
 
 ### Patch Changes
