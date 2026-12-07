@@ -1007,6 +1007,7 @@ export const HU_MESSAGES: WidgetMessages = {
   'order.buyStop': 'Vételi stop @ {price}',
   'order.sellStop': 'Eladási stop @ {price}',
   'order.refused': 'A bróker elutasította a megbízást: {reason}',
+  'order.reopenTicket': 'Megbízás újranyitása',
   'order.noLivePrice': 'Nincs élő ár: a megbízás nem lett elküldve',
   'order.kindNotTaken': 'A bróker itt nem fogad ilyen megbízást',
   'confirm.close': 'Lezárja piaci áron: {side} {quantity} {symbol}?',

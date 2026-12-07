@@ -1020,6 +1020,7 @@ export const EN_MESSAGES = {
   'order.buyStop': 'Buy stop @ {price}',
   'order.sellStop': 'Sell stop @ {price}',
   'order.refused': 'The broker refused the order: {reason}',
+  'order.reopenTicket': 'Reopen ticket',
   'order.noLivePrice': 'No live price: the order was not sent',
   'order.kindNotTaken': 'The broker takes no order of this kind here',
   'confirm.close': 'Close {side} {quantity} {symbol} at the market?',

@@ -138,6 +138,29 @@ const SCENES = {
     return s;
   },
 
+  /**
+   * An order from the ticket refused after the ticket was shut: the note that stays, with the
+   * button that opens the ticket again and the one that closes it.
+   */
+  async ticketRefusedShut() {
+    const s = await widget({ trading: true, confirmOrders: false, ticketPlace: 'dialog' });
+    const last = lastClose(s.chart);
+    // A broker that answers late, and refuses.
+    class Refusing extends PaperExecutionAdapter {
+      placeOrder() {
+        return new Promise((_, refuse) => setTimeout(() => refuse(new Error('Insufficient margin for this order')), 150));
+      }
+    }
+    s.chart.connectExecution(new Refusing({ markPrice: last }));
+    s.widget.trading.openOrderTicket();
+    const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+    for (let i = 0; i < 50 && !document.querySelector('.tcw-ticket-place'); i++) await wait(20);
+    document.querySelector('.tcw-ticket-place')?.click();
+    document.querySelector('.tcw-order-ticket .tcw-footer-cancel')?.click();
+    await wait(400);
+    return s;
+  },
+
   /** Four linked charts; the audit puts the pointer on the first. */
   async linkedGrid() {
     const symbols = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT'];

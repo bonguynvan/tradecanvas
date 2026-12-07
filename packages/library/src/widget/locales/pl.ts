@@ -1007,6 +1007,7 @@ export const PL_MESSAGES: WidgetMessages = {
   'order.buyStop': 'Kupno stop @ {price}',
   'order.sellStop': 'Sprzedaż stop @ {price}',
   'order.refused': 'Broker odrzucił zlecenie: {reason}',
+  'order.reopenTicket': 'Otwórz ponownie zlecenie',
   'order.noLivePrice': 'Brak ceny na żywo: zlecenie nie zostało wysłane',
   'order.kindNotTaken': 'Broker nie przyjmuje tu tego rodzaju zlecenia',
   'confirm.close': 'Zamknąć {side} {quantity} {symbol} po cenie rynkowej?',

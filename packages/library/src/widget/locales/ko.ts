@@ -1007,6 +1007,7 @@ export const KO_MESSAGES: WidgetMessages = {
   'order.buyStop': '스톱 매수 @ {price}',
   'order.sellStop': '스톱 매도 @ {price}',
   'order.refused': '브로커가 주문을 거부했습니다: {reason}',
+  'order.reopenTicket': '주문창 다시 열기',
   'order.noLivePrice': '실시간 가격이 없습니다: 주문을 보내지 않았습니다',
   'order.kindNotTaken': '브로커가 여기서는 이 종류의 주문을 받지 않습니다',
   'confirm.close': '{side} {quantity} {symbol}을(를) 시장가로 청산할까요?',

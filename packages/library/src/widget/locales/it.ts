@@ -1007,6 +1007,7 @@ export const IT_MESSAGES: WidgetMessages = {
   'order.buyStop': 'Acquisto stop @ {price}',
   'order.sellStop': 'Vendita stop @ {price}',
   'order.refused': 'Il broker ha rifiutato l’ordine: {reason}',
+  'order.reopenTicket': 'Riapri il ticket',
   'order.noLivePrice': 'Nessun prezzo in tempo reale: l’ordine non è stato inviato',
   'order.kindNotTaken': 'Il broker non accetta qui questo tipo di ordine',
   'confirm.close': 'Chiudere {side} {quantity} {symbol} a mercato?',

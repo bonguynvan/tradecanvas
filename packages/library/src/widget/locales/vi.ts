@@ -1019,6 +1019,7 @@ export const VI_MESSAGES: WidgetMessages = {
   'order.buyStop': 'Mua stop @ {price}',
   'order.sellStop': 'Bán stop @ {price}',
   'order.refused': 'Broker từ chối order: {reason}',
+  'order.reopenTicket': 'Mở lại order ticket',
   'order.noLivePrice': 'Không có giá trực tiếp: lệnh chưa được gửi',
   'order.kindNotTaken': 'Broker không nhận loại lệnh này ở đây',
   'confirm.close': 'Đóng {side} {quantity} {symbol} theo giá thị trường?',

@@ -1019,6 +1019,7 @@ export const AR_MESSAGES: WidgetMessages = {
   'order.buyStop': 'شراء وقف @ {price}',
   'order.sellStop': 'بيع وقف @ {price}',
   'order.refused': 'رفض الوسيط الأمر: {reason}',
+  'order.reopenTicket': 'إعادة فتح الأمر',
   'order.noLivePrice': 'لا يوجد سعر مباشر: لم يُرسل الأمر',
   'order.kindNotTaken': 'الوسيط لا يقبل هذا النوع من الأوامر هنا',
   'confirm.close': 'إغلاق {side} {quantity} {symbol} بسعر السوق؟',

@@ -1007,6 +1007,7 @@ export const ID_MESSAGES: WidgetMessages = {
   'order.buyStop': 'Beli stop @ {price}',
   'order.sellStop': 'Jual stop @ {price}',
   'order.refused': 'Broker menolak order: {reason}',
+  'order.reopenTicket': 'Buka lagi tiket order',
   'order.noLivePrice': 'Tidak ada harga langsung: order tidak dikirim',
   'order.kindNotTaken': 'Broker tidak menerima jenis order ini di sini',
   'confirm.close': 'Tutup {side} {quantity} {symbol} pada harga pasar?',

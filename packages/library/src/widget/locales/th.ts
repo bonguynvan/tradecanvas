@@ -1007,6 +1007,7 @@ export const TH_MESSAGES: WidgetMessages = {
   'order.buyStop': 'ซื้อแบบสต็อป @ {price}',
   'order.sellStop': 'ขายแบบสต็อป @ {price}',
   'order.refused': 'โบรกเกอร์ปฏิเสธคำสั่ง: {reason}',
+  'order.reopenTicket': 'เปิดคำสั่งอีกครั้ง',
   'order.noLivePrice': 'ไม่มีราคาสด: ยังไม่ได้ส่งคำสั่ง',
   'order.kindNotTaken': 'โบรกเกอร์ไม่รับคำสั่งประเภทนี้ที่นี่',
   'confirm.close': 'ปิด {side} {quantity} {symbol} ที่ราคาตลาดหรือไม่',

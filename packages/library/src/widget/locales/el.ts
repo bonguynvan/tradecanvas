@@ -1007,6 +1007,7 @@ export const EL_MESSAGES: WidgetMessages = {
   'order.buyStop': 'Αγορά stop @ {price}',
   'order.sellStop': 'Πώληση stop @ {price}',
   'order.refused': 'Ο broker απέρριψε την εντολή: {reason}',
+  'order.reopenTicket': 'Επαναφορά εντολής',
   'order.noLivePrice': 'Χωρίς ζωντανή τιμή: η εντολή δεν στάλθηκε',
   'order.kindNotTaken': 'Ο χρηματιστής δεν δέχεται εδώ αυτό το είδος εντολής',
   'confirm.close': 'Κλείσιμο {side} {quantity} {symbol} στην τιμή αγοράς;',

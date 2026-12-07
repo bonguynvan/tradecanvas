@@ -1007,6 +1007,7 @@ export const JA_MESSAGES: WidgetMessages = {
   'order.buyStop': '逆指値買い @ {price}',
   'order.sellStop': '逆指値売り @ {price}',
   'order.refused': 'ブローカーが注文を拒否しました: {reason}',
+  'order.reopenTicket': '注文票を再度開く',
   'order.noLivePrice': 'リアルタイム価格がありません：注文は送信されませんでした',
   'order.kindNotTaken': 'ブローカーはここではこの種類の注文を受け付けません',
   'confirm.close': '{side} {quantity} {symbol} を成行で決済しますか？',

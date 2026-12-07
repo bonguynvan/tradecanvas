@@ -1007,6 +1007,7 @@ export const NL_MESSAGES: WidgetMessages = {
   'order.buyStop': 'Koopstop @ {price}',
   'order.sellStop': 'Verkoopstop @ {price}',
   'order.refused': 'De broker heeft de order geweigerd: {reason}',
+  'order.reopenTicket': 'Ticket opnieuw openen',
   'order.noLivePrice': 'Geen live koers: de order is niet verzonden',
   'order.kindNotTaken': 'De broker neemt dit soort order hier niet aan',
   'confirm.close': '{side} {quantity} {symbol} tegen marktprijs sluiten?',

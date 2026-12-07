@@ -1019,6 +1019,7 @@ export const NB_MESSAGES: WidgetMessages = {
   'order.buyStop': 'Kjøp stopp @ {price}',
   'order.sellStop': 'Selg stopp @ {price}',
   'order.refused': 'Megleren avviste ordren: {reason}',
+  'order.reopenTicket': 'Åpne ordren igjen',
   'order.noLivePrice': 'Ingen sanntidspris: ordren ble ikke sendt',
   'order.kindNotTaken': 'Megleren tar ikke imot denne ordretypen her',
   'confirm.close': 'Lukke {side} {quantity} {symbol} til markedspris?',

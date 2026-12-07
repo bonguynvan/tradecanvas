@@ -1007,6 +1007,7 @@ export const TR_MESSAGES: WidgetMessages = {
   'order.buyStop': 'Stop alış @ {price}',
   'order.sellStop': 'Stop satış @ {price}',
   'order.refused': 'Aracı kurum emri reddetti: {reason}',
+  'order.reopenTicket': 'Emri yeniden aç',
   'order.noLivePrice': 'Canlı fiyat yok: emir gönderilmedi',
   'order.kindNotTaken': 'Aracı kurum burada bu tür emri kabul etmiyor',
   'confirm.close': '{side} {quantity} {symbol} piyasa fiyatından kapatılsın mı?',

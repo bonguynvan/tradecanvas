@@ -1007,6 +1007,7 @@ export const SV_MESSAGES: WidgetMessages = {
   'order.buyStop': 'Köpstopp @ {price}',
   'order.sellStop': 'Säljstopp @ {price}',
   'order.refused': 'Mäklaren avvisade ordern: {reason}',
+  'order.reopenTicket': 'Öppna ordern igen',
   'order.noLivePrice': 'Inget livepris: ordern skickades inte',
   'order.kindNotTaken': 'Mäklaren tar inte emot den här ordertypen här',
   'confirm.close': 'Stäng {side} {quantity} {symbol} till marknadspris?',

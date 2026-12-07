@@ -1019,6 +1019,7 @@ export const MS_MESSAGES: WidgetMessages = {
   'order.buyStop': 'Beli stop @ {price}',
   'order.sellStop': 'Jual stop @ {price}',
   'order.refused': 'Broker menolak pesanan: {reason}',
+  'order.reopenTicket': 'Buka semula tiket pesanan',
   'order.noLivePrice': 'Tiada harga langsung: pesanan tidak dihantar',
   'order.kindNotTaken': 'Broker tidak menerima jenis pesanan ini di sini',
   'confirm.close': 'Tutup {side} {quantity} {symbol} pada harga pasaran?',

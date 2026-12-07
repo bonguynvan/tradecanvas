@@ -1019,6 +1019,7 @@ export const HE_MESSAGES: WidgetMessages = {
   'order.buyStop': 'סטופ קנייה @ {price}',
   'order.sellStop': 'סטופ מכירה @ {price}',
   'order.refused': 'הברוקר דחה את הפקודה: {reason}',
+  'order.reopenTicket': 'פתיחה מחדש של הפקודה',
   'order.noLivePrice': 'אין מחיר חי: ההוראה לא נשלחה',
   'order.kindNotTaken': 'הברוקר אינו מקבל כאן הוראה מסוג זה',
   'confirm.close': 'לסגור {side} {quantity} {symbol} במחיר השוק?',

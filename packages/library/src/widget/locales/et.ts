@@ -1019,6 +1019,7 @@ export const ET_MESSAGES: WidgetMessages = {
   'order.buyStop': 'Ostustopp @ {price}',
   'order.sellStop': 'Müügistopp @ {price}',
   'order.refused': 'Maakler lükkas orderi tagasi: {reason}',
+  'order.reopenTicket': 'Ava korraldus uuesti',
   'order.noLivePrice': 'Reaalajas hinda pole: orderit ei saadetud',
   'order.kindNotTaken': 'Maakler ei võta siin seda liiki orderit vastu',
   'confirm.close': 'Kas sulgeda {side} {quantity} {symbol} turuhinnaga?',

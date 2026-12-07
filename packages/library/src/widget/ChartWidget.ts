@@ -1525,15 +1525,21 @@ export class ChartWidget {
         if (id === undefined || asked?.id !== id) return;
         this.ticketOrder = null;
         this.trading.orderTicket?.accepted(id);
-        if (this.shownToast === null || this.shownToast === asked.note) this.say(asked.text);
+        // A note that stays (an earlier order refused) is not of this order: it gives way.
+        if (this.shownToast === null || this.shownToast === asked.note || this.shownToast === this.heldToast) this.say(asked.text);
       });
       this.chart.on('executionError', (e) => {
         if (e.payload.command === 'orderPlace') {
           // Refused: in the ticket that asked for it, which stays with what was typed; a note for an order asked for elsewhere.
           const { clientOrderId: id } = e.payload;
           if (id !== undefined && this.ticketOrder?.id === id) this.ticketOrder = null;
-          const inTicket = id !== undefined && this.trading.orderTicket?.refused(id, refusalReason(e.payload)) === true;
-          if (!inTicket) this.trading.sayOrderRefused(e.payload);
+          const reason = refusalReason(e.payload);
+          const ticket = this.trading.orderTicket;
+          const inTicket = id !== undefined && ticket?.refused(id, reason) === true;
+          // Its ticket shut since: a note that stays, which opens the ticket again as it was.
+          // Not over a ticket opened since: Reopen would put the old order over what is typed there.
+          if (!inTicket && id !== undefined && ticket?.isOpen() === false && ticket.refusedWhileShut(id, reason)) this.trading.sayTicketRefused(e.payload);
+          else if (!inTicket) this.trading.sayOrderRefused(e.payload);
         }
         if (e.payload.command !== 'bracketPlace') return;
         if (e.payload.reason === 'noQuantity') {
@@ -2384,6 +2390,8 @@ export class ChartWidget {
     // A toast over a dialog is in the layer the widgets share: it goes with its widget.
     this.shownToast?.remove();
     this.shownToast = null;
+    this.heldToast?.remove();
+    this.heldToast = null;
     this.stopPreload?.();
     this.stopKeyboardInset?.();
     this.stopKeyboardInset = null;
@@ -3639,10 +3647,30 @@ export class ChartWidget {
    * One shows at a time: a new one takes the place of the one showing.
    */
   toast(message: string, kind: 'info' | 'error' = 'info', icon?: string): void {
-    // They share one place: two at once would lie one over the other.
+    const el = this.showToast(message, kind, icon);
+    const gone = () => {
+      el.remove();
+      if (this.shownToast !== el) return;
+      this.shownToast = null;
+      // A note that stays until it is closed was put aside for this one: it comes back.
+      if (this.heldToast) this.placeToast(this.heldToast);
+    };
+    setTimeout(() => {
+      el.classList.remove('tcw-toast-in');
+      el.addEventListener('transitionend', gone, { once: true });
+      // Hard timeout in case transitionend doesn't fire (display:none, etc.)
+      setTimeout(gone, 400);
+    }, kind === 'error' ? TOAST_ERROR_MS : TOAST_MS);
+  }
+
+  /** A note that stays until it is closed, put aside while another shows; null with none. */
+  private heldToast: HTMLElement | null = null;
+
+  /** A toast, in the place they share: one that stays is put aside, any other goes. */
+  private showToast(message: string, kind: 'info' | 'error', icon?: string): HTMLElement {
+    // A note that stays is put aside (it is still `heldToast`), any other goes.
     this.shownToast?.remove();
     const el = document.createElement('div');
-    this.shownToast = el;
     el.className = `tcw-toast ${kind === 'error' ? 'tcw-toast-error' : ''}`;
     el.setAttribute('role', kind === 'error' ? 'alert' : 'status');
     // An icon name the set doesn't have shows no icon.
@@ -3653,7 +3681,17 @@ export class ChartWidget {
       mark.innerHTML = svg;
       el.appendChild(mark);
     }
-    el.appendChild(document.createTextNode(message));
+    const text = document.createElement('span');
+    text.className = 'tcw-toast-text';
+    text.textContent = message;
+    el.appendChild(text);
+    this.placeToast(el);
+    return el;
+  }
+
+  /** Put a toast in its place and bring it in: over an open dialog where one is open. */
+  private placeToast(el: HTMLElement): void {
+    this.shownToast = el;
     // Over an open dialog (a template saved from the settings), not dimmed behind its backdrop.
     const dialogOpen = (host: HTMLElement) => host.querySelector('.tcw-modal-backdrop:not([hidden])') !== null;
     const host = dialogOpen(this.portal) ? this.portal : this.root;
@@ -3661,16 +3699,48 @@ export class ChartWidget {
     host.appendChild(el);
     // Trigger CSS transition on next frame
     requestAnimationFrame(() => el.classList.add('tcw-toast-in'));
-    const gone = () => {
-      el.remove();
-      if (this.shownToast === el) this.shownToast = null;
+  }
+
+  /**
+   * An error that stays until it is closed, with a button that does something of it (an order
+   * refused after its ticket was shut: open the ticket again). `action.run` says whether it was
+   * done: the note goes then, and stays when not. `onClose` when it is closed, by its own button
+   * or by its action; a later one of these takes its place without it.
+   */
+  private sayHeld(message: string, action: { label: string; run: () => boolean }, onClose: () => void): void {
+    this.closeHeld();
+    const el = this.showToast(message, 'error');
+    el.classList.add('tcw-toast-held');
+    const closeHeld = () => {
+      if (this.heldToast !== el) return;
+      this.closeHeld();
+      onClose();
     };
-    setTimeout(() => {
-      el.classList.remove('tcw-toast-in');
-      el.addEventListener('transitionend', gone, { once: true });
-      // Hard timeout in case transitionend doesn't fire (display:none, etc.)
-      setTimeout(gone, 400);
-    }, kind === 'error' ? TOAST_ERROR_MS : TOAST_MS);
+    const act = document.createElement('button');
+    act.type = 'button';
+    act.className = 'tcw-toast-action';
+    act.textContent = action.label;
+    // What it does first: closing it lets go of what it would do it with.
+    act.addEventListener('click', () => {
+      if (action.run()) closeHeld();
+    });
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'tcw-toast-close';
+    close.setAttribute('aria-label', this.t('common.close'));
+    close.innerHTML = createIcon('x', 14);
+    close.addEventListener('click', closeHeld);
+    el.append(act, close);
+    this.heldToast = el;
+  }
+
+  /** The note that stays goes, shown or put aside. */
+  private closeHeld(): void {
+    const el = this.heldToast;
+    if (!el) return;
+    this.heldToast = null;
+    el.remove();
+    if (this.shownToast === el) this.shownToast = null;
   }
 
   /**
@@ -4209,6 +4279,7 @@ export class ChartWidget {
       get featureState() { return w.featureState; },
       formatAlertPrice: (...args) => w.formatAlertPrice(...args),
       say: (...args) => w.say(...args),
+      sayHeld: (...args) => w.sayHeld(...args),
       confirm: (...args) => w.confirmTrade(...args),
       get priceLimitOrder() { return w.options.priceLimitOrder; },
       get ticketPlace() { return w.options.ticketPlace === 'dialog' ? 'dialog' as const : 'dock' as const; },
