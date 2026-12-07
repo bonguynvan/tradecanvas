@@ -275,6 +275,22 @@ describe('ChartWidget: an order refused after its ticket was shut', () => {
     expect(host.querySelector('.tcw-toast .tcw-toast-close')).not.toBeNull();
   });
 
+  // Turned on a phone with the note up, it lay on the drawing button again: it was measured only as it came.
+  it('keeps above the drawing button on a phone as the chart is laid out again', () => {
+    refuse('c1');
+    const root = host.querySelector<HTMLElement>('.tcw-root')!;
+    const fab = root.querySelector<HTMLElement>(':scope > .tcw-body > .tcw-sidebar-fab')!;
+    const rect = (top: number, bottom: number) => ({ top, bottom, left: 0, right: 0, width: 0, height: bottom - top, x: 0, y: top, toJSON: () => ({}) });
+    Object.defineProperty(fab, 'offsetWidth', { configurable: true, value: 44 });
+    root.getBoundingClientRect = () => rect(0, 800);
+    fab.getBoundingClientRect = () => rect(700, 744);
+    FakeChart.last.emit('resize', {});
+    expect(host.querySelector<HTMLElement>('.tcw-toast-held')!.style.bottom).toBe('108px');
+    fab.getBoundingClientRect = () => rect(400, 444);
+    FakeChart.last.emit('resize', {});
+    expect(host.querySelector<HTMLElement>('.tcw-toast-held')!.style.bottom).toBe('408px');
+  });
+
   it('is told again as a polite note, not an alert, when it comes back after another', () => {
     vi.useFakeTimers();
     refuse('c1');
