@@ -159,6 +159,17 @@ describe('CrosshairTooltip', () => {
     expect(tip.isVisible()).toBe(false);
     expect(card().style.display).toBe('none');
   });
+
+  // The book's card beside the same pointer keeps off it.
+  it('says where its card is while it shows, and nothing once hidden', () => {
+    tip.show({ x: 100, y: 100 }, bar(), DARK_THEME, box);
+    const at = tip.box()!;
+    expect(card().style.transform).toBe(`translate(${at.x}px, ${at.y}px)`);
+    expect(at.width).toBeGreaterThan(0);
+    expect(at.height).toBeGreaterThan(0);
+    tip.hide();
+    expect(tip.box()).toBeNull();
+  });
 });
 
 describe('formatTooltipTime', () => {

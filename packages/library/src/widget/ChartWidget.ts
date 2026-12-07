@@ -832,6 +832,17 @@ export class ChartWidget {
         },
       },
       ...options.chartOptions,
+      // The book's readout in the widget's language; the app's own words, or anything else of its own, win.
+      depthOverlay: {
+        ...options.chartOptions?.depthOverlay,
+        readoutLabels: {
+          bid: this.t('ladder.bid'),
+          ask: this.t('ladder.ask'),
+          size: this.t('tape.size'),
+          total: this.t('ladder.total'),
+          ...options.chartOptions?.depthOverlay?.readoutLabels,
+        },
+      },
       // The app's plugins go in with the chart, before any layout is read.
       plugins: [...(options.chartOptions?.plugins ?? []), ...(options.plugins ?? [])],
       // `features` is merged explicitly (host overrides win per-key) rather

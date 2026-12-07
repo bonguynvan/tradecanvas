@@ -55,8 +55,9 @@ import type { GpuRenderer, IndicatorReplaced, RendererMode } from '@tradecanvas/
 import { canCopyImage, canvasBlob, canvasDataURL, canvasReadable, canvasesToPdf, copyImage, downloadImage, imageFileName, imageRatio, picturePixels, pictureSize, printCanvas } from '@tradecanvas/core';
 import { barShapeOf, heirOf, indicatorWorkerPool, INDICATOR_WORKER_MIN_BARS, THEME_LOOK_KEYS, valuePlots, panelScale, panelScaleTexts, panelTagText, type IndicatorWorkerLease } from '@tradecanvas/core';
 import { regularHoursFilter } from './regularHours.js';
+import { BOOK_LANE_GAP, depthReadingAt } from './bookReadout.js';
 import { ChartA11y } from './chartA11y.js';
-import { barDateZone, barsAreDaily, zonedDateFormatter } from '@tradecanvas/commons';
+import { barDateZone, barsAreDaily, normalizeBarTime, zonedDateFormatter } from '@tradecanvas/commons';
 import { indicatorChipLabel } from './indicatorLabel.js';
 import type { ExportColumn } from '@tradecanvas/core';
 import {
@@ -86,6 +87,9 @@ import {
   TradingManager,
   TradingRenderer,
   DepthOverlayLayer,
+  DepthReadout,
+  bookSizeText,
+  formatTooltipTime,
   StreamManager,
   ChartLegend,
   Screenshot,
@@ -253,6 +257,12 @@ export class Chart {
   private tradingManager: TradingManager;
   /** The order book on the plot: it draws with or without the trading layer. */
   private depthLayer = new DepthOverlayLayer();
+  /** The book's lane as last kept clear, px with the gap, and the `room` it was kept with: a resize that changes neither does nothing. */
+  private bookLaneClear = 0;
+  private bookLaneRoom: boolean | undefined = undefined;
+  /** The book's level, or the heatmap's cell, under the pointer, written beside it with the crosshair. */
+  private depthReadout = new DepthReadout((point, viewport) =>
+    depthReadingAt(point, viewport, this.bookDrawn() ? this.depthLayer : null, this.depthHeatmap));
   private tradingRenderer: TradingRenderer;
   private eventBus: EventBus;
   private streamManager: StreamManager | null = null;
@@ -331,6 +341,8 @@ export class Chart {
   private priceAxisAddButton = new PriceAxisAddButton();
   /** The time zone shown: the setting, with 'exchange' resolved (`getExchangeTimeZone`, else UTC). */
   private displayTz: TimeZoneSetting = null;
+  /** How times read (`setTimeFormatter`); null for the chart's own. */
+  private timeFormatter: TimeFormatter | null = null;
   /** What `setTimeZone` was given; 'exchange' follows the symbol, else its market. */
   private timeZoneSetting: TimeZoneSetting = null;
   /** What the feed (or host) said about the symbol on the chart. */
@@ -689,6 +701,13 @@ export class Chart {
     });
     this.tradingRenderer = new TradingRenderer(this.tradingManager);
     this.depthLayer.setConfig({ enabled: this.features.depth, ...options.depthOverlay });
+    if (options.depthOverlay?.readoutLabels) this.depthReadout.setLabels(options.depthOverlay.readoutLabels);
+    // Read at each frame: the market's precision, the locale and the zone change after this.
+    this.depthReadout.setFormat({
+      price: (price) => this.formatPrice(price),
+      size: (size) => bookSizeText(size, this.numberLocale),
+      time: (time) => this.depthTimeText(time),
+    });
     this.tradingManager.setContainer(container);
     this.tradingManager.setRequestRender(() => this.engine.requestRender(LayerType.Overlay));
     // A price set by hand (a line dragged, a bracket, the right-click menu) is a price of the market: on its step.
@@ -808,6 +827,11 @@ export class Chart {
 
         // Update tooltip (DOM, lightweight update only when bar changes).
         this.placeCrosshairTooltip(barIndex, point, times);
+        // This runs after the frame that found the bar, whose book card kept off where the
+        // tooltip was: one more paint of the pointer's layer keeps it off where it is now.
+        if (this.crosshairTooltip.isVisible() && (this.bookDrawn() || this.depthHeatmap.isVisible())) {
+          this.engine.requestRender(LayerType.Hover);
+        }
 
         // Refresh the pinned tooltip's delta strip against the hovered bar.
         // Cheap when there's nothing pinned (early returns inside reposition).
@@ -885,6 +909,8 @@ export class Chart {
     // Crosshair tooltip (DOM)
     this.crosshairTooltip = new CrosshairTooltip();
     this.crosshairTooltip.create(container);
+    // Both follow the pointer: the book's card keeps off the floating tooltip.
+    this.depthReadout.setAvoid(() => this.crosshairTooltip.box());
     this.crosshairTooltip.setLocale(this.numberLocale);
     this.pinnedTooltip = new PinnedTooltip();
     this.pinnedTooltip.create(container);
@@ -2686,6 +2712,7 @@ export class Chart {
   }
 
   private applyTimeFormatter(formatter: TimeFormatter | null): void {
+    this.timeFormatter = formatter;
     this.timeAxis.setTimeFormatter(formatter);
     this.crosshairHandler.setTimeFormatter(formatter);
     this.crosshairTooltip.setTimeFormatter(formatter);
@@ -3653,14 +3680,51 @@ export class Chart {
    */
   setDepthData(depth: DepthData | null): void {
     if (!this.features.trading && !this.features.depth) return;
+    const drawn = this.bookDrawn();
     this.depthLayer.setData(depth);
+    // A book comes many times a second: the lane changes only as the first comes or the last goes.
+    if (this.bookDrawn() !== drawn) this.syncBookLane();
     this.engine.requestRender(LayerType.Overlay);
   }
 
   /** Change how the order book is drawn (`DepthOverlayConfig`): keys left out keep their value. */
   setDepthOverlay(config: import('@tradecanvas/commons').DepthOverlayConfig): void {
     this.depthLayer.setConfig(config);
+    if (config.readoutLabels) this.depthReadout.setLabels(config.readoutLabels);
+    this.syncBookLane();
+    // The readout is chosen with the render context.
+    if (config.readout !== undefined) this.syncRenderContext();
     this.engine.requestRender(LayerType.Overlay);
+  }
+
+  /** The book is drawn: on, fed, and not in a replay, whose prices it is not the book of. */
+  private bookDrawn(): boolean {
+    return (this.features.trading || this.features.depth) && !this.replaySession && this.depthLayer.isActive();
+  }
+
+  /**
+   * The book's lane at the plot's right edge, kept clear: the newest bars rest
+   * left of it (unless `room: false`) and the volume profile's rows end left
+   * of it, where the book was drawn over them and their colours ran together.
+   */
+  private syncBookLane(): void {
+    const lane = this.bookDrawn() ? this.depthLayer.laneWidth(this.viewport.getState()) : 0;
+    const clear = lane > 0 ? lane + BOOK_LANE_GAP : 0;
+    // A resize that leaves the lane as it was changes nothing: no pass over the render context.
+    if (clear === this.bookLaneClear && this.depthLayer.getConfig().room === this.bookLaneRoom) return;
+    this.bookLaneClear = clear;
+    this.bookLaneRoom = this.depthLayer.getConfig().room;
+    this.volumeProfile.setRightInset(clear);
+    this.viewport.setRightRoom(this.depthLayer.getConfig().room === false ? 0 : clear);
+    this.engine.requestRender();
+  }
+
+  /** A heatmap cell's time in the readout: as the floating tooltip writes a bar's. */
+  private depthTimeText(time: number): string {
+    const times = axisTimes(this.crosshairSeries());
+    const unit = barTimeUnit(times);
+    if (this.timeFormatter) return this.timeFormatter(normalizeBarTime(time, unit), { kind: 'crosshair', timeZone: this.displayTz });
+    return formatTooltipTime(time, this.displayTz, barTimeStepMs(times), this.numberLocale, unit, this.getExchangeTimeZone());
   }
 
   getDepthOverlay(): import('@tradecanvas/commons').DepthOverlayConfig {
@@ -6339,6 +6403,8 @@ export class Chart {
       this.replaySession = newReplaySession(this.currentSymbol);
       // The replayed bars carry no quote: the account trades them at their prices.
       this.tellQuote();
+      // The live book is not drawn beside replayed prices: its lane is given back.
+      this.syncBookLane();
     }
     const session = this.replaySession;
     // Replay the live series as it stands now (a restart includes bars that
@@ -6895,6 +6961,7 @@ export class Chart {
     this.replaySession = null;
     // Back to the live quote.
     this.tellQuote();
+    this.syncBookLane();
     this.depthHeatmap.setShownUntil(null);
     this.setFootprintShownUntil(null);
     this.replayStepsSeries = null;
@@ -7414,6 +7481,7 @@ export class Chart {
     Object.assign(this.features, patch);
     // The book turns on and off with the switch, as it does at the start.
     if (patch.depth !== undefined) this.setDepthOverlay({ enabled: patch.depth });
+    else if (patch.trading !== undefined) this.syncBookLane();
     // The legend switched off or on: what is stacked under it moves, as when it is drawn another height.
     if (patch.legend !== undefined && this.getLegendBottom() !== legendBottom) {
       this.eventBus.emit('legendResize', { bottom: this.getLegendBottom() });
@@ -7424,6 +7492,8 @@ export class Chart {
       this.applyTooltipHold();
       // No longer under a hovering pointer: it shows again when it is asked for.
       if (!this.features.crosshair || this.features.crosshairTooltip !== true) this.crosshairTooltip.hide();
+      // The book's readout goes and comes with them; it is chosen with the render context.
+      this.syncRenderContext();
     }
     if (patch.priceAxisAddButton !== undefined || patch.crosshair !== undefined) {
       this.applyPriceAxisAdd();
@@ -7486,6 +7556,8 @@ export class Chart {
     this.layoutManager.resize(size.width, size.height);
     this.panes.invalidate();
     this.viewport.setChartRect(this.getResolvedLayout().mainChartRect);
+    // A narrow plot draws a narrower book: its lane follows the plot's width.
+    if (this.bookDrawn()) this.syncBookLane();
   }
 
   destroy(): void {
@@ -7956,6 +8028,10 @@ export class Chart {
       tradingRenderer: this.features.trading ? this.tradingRenderer : null,
       // The live market's book: beside a replay's price it would be read as the replay's.
       depthOverlay: (this.features.trading || this.features.depth) && !this.replaySession ? this.depthLayer : null,
+      // Pointer-tied, as the floating tooltip is: not in a picture, not with the tooltip switched off.
+      depthReadout: this.features.crosshair && this.features.crosshairTooltip !== false && !this.picturing && this.depthLayer.getConfig().readout !== false
+        ? this.depthReadout
+        : null,
       currentPriceLine: this.currentPriceLine,
       chartLegend: this.features.legend ? this.chartLegend : null,
       volumeRenderer: this.features.volume ? this.volumeRenderer : null,

@@ -161,6 +161,8 @@ export interface RenderContext {
   tradingRenderer: TradingRenderer | null;
   /** The order book on the plot, under the orders; it needs no trading layer. */
   depthOverlay?: import('../trading/DepthOverlay.js').DepthOverlayLayer | null;
+  /** The book's level, or the heatmap's cell, under the pointer, written beside it with the crosshair. */
+  depthReadout?: import('../trading/DepthReadout.js').DepthReadout | null;
   currentPriceLine: CurrentPriceLine | null;
   chartLegend: ChartLegend | null;
   volumeRenderer: VolumeRenderer | null;
@@ -396,6 +398,7 @@ export class FrameRenderer {
     ctx.measureOverlay?.render(c, viewport, theme);
     ctx.selectionBoxOverlay?.render(c, viewport, theme);
     ctx.crosshairHandler?.render(c, viewport, theme);
+    ctx.depthReadout?.render(c, viewport, theme, ctx.crosshairHandler?.getPosition() ?? null);
     // Overlay plugins sit above the crosshair and repaint with it, as they did
     // when every pointer move repainted the overlay layer.
     ctx.renderOverlayPlugins?.(c, 'overlay');

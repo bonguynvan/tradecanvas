@@ -10,6 +10,8 @@ import { fill, type Translator } from './i18n.js';
 let colorRowCount = 0;
 /** Ids for the number rows' hints. */
 let numberRowCount = 0;
+/** Ids for the switches' notes. */
+let noteCount = 0;
 /** The most decimals a number in a hint shows: the smallest size taken, 0.00000001, has 8. */
 const HINT_MAX_DECIMALS = 20;
 
@@ -95,7 +97,11 @@ export function colorRow(
   return { row, sync: () => show(look.read()) };
 }
 
-export function toggleRow(label: string, value: boolean, onChange: (v: boolean) => void): HTMLDivElement {
+/**
+ * A switch. A `note` says, on a line under it, what the switch's label cannot
+ * (what the chart needs before it shows anything), and is read with it.
+ */
+export function toggleRow(label: string, value: boolean, onChange: (v: boolean) => void, note?: string): HTMLDivElement {
   const row = labelledRow(label);
   const toggle = document.createElement('button');
   toggle.type = 'button';
@@ -110,6 +116,15 @@ export function toggleRow(label: string, value: boolean, onChange: (v: boolean) 
     onChange(next);
   });
   row.appendChild(toggle);
+  if (note) {
+    const text = document.createElement('div');
+    text.className = 'tcw-settings-note';
+    text.id = `tcw-settings-note-${++noteCount}`;
+    text.textContent = note;
+    toggle.setAttribute('aria-describedby', text.id);
+    row.classList.add('tcw-settings-row--noted');
+    row.appendChild(text);
+  }
   return row;
 }
 

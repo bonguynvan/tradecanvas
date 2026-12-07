@@ -53,6 +53,49 @@ async function widget(options = {}) {
 
 const lastClose = (chart) => chart.getData().at(-1).close;
 
+/** A book round `mid`: 30 levels a side, 4 bp apart, a wall six levels out on each. */
+const bookAt = (mid) => ({
+  bids: Array.from({ length: 30 }, (_, i) => ({ price: mid - (i + 1) * mid * 0.0004, volume: 2 + ((i * 7) % 11) + (i === 5 ? 30 : 0) })),
+  asks: Array.from({ length: 30 }, (_, i) => ({ price: mid + (i + 1) * mid * 0.0004, volume: 2 + ((i * 5) % 13) + (i === 6 ? 26 : 0) })),
+});
+
+/**
+ * The live book, the volume profile and the heatmap on at once, as /chart has them: books recorded
+ * for the last 60 bars and the live one by the axis. `pointAt(price, barsBack)` is the page's point
+ * there (barsBack null: in the book's lane), where the audit puts the pointer.
+ */
+async function bookScene() {
+  const s = await widget();
+  const bars = s.chart.getData();
+  // As /chart turns them on.
+  s.chart.setFeatures({ depth: true });
+  s.chart.setDepthOverlay({ markBest: true });
+  s.chart.setVolumeProfileVisible(true);
+  s.chart.setDepthHeatmapVisible(true);
+  for (const b of bars.slice(-60)) s.chart.pushDepthSnapshot(bookAt(b.close), b.time);
+  s.widget.setDepth(bookAt(bars.at(-1).close));
+  const pointAt = (price, barsBack) => {
+    const vp = s.chart.viewport.getState();
+    const box = s.chart.container.getBoundingClientRect();
+    const { min, max } = vp.priceRange;
+    const y = vp.chartRect.y + ((max - price) / (max - min)) * vp.chartRect.height;
+    const unit = vp.barWidth + vp.barSpacing;
+    const x = barsBack === null
+      ? vp.chartRect.x + vp.chartRect.width - 30
+      : (bars.length - 1 - barsBack) * unit - vp.offset + vp.chartRect.x + vp.barWidth / 2;
+    return { x: box.left + x, y: box.top + y };
+  };
+  // The newest bar rests left of the book's lane: nothing of the book is drawn over it.
+  const checks = () => {
+    const vp = s.chart.viewport.getState();
+    const unit = vp.barWidth + vp.barSpacing;
+    const newest = (bars.length - 1) * unit - vp.offset + vp.chartRect.x + vp.barWidth;
+    const lane = vp.chartRect.x + vp.chartRect.width - (s.chart.getDepthOverlay().maxWidth ?? 100);
+    return newest < lane ? [] : [`the newest bar (right edge ${Math.round(newest)}) is under the book's lane (from ${Math.round(lane)})`];
+  };
+  return { ...s, bars, pointAt, checks };
+}
+
 const DAY_MS = 86_400_000;
 
 /** Daily bars from the seeded generator: the same every run. */
@@ -402,6 +445,20 @@ const SCENES = {
     ]);
     s.chart.addIndicator('rsi');
     return s;
+  },
+
+  /** The book, the volume profile and the heatmap on at once; the pointer on a level of the book: its readout. */
+  async bookLane() {
+    const s = await bookScene();
+    const wall = bookAt(s.bars.at(-1).close).asks[6].price;
+    return { ...s, pointer: () => s.pointAt(wall, null) };
+  },
+
+  /** The same, the pointer on a heatmap cell twenty bars back: its readout, with the book's time. */
+  async heatmapCell() {
+    const s = await bookScene();
+    const bar = s.bars.at(-21);
+    return { ...s, pointer: () => s.pointAt(bookAt(bar.close).bids[5].price, 20) };
   },
 
   /** The order book on the plot with trading off: per-level bars and the best bid and ask marked. */

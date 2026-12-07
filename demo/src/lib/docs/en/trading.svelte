@@ -697,16 +697,26 @@ widget.getChart().on('orderPlace', (e) => {
   <li><code>maxWidth</code>: the longest bar in pixels (never more than the plot), <code>bidColor</code>, <code>askColor</code>.</li>
 </ul>
 <p>
-  The bars sit over the newest candles. To make room, raise <code>rightMargin</code> and set <code>maxWidth</code>
-  to about that many bars. With trading on, <code>{`setTradingConfig({ depthOverlay: { enabled: true } })`}</code> still turns it on as before.
+  The book keeps its own lane by the price axis. Resting at the newest bars, the chart leaves the book's width
+  free past them: the empty room of <code>rightMargin</code> counts toward it, and it takes a third of the plot at most.
+  Panned into history, the view is left where it is. The volume profile's rows end left of the lane, so the
+  two are not drawn over each other. <code>room: false</code> keeps the old layout, the book over the newest bars.
+  With trading on, <code>{`setTradingConfig({ depthOverlay: { enabled: true } })`}</code> still turns it on as before.
+</p>
+<p>
+  Under the pointer, a card beside it reads the level of the book there: its side, its price, its size and
+  the size from the market to it (<code>Total</code>). Over the liquidity heatmap it reads the cell there, with
+  the time its book was recorded. It is drawn with the crosshair, not with <code>features.crosshairTooltip: false</code>;
+  <code>readout: false</code> turns it off, and <code>readoutLabels</code> gives its words in your language
+  (the widget gives them in its own).
 </p>
 <pre><code>{`const chart = new Chart(host, {
   features: { trading: false, depth: true },       // display only: no orders, no trading UI
   depthOverlay: { mode: 'level', markBest: true, maxWidth: 140 },
-  rightMargin: 14,                                  // empty slots past the newest bar, room for the bars
 })
 chart.setDepthData(orderBook)                       // { bids, asks }; null clears it
-chart.setDepthOverlay({ mode: 'cumulative' })       // change the look later`}</code></pre>
+chart.setDepthOverlay({ mode: 'cumulative' })       // change the look later
+chart.setDepthOverlay({ readoutLabels: { bid: 'Mua', ask: 'Bán', size: 'KL', total: 'Tổng' } })`}</code></pre>
 
 <h2>Liquidity heatmap</h2>
 <p>
@@ -715,6 +725,13 @@ chart.setDepthOverlay({ mode: 'cumulative' })       // change the look later`}</
   (bids green, asks red). Liquidity walls that persist over time stand out.
   Toggle from the settings sheet (or <code>chart.setDepthHeatmapVisible</code>);
   <code>widget.setDepth</code> records a snapshot on every book update.
+</p>
+<p>
+  It has only the books it was given. Fed live, it starts empty and gains one column per bar from then
+  on: on an hourly chart, one column an hour. The settings sheet says so under its switch. To show it
+  over the bars already on the chart, give it the books your server recorded for them, each with its
+  bar's time (<code>chart.pushDepthSnapshot(book, bar.time)</code>), before or after the live ones. A book
+  stamped with a bar's time replaces the one there, so the last book of each bar is the one shown.
   During a replay, a book recorded with no time belongs to the live series' last bar, the heatmap
   shows only the books of the bars the replay has shown, and the order book at the plot's edge,
   the live market's, is hidden until the replay ends.

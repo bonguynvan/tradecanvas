@@ -6,6 +6,12 @@ const DEFAULT_ASK = 'rgba(232, 80, 91,0.15)';
 const DEFAULT_BEST_BID = '#1fa874';
 const DEFAULT_BEST_ASK = '#e8505b';
 const DEFAULT_MAX_WIDTH = 100;
+/**
+ * The most of the plot's width the book takes when no `maxWidth` was given: on a
+ * phone, 100 px was nearly half the plot. Under the third the chart keeps free
+ * for it past the newest bar, with room for the gap between.
+ */
+const DEFAULT_LANE_SHARE = 0.3;
 
 /** One bar of the overlay: the size drawn at a price. */
 export interface DepthBar {
@@ -78,6 +84,24 @@ export function depthBars(
   return { bids, asks, max };
 }
 
+/** A level of the book as the pointer reads it: its side, its price, its size and the size from the market to it. */
+export interface BookLevelReading {
+  side: 'bid' | 'ask';
+  price: number;
+  size: number;
+  total: number;
+}
+
+/**
+ * The longest a bar is drawn, px: `maxWidth`, never more than the plot is wide;
+ * without one, 100 px, and three tenths of a plot narrower than a third of that.
+ */
+function laneWidthOf(config: DepthOverlayConfig, viewport: ViewportState): number {
+  const { width } = viewport.chartRect;
+  if (config.maxWidth === undefined) return Math.min(DEFAULT_MAX_WIDTH, width * DEFAULT_LANE_SHARE);
+  return Math.min(Math.max(config.maxWidth, 0), width);
+}
+
 /** The pixels between the two bars nearest the market on a side; Infinity with fewer than two. */
 function nearGap(bars: readonly DepthBar[], viewport: ViewportState): number {
   if (bars.length < 2) return Infinity;
@@ -99,8 +123,8 @@ export class DepthOverlay {
     this.cache = null;
   }
 
-  render(ctx: CanvasRenderingContext2D, depth: DepthData, viewport: ViewportState, config: DepthOverlayConfig): void {
-    if (!config.enabled) return;
+  /** The bars of `depth` as `config` draws them: kept while the book, the mode and the rows stay. */
+  private barsOf(depth: DepthData, config: DepthOverlayConfig): ReturnType<typeof depthBars> {
     const mode = config.mode === 'level' ? 'level' : 'cumulative';
     const rowSize = validRowSize(config.rowSize);
     const rowOrigin = validRowOrigin(config.rowOrigin);
@@ -110,35 +134,50 @@ export class DepthOverlay {
         ? cached
         : { depth, mode, rowSize, rowOrigin, bars: depthBars(depth, mode, rowSize ?? undefined, rowOrigin ?? undefined) };
     this.cache = current;
-    const { bids, asks, max } = current.bars;
+    return current.bars;
+  }
+
+  /**
+   * The level whose bar is drawn at `y`, read as the pointer reads it: its own
+   * size and the size from the market to it, in either mode. Null where no bar is.
+   */
+  levelAt(depth: DepthData, config: DepthOverlayConfig, y: number, viewport: ViewportState): BookLevelReading | null {
+    if (!config.enabled) return null;
+    const bars = this.barsOf(depth, config);
+    if (bars.max === 0) return null;
+    const span = barSpans(bars, viewport, config);
+    const hit = (side: 'bid' | 'ask', list: DepthBar[]) => {
+      const i = list.findIndex((bar) => {
+        const at = span(bar.price);
+        return at !== null && y >= at.y && y <= at.y + at.h;
+      });
+      return i < 0 ? null : { side, i };
+    };
+    const found = hit('bid', bars.bids) ?? hit('ask', bars.asks);
+    if (!found) return null;
+    // Both sizes from the bars drawn, nearest the market first: a cumulative bar's size is
+    // what it adds to the one before it; a level's total, the levels up to it.
+    const side = found.side === 'bid' ? bars.bids : bars.asks;
+    const bar = side[found.i];
+    if (config.mode === 'level') {
+      let total = 0;
+      for (let k = 0; k <= found.i; k++) total += side[k].value;
+      return { side: found.side, price: bar.price, size: bar.value, total };
+    }
+    return { side: found.side, price: bar.price, size: bar.value - (found.i > 0 ? side[found.i - 1].value : 0), total: bar.value };
+  }
+
+  render(ctx: CanvasRenderingContext2D, depth: DepthData, viewport: ViewportState, config: DepthOverlayConfig): void {
+    if (!config.enabled) return;
+    const bars = this.barsOf(depth, config);
+    const { bids, asks, max } = bars;
     if (max === 0) return;
 
     const { chartRect } = viewport;
-    const width = Math.min(Math.max(config.maxWidth ?? DEFAULT_MAX_WIDTH, 0), chartRect.width);
+    const width = laneWidthOf(config, viewport);
     const rightEdge = chartRect.x + chartRect.width;
-    const gap = Math.min(nearGap(bids, viewport), nearGap(asks, viewport));
-    const spacing = Number.isFinite(gap) ? gap : 4;
-    // Cumulative bars touch and read as one shape; single levels leave a hairline between them.
-    const height = Math.max(1, mode === 'level' ? spacing - 1 : spacing);
-    const top = chartRect.y;
-    const bottom = chartRect.y + chartRect.height;
-
-    /** Where a bar goes up and down: its row's price span with a rowSize, else `height` round its price. */
-    const span = (price: number): { y: number; h: number } | null => {
-      if (rowSize === null) {
-        const y = priceToY(price, viewport);
-        return y < top || y > bottom ? null : { y: y - height / 2, h: height };
-      }
-      const a = priceToY(price + rowSize / 2, viewport);
-      const b = priceToY(price - rowSize / 2, viewport);
-      const y = Math.min(a, b);
-      const full = Math.abs(b - a);
-      // A row reaching below 0 on a log scale has no place there.
-      if (!Number.isFinite(y) || !Number.isFinite(full)) return null;
-      if (y + full < top || y > bottom) return null;
-      const h = Math.max(1, mode === 'level' && full > 2 ? full - 1 : full);
-      return { y, h };
-    };
+    const rowSize = validRowSize(config.rowSize);
+    const span = barSpans(bars, viewport, config);
 
     const bidColor = config.bidColor ?? DEFAULT_BID;
     const askColor = config.askColor ?? DEFAULT_ASK;
@@ -188,6 +227,42 @@ export class DepthOverlay {
 }
 
 /**
+ * Where each bar of `bars` is drawn up and down, by its price: its row's price
+ * span with a row size, else as tall as the two levels nearest the market are
+ * apart, round its price. Null off the plot.
+ */
+function barSpans(
+  bars: ReturnType<typeof depthBars>,
+  viewport: ViewportState,
+  config: DepthOverlayConfig,
+): (price: number) => { y: number; h: number } | null {
+  const mode = config.mode === 'level' ? 'level' : 'cumulative';
+  const rowSize = validRowSize(config.rowSize);
+  const { chartRect } = viewport;
+  const gap = Math.min(nearGap(bars.bids, viewport), nearGap(bars.asks, viewport));
+  const spacing = Number.isFinite(gap) ? gap : 4;
+  // Cumulative bars touch and read as one shape; single levels leave a hairline between them.
+  const height = Math.max(1, mode === 'level' ? spacing - 1 : spacing);
+  const top = chartRect.y;
+  const bottom = chartRect.y + chartRect.height;
+  return (price) => {
+    if (rowSize === null) {
+      const y = priceToY(price, viewport);
+      return y < top || y > bottom ? null : { y: y - height / 2, h: height };
+    }
+    const a = priceToY(price + rowSize / 2, viewport);
+    const b = priceToY(price - rowSize / 2, viewport);
+    const y = Math.min(a, b);
+    const full = Math.abs(b - a);
+    // A row reaching below 0 on a log scale has no place there.
+    if (!Number.isFinite(y) || !Number.isFinite(full)) return null;
+    if (y + full < top || y > bottom) return null;
+    const h = Math.max(1, mode === 'level' && full > 2 ? full - 1 : full);
+    return { y, h };
+  };
+}
+
+/**
  * What a chart keeps of the book: the data and how to draw it, drawn clipped to the
  * plot, under the orders. The depth overlay draws without the trading layer.
  */
@@ -213,6 +288,16 @@ export class DepthOverlayLayer {
   /** Whether `render` would draw: it is on and has a book. */
   isActive(): boolean {
     return !!this.config.enabled && this.data !== null;
+  }
+
+  /** How much of the plot's right edge the book takes, px: its longest bar's room, 0 when it draws nothing. */
+  laneWidth(viewport: ViewportState): number {
+    return this.isActive() ? laneWidthOf(this.config, viewport) : 0;
+  }
+
+  /** The level of the book drawn at `y`, as the pointer reads it; null where none is, or the book is off. */
+  levelAt(y: number, viewport: ViewportState): BookLevelReading | null {
+    return this.data ? this.overlay.levelAt(this.data, this.config, y, viewport) : null;
   }
 
   render(ctx: CanvasRenderingContext2D, viewport: ViewportState, _theme: Theme): void {
