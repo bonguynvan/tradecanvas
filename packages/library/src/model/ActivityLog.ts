@@ -119,10 +119,12 @@ export class ActivityLog {
   }
 
   /** Something was refused, by the broker or by the chart before it got there. */
-  error(error: Pick<ExecutionErrorPayload, 'message' | 'cause' | 'orderId' | 'clientOrderId'>, time: number): void {
+  error(error: Pick<ExecutionErrorPayload, 'message' | 'cause' | 'orderId' | 'clientOrderId' | 'command'>, time: number): void {
     const entry: ActivityEntry = { time, kind: 'rejected', message: reasonOf(error) };
     if (error.orderId) entry.orderId = error.orderId;
-    this.refusal(refusalKeys(error), () => entry);
+    // A change to an order refused (a move, a cancel) leaves it working: logged, but the order is not marked refused.
+    const ofTheOrder = error.command === undefined || error.command === 'orderPlace';
+    this.refusal(ofTheOrder ? refusalKeys(error) : [], () => entry);
   }
 
   /** Log a refusal unless one of `keys` was logged refused already, and know it by all of them. One with no keys is always logged. */

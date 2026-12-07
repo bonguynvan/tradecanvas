@@ -233,7 +233,9 @@ chart.on('ordersChange', (e) => console.log(e.payload.orders[0]?.filledQuantity)
 <p>
   An adapter that also raises an <code>executionError</code> for a refusal (for the toast, or the order ticket) names the
   order in it: <code>orderId</code> for one already listed, or the <code>clientOrderId</code> it was sent with, which an
-  order listed can carry too. The Log then writes that refusal once, whichever comes first.
+  order listed can carry too. The Log then writes that refusal once, whichever comes first. An error about a change to
+  an order (its <code>command</code> an <code>'orderModify'</code> or an <code>'orderCancel'</code>) is logged, but the
+  order stays working: it is not taken as refused.
 </p>
 <pre><code>{`// an adapter of your own, telling its 'orders' listeners as its broker answers
 emit('orders', [

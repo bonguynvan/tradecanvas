@@ -55,6 +55,17 @@ describe('ActivityLog: an order the broker refused', () => {
     expect(kinds()).toEqual(['placed', 'rejected']);
   });
 
+  // A refused change to an order left it working, but marked it refused: its later cancellation and refusal went unlogged.
+  it('takes an error about a change to an order as no refusal of the order', () => {
+    log.orders([limit('a', 95)], 100);
+    log.error({ message: 'Price outside band', command: 'orderModify', orderId: 'a' }, 105);
+    log.orders([limit('a', 95, { state: 'rejected' })], 110);
+    log.orders([limit('b', 90)], 120);
+    log.error({ message: 'Too late', command: 'orderCancel', orderId: 'b' }, 125);
+    log.orders([], 130);
+    expect(kinds()).toEqual(['placed', 'rejected', 'rejected', 'placed', 'rejected', 'cancelled']);
+  });
+
   it('still logs each error that names no order', () => {
     log.error({ message: 'Execution connect failed' }, 100);
     log.error({ message: 'Execution connect failed' }, 110);
