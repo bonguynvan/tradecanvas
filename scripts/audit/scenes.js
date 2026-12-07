@@ -461,6 +461,32 @@ const SCENES = {
     return { ...s, pointer: () => s.pointAt(bookAt(bar.close).bids[5].price, 20) };
   },
 
+  /**
+   * A book fed by a snapshot and numbered deltas, with the ladder open, that then missed a change:
+   * the book, the heatmap and the ladder are drawn faint while it waits for a snapshot.
+   */
+  async staleBook() {
+    const s = await widget({ trading: true, depthLadder: true, features: { depth: true } });
+    const bars = s.chart.getData();
+    s.chart.setDepthOverlay({ markBest: true });
+    s.chart.setDepthHeatmapVisible(true);
+    for (const b of bars.slice(-40)) s.chart.pushDepthSnapshot(bookAt(b.close), b.time);
+    const book = bookAt(bars.at(-1).close);
+    s.widget.setBookSnapshot({ seq: 100, ...book });
+    s.widget.applyBookDelta({ seq: 101, bids: [{ price: book.bids[0].price, volume: 40 }] });
+    s.widget.openPanel('depthLadder');
+    await new Promise((done) => requestAnimationFrame(() => done()));
+    // Change 102 never came.
+    s.widget.applyBookDelta({ seq: 103, bids: [{ price: book.bids[1].price, volume: 0 }] });
+    const checks = () => {
+      const problems = [];
+      if (!s.chart.getBookState().stale) problems.push('the book is not out of date after a gap');
+      if (!document.querySelector('.tcw-ladder[data-stale]')) problems.push('the ladder is not dimmed');
+      return problems;
+    };
+    return { ...s, checks };
+  },
+
   /** The order book on the plot with trading off: per-level bars and the best bid and ask marked. */
   async depth() {
     const s = await widget({ chartOptions: { features: { trading: false, depth: true }, depthOverlay: { mode: 'level', markBest: true, maxWidth: 140 }, rightMargin: 14 } });

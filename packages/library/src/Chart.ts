@@ -147,6 +147,8 @@ import { SeriesStore, isWholeBar, type LiveChange } from './SeriesStore.js';
 import { PriceFit, hasVolume } from './model/PriceFit.js';
 import { FootprintFeed, barOfTrade, barSpanOf, footprintRowSize } from './model/FootprintFeed.js';
 import { TradeStream } from './model/TradeStream.js';
+import { BookFeed, type BookState } from './BookFeed.js';
+import type { BookStep } from './model/SequencedBook.js';
 import { TradingBook, ofSymbol } from './model/TradingBook.js';
 import { DisplaySeries } from './model/DisplaySeries.js';
 import { ActivityLog, type ActivityEntry } from './model/ActivityLog.js';
@@ -257,6 +259,12 @@ export class Chart {
   private tradingManager: TradingManager;
   /** The order book on the plot: it draws with or without the trading layer. */
   private depthLayer = new DepthOverlayLayer();
+  /** The book fed by snapshots and numbered deltas: drawn once a frame, faint while out of date. */
+  private readonly bookFeed = new BookFeed({
+    draw: (depth) => this.drawBook(depth),
+    gap: (event) => this.eventBus.emit('bookGap', event),
+    staleChanged: (stale) => this.showBookStale(stale),
+  });
   /** The book's lane as last kept clear, px with the gap, and the `room` it was kept with: a resize that changes neither does nothing. */
   private bookLaneClear = 0;
   private bookLaneRoom: boolean | undefined = undefined;
@@ -3408,6 +3416,8 @@ export class Chart {
     if (symbol === this.tradedSymbol) return;
     // The quote shown is the last symbol's: the account is no longer told it, nor given it for this one.
     this.takeBackQuote();
+    // The book is the last symbol's: its numbers mean nothing to this one's deltas.
+    if (this.tradedSymbol !== '') this.forgetBook();
     this.tradedSymbol = symbol;
     // The account is told what a price of this symbol is worth, as the market now set has it.
     this.executionAdapter?.setMultiplier?.(this.marketConfig?.contractMultiplier, symbol);
@@ -3685,6 +3695,64 @@ export class Chart {
     // A book comes many times a second: the lane changes only as the first comes or the last goes.
     if (this.bookDrawn() !== drawn) this.syncBookLane();
     this.engine.requestRender(LayerType.Overlay);
+  }
+
+  /**
+   * Give the whole order book, numbered (`BookSnapshot.seq`): the deltas after it
+   * (`applyBookDelta`) are put in it in their order. After a gap, give a new one.
+   * The book is drawn on the plot and recorded for the heatmap, as with
+   * `setDepthData` and `pushDepthSnapshot`, once a frame at most. Feed the book
+   * this way or with `setDepthData`, not both. False for a snapshot whose `seq`
+   * is no number, which is not taken. Another symbol shown forgets the book.
+   */
+  setBookSnapshot(snapshot: import('@tradecanvas/commons').BookSnapshot): boolean {
+    return this.bookFeed.snapshot(snapshot);
+  }
+
+  /**
+   * Put a change of the book in it (`BookDelta`), if it follows the book's last
+   * change. One the book already has is dropped (`'old'`). One after a gap is not
+   * put in (`'gap'`): `bookGap` is told, the book is drawn faint, and every delta
+   * is dropped (`'waiting'`) until `setBookSnapshot` gives a new book.
+   */
+  applyBookDelta(delta: import('@tradecanvas/commons').BookDelta): BookStep {
+    return this.bookFeed.delta(delta);
+  }
+
+  /**
+   * Draw the book faint, or whole again: its feed went quiet or is reconnecting.
+   * A book waiting for a snapshot after a gap is drawn faint whatever this says.
+   * `ChartWidget` says so from its feed's health by itself.
+   */
+  setDepthStale(stale: boolean): void {
+    this.bookFeed.setStale(stale);
+  }
+
+  /** Where the book fed by snapshots and deltas is: its last change's number, whether it waits for a snapshot, whether it is drawn faint. */
+  getBookState(): BookState {
+    return this.bookFeed.state();
+  }
+
+  /** Forget the book fed by snapshots and deltas, and take it off the plot. */
+  private forgetBook(): void {
+    if (!this.bookFeed.hasBook()) return;
+    this.bookFeed.clear();
+    this.setDepthData(null);
+  }
+
+  private drawBook(depth: DepthData): void {
+    if (this.disposed) return;
+    this.setDepthData(depth);
+    this.pushDepthSnapshot(depth);
+    this.eventBus.emit('bookUpdate', { depth, seq: this.bookFeed.state().seq ?? 0 });
+  }
+
+  private showBookStale(stale: boolean): void {
+    this.depthLayer.setStale(stale);
+    this.depthHeatmap.setStale(stale);
+    this.engine.requestRender(LayerType.Main);
+    this.engine.requestRender(LayerType.Overlay);
+    this.eventBus.emit('bookStale', { stale });
   }
 
   /** Change how the order book is drawn (`DepthOverlayConfig`): keys left out keep their value. */

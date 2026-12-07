@@ -1,6 +1,7 @@
 import type { DepthData, DepthLevel, Point, ViewportState, Theme } from '@tradecanvas/commons';
 import { timeToX, priceToY } from '../viewport/ScaleMapping.js';
 import { DepthHeatmapBuffer, levelStep } from './DepthHeatmapBuffer.js';
+import { STALE_BOOK_ALPHA } from '../style/staleBook.js';
 
 /**
  * Order-book liquidity heatmap. Each accumulated depth snapshot becomes a
@@ -49,6 +50,22 @@ export class DepthHeatmapRenderer {
   }
   isVisible(): boolean {
     return this.visible;
+  }
+
+  private stale = false;
+
+  /** Draw it faint: the book's feed went quiet or is reconnecting, or the book missed a change. */
+  setStale(stale: boolean): void {
+    this.stale = stale;
+  }
+
+  isStale(): boolean {
+    return this.stale;
+  }
+
+  /** The opacity its cells are drawn at: its own, fainter while the book is out of date. */
+  private shownOpacity(): number {
+    return this.stale ? this.opacity * STALE_BOOK_ALPHA : this.opacity;
   }
 
   /** Whether it has a book to draw: on with none, it draws nothing. */
@@ -173,7 +190,7 @@ export class DepthHeatmapRenderer {
       const y = priceToY(level.price, viewport);
       if (y < top - cellH || y > bottom + cellH) continue;
       // Perceptual ramp — sqrt makes mid-size walls visible without washing out.
-      ctx.globalAlpha = Math.min(1, Math.sqrt(level.volume * invMax)) * this.opacity;
+      ctx.globalAlpha = Math.min(1, Math.sqrt(level.volume * invMax)) * this.shownOpacity();
       ctx.fillRect(x, y - cellH / 2, width, cellH);
     }
     ctx.globalAlpha = 1;

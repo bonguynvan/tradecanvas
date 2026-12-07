@@ -1,5 +1,6 @@
 import type { DepthData, DepthOverlayConfig, Theme, ViewportState } from '@tradecanvas/commons';
 import { priceToY } from '../viewport/ScaleMapping.js';
+import { STALE_BOOK_ALPHA } from '../style/staleBook.js';
 
 const DEFAULT_BID = 'rgba(31, 168, 116,0.15)';
 const DEFAULT_ASK = 'rgba(232, 80, 91,0.15)';
@@ -270,6 +271,16 @@ export class DepthOverlayLayer {
   private data: DepthData | null = null;
   private config: DepthOverlayConfig = {};
   private readonly overlay = new DepthOverlay();
+  private stale = false;
+
+  /** Draw the book faint: its feed went quiet or is reconnecting, or it missed a change. */
+  setStale(stale: boolean): void {
+    this.stale = stale;
+  }
+
+  isStale(): boolean {
+    return this.stale;
+  }
 
   setData(depth: DepthData | null): void {
     this.data = depth;
@@ -308,6 +319,7 @@ export class DepthOverlayLayer {
       ctx.beginPath();
       ctx.rect(chartRect.x, chartRect.y, chartRect.width, chartRect.height);
       ctx.clip();
+      if (this.stale) ctx.globalAlpha *= STALE_BOOK_ALPHA;
       this.overlay.render(ctx, this.data, viewport, this.config);
     } finally {
       ctx.restore();

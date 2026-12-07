@@ -716,3 +716,61 @@ describe('ChartWidget: where the ticket opens', () => {
     vi.unstubAllGlobals();
   });
 });
+
+// A book whose feed stopped, or that missed a change, was drawn as the market now.
+describe('ChartWidget: a book out of date', () => {
+  type Feed = { adapter: object | null; state: { connectionState: string }; checkFeed(): void };
+  type Ladder = { element: HTMLElement; setData(depth: unknown): void };
+  const book = { bids: [{ price: 99, volume: 2 }], asks: [{ price: 101, volume: 3 }] };
+
+  it('is drawn faint while the feed is quiet or down, and whole again once it tells', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(Date.UTC(2026, 10, 23, 10));
+    widget = new ChartWidget(host, { symbol: 'AAA', trading: true, confirmOrders: false });
+    const feed = widget as unknown as Feed;
+    const chart = FakeChart.last as FakeChart & { getFeedTime(): number | null; setDepthStale(stale: boolean): void };
+    const stale: boolean[] = [];
+    chart.setDepthStale = (s) => stale.push(s);
+    feed.adapter = {};
+    feed.state = { ...feed.state, connectionState: 'connected' };
+    const told = Date.now();
+    chart.getFeedTime = () => told;
+    feed.checkFeed();
+    vi.setSystemTime(told + 120_000);
+    feed.checkFeed();
+    expect(stale.at(-1)).toBe(true);
+    chart.getFeedTime = () => Date.now();
+    feed.checkFeed();
+    expect(stale.at(-1)).toBe(false);
+    feed.state = { ...feed.state, connectionState: 'reconnecting' };
+    feed.checkFeed();
+    expect(stale.at(-1)).toBe(true);
+    // Disconnected on purpose: the book is the host's to judge.
+    feed.state = { ...feed.state, connectionState: 'disconnected' };
+    feed.checkFeed();
+    expect(stale.at(-1)).toBe(false);
+  });
+
+  it('gives the ladder the book the chart draws, and dims it while the book is out of date', () => {
+    widget = new ChartWidget(host, { symbol: 'AAA', trading: true, depthLadder: true, confirmOrders: false });
+    widget.openPanel('depthLadder');
+    const ladder = (widget as unknown as { trading: { depthLadder: Ladder } }).trading.depthLadder;
+    const given = vi.spyOn(ladder, 'setData');
+    FakeChart.last.emit('bookUpdate', { depth: book, seq: 7 });
+    expect(given).toHaveBeenLastCalledWith(book);
+    FakeChart.last.emit('bookStale', { stale: true });
+    expect(ladder.element.hasAttribute('data-stale')).toBe(true);
+    FakeChart.last.emit('bookStale', { stale: false });
+    expect(ladder.element.hasAttribute('data-stale')).toBe(false);
+  });
+
+  it('makes a ladder opened later on the book as it is, out of date or not', () => {
+    widget = new ChartWidget(host, { symbol: 'AAA', trading: true, depthLadder: true, confirmOrders: false });
+    FakeChart.last.emit('bookUpdate', { depth: book, seq: 7 });
+    FakeChart.last.emit('bookStale', { stale: true });
+    widget.openPanel('depthLadder');
+    const ladder = (widget as unknown as { trading: { depthLadder: Ladder } }).trading.depthLadder;
+    expect(ladder.element.hasAttribute('data-stale')).toBe(true);
+    expect(ladder.element.querySelectorAll('.tcw-ladder-row').length).toBe(2);
+  });
+});

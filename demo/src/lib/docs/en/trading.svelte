@@ -718,6 +718,36 @@ chart.setDepthData(orderBook)                       // { bids, asks }; null clea
 chart.setDepthOverlay({ mode: 'cumulative' })       // change the look later
 chart.setDepthOverlay({ readoutLabels: { bid: 'Mua', ask: 'Bán', size: 'KL', total: 'Tổng' } })`}</code></pre>
 
+<h2>A book from snapshots and deltas</h2>
+<p>
+  An exchange's book stream sends the whole book once, then only the levels that changed, each message
+  numbered. Give the first to <code>chart.setBookSnapshot</code> and each change to
+  <code>chart.applyBookDelta</code> (<code>widget.setBookSnapshot</code> and <code>widget.applyBookDelta</code>
+  do the same): the chart keeps the book, and draws it on the overlay, the ladder and the heatmap once a
+  frame however many changes come in it (<code>bookUpdate</code> tells each frame's book). A size of 0
+  takes a level away.
+</p>
+<ul>
+  <li>A change follows the book when its <code>prevSeq</code> is the book's <code>seq</code> (OKX), or, without one, when
+    <code>firstSeq</code>…<code>seq</code> holds the book's next number (Binance's <code>U</code>…<code>u</code>; leave
+    <code>firstSeq</code> out for a feed that numbers each change). One the book already has is dropped (<code>'old'</code>).
+    A change naming the book's last still follows when its own number is lower, as OKX numbers again after maintenance.
+    Another symbol shown forgets the book: give the new one's snapshot.</li>
+  <li>One after a gap is not put in (<code>'gap'</code>): the book may be wrong from there on. <code>bookGap</code> is told
+    once, the book is drawn faint, and every change is dropped (<code>'waiting'</code>) until a new snapshot comes. Fetch
+    one when <code>bookGap</code> fires.</li>
+  <li>The book, the heatmap and the ladder are drawn faint too while <code>chart.setDepthStale(true)</code> says its feed
+    is quiet or reconnecting. The widget says so by itself while its own feed is quiet (<code>feedQuietAfter</code>),
+    connecting, reconnecting or failed; a stream disconnected on purpose leaves the book as you give it.
+    <code>bookStale</code> tells when it changes, <code>chart.getBookState()</code> where the book is.</li>
+</ul>
+<pre><code>{`chart.on('bookGap', async () => chart.setBookSnapshot(await fetchSnapshot()))   // { seq, bids, asks }
+socket.onmessage = (m) => {
+  const d = JSON.parse(m.data)                                               // Binance depth diff
+  chart.applyBookDelta({ firstSeq: d.U, seq: d.u, bids: levels(d.b), asks: levels(d.a) })
+}
+chart.setDepthStale(true)    // your own book feed dropped; false once it is back`}</code></pre>
+
 <h2>Liquidity heatmap</h2>
 <p>
   Accumulate order-book snapshots into a heatmap behind the candles — each

@@ -644,6 +644,22 @@ chart.setDepthData(orderBook); // on every book update; null clears it
 chart.setDepthOverlay({ mode: 'cumulative', rowSize: 0.5 }); // rows of 0.5 in price
 ```
 
+A feed that sends the book once, then numbered changes (an exchange's depth stream): give the book to `setBookSnapshot` and each change to `applyBookDelta`, not each to `setDepthData`. The chart keeps the book, draws it once a frame, drops a change it already has, and after a gap draws the book faint, tells `bookGap` and drops changes until the next snapshot. A size of 0 removes a level. `setDepthStale(true)` draws the book faint while your feed is down (the widget does it from its own feed's health).
+
+```ts
+import { Chart } from '@tradecanvas/chart';
+
+declare const chart: Chart;
+declare function fetchSnapshot(): Promise<{ seq: number; bids: { price: number; volume: number }[]; asks: { price: number; volume: number }[] }>;
+declare const diff: { U: number; u: number; b: [string, string][]; a: [string, string][] };
+
+const levels = (rows: [string, string][]) => rows.map(([price, volume]) => ({ price: Number(price), volume: Number(volume) }));
+chart.on('bookGap', async () => chart.setBookSnapshot(await fetchSnapshot()));
+void fetchSnapshot().then((book) => chart.setBookSnapshot(book));
+const step = chart.applyBookDelta({ firstSeq: diff.U, seq: diff.u, bids: levels(diff.b), asks: levels(diff.a) }); // 'applied' | 'old' | 'gap' | 'waiting' | 'refused'
+chart.setDepthStale(false);
+```
+
 ## Small charts around the chart: a book's depth, an equity curve, a gauge
 
 Every finance chart takes `theme`, `font`, `locale` (a BCP 47 tag for numbers and dates) and `ariaLabel`, and has `setOptions`, `setTheme` and `destroy`. Text is in the system's sans face unless `font` names another.

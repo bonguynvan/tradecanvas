@@ -324,6 +324,8 @@
 .tcw-ladder-cols span:last-child { padding-inline-start: var(--tcw-space-4); }
 
 .tcw-ladder-body { flex: 1; padding-inline: var(--tcw-space-3); }
+/* A book out of date (its feed quiet or reconnecting, or a missed change): the rows dimmed as the chart's book is (STALE_BOOK_ALPHA). */
+.tcw-ladder[data-stale] .tcw-ladder-body { opacity: 0.4; }
 
 /* A row 21 tall: the bid's size, the price, the ask's size, in the mono figures. */
 .tcw-ladder-row {
@@ -409,6 +411,10 @@
 /* Narrow (a finger, not a pointer): rows a control tall, 26 not 21. */
 .tcw-root[data-tcw-narrow] .tcw-ladder-row {
   height: var(--tcw-control-h);
+}
+/* Under a finger on a wide screen too (a tablet): a row is pressed to place an order, so it takes a finger's press. */
+@media (pointer: coarse) {
+  .tcw-ladder-row { height: var(--tcw-control-h); }
 }
 
 /* Forced colours drop the bars' and the marks' fills: the bars show in the system's highlight, the marks framed. */

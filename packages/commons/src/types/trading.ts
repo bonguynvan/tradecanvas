@@ -137,6 +137,38 @@ export interface DepthData {
   asks: DepthLevel[];
 }
 
+/**
+ * The whole order book as the exchange numbered it (`Chart.setBookSnapshot`):
+ * the deltas after it are applied to it in their order.
+ */
+export interface BookSnapshot {
+  /** The number of the last change in it: the exchange's update id (Binance `lastUpdateId`, OKX `seqId`). */
+  seq: number;
+  bids: DepthLevel[];
+  asks: DepthLevel[];
+}
+
+/**
+ * A change to the order book (`Chart.applyBookDelta`): the levels whose size
+ * changed, each with its size now; a size of 0 takes the level away.
+ *
+ * Told in order by `seq`. A delta follows the book when its `prevSeq` is the
+ * book's `seq` (OKX), or, without one, when the book's next number falls in
+ * `firstSeq`…`seq` (Binance `U`…`u`; `firstSeq` is `seq` when left out, for
+ * a feed that numbers each change). One that comes after a gap is not
+ * applied: the book waits for a snapshot and is drawn out of date until then.
+ */
+export interface BookDelta {
+  /** The number of the last change in it. */
+  seq: number;
+  /** The number of the first change in it; `seq` when left out. */
+  firstSeq?: number;
+  /** The number of the change it follows: when given, the book's `seq` must be this. */
+  prevSeq?: number;
+  bids?: DepthLevel[];
+  asks?: DepthLevel[];
+}
+
 /** How the depth overlay draws the order book (`Chart.setDepthOverlay`, `TradingConfig.depthOverlay`). */
 export interface DepthOverlayConfig {
   /** Draw the overlay. Default `true` with `features.depth`, else `false`. */

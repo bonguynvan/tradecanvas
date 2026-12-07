@@ -125,6 +125,11 @@ export class WidgetDepthLadder {
     this.render();
   }
 
+  /** Dim the rows: the book's feed went quiet or is reconnecting, or the book missed a change. */
+  setStale(stale: boolean): void {
+    this.el.toggleAttribute('data-stale', stale);
+  }
+
   /** The working orders, marked on the rows at their prices. */
   setOrders(orders: readonly TradingOrder[]): void {
     this.orders = orders;

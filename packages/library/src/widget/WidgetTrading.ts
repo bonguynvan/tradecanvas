@@ -96,6 +96,21 @@ export class WidgetTrading {
   /** The book as it last came (`setDepth`): a ladder made later starts on it. */
   lastDepth: DepthData | null = null;
 
+  /** Whether the chart draws its book out of date (`bookStale`): a ladder made later starts dimmed. */
+  bookStale = false;
+
+  /** The book the chart drew from its snapshots and deltas: the ladder shows the same. */
+  showBook(depth: DepthData): void {
+    this.lastDepth = depth;
+    this.depthLadder?.setData(depth);
+  }
+
+  /** The chart's book became out of date, or current again: the ladder dims with it. */
+  setBookStale(stale: boolean): void {
+    this.bookStale = stale;
+    this.depthLadder?.setStale(stale);
+  }
+
   /** Sell and Buy on the chart, under its legend. */
   quoteButtons: WidgetQuoteButtons | null = null;
 
