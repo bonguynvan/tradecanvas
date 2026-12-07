@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- **The order book keeps its own lane, and the pointer reads it** (`@tradecanvas/commons`, `@tradecanvas/core`, `@tradecanvas/chart`): with the book on the plot, the view resting at the newest bars leaves the book's width free past them, so the book is no longer drawn over the latest candles and the heatmap's newest columns; the empty room of `rightMargin` counts toward it, and it takes a third of the plot at most (`depthOverlay.room: false` keeps the old layout). The volume profile's rows end left of the book, where the two were drawn over each other and their colours ran together. A card beside the pointer reads the level of the book under it (side, price, size and the size from the market to it) and the liquidity heatmap's cell under it (side, price, size and the time of its book); `depthOverlay.readout: false` turns it off and `readoutLabels` gives its words, which the widget gives in its language. The widget's settings say under the heatmap's switch that it builds from the moment the chart opens, and the docs say how to give it the books of older bars (`pushDepthSnapshot(book, bar.time)`).
+
 ### Fixed
 
 - **A paper account fills a market order at the quote** (`@tradecanvas/commons`, `@tradecanvas/core`, `@tradecanvas/chart`): a buy at the ask and a sell at the bid, as the chart's buttons and the order ticket show it, where it filled at the last trade; a position closed or reversed by hand at the side that takes it out. `PaperExecutionAdapter.setQuote({ bid, ask }, symbol?)` gives it the quote, and a chart tells the account connected to it the quote it shows (`ExecutionAdapter.setQuote`, optional), taking it back when another symbol is shown, when its stream is disconnected and during a replay. Without a quote, a market order fills at the last price, as before.

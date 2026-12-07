@@ -6,6 +6,8 @@ import { DEFAULT_BAR_WIDTH, DEFAULT_BAR_SPACING, PRICE_AXIS_WIDTH, TIME_AXIS_HEI
 export const DEFAULT_MAX_BAR_WIDTH = 30;
 /** Where slots may get wider than that, the room past the newest bar is this share of the plot at most. */
 const WIDE_BAR_ROOM_SHARE = 0.25;
+/** The most of the plot's width kept past the newest bar for something drawn there (`setRightRoom`). */
+const RIGHT_ROOM_SHARE = 1 / 3;
 /**
  * Narrowest bar slot (bar + gap) in CSS pixels. Below the usual floor (the
  * slot whose body is `minBarWidth`) the chart only zooms out as far as it
@@ -63,6 +65,8 @@ export class Viewport {
   /** The widest slot a chart asked for in place of the usual (a footprint's); null: the usual. */
   private wideSlot: number | null = null;
   private rightMarginBars: number;
+  /** Px kept free past the newest bar for something drawn there (an order book): the right margin's room counts toward it. */
+  private rightRoomPx = 0;
   private freePan = true;
   private minVisibleBars = 3;
   private minBarUnit = MIN_BAR_UNIT;
@@ -209,6 +213,24 @@ export class Viewport {
   }
 
   /**
+   * Px kept free past the newest bar for something drawn by the price axis
+   * (the order book): the newest bars rest clear of it. The right margin's
+   * empty room counts toward it, so the room grows only where the margin is
+   * narrower. A third of the plot at most. A view resting at the newest bar
+   * goes on resting there; one panned into history stays where it is.
+   */
+  setRightRoom(px: number): void {
+    const room = Number.isFinite(px) && px > 0 ? px : 0;
+    if (room === this.rightRoomPx) return;
+    const atEnd = this.dataLength > 0 && this.isAtEnd();
+    this.rightRoomPx = room;
+    if (!atEnd) return;
+    this.state.offset = this.endOffset();
+    this.invalidate();
+    this.updateVisibleRange();
+  }
+
+  /**
    * How far the chart can be dragged. `freePan` (default) allows dragging
    * past the newest bar into empty future space, or past the
    * oldest bar, until only `minVisibleBars` bars remain at the edge. With
@@ -235,9 +257,10 @@ export class Viewport {
    * slots of bars that wide would push the bars themselves off a narrow plot.
    */
   private roomPastNewest(barUnit: number): number {
+    const kept = Math.min(this.rightRoomPx, this.state.chartRect.width * RIGHT_ROOM_SHARE);
     const room = this.rightMarginBars * barUnit;
-    if (this.wideSlot === null) return room;
-    return Math.min(room, this.rightMarginBars * this.unitOf(this.maxBarWidth), this.state.chartRect.width * WIDE_BAR_ROOM_SHARE);
+    if (this.wideSlot === null) return Math.max(room, kept);
+    return Math.max(Math.min(room, this.rightMarginBars * this.unitOf(this.maxBarWidth), this.state.chartRect.width * WIDE_BAR_ROOM_SHARE), kept);
   }
 
   /** The slot whose body is `barWidth` wide. */

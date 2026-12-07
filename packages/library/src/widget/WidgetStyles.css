@@ -1970,6 +1970,19 @@
   padding-top: 0;
 }
 
+/* A switch's note goes on a line of its own, under its label, in the muted text. */
+.tcw-settings-row--noted {
+  flex-wrap: wrap;
+}
+
+.tcw-settings-note {
+  flex-basis: 100%;
+  padding-top: var(--tcw-space-1);
+  color: var(--tcw-text-muted);
+  font-size: var(--tcw-font-size-xs);
+  line-height: 1.35;
+}
+
 .tcw-settings-label {
   font-size: var(--tcw-font-size);
   color: var(--tcw-text-dim);

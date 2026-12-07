@@ -28,6 +28,8 @@ export class VolumeProfileRenderer {
   private opacity = PROFILE_ROW_ALPHA;
   /** Highlight the highest-volume bucket (point of control). */
   private highlightPoC = true;
+  /** Px left free at the plot's right edge, where the order book is drawn: the rows end left of it. */
+  private rightInset = 0;
 
   setVisible(v: boolean): void { this.visible = v; }
   isVisible(): boolean { return this.visible; }
@@ -35,6 +37,12 @@ export class VolumeProfileRenderer {
   setWidthRatio(r: number): void { this.widthRatio = Math.max(0.05, Math.min(0.5, r)); }
   setOpacity(o: number): void { this.opacity = Math.max(0.05, Math.min(1, o)); }
   setHighlightPoC(enabled: boolean): void { this.highlightPoC = enabled; }
+  /**
+   * Leave `px` free at the plot's right edge: the rows end that far left of it, so
+   * what is drawn there (the order book) is not drawn over them, the two colours
+   * running together.
+   */
+  setRightInset(px: number): void { this.rightInset = Number.isFinite(px) && px > 0 ? px : 0; }
 
   render(ctx: CanvasRenderingContext2D, data: DataSeries, viewport: ViewportState, theme: Theme): void {
     if (!this.visible || data.length === 0) return;
@@ -82,7 +90,7 @@ export class VolumeProfileRenderer {
     if (maxBucket === 0) return;
 
     const profileWidth = chartRect.width * this.widthRatio;
-    const profileRight = chartRect.x + chartRect.width;
+    const profileRight = chartRect.x + chartRect.width - Math.min(this.rightInset, chartRect.width);
     const toY = priceToYMapper(viewport);
     const inv = 1 / maxBucket;
 

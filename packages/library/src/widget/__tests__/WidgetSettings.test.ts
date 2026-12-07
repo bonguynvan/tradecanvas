@@ -412,6 +412,17 @@ describe('the settings’ tabs', () => {
     expect(labels()).toEqual(expect.arrayContaining(['Volume profile', 'Market profile (TPO)', 'Session shading']));
   });
 
+  // On a live page the heatmap had a column or two by the price axis and read as broken: it only has the
+  // books the chart was given since it opened.
+  it('say under the liquidity heatmap’s switch that it builds from now on, and read it with the switch', () => {
+    settings!.open(DEFAULT_SETTINGS, 'candlestick');
+    tab('layers');
+    const toggle = document.querySelector<HTMLElement>('[role="switch"][aria-label="Liquidity heatmap"]')!;
+    const note = document.getElementById(toggle.getAttribute('aria-describedby') ?? '');
+    expect(note?.textContent).toBe('Builds from now on: a column per bar while the chart is open');
+    expect(toggle.closest('.tcw-settings-row')!.contains(note)).toBe(true);
+  });
+
   it('leave out the legend and the volume where the chart has them switched off', () => {
     make({ legend: false, volume: false });
     settings!.open(DEFAULT_SETTINGS, 'candlestick');

@@ -1,4 +1,4 @@
-import type { DepthData, DepthLevel, ViewportState, Theme } from '@tradecanvas/commons';
+import type { DepthData, DepthLevel, Point, ViewportState, Theme } from '@tradecanvas/commons';
 import { timeToX, priceToY } from '../viewport/ScaleMapping.js';
 import { DepthHeatmapBuffer, levelStep } from './DepthHeatmapBuffer.js';
 
@@ -20,6 +20,14 @@ export interface DepthHeatmapConfig {
   bidColor: string | null;
   /** The asks' colour; null is the theme's falling candle. */
   askColor: string | null;
+}
+
+/** A cell of the heatmap as the pointer reads it: the side, the level's price and size, and the book's time. */
+export interface HeatmapCellReading {
+  side: 'bid' | 'ask';
+  price: number;
+  size: number;
+  time: number;
 }
 
 /** A colour given for a layer: a string with something in it, else none (the theme's). */
@@ -79,6 +87,35 @@ export class DepthHeatmapRenderer {
     this.buffer.clear();
   }
 
+  /**
+   * The cell drawn at `point`: the book whose column is there, and of it the
+   * level whose cell is there, nearest the pointer's price. Null where none is
+   * drawn: hidden, off every column or cell, or past the time a replay shows.
+   */
+  cellAt(point: Point, viewport: ViewportState): HeatmapCellReading | null {
+    if (!this.visible) return null;
+    const half = stripWidthOf(viewport) / 2;
+    const snap = this.buffer.snapshots().find((s) =>
+      (this.shownUntil === null || s.time < this.shownUntil) && Math.abs(timeToX(s.time, viewport) - point.x) <= half);
+    if (!snap) return null;
+    let best: HeatmapCellReading | null = null;
+    let nearest = Infinity;
+    const look = (side: 'bid' | 'ask', levels: DepthLevel[], step: number) => {
+      if (levels.length === 0) return;
+      const cellH = levelCellHeight(Math.min(levels[0].price, levels[levels.length - 1].price), step, viewport);
+      for (const level of levels) {
+        const d = Math.abs(priceToY(level.price, viewport) - point.y);
+        if (d <= cellH / 2 && d < nearest) {
+          nearest = d;
+          best = { side, price: level.price, size: level.volume, time: snap.time };
+        }
+      }
+    };
+    look('bid', snap.bids, snap.bidStep ?? levelStep(snap.bids));
+    look('ask', snap.asks, snap.askStep ?? levelStep(snap.asks));
+    return best;
+  }
+
   render(ctx: CanvasRenderingContext2D, viewport: ViewportState, theme: Theme): void {
     if (!this.visible) return;
     const snapshots = this.buffer.snapshots();
@@ -89,7 +126,7 @@ export class DepthHeatmapRenderer {
     const invMax = 1 / max;
 
     const { chartRect } = viewport;
-    const stripWidth = Math.max(2, viewport.barWidth + viewport.barSpacing);
+    const stripWidth = stripWidthOf(viewport);
     const left = chartRect.x;
     const right = chartRect.x + chartRect.width;
     const top = chartRect.y;
@@ -133,6 +170,11 @@ export class DepthHeatmapRenderer {
     }
     ctx.globalAlpha = 1;
   }
+}
+
+/** A book's column, px: its bar's slot, 2 at least. */
+function stripWidthOf(viewport: ViewportState): number {
+  return Math.max(2, viewport.barWidth + viewport.barSpacing);
 }
 
 /** Cell height in px: the levels' spacing (`levelStep`) on screen at `price`. */

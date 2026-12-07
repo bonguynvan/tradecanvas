@@ -448,7 +448,8 @@ export class WidgetSettings {
       rangeRow(t('settings.marketProfileOpacity'), s.marketProfileOpacity, { min: 0.05, max: 1, step: 0.05 }, (v) => this.patch({ marketProfileOpacity: v }), percent),
     ]);
     this.addSection(undefined, [
-      toggleRow(t('settings.depthHeatmap'), s.depthHeatmapVisible, (v) => this.patch({ depthHeatmapVisible: v })),
+      // It has only the books the chart was given while open: a few columns at first, which read as broken unless said.
+      toggleRow(t('settings.depthHeatmap'), s.depthHeatmapVisible, (v) => this.patch({ depthHeatmapVisible: v }), t('settings.depthHeatmapNote')),
       rangeRow(t('settings.depthHeatmapOpacity'), s.depthHeatmapOpacity, { min: 0.1, max: 1, step: 0.05 }, (v) => this.patch({ depthHeatmapOpacity: v }), percent),
     ]);
     this.addSection(undefined, [

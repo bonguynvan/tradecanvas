@@ -149,7 +149,10 @@ export interface DepthOverlayConfig {
   mode?: 'cumulative' | 'level';
   bidColor?: string;
   askColor?: string;
-  /** The longest a bar can be, in pixels (never more than the plot is wide). Default 100. */
+  /**
+   * The longest a bar can be, in pixels (never more than the plot is wide).
+   * Default 100, and three tenths of a plot too narrow for that.
+   */
   maxWidth?: number;
   /**
    * The height of a bar in price, for a book whose levels are closer than the
@@ -177,6 +180,33 @@ export interface DepthOverlayConfig {
   bestBidColor?: string;
   /** The colour of the best ask's line. Default red. */
   bestAskColor?: string;
+  /**
+   * Keep the book's width free past the newest bar, so the book is drawn
+   * beside the latest bars, not over them. A view panned into history is
+   * left where it is. Default `true`.
+   */
+  room?: boolean;
+  /**
+   * Under the pointer, write the level of the book there (its side, price,
+   * size and the size from the market to it) and, with the liquidity heatmap
+   * shown, the cell there (its side, price, size and time), in a card beside
+   * it. Not with `features.crosshairTooltip: false`. Default `true`.
+   */
+  readout?: boolean;
+  /** The words the readout writes, in the page's language. Default English. */
+  readoutLabels?: DepthReadoutLabelWords;
+}
+
+/** The words of the book's readout (`DepthOverlayConfig.readoutLabels`); those left out keep theirs. */
+export interface DepthReadoutLabelWords {
+  /** Default "Bid". */
+  bid?: string;
+  /** Default "Ask". */
+  ask?: string;
+  /** Default "Size". */
+  size?: string;
+  /** The size from the market to the level. Default "Total". */
+  total?: string;
 }
 
 export interface TradingConfig {
