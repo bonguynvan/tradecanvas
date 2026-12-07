@@ -69,3 +69,21 @@ export interface SymbolSearchOptions {
   /** Aborted when a newer query supersedes this one. */
   signal?: AbortSignal;
 }
+
+/**
+ * Where the market's day stands, as the host's feed or broker says it:
+ * its `'regular'` hours, the hours before (`'premarket'`) or after them
+ * (`'postmarket'`), an `'overnight'` session, an `'auction'` (the open's or
+ * the close's), `'closed'`, trading `'halted'` (a circuit breaker, a news
+ * pause), or the venue down for `'maintenance'`.
+ */
+export type SessionPhase = 'regular' | 'premarket' | 'postmarket' | 'overnight' | 'auction' | 'closed' | 'halted' | 'maintenance';
+
+/** A session phase with what the host knows of it (`Chart.setSessionPhase`). */
+export interface SessionPhaseInfo {
+  phase: SessionPhase;
+  /** Why, in the venue's words ("Volatility pause"): the widget shows it with the phase. */
+  reason?: string;
+  /** When the phase is due to end, in ms: the widget shows it with the phase. */
+  until?: number;
+}

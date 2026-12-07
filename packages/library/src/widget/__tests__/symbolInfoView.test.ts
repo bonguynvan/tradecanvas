@@ -30,6 +30,27 @@ describe('the symbol info view', () => {
     expect(view.stats.find((s) => s.label === 'High')?.value).toBe('12.00');
   });
 
+  it('says the session phase the host gave in place of the hours, with its reason and end', () => {
+    const view = (phase: Parameters<typeof buildSymbolInfoView>[0]['phase']) => buildSymbolInfoView({
+      symbol: 'AAA',
+      info: { symbol: 'AAA', timeZone: 'America/New_York', sessions: [{ start: '09:30', end: '16:00' }] },
+      quote: undefined,
+      bars,
+      formatPrice: (p) => p.toFixed(2),
+      t: EN_TRANSLATOR,
+      textLocale: 'en',
+      numberLocale: 'en-US',
+      now: T0 + 15 * 3_600_000,
+      phase,
+      timeOfDay: () => '10:15',
+    }).status;
+    expect(view({ phase: 'halted', reason: 'Volatility pause', until: T0 + 16 * 3_600_000 })).toEqual({ state: 'halted', text: 'Halted: Volatility pause · until 10:15' });
+    // Its end gone by: the phase stands, and no end is said.
+    expect(view({ phase: 'halted', reason: 'Volatility pause', until: T0 })).toEqual({ state: 'halted', text: 'Halted: Volatility pause' });
+    expect(view({ phase: 'overnight' })).toEqual({ state: 'extended', text: 'Overnight' });
+    expect(view(null).text.startsWith('Market open')).toBe(true);
+  });
+
   it('writes the change’s percentage in the number locale, as its price', () => {
     const german = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const view = (quote: { last: number; prevClose: number }) => buildSymbolInfoView({

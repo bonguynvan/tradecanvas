@@ -5,8 +5,8 @@ import { ticketTimeInForce, type OrderTicketRules, type PriceLimitName } from '.
 import { WidgetBracketBar } from './WidgetBracketBar.js';
 import type { WidgetDepthLadder } from './WidgetDepthLadder.js';
 import type { WidgetQuoteButtons } from './WidgetQuoteButtons.js';
-import type { DepthData, ExecutionErrorPayload, FillEvent } from '@tradecanvas/commons';
-import { stepDecimals, tickerOf } from '@tradecanvas/commons';
+import type { DepthData, ExecutionErrorPayload, FillEvent, SessionPhase } from '@tradecanvas/commons';
+import { stepDecimals, stopsMarketOrders, tickerOf } from '@tradecanvas/commons';
 import { fill, type MessageKey } from './i18n.js';
 import { positionLevels, type BracketSize } from '@tradecanvas/core';
 import type { ChartWidget } from './ChartWidget.js';
@@ -79,6 +79,8 @@ export class WidgetTrading {
     return this.host.ticketPlace === 'dock';
   }
   private feed: FeedHealth = 'live';
+  /** Why no order at the market can trade now, by the session phase the host gave; null when one can. */
+  private marketStop: MessageKey | null = null;
 
   accountFrame = 0;
 
@@ -253,6 +255,7 @@ export class WidgetTrading {
     if (again) ticket.reopenRefused(opened, docked ? 'dock' : 'dialog');
     else ticket.open(opened, docked ? 'dock' : 'dialog');
     ticket.setPriceLive(this.feed === 'live');
+    ticket.setMarketStop(this.marketStop);
     // After the ticket has its order: the page's `onShow` finds it open and starts no other. Then the
     // keyboard, which a page still hidden could not take.
     if (docked) {
@@ -361,7 +364,28 @@ export class WidgetTrading {
     this.orderTicket?.setPriceLive(health === 'live');
   }
 
-  /** Whether an order asked for in one press may go out: not while the feed is down, and it says why. */
+  /**
+   * Where the market's day stands, as the host said it (`Chart.setSessionPhase`). While trading is
+   * halted or the venue is in maintenance no order goes at the market, from the ticket or as a
+   * position closed or reversed; an order at a price waits on the book, and goes.
+   */
+  setSessionPhase(phase: SessionPhase | null): void {
+    this.marketStop = !stopsMarketOrders(phase) ? null : phase === 'halted' ? 'order.marketHalted' : 'order.marketMaintenance';
+    this.orderTicket?.setMarketStop(this.marketStop);
+  }
+
+  /** Whether an order at the market may go out now: not in a halt or maintenance, and it says why. */
+  private marketOpenToOrders(): boolean {
+    if (this.marketStop === null) return true;
+    this.host.say(this.host.t(this.marketStop), 'error');
+    return false;
+  }
+
+  /**
+   * Whether an order asked for in one press may go out: not while the feed is down, and it says why.
+   * Those orders (the menu's, the ladder's, a bracket's, a draft's) are at a price: a halt holds none
+   * of them back. An order at the market asked for this way would go through `marketOpenToOrders` too.
+   */
   feedUp(): boolean {
     if (this.feed !== 'down') return true;
     this.host.say(this.host.t('order.noLivePrice'), 'error');
@@ -382,15 +406,21 @@ export class WidgetTrading {
   closePosition(positionId: string, send: () => void = () => this.host.chart.closePositionIntent(positionId)): void {
     const text = this.positionText('confirm.close', positionId);
     // Gone since its button was drawn: there is nothing to ask about.
-    if (text === null) return;
-    this.host.confirm({ title: this.host.t('account.closePosition'), text, confirmLabel: this.host.t('account.closePosition'), about: 'position' }, send);
+    if (text === null || !this.marketOpenToOrders()) return;
+    this.host.confirm({ title: this.host.t('account.closePosition'), text, confirmLabel: this.host.t('account.closePosition'), about: 'position' }, () => {
+      // Asked a moment ago: trading may have been halted since.
+      if (this.marketOpenToOrders()) send();
+    });
   }
 
   /** Reverse a position at the market, once it is confirmed. */
   reversePosition(positionId: string, send: () => void = () => this.host.chart.reversePositionIntent(positionId)): void {
     const text = this.positionText('confirm.reverse', positionId);
-    if (text === null) return;
-    this.host.confirm({ title: this.host.t('account.reverse'), text, confirmLabel: this.host.t('account.reverse'), about: 'position' }, send);
+    if (text === null || !this.marketOpenToOrders()) return;
+    this.host.confirm({ title: this.host.t('account.reverse'), text, confirmLabel: this.host.t('account.reverse'), about: 'position' }, () => {
+      // Asked a moment ago: trading may have been halted since.
+      if (this.marketOpenToOrders()) send();
+    });
   }
 
   /** What is about to be done to a position, in full: its side, what is open of it and its symbol. Null for one the account no longer holds. */

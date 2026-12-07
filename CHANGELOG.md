@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **Where the market's day stands** (`@tradecanvas/commons`, `@tradecanvas/chart`): `chart.setSessionPhase('halted' | 'maintenance' | 'premarket' | …, with a `reason` and an `until`)`, from your feed or broker, wins over the symbol's hours. `ChartWidget`'s status bar and symbol info say it; a quiet feed in an auction, a halt or maintenance is not called stalled; while trading is halted or in maintenance the ticket sends no market order and a position is not closed or reversed, with a note, and orders at a price still go. It is the symbol's: another symbol starts with none. With `getSessionPhase()`, `sessionPhaseChange`, `readSessionPhase` and `stopsMarketOrders`.
+
 ## 3.7.0 (2026-12-07)
 
 ### Added

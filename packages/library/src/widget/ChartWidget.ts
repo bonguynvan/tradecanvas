@@ -73,6 +73,7 @@ import { LazyPanel, LazyPart, type Lazy, type ModuleRef } from './lazyPart.js';
 import { BASE_DIALOGS, DIALOGS, preloadDialogs, preloadParts, type DialogName } from './widgetDialogs.js';
 import { ofSymbol } from '../model/TradingBook.js';
 import { utcToWallTime, wallTimeToUtc } from './wallTime.js';
+import { phaseTellsPrices, sessionPhaseText } from './sessionPhaseView.js';
 import { WidgetDock } from './WidgetDock.js';
 import { type CompareWay } from './widgetCompare.js';
 import { WidgetTooltip } from './WidgetTooltip.js';
@@ -885,6 +886,12 @@ export class ChartWidget {
       this.historyPill.update(payload);
       // Older bars in: the percent compares as deep, so their lines start where the chart does.
       if (payload.state === 'loaded') void this.comparing.extendPercentCompares();
+    });
+    // The host said where the market's day stands: the status bar and the panel say it, a halt is not a stalled feed, and trading follows it.
+    this.chart.on('sessionPhaseChange', () => {
+      this.refreshMarket();
+      this.checkFeed();
+      this.trading?.setSessionPhase(this.chart.getSessionPhase?.()?.phase ?? null);
     });
     this.chart.on('symbolInfoChange', () => {
       this.refreshSymbolTitle();
@@ -2079,16 +2086,22 @@ export class ChartWidget {
     else this.docking.dock?.closePage('symbolInfo');
   }
 
-  /** The market's status in the status bar, and the panel when it's open. */
+  /** The market's status in the status bar, and the panel when it's open: the phase the host gave, else the symbol's hours. */
   private refreshMarket(): void {
     if (pageHidden()) return;
-    const status = marketStatus(this.chart.getSymbolInfo(), Date.now());
-    const open = status.state === 'open';
-    this.statusBar?.setMarket(
-      status.state,
-      this.t(open ? 'symbolInfo.open' : 'symbolInfo.closed'),
-      this.t(open ? 'statusBar.marketOpen' : 'statusBar.marketClosed'),
-    );
+    const phase = this.chart.getSessionPhase?.() ?? null;
+    if (phase) {
+      const said = sessionPhaseText(phase, this.t, (ms) => this.timeOfDay(ms), Date.now());
+      this.statusBar?.setMarket(said.state, said.word, said.word, said.full);
+    } else {
+      const status = marketStatus(this.chart.getSymbolInfo(), Date.now());
+      const open = status.state === 'open';
+      this.statusBar?.setMarket(
+        status.state,
+        this.t(open ? 'symbolInfo.open' : 'symbolInfo.closed'),
+        this.t(open ? 'statusBar.marketOpen' : 'statusBar.marketClosed'),
+      );
+    }
     // The symbol's details may have just come in, its delay among them.
     this.showConnection();
     this.refreshSymbolInfo();
@@ -2113,7 +2126,14 @@ export class ChartWidget {
       textLocale: this.textLocale(),
       numberLocale: this.intlLocale(),
       now: Date.now(),
+      phase: this.chart.getSessionPhase?.() ?? null,
+      timeOfDay: (ms) => this.timeOfDay(ms),
     });
+  }
+
+  /** A time as the chart's clock writes it ("10:15"), in the zone the chart shows. */
+  private timeOfDay(ms: number): string {
+    return utcToWallTime(ms, this.displayTimezone()).time;
   }
 
   /** Headlines for the chart's symbol into the open panel; cached a few minutes. */
@@ -4099,6 +4119,7 @@ export class ChartWidget {
    */
   private checkFeed(): void {
     const market = marketStatus(this.chart.getSymbolInfo?.(), Date.now()).state;
+    const phase = this.chart.getSessionPhase?.()?.phase;
     // A replay's prices are its own: what the live feed does is nothing to an order placed there.
     const health = this.chart.isReplayActive?.() ? 'live' : feedHealth({
       hasFeed: this.adapter != null,
@@ -4106,7 +4127,8 @@ export class ChartWidget {
       lastUpdate: this.chart.getFeedTime?.() ?? null,
       now: Date.now(),
       quietAfter: this.options.feedQuietAfter ?? FEED_QUIET_AFTER_S,
-      marketOpen: market === 'open' ? true : market === 'closed' ? false : null,
+      // A phase the host gave says more than the hours: a halt or an auction tells no prices.
+      marketOpen: phase ? phaseTellsPrices(phase) : market === 'open' ? true : market === 'closed' ? false : null,
     });
     this.showBookFeed(health);
     if (health === this.feed) return;

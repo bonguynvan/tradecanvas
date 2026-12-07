@@ -3,7 +3,7 @@ import type { ConnectionInfo, Trade } from './realtime.js';
 import type { Point } from './rendering.js';
 import type { IndicatorValue } from './indicator.js';
 import type { DrawingToolType } from './drawing.js';
-import type { SymbolInfo } from './symbol.js';
+import type { SessionPhaseInfo, SymbolInfo } from './symbol.js';
 import type { MarketConfig } from '../market/types.js';
 import type { AccountSummary, FillEvent, MarginCall } from './execution.js';
 import type { DepthData, TradingOrder, TradingPosition } from './trading.js';
@@ -21,6 +21,8 @@ export type ChartEventType =
   | 'dataUpdate'
   | 'historyLoad'
   | 'symbolInfoChange'
+  /** The host said where the market's day stands, or took it back (`setSessionPhase`). */
+  | 'sessionPhaseChange'
   /** The market's rules changed (`setMarket`): its steps, colours, decimals, zone. */
   | 'marketChange'
   /** A compare line was added, taken off, given new bars, shown or hidden (`addCompareSymbol` and the rest). */
@@ -472,6 +474,8 @@ export interface ChartEventMap {
   historyLoad: HistoryLoadPayload;
   /** What is known about the symbol on the chart changed (`setSymbolInfo`, or the stream's adapter). */
   symbolInfoChange: { info: SymbolInfo | null };
+  /** Where the market's day stands now (`setSessionPhase`): null when not said, or once another symbol shows. */
+  sessionPhaseChange: { phase: SessionPhaseInfo | null };
   /** The market's rules changed (`setMarket`); its zone backs `getExchangeTimeZone` when the symbol names none. */
   marketChange: { market: MarketConfig };
   /** A compare line changed: added, taken off (each one `clearCompareSymbols` takes too), given new bars (`updateCompareData`), shown or hidden (`setCompareVisible`). */
