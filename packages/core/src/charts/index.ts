@@ -30,6 +30,7 @@ export type { FootprintImbalance, FootprintStats } from './footprint.js';
 export { ColumnsRenderer, HLCBarRenderer, DotsRenderer, StepAreaRenderer, SplineRenderer, monotoneSlopes } from './closeCharts.js';
 export { VolumeRenderer, VOLUME_HEIGHT_RATIO } from './VolumeRenderer.js';
 export { VolumeProfileRenderer } from './VolumeProfileRenderer.js';
+export type { VolumeProfileDraw } from './VolumeProfileRenderer.js';
 export { MarketProfileRenderer } from './MarketProfileRenderer.js';
 export type { MarketProfileConfig, MarketProfileStats } from './MarketProfileRenderer.js';
 export { computeMarketProfile, computeSessionProfiles, tpoLetter, assignSessionLetters } from './marketProfile.js';

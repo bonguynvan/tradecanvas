@@ -1,6 +1,7 @@
 import { chartFont } from '../ui/chartType.js';
 import { LayerType } from '@tradecanvas/commons';
 import type { Size, ViewportState, Theme, DataSeries, Rect, PaneStyle, IndicatorLevelLook } from '@tradecanvas/commons';
+import type { VolumeProfileDraw } from '../charts/VolumeProfileRenderer.js';
 import { levelStrokes } from './levelLooks.js';
 import { priceToY, yToPrice, xToBarIndex, barIndexToX } from '../viewport/ScaleMapping.js';
 import { DARK_PRICE_LIMITS, LIGHT_PRICE_LIMITS, PRICE_AXIS_WIDTH, autoPricePrecision, contrastRatio, formatPrice, inkOn, lineDash, priceTagText, readableOn } from '@tradecanvas/commons';
@@ -63,6 +64,11 @@ interface AxisTagPlan {
   /** By the order of `axisBadgeLines`; undefined when the badges spread among themselves. */
   trading: number[] | undefined;
 }
+/** How the volume profile is drawn this frame: neutral over the liquidity heatmap, whose cells are the candles' colours, once it has a book to draw. */
+function profileDraw(ctx: RenderContext): VolumeProfileDraw {
+  return { neutral: !!(ctx.depthHeatmap?.isVisible() && ctx.depthHeatmap.hasData()) };
+}
+
 /** Of a theme's ground and text, the one a filled tag is written in: its darker for a fill that takes dark ink, its lighter for one that takes light. */
 function themeInkOn(fill: string, ground: string, text: string): string {
   const darker = inkOn('#ffffff', ground, text);
@@ -284,7 +290,7 @@ export class FrameRenderer {
     // Volume bars (drawn first, behind candles)
     if (!drawn.volume) ctx.volumeRenderer?.render(c, data, viewport, theme);
     if (!gpu) {
-      ctx.volumeProfile?.render(c, data, viewport, theme);
+      ctx.volumeProfile?.render(c, data, viewport, theme, profileDraw(ctx));
       ctx.marketProfile?.render(c, data, viewport, theme);
     }
     // The series, compare and overlays: what the GPU didn't draw, over what it did.
@@ -360,7 +366,7 @@ export class FrameRenderer {
     if (ctx.depthHeatmap?.isVisible()) steps.push((c) => ctx.depthHeatmap!.render(c, viewport, theme));
     if (ctx.volumeProfile?.isVisible() || ctx.marketProfile?.isVisible()) {
       if (ctx.volumeRenderer?.isVisible()) steps.push((c) => ctx.volumeRenderer!.render(c, data, viewport, theme));
-      if (ctx.volumeProfile?.isVisible()) steps.push((c) => ctx.volumeProfile!.render(c, data, viewport, theme));
+      if (ctx.volumeProfile?.isVisible()) steps.push((c) => ctx.volumeProfile!.render(c, data, viewport, theme, profileDraw(ctx)));
       if (ctx.marketProfile?.isVisible()) steps.push((c) => ctx.marketProfile!.render(c, data, viewport, theme));
     }
     return steps;

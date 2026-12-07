@@ -725,6 +725,9 @@ chart.setDepthOverlay({ readoutLabels: { bid: 'Mua', ask: 'Bán', size: 'KL', to
   (bids green, asks red). Liquidity walls that persist over time stand out.
   Toggle from the settings sheet (or <code>chart.setDepthHeatmapVisible</code>);
   <code>widget.setDepth</code> records a snapshot on every book update.
+  With the heatmap on and a book in it, the volume profile's rows are drawn whole in one neutral colour, the theme's
+  secondary text, not split into rising and falling volume: in the heatmap's two colours they would
+  read as more of the book.
 </p>
 <p>
   It has only the books it was given. Fed live, it starts empty and gains one column per bar from then

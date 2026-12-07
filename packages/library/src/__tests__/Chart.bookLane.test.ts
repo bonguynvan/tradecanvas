@@ -135,4 +135,17 @@ describe('the book card beside a floating tooltip', () => {
     moved.callback(bars.length - 1, { x: 400, y: 200 });
     expect(request.mock.calls.some((c) => c[0] === LayerType.Hover)).toBe(true);
   });
+
+  // With no card to draw, the paint draws nothing new.
+  it('asks for no paint when the book has no card: readout: false', () => {
+    const request = vi.spyOn(RenderEngine.prototype, 'requestRender');
+    chart = new Chart(host, { features: { trading: false, depth: true, crosshairTooltip: true, legend: false }, depthOverlay: { readout: false } });
+    chart.setData(bars);
+    chart.setDepthData(book);
+    chart.setDepthHeatmapVisible(true);
+    const moved = (chart as unknown as { crosshairHandler: { callback: (i: number, p: { x: number; y: number }) => void } }).crosshairHandler;
+    request.mockClear();
+    moved.callback(bars.length - 1, { x: 400, y: 200 });
+    expect(request.mock.calls.some((c) => c[0] === LayerType.Hover)).toBe(false);
+  });
 });

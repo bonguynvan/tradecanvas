@@ -829,7 +829,7 @@ export class Chart {
         this.placeCrosshairTooltip(barIndex, point, times);
         // This runs after the frame that found the bar, whose book card kept off where the
         // tooltip was: one more paint of the pointer's layer keeps it off where it is now.
-        if (this.crosshairTooltip.isVisible() && (this.bookDrawn() || this.depthHeatmap.isVisible())) {
+        if (this.crosshairTooltip.isVisible() && this.depthReadoutShown() && (this.bookDrawn() || this.depthHeatmap.isVisible())) {
           this.engine.requestRender(LayerType.Hover);
         }
 
@@ -3695,6 +3695,11 @@ export class Chart {
     // The readout is chosen with the render context.
     if (config.readout !== undefined) this.syncRenderContext();
     this.engine.requestRender(LayerType.Overlay);
+  }
+
+  /** Whether the book's and the heatmap's card follows the pointer: pointer-tied, as the floating tooltip is, so not in a picture or with the tooltip switched off. */
+  private depthReadoutShown(): boolean {
+    return this.features.crosshair && this.features.crosshairTooltip !== false && !this.picturing && this.depthLayer.getConfig().readout !== false;
   }
 
   /** The book is drawn: on, fed, and not in a replay, whose prices it is not the book of. */
@@ -8029,9 +8034,7 @@ export class Chart {
       // The live market's book: beside a replay's price it would be read as the replay's.
       depthOverlay: (this.features.trading || this.features.depth) && !this.replaySession ? this.depthLayer : null,
       // Pointer-tied, as the floating tooltip is: not in a picture, not with the tooltip switched off.
-      depthReadout: this.features.crosshair && this.features.crosshairTooltip !== false && !this.picturing && this.depthLayer.getConfig().readout !== false
-        ? this.depthReadout
-        : null,
+      depthReadout: this.depthReadoutShown() ? this.depthReadout : null,
       currentPriceLine: this.currentPriceLine,
       chartLegend: this.features.legend ? this.chartLegend : null,
       volumeRenderer: this.features.volume ? this.volumeRenderer : null,
