@@ -3741,11 +3741,12 @@ export class Chart {
     return this.bookFeed.state();
   }
 
-  /** Forget the book fed by snapshots and deltas, and take it off the plot. */
+  /** Forget the book fed by snapshots and deltas, and the deltas held for it, and take it off the plot. */
   private forgetBook(): void {
-    if (!this.bookFeed.hasBook()) return;
+    const drawn = this.bookFeed.hasBook();
+    // Held for a snapshot that never came, the deltas are still the last symbol's.
     this.bookFeed.clear();
-    this.setDepthData(null);
+    if (drawn) this.setDepthData(null);
   }
 
   private drawBook(depth: DepthData): void {

@@ -144,7 +144,7 @@ export interface DepthData {
 export interface BookSnapshot {
   /** The number of the last change in it: the exchange's update id (Binance `lastUpdateId`, OKX `seqId`). */
   seq: number;
-  /** The symbol whose book it is: when given, a chart showing another symbol refuses it (one fetched before the symbol changed). */
+  /** The symbol whose book it is: when given, a chart showing another symbol refuses it (one fetched before the symbol changed). Compared exactly with the chart's symbol, case and all. */
   symbol?: string;
   bids: DepthLevel[];
   asks: DepthLevel[];
@@ -168,7 +168,7 @@ export interface BookSnapshot {
 export interface BookDelta {
   /** The number of the last change in it. */
   seq: number;
-  /** The symbol whose book it changes: when given, a chart showing another symbol refuses it. */
+  /** The symbol whose book it changes: when given, a chart showing another symbol refuses it. Compared exactly with the chart's symbol, case and all. */
   symbol?: string;
   /** The number of the first change in it; `seq` when left out. */
   firstSeq?: number;

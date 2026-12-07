@@ -101,6 +101,19 @@ describe('a book fed by snapshots and numbered deltas', () => {
     expect(chart.applyBookDelta({ seq: 11, symbol: 'ETHUSDT' })).toBe('applied');
   });
 
+  // The last symbol's deltas, held for a snapshot that never came, were put in the next symbol's book.
+  it('forgets the deltas held for the last symbol, though no snapshot came for it', () => {
+    const gap = vi.fn();
+    chart.on('bookGap', gap);
+    chart.setSymbol('BTCUSDT');
+    chart.applyBookDelta({ firstSeq: 11, seq: 12, bids: [{ price: 99, volume: 77 }] });
+    chart.setSymbol('ETHUSDT');
+    chart.setBookSnapshot(snap(10));
+    vi.advanceTimersByTime(20);
+    expect(chart.getBookState()).toEqual({ seq: 10, waiting: false, stale: false });
+    expect(gap).not.toHaveBeenCalled();
+  });
+
   it('keeps a book given before the symbol was first named', () => {
     chart.setBookSnapshot(snap(10));
     chart.setSymbol('BTCUSDT');
