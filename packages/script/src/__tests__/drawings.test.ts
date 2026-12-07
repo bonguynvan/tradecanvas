@@ -163,5 +163,83 @@ describe('drawings a script makes', () => {
     expect(run.output.drawings).toEqual([]);
     expect(run.output.errors).toEqual([]);
   });
-});
 
+  it('lists the shapes of a kind still kept, oldest first, as the limit, the script and a tick leave them', () => {
+    const seen: number[][] = [];
+    const tables: boolean[] = [];
+    const script = defineScript({
+      id: 'all', name: 'All', overlay: true,
+      setup({ drawings }) {
+        const shapes = drawings({ maxLabels: 3 });
+        const made = new Map<object, number>();
+        const table = shapes.table({ position: 'top-right', columns: 1, rows: 1 });
+        return (bar) => {
+          made.set(shapes.label({ at: { bar: bar.index, value: bar.high }, text: String(bar.index) }), bar.index);
+          if (bar.index === 5) shapes.all('label')[0].remove();
+          seen[bar.index] = shapes.all('label').map((handle) => made.get(handle) ?? -1);
+          tables[bar.index] = shapes.all('table').length === 1 && shapes.all('table')[0] === table && shapes.all('line').length === 0;
+        };
+      },
+    });
+    const run = new ScriptRun(script);
+    run.load(BARS.slice(0, 8));
+    expect(seen.slice(4)).toEqual([[2, 3, 4], [4, 5], [4, 5, 6], [5, 6, 7]]);
+    // The live bar's label made again, not kept beside the one before.
+    run.tick(tickOf(BARS[7], 0.5));
+    run.tick(tickOf(BARS[7], 0.9));
+    expect(seen[7]).toEqual([5, 6, 7]);
+    run.next(BARS[8]);
+    expect(seen[8]).toEqual([6, 7, 8]);
+    expect(tables.every(Boolean)).toBe(true);
+    expect(run.output.errors).toEqual([]);
+  });
+
+  it('lists again, after a tick, the shapes the run it undid took away or let go', () => {
+    const before: number[][] = [];
+    const fills: number[] = [];
+    const script = defineScript({
+      id: 'all-tick', name: 'All on a tick', overlay: true,
+      setup({ drawings }) {
+        const shapes = drawings({ maxLabels: 3 });
+        const made = new Map<object, number>();
+        const a = shapes.line({ from: { bar: 0, value: 1 }, to: { bar: 1, value: 1 } });
+        const b = shapes.line({ from: { bar: 0, value: 2 }, to: { bar: 1, value: 2 } });
+        shapes.fill(a, b, { color: '#3b82f622' });
+        return (bar) => {
+          before[bar.index] = shapes.all('label').map((handle) => made.get(handle) ?? -1);
+          fills[bar.index] = shapes.all('lineFill').length;
+          made.set(shapes.label({ at: { bar: bar.index, value: bar.high }, text: String(bar.index) }), bar.index);
+          // Taken away on the live bar only: a tick has to put them back first.
+          if (bar.live) {
+            shapes.all('label')[0].remove();
+            shapes.all('line')[0]?.remove();
+          }
+        };
+      },
+    });
+    const run = new ScriptRun(script);
+    run.load(BARS.slice(0, 8));
+    expect(before[7]).toEqual([4, 5, 6]);
+    expect(fills[7]).toBe(1);
+    run.tick(tickOf(BARS[7], 0.5));
+    expect(before[7]).toEqual([4, 5, 6]);
+    expect(fills[7]).toBe(1);
+    expect(run.output.drawings.filter((d) => d.kind === 'lineFill')).toEqual([]);
+    expect(run.output.errors).toEqual([]);
+  });
+
+  it('says a kind that is not one, its name a name of every object too', () => {
+    const script = defineScript({
+      id: 'all-wrong', name: 'All wrong', overlay: true,
+      setup({ drawings }) {
+        const shapes = drawings();
+        return () => {
+          (shapes.all as (kind: string) => unknown)('toString');
+        };
+      },
+    });
+    const run = new ScriptRun(script);
+    run.load(BARS.slice(0, 2));
+    expect(run.output.errors[0]?.message).toBe('no shape is a toString');
+  });
+});

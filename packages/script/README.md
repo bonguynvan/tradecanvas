@@ -83,6 +83,7 @@ ALMA, `linreg`, the stochastic, MFI, OBV and `sar` give the values of the built-
 
 - `polyline({ points, curved, closed, fill })` is a line through many points (10,000 at most; `maxPolylines`, 100 at most).
 - `fill(a, b, { color })` fills the space between two lines, following them.
+- `all('label')` (`'line'`, `'box'`, `'polyline'`, `'lineFill'`, `'table'`) lists the handles of the shapes of a kind still kept, oldest first: those not taken away and not let go past the limit.
 - `table({ position: 'top-right', columns: 2, rows: 3 })` is a table in a place of the pane: `cell(column, row, { text, color, textColor, size, align, width, columnSpan })` sets a cell, `clear()` empties them. It keeps clear of the legend, and of one indicator's tables in one place the last made is shown.
 
 ## Alerts
