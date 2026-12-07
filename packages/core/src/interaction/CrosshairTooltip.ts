@@ -1,4 +1,4 @@
-import type { OHLCBar, Theme, Point, TimeFormatter, TimeZoneSetting } from '@tradecanvas/commons';
+import type { OHLCBar, Theme, Point, Rect, TimeFormatter, TimeZoneSetting } from '@tradecanvas/commons';
 import { autoPricePrecision, priceReadoutColors, barDateZone, formatPrice, formatVolumeLoc, usesKoreanUnits, normalizeBarTime, timeParts, isDateOnly, zonedDateFormatter, type BarTimeUnit } from '@tradecanvas/commons';
 import { isolateFontFeatures } from '../engine/CanvasLayer.js';
 import { readoutTextColors } from '../ui/chartType.js';
@@ -106,6 +106,7 @@ export class CrosshairTooltip {
 
   private width = 176;
   private height = 112;
+  private placed: Rect = { x: 0, y: 0, width: 0, height: 0 };
 
   create(container: HTMLElement): void {
     if (this.el) return;
@@ -266,6 +267,7 @@ export class CrosshairTooltip {
     if (y + this.height > bottom - 4) y = bottom - this.height - 4;
     if (y < area.y + 4) y = area.y + 4;
     el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+    this.placed = { x: Math.round(x), y: Math.round(y), width: this.width, height: this.height };
   }
 
   hide(): void {
@@ -277,6 +279,11 @@ export class CrosshairTooltip {
 
   isVisible(): boolean {
     return this.visible;
+  }
+
+  /** Where the card is, in the container's pixels, while it shows: a card drawn beside the same pointer keeps off it. */
+  box(): Rect | null {
+    return this.visible ? { ...this.placed } : null;
   }
 
   destroy(): void {

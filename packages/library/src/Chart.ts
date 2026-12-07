@@ -257,10 +257,10 @@ export class Chart {
   private tradingManager: TradingManager;
   /** The order book on the plot: it draws with or without the trading layer. */
   private depthLayer = new DepthOverlayLayer();
-  /** The book's level, or the heatmap's cell, under the pointer, written beside it with the crosshair. */
   /** The book's lane as last kept clear, px with the gap, and the `room` it was kept with: a resize that changes neither does nothing. */
   private bookLaneClear = 0;
   private bookLaneRoom: boolean | undefined = undefined;
+  /** The book's level, or the heatmap's cell, under the pointer, written beside it with the crosshair. */
   private depthReadout = new DepthReadout((point, viewport) =>
     depthReadingAt(point, viewport, this.bookDrawn() ? this.depthLayer : null, this.depthHeatmap));
   private tradingRenderer: TradingRenderer;
@@ -904,6 +904,8 @@ export class Chart {
     // Crosshair tooltip (DOM)
     this.crosshairTooltip = new CrosshairTooltip();
     this.crosshairTooltip.create(container);
+    // Both follow the pointer: the book's card keeps off the floating tooltip.
+    this.depthReadout.setAvoid(() => this.crosshairTooltip.box());
     this.crosshairTooltip.setLocale(this.numberLocale);
     this.pinnedTooltip = new PinnedTooltip();
     this.pinnedTooltip.create(container);

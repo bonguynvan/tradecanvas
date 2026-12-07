@@ -86,6 +86,22 @@ describe('the heatmap cell under the pointer', () => {
     replay.setShownUntil(3);
     expect(replay.cellAt({ x: 34, y: 52 }, heatViewport)).toBeNull();
   });
+
+  // The asks are drawn over the bids: a cell of both reads as the one that shows.
+  it('reads the ask where an ask and a bid share a row', () => {
+    const h = new DepthHeatmapRenderer();
+    h.setVisible(true);
+    h.push(3, { bids: [{ price: 50, volume: 5 }], asks: [{ price: 50, volume: 2 }] });
+    expect(h.cellAt({ x: 34, y: 50 }, heatViewport)).toEqual({ side: 'ask', price: 50, size: 2, time: 3 });
+  });
+
+  // A level with nothing at it is drawn with no colour: there is nothing there to read.
+  it('reads nothing at a level with no size', () => {
+    const h = new DepthHeatmapRenderer();
+    h.setVisible(true);
+    h.push(3, { bids: [{ price: 48, volume: 0 }, { price: 40, volume: 4 }], asks: [] });
+    expect(h.cellAt({ x: 34, y: 52 }, heatViewport)).toBeNull();
+  });
 });
 
 describe('bookSizeText', () => {
@@ -120,6 +136,28 @@ describe('DepthReadout', () => {
     expect(texts).toContain('Mua');
     expect(texts).toContain('KL');
     expect(texts).toContain('t3');
+  });
+
+  // The floating tooltip sits beside the pointer too: the card keeps off it.
+  it('keeps clear of a box it is told to avoid', () => {
+    const tall = { ...unitViewport, chartRect: { x: 0, y: 0, width: 1000, height: 600 } };
+    const readout = new DepthReadout(() => ({ side: 'ask', price: 54, size: 3, total: 4 }));
+    readout.setFormat(format);
+    const point = { x: 950, y: 300 };
+    const plain = recordingCtx();
+    readout.render(plain.ctx, tall, DARK_THEME, point);
+    const at = (calls: { name: string; args: unknown[] }[]) =>
+      calls.filter((c) => c.name === 'fillText').map((c) => ({ x: Number(c.args[1]), y: Number(c.args[2]) }));
+    // Where the tooltip goes when the pointer is by the right edge: to its left, level with it.
+    const tooltip = { x: 950 - 16 - 176, y: 300 - 56, width: 176, height: 112 };
+    const inside = (p: { x: number; y: number }) =>
+      p.x >= tooltip.x && p.x <= tooltip.x + tooltip.width && p.y >= tooltip.y && p.y <= tooltip.y + tooltip.height;
+    expect(at(plain.calls).some(inside)).toBe(true);
+    readout.setAvoid(() => tooltip);
+    const kept = recordingCtx();
+    readout.render(kept.ctx, tall, DARK_THEME, point);
+    expect(at(kept.calls).length).toBeGreaterThan(0);
+    expect(at(kept.calls).some(inside)).toBe(false);
   });
 
   it('draws nothing with nothing under the pointer, or no pointer', () => {

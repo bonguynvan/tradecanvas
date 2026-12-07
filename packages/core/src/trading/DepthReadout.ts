@@ -1,4 +1,4 @@
-import type { Point, Theme, ViewportState } from '@tradecanvas/commons';
+import type { Point, Rect, Theme, ViewportState } from '@tradecanvas/commons';
 import { formatPrice, formatVolumeLoc, withAlpha } from '@tradecanvas/commons';
 import { readoutTextColors } from '../ui/chartType.js';
 
@@ -52,6 +52,10 @@ export function bookSizeText(size: number, locale = 'en-US'): string {
   return format.format(size);
 }
 
+function overlaps(a: Rect, b: Rect): boolean {
+  return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+}
+
 const DEFAULT_LABELS: DepthReadoutLabels = { bid: 'Bid', ask: 'Ask', size: 'Size', total: 'Total' };
 const PAD_X = 8;
 const PAD_Y = 6;
@@ -79,8 +83,15 @@ export class DepthReadout {
     time: (t) => new Date(t).toISOString(),
   };
 
+  private avoid: () => Rect | null = () => null;
+
   /** `read` says what is under the pointer, or null where nothing of the book is. */
   constructor(private readonly read: (point: Point, viewport: ViewportState) => DepthReading | null) {}
+
+  /** A box the card keeps off, in the plot's pixels, as the floating tooltip's beside the same pointer; null when there is none. */
+  setAvoid(avoid: () => Rect | null): void {
+    this.avoid = avoid;
+  }
 
   /** The words it writes; those left out keep theirs. */
   setLabels(labels: Partial<DepthReadoutLabels>): void {
@@ -89,6 +100,26 @@ export class DepthReadout {
 
   setFormat(format: Partial<DepthReadoutFormat>): void {
     this.format = { ...this.format, ...format };
+  }
+
+  /**
+   * The card moved off the box it avoids: above that box, else under it, else to
+   * the pointer's other side; where none of them fits in the plot, it stays.
+   */
+  private clearOfAvoided(card: Rect, point: Point, plot: Rect): Point {
+    const box = this.avoid();
+    if (!box || !overlaps(card, box)) return { x: card.x, y: card.y };
+    const otherX = card.x < point.x ? point.x + POINTER_GAP : point.x - POINTER_GAP - card.width;
+    const tries: Point[] = [
+      { x: card.x, y: box.y - GAP - card.height },
+      { x: card.x, y: box.y + box.height + GAP },
+      { x: otherX, y: card.y },
+    ];
+    const fits = (p: Point) =>
+      p.x >= plot.x + EDGE && p.x + card.width <= plot.x + plot.width - EDGE &&
+      p.y >= plot.y + EDGE && p.y + card.height <= plot.y + plot.height - EDGE &&
+      !overlaps({ ...card, ...p }, box);
+    return tries.find(fits) ?? { x: card.x, y: card.y };
   }
 
   render(ctx: CanvasRenderingContext2D, viewport: ViewportState, theme: Theme, point: Point | null): void {
@@ -128,6 +159,7 @@ export class DepthReadout {
     if (x < chartRect.x + EDGE) x = Math.min(point.x + POINTER_GAP, right - EDGE - w);
     let y = point.y - POINTER_GAP - h;
     if (y < chartRect.y + EDGE) y = Math.min(point.y + POINTER_GAP, bottom - EDGE - h);
+    ({ x, y } = this.clearOfAvoided({ x, y, width: w, height: h }, point, chartRect));
 
     ctx.save();
     ctx.fillStyle = withAlpha(theme.background, 0.94);

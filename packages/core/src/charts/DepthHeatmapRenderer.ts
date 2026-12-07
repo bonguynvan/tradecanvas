@@ -100,12 +100,15 @@ export class DepthHeatmapRenderer {
     if (!snap) return null;
     let best: HeatmapCellReading | null = null;
     let nearest = Infinity;
+    // The asks are drawn over the bids, so an ask as near as a bid is the one that shows;
+    // a level with no size is drawn with no colour, so there is nothing there to read.
     const look = (side: 'bid' | 'ask', levels: DepthLevel[], step: number) => {
       if (levels.length === 0) return;
       const cellH = levelCellHeight(Math.min(levels[0].price, levels[levels.length - 1].price), step, viewport);
       for (const level of levels) {
+        if (!(level.volume > 0)) continue;
         const d = Math.abs(priceToY(level.price, viewport) - point.y);
-        if (d <= cellH / 2 && d < nearest) {
+        if (d <= cellH / 2 && (d < nearest || (side === 'ask' && d === nearest))) {
           nearest = d;
           best = { side, price: level.price, size: level.volume, time: snap.time };
         }
