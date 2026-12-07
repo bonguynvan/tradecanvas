@@ -1,5 +1,20 @@
 # @tradecanvas/svelte
 
+## 2.0.40
+
+### Patch Changes
+
+- Updated dependencies [2d38490]
+- Updated dependencies [abe1ad8]
+- Updated dependencies [320664b]
+- Updated dependencies [abe1ad8]
+- Updated dependencies [1c85480]
+- Updated dependencies [298110a]
+- Updated dependencies [7e36aba]
+- Updated dependencies [52cbc1e]
+- Updated dependencies [4213d41]
+  - @tradecanvas/chart@3.7.0
+
 ## 2.0.39
 
 ### Patch Changes

@@ -1,5 +1,18 @@
 # @tradecanvas/commons
 
+## 3.7.0
+
+### Minor Changes
+
+- 2d38490: The order book on the plot keeps its own lane by the price axis: the newest bars rest left of it (`depthOverlay.room: false` keeps the old layout) and the volume profile ends left of it. A card under the pointer reads the book's level there (side, price, size, total) and the liquidity heatmap's cell there (side, price, size, time); `depthOverlay.readout` and `readoutLabels` set it. The widget's heatmap switch says the heatmap builds from the moment the chart opens.
+- abe1ad8: A book from snapshots and numbered deltas: `chart.setBookSnapshot` takes the whole book and `chart.applyBookDelta` each change, as an exchange's depth stream sends them (also on `ChartWidget`); another symbol shown forgets the book. The book is drawn on the overlay, the ladder and the heatmap once a frame (`bookUpdate`). Changes that come while the book waits for a snapshot are held and put in after it; a change after a gap is not put in, and `bookGap` is told. A snapshot or change naming another `symbol` than the one shown is refused. While the book waits, or `chart.setDepthStale(true)` says its feed is quiet or reconnecting, the book and the heatmap's newest column are drawn faint and the ladder dimmed with a note (`bookStale`, `getBookState()`); the widget says so from its feed's health by itself.
+- 1c85480: Where an order stands with its broker: `TradingOrder.state` (`'submitted'`, `'working'`, `'triggered'` or `'rejected'`) and `rejectReason`. The order's tag says "Sent", "Triggered" or "Rejected" with the start of the reason, and the widget's account panel writes the state beside its type, with the whole reason. The widget's Log writes a refusal once, with the reason, also when the adapter raises an `executionError` for it as well (named by the new `orderId`, or by `clientOrderId`, now on `TradingOrder` too). An order sent or refused waits at no price: its lines and its price on the axis are drawn faint while its tag stays readable, it cannot be dragged, and the depth ladder does not mark it (`isOffBook`). The paper account marks a stop-limit `'triggered'` once its stop is reached.
+- 298110a: A paper account fills a market order at the quote: a buy at the ask, a sell at the bid, as the chart's buttons and the order ticket show it, where it filled at the last trade. A position closed or reversed by hand goes at the side that takes it out (a long at the bid). `PaperExecutionAdapter.setQuote({ bid, ask }, symbol?)` gives it the quote, and `null` takes it back; without both sides, or with a bid over its ask, a market order fills at the last price, as before. Limit orders, stops and what positions are worth stay on the last price. A chart tells the account connected to it the quote it shows, of the symbol it shows (`ExecutionAdapter.setQuote`, optional), and takes it back when another symbol is shown, when its stream is disconnected and during a replay.
+
+### Patch Changes
+
+- 320664b: An indicator's labels on the price pane keep clear of the legend, as its tables do: a label the legend would cover goes to its point's other side, else beside it, else under the legend. A plugin's `render` is told the boxes to keep clear of (`context.keepOut`) and the labels moved under them (`context.labelsUnder`).
+
 ## 3.6.0
 
 ## 3.5.0

@@ -1,5 +1,31 @@
 # @tradecanvas/chart
 
+## 3.7.0
+
+### Minor Changes
+
+- 2d38490: The order book on the plot keeps its own lane by the price axis: the newest bars rest left of it (`depthOverlay.room: false` keeps the old layout) and the volume profile ends left of it. A card under the pointer reads the book's level there (side, price, size, total) and the liquidity heatmap's cell there (side, price, size, time); `depthOverlay.readout` and `readoutLabels` set it. The widget's heatmap switch says the heatmap builds from the moment the chart opens.
+- abe1ad8: A book from snapshots and numbered deltas: `chart.setBookSnapshot` takes the whole book and `chart.applyBookDelta` each change, as an exchange's depth stream sends them (also on `ChartWidget`); another symbol shown forgets the book. The book is drawn on the overlay, the ladder and the heatmap once a frame (`bookUpdate`). Changes that come while the book waits for a snapshot are held and put in after it; a change after a gap is not put in, and `bookGap` is told. A snapshot or change naming another `symbol` than the one shown is refused. While the book waits, or `chart.setDepthStale(true)` says its feed is quiet or reconnecting, the book and the heatmap's newest column are drawn faint and the ladder dimmed with a note (`bookStale`, `getBookState()`); the widget says so from its feed's health by itself.
+- 1c85480: Where an order stands with its broker: `TradingOrder.state` (`'submitted'`, `'working'`, `'triggered'` or `'rejected'`) and `rejectReason`. The order's tag says "Sent", "Triggered" or "Rejected" with the start of the reason, and the widget's account panel writes the state beside its type, with the whole reason. The widget's Log writes a refusal once, with the reason, also when the adapter raises an `executionError` for it as well (named by the new `orderId`, or by `clientOrderId`, now on `TradingOrder` too). An order sent or refused waits at no price: its lines and its price on the axis are drawn faint while its tag stays readable, it cannot be dragged, and the depth ladder does not mark it (`isOffBook`). The paper account marks a stop-limit `'triggered'` once its stop is reached.
+- 298110a: A paper account fills a market order at the quote: a buy at the ask, a sell at the bid, as the chart's buttons and the order ticket show it, where it filled at the last trade. A position closed or reversed by hand goes at the side that takes it out (a long at the bid). `PaperExecutionAdapter.setQuote({ bid, ask }, symbol?)` gives it the quote, and `null` takes it back; without both sides, or with a bid over its ask, a market order fills at the last price, as before. Limit orders, stops and what positions are worth stay on the last price. A chart tells the account connected to it the quote it shows, of the symbol it shows (`ExecutionAdapter.setQuote`, optional), and takes it back when another symbol is shown, when its stream is disconnected and during a replay.
+- 4213d41: Shut while its order was on its way, the order ticket keeps what was typed until the broker answers. A refusal then stays as a note until it is closed, with "Reopen ticket", which opens the ticket on what was typed and says why it was refused. An order taken keeps nothing.
+
+### Patch Changes
+
+- 320664b: An indicator's labels on the price pane keep clear of the legend, as its tables do: a label the legend would cover goes to its point's other side, else beside it, else under the legend. A plugin's `render` is told the boxes to keep clear of (`context.keepOut`) and the labels moved under them (`context.labelsUnder`).
+- abe1ad8: The depth ladder's rows take a finger's press on a tablet: under a finger on a wide screen a row was 21 px tall, under the 32 px a press that places an order needs; it is a control's height now, as on a phone.
+- 7e36aba: With the liquidity heatmap on, the volume profile's rows are drawn whole in the theme's secondary text colour instead of the rising and falling candles' colours, which are the heatmap's bids and asks: the rows no longer read as more of the book. Before the heatmap has a book to draw, the profile keeps its colours. The pointer's layer is no longer painted again on each new bar when the book's card is off (`depthOverlay.readout: false`).
+- 52cbc1e: An indicator that paints the bars draws its own labels, boxes and fills once a frame, not twice. With the newest bar on view, a plot that changes width (a panel opened beside it, a window resized) keeps its right edge, so the newest bars stay in view. Ichimoku's cloud past the latest bar is in its output's `ahead`, as any indicator's; `meta.ahead` still holds it.
+- Updated dependencies [2d38490]
+- Updated dependencies [abe1ad8]
+- Updated dependencies [320664b]
+- Updated dependencies [1c85480]
+- Updated dependencies [298110a]
+- Updated dependencies [7e36aba]
+- Updated dependencies [52cbc1e]
+  - @tradecanvas/commons@3.7.0
+  - @tradecanvas/core@3.7.0
+
 ## 3.6.0
 
 ### Minor Changes
