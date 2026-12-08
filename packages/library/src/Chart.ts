@@ -413,7 +413,7 @@ export class Chart {
    */
   private replaySession: ReplaySession | null = null;
   /** Why the replay is being rebuilt, while it is: its step says so. */
-  private replayCause: 'series' | 'older' | null = null;
+  private replayCause: 'series' | 'older' | 'keep' | null = null;
   /** During a replay in finer steps: the steps, and the series they build. */
   private replayStepsSeries: DataSeries | null = null;
   private replayCoarse: DataSeries | null = null;
@@ -6677,6 +6677,8 @@ export class Chart {
       const stepForward = forward && !this.replaySeeking;
       let follow = !stepForward || (this.autoScrollOnNewBar && this.viewport.isAtEnd());
       const shownBefore = this.series.length();
+      const firstTimeBefore = this.replayCause === 'keep' ? this.series.bars()[0]?.time : undefined;
+      const wasAtEndBefore = this.replayCause === 'keep' ? this.viewport.isAtEnd() : false;
       if (forward) {
         // Forward: the bar that was forming closes as it is in the series, the
         // newly revealed bars are appended, and indicators update from there.
@@ -6696,6 +6698,14 @@ export class Chart {
       if (this.replayCause === 'older') {
         this.viewport.prependBars(nextLen - shownBefore);
         follow = false;
+      } else if (this.replayCause === 'keep') {
+        // A reconnect snapshot or bar correction over the same replay series keeps
+        // a panned view where the user left it instead of jumping to the right edge.
+        if (!wasAtEndBefore && firstTimeBefore !== undefined) {
+          const shifted = coarse.findIndex((b) => b.time === firstTimeBefore);
+          if (shifted > 0) this.viewport.prependBars(shifted);
+        }
+        follow = wasAtEndBefore;
       }
       // The price line follows the replay, not the live market.
       this.currentPriceLine.setPrice(shownBar.close, barIndex > 0 ? coarse[barIndex - 1].close : undefined);
@@ -6880,7 +6890,7 @@ export class Chart {
     if (session.animate) mapReplayFeed(session, this.replayCoarse, coarse);
     const restarting = this.replayRestarting;
     this.replayRestarting = true;
-    this.replayCause = kind === 'older' ? 'older' : 'series';
+    this.replayCause = kind === 'older' ? 'older' : kind === 'reconnect' || kind === 'bar' ? 'keep' : 'series';
     try {
       this.buildReplay(coarse, steps, windowStart);
       this.restartReplayAt(Math.max(0, at), remaining, !stayHeld && goOn === 'playing');
