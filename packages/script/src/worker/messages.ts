@@ -54,6 +54,8 @@ export interface PatchResponse {
   palette: string[];
   drawings: IndicatorDrawing[];
   errors: ScriptError[];
+  /** A load's answer: the other symbols the run reads (`request.security(…, { symbol })`), whose bars the chart is to give. */
+  symbols?: string[];
 }
 
 /** What a script made of a source draws. */

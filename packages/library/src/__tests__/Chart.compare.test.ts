@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import type { OHLCBar, ViewportState } from '@tradecanvas/commons';
-import type { CompareRenderer } from '@tradecanvas/core';
+import type { DataSeries, IndicatorComputeContext, IndicatorConfig, IndicatorOutput, IndicatorPluginHost, OHLCBar, ViewportState } from '@tradecanvas/commons';
+import { IndicatorBase, IndicatorValueMap, type CompareRenderer } from '@tradecanvas/core';
 import { Chart } from '../Chart.js';
 import { installChartStubs, sizedHost } from './chartTestEnv.js';
 
@@ -90,6 +90,55 @@ describe('another symbol on the chart', () => {
     fresh.loadState(saved);
     expect(asked).toEqual(['B']);
     fresh.destroy();
+  });
+});
+
+/** A plugin that reads the symbols its `symbols` input names ('A,B'), and plots the first one's last close it was given. */
+class Reader extends IndicatorBase {
+  readonly descriptor = { id: 'reader', name: 'Reader', placement: 'panel' as const, defaultConfig: { symbols: 'B' } };
+  /** Whether it has said its symbols yet: one computed elsewhere knows them only once it ran. */
+  known = true;
+  host: IndicatorPluginHost | null = null;
+  /** The config it was computed with last: the chart's own, which `host.recompute` names. */
+  config: IndicatorConfig | null = null;
+  connect(host: IndicatorPluginHost) {
+    this.host = host;
+  }
+  symbolsOf(config: IndicatorConfig): string[] {
+    return this.known ? String(config.params.symbols).split(',') : [];
+  }
+  calculate(data: DataSeries, config: IndicatorConfig, context?: IndicatorComputeContext): IndicatorOutput {
+    this.config = config;
+    const first = context?.symbolSeries(String(config.params.symbols).split(',')[0]);
+    const close = first?.at(-1)?.close;
+    return { values: new IndicatorValueMap(), series: data.map(() => (close === undefined ? null : { value: close })) };
+  }
+}
+
+describe('a plugin of the app’s that reads other symbols', () => {
+  it('asks for each symbol it names, and is computed with their bars once given', () => {
+    const asked: string[] = [];
+    chart.on('symbolSeriesRequest', (e) => asked.push(e.payload.symbol));
+    chart.registerIndicator(new Reader());
+    const id = chart.addIndicator('reader', { symbols: 'B,C' })!;
+    expect(asked).toEqual(['B', 'C']);
+    expect(chart.getRequiredSymbols()).toEqual(['B', 'C']);
+    expect(values(id).at(-1)).toBeNull();
+    chart.setSymbolSeries('B', other);
+    expect(values(id).at(-1)).toBe(other.at(-1)!.close);
+  });
+
+  it('asks for the symbols it names only once it has run, when it says them then', () => {
+    const asked: string[] = [];
+    chart.on('symbolSeriesRequest', (e) => asked.push(e.payload.symbol));
+    const reader = new Reader();
+    reader.known = false;
+    chart.registerIndicator(reader);
+    chart.addIndicator('reader', { symbols: 'B' });
+    expect(asked).toEqual([]);
+    reader.known = true;
+    reader.host!.recompute(reader.config!);
+    expect(asked).toEqual(['B']);
   });
 });
 

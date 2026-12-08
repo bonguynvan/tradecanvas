@@ -92,7 +92,9 @@ ALMA, `linreg`, the stochastic, MFI, OBV and `sar` give the values of the built-
 
 ## Higher intervals
 
-`request.security('1h', () => { const avg = ta.sma(20); return (bar) => avg(bar.close); })` in `setup` gives a function to call on every bar: the value of that interval's bars, made of the chart's own (a resample of them, days cut on the exchange's clock). A bar reads the value of the last bar of the higher interval that closed before its own, which never changes after (`{ atClose: true }`: also on the chart's bar that closes it, once that bar has closed); with `{ live: true }`, the forming bar's as it was then, which repaints. Neither reads a bar after the chart's own. The value may be a number, or anything else a bar returns (a tuple, an object); it is NaN before the first. Same symbol only, for now.
+`request.security('1h', () => { const avg = ta.sma(20); return (bar) => avg(bar.close); })` in `setup` gives a function to call on every bar: the value of that interval's bars, made of the chart's own (a resample of them, days cut on the exchange's clock). A bar reads the value of the last bar of the higher interval that closed before its own, which never changes after (`{ atClose: true }`: also on the chart's bar that closes it, once that bar has closed); with `{ live: true }`, the forming bar's as it was then, which repaints. Neither reads a bar after the chart's own. The value may be a number, or anything else a bar returns (a tuple, an object); it is NaN before the first.
+
+`request.security(null, setup, { symbol: 'ETHUSDT' })` reads another symbol, its bars as the app gives them (`chart.setSymbolSeries`), or cut into an interval when one is named. A chart bar takes in the other's bars that ended by the time it ends (an hour's bar on a 5-minute chart once the hour is over) and reads them as a higher interval is read; NaN on every bar while they are not there. The chart asks for them (`symbolSeriesRequest`) from the symbols the script's setup names (`run.symbols`, `plugin.symbolsOf(config)`), at most 40.
 
 ## Levels
 
@@ -159,7 +161,6 @@ The page reads a worker's answers as code it did not write may have sent them. I
 
 ## Not there yet
 
-- Other symbols in `request.security`.
 - Pine Script source: a compiler to these scripts is planned.
 
 The guide: [tradecanvas.dev/docs/scripts](https://tradecanvas.dev/docs/scripts).

@@ -34,6 +34,14 @@ export interface SecurityOptions {
    * past its end; a session that ends before it does not say so.
    */
   atClose?: boolean;
+  /**
+   * Another symbol, whose bars the app gives the chart
+   * (`chart.setSymbolSeries`; the chart asks for them with
+   * `symbolSeriesRequest`): its bars, cut into `interval`, or as they come
+   * when the interval is null, are lined up with the chart's by time. NaN
+   * on every bar while they are not there. Unset: the chart's symbol.
+   */
+  symbol?: string;
 }
 
 /** Where the chart's bars are read and the higher interval is cut. */
@@ -51,7 +59,8 @@ export interface SecurityContext {
   onLimit?(error: ScriptLimitError): void;
 }
 
-interface Bucket {
+/** A bar of the higher interval, or of another symbol, as it formed. */
+export interface Bucket {
   open: number;
   high: number;
   low: number;
@@ -60,9 +69,9 @@ interface Bucket {
 }
 
 /** Times under this are seconds since the epoch, not ms (one in 1973 is past it in ms). */
-const SECONDS_BELOW = 1e11;
+export const SECONDS_BELOW = 1e11;
 
-const merged = (before: Bucket | null, bar: ScriptBar): Bucket =>
+export const merged = (before: Bucket | null, bar: Bucket): Bucket =>
   before
     ? { open: before.open, high: Math.max(before.high, bar.high), low: Math.min(before.low, bar.low), close: bar.close, volume: before.volume + bar.volume }
     : { open: bar.open, high: bar.high, low: bar.low, close: bar.close, volume: bar.volume };
@@ -70,14 +79,76 @@ const merged = (before: Bucket | null, bar: ScriptBar): Bucket =>
 const same = (a: Bucket | null, b: Bucket): boolean =>
   !!a && a.open === b.open && a.high === b.high && a.low === b.low && a.close === b.close && a.volume === b.volume;
 
+/** The run of a higher interval's bars, or of another symbol's, that `setup`'s sums run over. */
+export interface HigherRun<T> {
+  /** Its value a bar of its own, by the bar's place. */
+  readonly results: readonly T[];
+  /** How many of its bars it has run. */
+  readonly length: number;
+  /** Whether the chart's bar it is run for is the live one: its own bar is live only then. */
+  chartLive: boolean;
+  /** Run `bucket` as a new bar (`fresh`) or as its last one again; a failure is thrown, labelled. */
+  run(bucket: Bucket, at: number, fresh: boolean): void;
+  /** The bars run so far are kept: a call that throws after this meets its bar again as the same bar. */
+  keep(): void;
+}
+
+/** A run of its own for `setup`'s sums, keeping to the script's limits: `name` names its script, `label` it in an error. */
+export function higherRunOf<T>(context: SecurityContext, name: string, label: string, setup: SecuritySetup<T>): HigherRun<T> {
+  const results: T[] = [];
+  const state = { chartLive: false };
+  const sub = new ScriptRun(defineScript({
+    id: `security:${name}`,
+    name,
+    setup(api) {
+      const onBar = setup({ prices: api.prices, state: api.state });
+      return (bar) => {
+        // The higher bar that closes as a new one opens is closed, whatever the chart's bar is.
+        results[bar.index] = onBar(bar.live && !state.chartLive ? { ...bar, live: false } : bar);
+      };
+    },
+  }), {}, context.limits ? { limits: { loopSteps: context.limits.loopSteps, arraySize: context.limits.arraySize } } : {});
+  /** The bars kept: one the run has past these was added by a call that then threw. */
+  let kept = 0;
+  return {
+    results,
+    get length() {
+      return sub.length;
+    },
+    get chartLive() {
+      return state.chartLive;
+    },
+    set chartLive(live: boolean) {
+      state.chartLive = live;
+    },
+    run(bucket, at, fresh) {
+      const higher: OHLCBar = { time: at, ...bucket };
+      if (sub.length === 0) sub.load([higher]);
+      else if (fresh && sub.length === kept) sub.next(higher);
+      // Not fresh, or added already by the call that threw: the bar again, as a tick.
+      else sub.tick(higher);
+      const error = sub.errors[0];
+      if (!error) return;
+      const message = `${label}, on its bar ${error.bar}: ${error.message}`;
+      if (!error.limit) throw new Error(message);
+      const breach = new ScriptLimitError(error.limit, message);
+      context.onLimit?.(breach);
+      throw breach;
+    },
+    keep() {
+      kept = sub.length;
+    },
+  };
+}
+
 /** The chart's bar spacing in the bars' own unit, the smallest between them; NaN with fewer than two. */
-function spacingOf(timeline: readonly { time: number }[]): number {
+export function spacingOf(timeline: readonly { time: number }[]): number {
   let least = Infinity;
   for (let i = 1; i < timeline.length; i++) least = Math.min(least, timeline[i].time - timeline[i - 1].time);
   return Number.isFinite(least) && least > 0 ? least : Number.NaN;
 }
 
-const inSeconds = (timeline: readonly { time: number }[]): boolean => timeline[timeline.length - 1].time < SECONDS_BELOW;
+export const inSeconds = (timeline: readonly { time: number }[]): boolean => timeline[timeline.length - 1].time < SECONDS_BELOW;
 
 /**
  * A value of a higher interval of the same symbol, a chart bar at a time:
@@ -99,20 +170,7 @@ export function securityOf<T = number>(
   if (!Number.isFinite(span)) {
     throw new Error(`request.security: '${String(interval)}' is no interval it can read: a count and a unit, as '15m', '1h', '4h', '1d', '1w', '1M' (case matters)`);
   }
-  const results: T[] = [];
-  /** Whether the chart bar the higher bar is run for is the live one: the higher bar is live only then. */
-  let chartLive = false;
-  const sub = new ScriptRun(defineScript({
-    id: `security:${interval}`,
-    name: interval,
-    setup(api) {
-      const onBar = setup({ prices: api.prices, state: api.state });
-      return (bar) => {
-        // The higher bar that closes as a new one opens is closed, whatever the chart's bar is.
-        results[bar.index] = onBar(bar.live && !chartLive ? { ...bar, live: false } : bar);
-      };
-    },
-  }), {}, context.limits ? { limits: { loopSteps: context.limits.loopSteps, arraySize: context.limits.arraySize } } : {});
+  const higher = higherRunOf(context, interval, `request.security('${interval}')`, setup);
   let keyOf: ((time: number) => number) | null = null;
   let spacing = Number.NaN;
   let lastIndex = -1;
@@ -122,23 +180,6 @@ export function securityOf<T = number>(
   /** The forming bar of the higher interval before the chart's last bar, and with it as last run. */
   let before: Bucket | null = null;
   let now: Bucket | null = null;
-  /** The higher bars kept: one the nested run has past these was added by a call that then threw. */
-  let buckets = 0;
-
-  const run = (bucket: Bucket, at: number, fresh: boolean) => {
-    const higher: OHLCBar = { time: at, ...bucket };
-    if (sub.length === 0) sub.load([higher]);
-    else if (fresh && sub.length === buckets) sub.next(higher);
-    // Not fresh, or added already by the call that threw: the bar again, as a tick.
-    else sub.tick(higher);
-    const error = sub.errors[0];
-    if (!error) return;
-    const message = `request.security('${interval}'), on its bar ${error.bar}: ${error.message}`;
-    if (!error.limit) throw new Error(message);
-    const breach = new ScriptLimitError(error.limit, message);
-    context.onLimit?.(breach);
-    throw breach;
-  };
 
   /** The keyer, made at the first bar, once the chart's spacing says the interval is higher. */
   const keyer = () => {
@@ -153,20 +194,20 @@ export function securityOf<T = number>(
 
   return (bar) => {
     const keyOfTime = keyer();
-    chartLive = bar.live;
+    higher.chartLive = bar.live;
     if (bar.index === lastIndex) {
       // The live bar again (a tick): the forming bar rebuilt from what came before it.
       if (keyOfTime(bar.time) !== key) throw new Error(`request.security('${interval}'): the live bar's time moved to another period; load the bars again`);
       const bucket = merged(before, bar);
-      run(bucket, time, false);
+      higher.run(bucket, time, false);
       now = bucket;
     } else if (bar.index === lastIndex + 1) {
       if (lastIndex >= 0) {
         // The bar before as it closed: a tick that skipped this call, or threw before it, left `now` behind.
         const closed = merged(before, context.barAt(lastIndex));
-        chartLive = false;
-        if (!same(now, closed)) run(closed, time, false);
-        chartLive = bar.live;
+        higher.chartLive = false;
+        if (!same(now, closed)) higher.run(closed, time, false);
+        higher.chartLive = bar.live;
         now = closed;
       }
       const barKey = keyOfTime(bar.time);
@@ -174,21 +215,21 @@ export function securityOf<T = number>(
       const nextBefore = fresh ? null : now;
       const bucket = merged(nextBefore, bar);
       const at = fresh ? bar.time : time;
-      run(bucket, at, fresh);
+      higher.run(bucket, at, fresh);
       // Kept once it ran: a bar that throws is met again as the same bar, not merged into itself.
       key = barKey;
       time = at;
       before = nextBefore;
       now = bucket;
       lastIndex = bar.index;
-      buckets = sub.length;
+      higher.keep();
     } else {
       throw new Error(`request.security('${interval}') is called on every bar: it was not on bar ${lastIndex + 1}`);
     }
-    const forming = sub.length - 1;
+    const forming = higher.length - 1;
     // Closed, with no bar of its period to come: what it formed is closed with it.
     const closes = options.atClose === true && !bar.live && keyOfTime(bar.time + spacing) !== key;
-    const value = options.live || closes ? results[forming] : results[forming - 1];
+    const value = options.live || closes ? higher.results[forming] : higher.results[forming - 1];
     return value === undefined ? Number.NaN : value;
   };
 }

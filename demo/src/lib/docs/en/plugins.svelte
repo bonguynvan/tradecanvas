@@ -203,6 +203,18 @@ class TurningMacd extends IndicatorBase {
   is several times cheaper to fill in time order, which every symbol or interval switch does. A field no plot names
   (<code>up</code> above) is not drawn, scaled or shown; it is there for a plot's <code>tone</code>.
 </p>
+<p>
+  An indicator that reads other symbols names them for an instance's inputs in <code>symbolsOf(config)</code>. The
+  chart asks the app for their bars (<code>symbolSeriesRequest</code>), passes them to <code>calculate</code> as its
+  third argument (<code>context.symbolSeries(symbol)</code>, <code>undefined</code> while they are not there), and
+  computes the instance again when they come or change (<code>chart.setSymbolSeries</code>). <code>update</code>
+  is given the same <code>context</code>.
+</p>
+<pre><code>{`symbolsOf(config) { return [String(config.params.symbol)] },
+calculate(data, config, context) {
+  const other = context?.symbolSeries(String(config.params.symbol))   // its bars, or undefined
+  …
+}`}</code></pre>
 
 <h3 id="descriptor">The descriptor</h3>
 <ul>

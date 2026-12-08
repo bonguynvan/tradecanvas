@@ -650,9 +650,20 @@ export interface ResolvedIndicatorStyle {
   plots?: Record<string, IndicatorPlotStyle>;
 }
 
+/** What an indicator is given to compute with besides its bars and its config. */
+export interface IndicatorComputeContext {
+  /**
+   * Another symbol's bars, as the app gave them (`chart.setSymbolSeries`),
+   * for an indicator that names it (`symbolsOf`); undefined while they are
+   * not there.
+   */
+  symbolSeries(symbol: string): DataSeries | undefined;
+}
+
 export interface IndicatorPlugin {
   descriptor: IndicatorDescriptor;
-  calculate(data: DataSeries, config: IndicatorConfig): IndicatorOutput;
+  /** `context`: what the chart gives besides the bars, such as other symbols' bars (`symbolsOf`). */
+  calculate(data: DataSeries, config: IndicatorConfig, context?: IndicatorComputeContext): IndicatorOutput;
   /**
    * Optional incremental recompute, used on live ticks and new bars instead
    * of re-running `calculate` over the whole history.
@@ -668,7 +679,15 @@ export interface IndicatorPlugin {
     config: IndicatorConfig,
     prev: IndicatorOutput,
     from: number,
+    context?: IndicatorComputeContext,
   ): IndicatorOutput | null;
+  /**
+   * The other symbols an instance reads, for its inputs (`config.params`):
+   * the chart asks its app for their bars (`symbolSeriesRequest`), gives
+   * them to `calculate` (`context.symbolSeries`), and computes the instance
+   * again when they come (`chart.setSymbolSeries`). Unset: none.
+   */
+  symbolsOf?(config: IndicatorConfig): readonly string[];
   /**
    * How many bars before `from` an `update` may rewrite (a fractal is decided
    * by the bars after it). Default 0: only bars from `from` on change.
