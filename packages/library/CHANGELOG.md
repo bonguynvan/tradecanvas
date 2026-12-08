@@ -1,5 +1,17 @@
 # @tradecanvas/chart
 
+## 3.9.0
+
+### Minor Changes
+
+- 2b686e3: A script reads another symbol: `request.security(interval, setup, { symbol: 'ETHUSDT' })`, its bars cut into `interval`, or as they come with `null`, lined up with the chart's bars by time and read as a higher interval is (`atClose`, `live`); NaN while its bars are not there. The chart asks the app for them (`symbolSeriesRequest`) from the symbols the script's setup names, at most 40, and runs it again when `setSymbolSeries` gives them, also in a worker. An indicator of your own does the same with `symbolsOf(config)` and reads the bars in `calculate(data, config, context)` (`context.symbolSeries(symbol)`).
+
+### Patch Changes
+
+- Updated dependencies [2b686e3]
+  - @tradecanvas/commons@3.9.0
+  - @tradecanvas/core@3.9.0
+
 ## 3.8.0
 
 ### Minor Changes
