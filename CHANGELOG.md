@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **The live bar's lower bars as they form** (`@tradecanvas/script`, `@tradecanvas/chart`): `chart.updateIntervalSeries(interval, bars, symbol?)` gives bars at a lower interval that go on from those given: the bar still forming with its latest values, and those after it, which take the place of the bars held from the first one's time on (of two with one time, the later). The indicators reading them run the chart's live bar again, not every bar: a script's `request.lower` goes on from the last lower bar it ran, runs that one again when it came with new values, and starts from the beginning when a bar before it changed, bars went, or bars of a chart bar before the live one changed or came (a minute that closed after the next chart bar opened), so every bar reads what a full run reads. A script run in a worker is sent only the bars that went on, with its tick, and runs its bars again there when it must. `ChartWidget` fetches the live bar's lower bars again, from the last one held to the live bar's end, while the live bar moves, at most every 5 seconds; a quiet market and a replay fetch nothing, a fetch that failed is made again on the next round, one too far behind the bars held (a tab asleep) fetches them all again, and an answer that comes after the chart showed another symbol or interval is dropped. `run.followIntervals(series)` gives a run of your own the bars that went on; an indicator of your own is called with `update` on the chart's last bar, the new bars in `context.intervalSeries`.
+
 ## 3.11.0 (2026-12-08)
 
 ### Added

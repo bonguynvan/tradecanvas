@@ -79,6 +79,8 @@ class FakeChart {
   atIntervals = new Map<string, unknown>();
   setIntervalSeries(interval: string, bars: unknown, symbol?: string): void { this.atIntervals.set(`${symbol ?? ''}@${interval}`, bars); }
   getIntervalSeries(interval: string, symbol?: string): unknown { return this.atIntervals.get(`${symbol ?? ''}@${interval}`) ?? null; }
+  followed: [string, unknown, string | undefined][] = [];
+  updateIntervalSeries(interval: string, bars: unknown, symbol?: string): void { this.followed.push([interval, bars, symbol]); }
   requiredIntervals: { interval: string; symbol?: string }[] = [];
   getRequiredIntervals(): { interval: string; symbol?: string }[] { return this.requiredIntervals; }
   replays: Record<string, unknown>[] = [];
@@ -712,6 +714,82 @@ describe('ChartWidget comparing with another symbol', () => {
     await new Promise((r) => setTimeout(r, 0));
     const calls = own.fetchHistory.mock.calls as unknown as [string, string][];
     expect(calls.filter(([symbol, tf]) => symbol === 'AAA' && tf === '1m')).toHaveLength(1);
+  });
+
+  it('fetches the live bar’s lower bars again while it moves, and nothing in a quiet market or a replay', async () => {
+    const HOUR = 3_600_000;
+    const minutes = Array.from({ length: 120 }, (_, i) => ({ time: i * 60_000, open: 1, high: 1, low: 1, close: 1, volume: 1 }));
+    const tail = minutes.slice(-3);
+    const own = { ...adapter, fetchHistory: vi.fn(async (_symbol: string, _tf: string, limit?: number) => (limit !== undefined && limit < 100 ? tail : minutes)) };
+    widget = new ChartWidget(host, { symbol: 'AAA', watchlist: false, adapter: own as never, timeframe: '1h' });
+    const fake = FakeChart.last;
+    fake.barsLoaded = [{ time: 0, close: 1 }, { time: HOUR, close: 2 }];
+    fake.requiredIntervals = [{ interval: '1m' }];
+    fake.emit('intervalSeriesRequest', { interval: '1m' });
+    await new Promise((r) => setTimeout(r, 0));
+    await widget.comparing.followLowerBars();
+    expect(fake.followed).toEqual([['1m', tail, undefined]]);
+    // From the last minute held to the live hour's end, and one more.
+    expect(own.fetchHistory).toHaveBeenLastCalledWith('AAA', '1m', 2);
+    // The live bar did not move: nothing is fetched.
+    await widget.comparing.followLowerBars();
+    expect(fake.followed).toHaveLength(1);
+    fake.barsLoaded = [{ time: 0, close: 1 }, { time: HOUR, close: 3 }];
+    await widget.comparing.followLowerBars();
+    expect(fake.followed).toHaveLength(2);
+    fake.barsLoaded = [{ time: 0, close: 1 }, { time: HOUR, close: 4 }];
+    fake.replaying = true;
+    await widget.comparing.followLowerBars();
+    expect(fake.followed).toHaveLength(2);
+  });
+
+  it('asks again for the live bar’s lower bars after a fetch failed, and all of them when too far behind', async () => {
+    const HOUR = 3_600_000;
+    const minutes = Array.from({ length: 120 }, (_, i) => ({ time: i * 60_000, open: 1, high: 1, low: 1, close: 1, volume: 1 }));
+    let fail = false;
+    const own = { ...adapter, fetchHistory: vi.fn(async () => {
+      if (fail) throw new Error('429');
+      return minutes;
+    }) };
+    widget = new ChartWidget(host, { symbol: 'AAA', watchlist: false, adapter: own as never, timeframe: '1h' });
+    const fake = FakeChart.last;
+    fake.barsLoaded = [{ time: 0, close: 1 }, { time: HOUR, close: 2 }];
+    fake.requiredIntervals = [{ interval: '1m' }];
+    fake.emit('intervalSeriesRequest', { interval: '1m' });
+    await new Promise((r) => setTimeout(r, 0));
+    fail = true;
+    await widget.comparing.followLowerBars();
+    fail = false;
+    await widget.comparing.followLowerBars();
+    expect(fake.followed).toHaveLength(1);
+    // A week on: the latest bars would not meet those held, and all are fetched again.
+    const loads = own.fetchHistory.mock.calls.length;
+    fake.barsLoaded = [{ time: 0, close: 1 }, { time: 7 * 24 * HOUR, close: 3 }];
+    fake.atIntervals.clear();
+    fake.setIntervalSeries('1m', minutes);
+    await widget.comparing.followLowerBars();
+    expect(fake.followed).toHaveLength(1);
+    expect(own.fetchHistory.mock.calls.length).toBe(loads + 1);
+    expect((own.fetchHistory.mock.calls.at(-1) as unknown as [string, string, number])[2]).toBeGreaterThan(2_000);
+  });
+
+  it('drops the live bar’s lower bars that come after the chart shows another symbol', async () => {
+    let release: () => void = () => {};
+    const minutes = [{ time: 0, open: 1, high: 1, low: 1, close: 1, volume: 1 }];
+    let following = false;
+    const own = { ...adapter, fetchHistory: vi.fn(() => (following ? new Promise((r) => { release = () => r(minutes); }) : Promise.resolve(minutes))) };
+    widget = new ChartWidget(host, { symbol: 'AAA', watchlist: false, adapter: own as never, timeframe: '1h' });
+    const fake = FakeChart.last;
+    fake.requiredIntervals = [{ interval: '1m' }];
+    fake.emit('intervalSeriesRequest', { interval: '1m' });
+    await new Promise((r) => setTimeout(r, 0));
+    following = true;
+    const round = widget.comparing.followLowerBars();
+    following = false;
+    await widget.setSymbol('CCC');
+    release();
+    await round;
+    expect(fake.followed).toEqual([]);
   });
 
   /** An adapter that answers BBB with `answer`, and anything else with the bars. */

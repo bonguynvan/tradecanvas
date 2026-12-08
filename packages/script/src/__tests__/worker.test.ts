@@ -433,6 +433,49 @@ describe('a script run in a worker that reads a lower interval', () => {
     expect(plugin.update?.(BARS, config, out, 299, context(MINUTES.slice(0, 100)))).toBeNull();
   });
 
+  it('sends the live bar’s new lower bars with its tick, and loads again only when older ones changed', async () => {
+    const worker = new InProcessWorker([inside]);
+    const plugin = scriptWorkerIndicator(inside, { spawn: () => worker });
+    plugin.connect!(hostOf().host);
+    plugin.calculate(BARS, config, context(MINUTES.slice(0, 1497)));
+    await settle();
+    plugin.calculate(BARS, config, context(MINUTES.slice(0, 1497)));
+    await settle();
+    const out = plugin.calculate(BARS, config, context(MINUTES.slice(0, 1497)));
+    const loads = worker.sent.filter((m) => m.type === 'load').length;
+    expect(plugin.update?.(BARS, config, out, 299, context(MINUTES))).toBe(out);
+    await settle();
+    expect(worker.sent.filter((m) => m.type === 'load')).toHaveLength(loads);
+    const tick = worker.sent[worker.sent.length - 1] as { type: string; intervals?: Record<string, { bars: OHLCBar[] }> };
+    expect(tick.type).toBe('tick');
+    // The three minutes that came, not the bars before them.
+    expect(Object.values(tick.intervals ?? {})[0].bars).toHaveLength(3);
+    const now = plugin.calculate(BARS, config, context(MINUTES));
+    expect(valuesOf(now)).toEqual(valuesOf(scriptIndicator(inside).calculate(BARS, config, context(MINUTES))));
+    // A minute long closed changed: the run is loaded again.
+    const changed = MINUTES.map((bar, i) => (i === 10 ? { ...bar, volume: bar.volume + 1 } : bar));
+    expect(plugin.update?.(BARS, config, now, 299, context(changed))).toBeNull();
+  });
+
+  it('runs its bars again in the worker when the lower bars that came fall in a bar before the live one', async () => {
+    const worker = new InProcessWorker([inside]);
+    const plugin = scriptWorkerIndicator(inside, { spawn: () => worker });
+    plugin.connect!(hostOf().host);
+    // Bar 298 holds minutes 1490 to 1494; the last of them, its busiest, comes late.
+    const all = MINUTES.map((bar, i) => (i === 1494 ? { ...bar, volume: 1e9 } : bar));
+    const late = all.slice(0, 1494);
+    plugin.calculate(BARS, config, context(late));
+    await settle();
+    plugin.calculate(BARS, config, context(late));
+    await settle();
+    const out = plugin.calculate(BARS, config, context(late));
+    expect(plugin.update?.(BARS, config, out, 299, context(all))).toBe(out);
+    await settle();
+    const now = plugin.calculate(BARS, config, context(all));
+    expect(valuesOf(now)[298]).toEqual({ p0: 1e9 });
+    expect(valuesOf(now)).toEqual(valuesOf(scriptIndicator(inside).calculate(BARS, config, context(all))));
+  });
+
   it('refuses a worker that names a lower interval it cannot read', async () => {
     const { readRunAnswer } = await import('../worker/readResponse.js');
     const answer = { type: 'patch', run: 1, seq: 1, from: 0, points: [], palette: [], drawings: [], errors: [] };

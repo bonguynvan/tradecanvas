@@ -259,9 +259,13 @@ class ScriptIndicator extends IndicatorBase {
     if (!entry || moved || entry.params !== paramsKey(config.params) || !this.canResume(data, prev, from)) return null;
     // Other symbols' bars changed: their bars are read whole, so the run starts again.
     if (!sameSymbolSeries(entry.others, symbolSeriesOf(entry.run.symbols, context))) return null;
-    // So are lower intervals' bars.
-    if (!sameSymbolSeries(entry.lower, intervalSeriesOf(entry.run.intervals, context))) return null;
     const { run } = entry;
+    // Lower intervals' bars that went on as the live bar did are run from where they changed; others start it again.
+    const lower = intervalSeriesOf(run.intervals, context);
+    if (!sameSymbolSeries(entry.lower, lower)) {
+      if (!run.followIntervals(lower)) return null;
+      this.runs.set(prev, { ...entry, lower });
+    }
     if (from < run.length - 1 || data.length < run.length) return null;
     const before = run.length;
     for (let i = from; i < data.length; i++) {

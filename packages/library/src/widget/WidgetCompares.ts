@@ -15,6 +15,10 @@ import type { ChartWidget } from './ChartWidget.js';
 const COMPARE_COLORS = ['#b552c9', '#1398a8', '#d4622b', '#e25592', '#6f7a8c', '#3e9a4f'];
 /** The most bars at another interval fetched for an indicator that reads them: a year of minutes is half a million. */
 const MOST_INTERVAL_BARS = 100_000;
+/** How often, at most, the live bar's lower bars are fetched again, ms: only while the chart's live bar moves. */
+const LOWER_FOLLOW_MS = 5_000;
+/** The most lower bars one such fetch asks for: a day's minutes and more. */
+const MOST_FOLLOW_BARS = 2_000;
 
 /** What the compares read of the widget around them, and ask of it. */
 export interface ComparesHost {
@@ -67,6 +71,13 @@ export class WidgetCompares {
   private compareFetchSeq = 0;
   /** Each read at another interval's last fetch, by its key: the symbol and the interval on screen it was for. */
   private readonly intervalLoads = new Map<string, string>();
+
+  /** The next round of fetching the live bar's lower bars, while one waits. */
+  private followTimer: ReturnType<typeof setTimeout> | null = null;
+  /** The chart's live bar as the last round found it: a quiet market fetches nothing. */
+  private followedBar = '';
+  /** The reads whose live bar's lower bars are on their way. */
+  private readonly following = new Set<string>();
 
   /** The percent compares' older stretches are on their way; `compareOlderAgain`: more pages came meanwhile. */
   private compareOlderBusy = false;
@@ -293,9 +304,9 @@ export class WidgetCompares {
   /**
    * Bars at another interval an indicator reads (`request.lower`, a
    * plugin's `intervalsOf`), of the chart's symbol or another, as far back
-   * as the chart's bars go. Fetched once: a live bar's minutes are not
-   * followed. A later fetch of the same read, a new interval on screen or
-   * another symbol shown wins.
+   * as the chart's bars go; then the live bar's again as it moves
+   * (`followLowerBars`). A later fetch of the same read, a new interval on
+   * screen or another symbol shown wins.
    */
   async loadIntervalSeries(read: IndicatorIntervalRead): Promise<void> {
     const { adapter } = this.host;
@@ -318,11 +329,77 @@ export class WidgetCompares {
       const bars = await withResampling(adapter).fetchHistory(symbol, interval, this.intervalDepth(interval));
       if (stale()) return;
       this.host.chart.setIntervalSeries(interval, bars, read.symbol);
+      this.armFollow();
     } catch (err: unknown) {
       if (stale()) return;
       // Asked again (a new interval on screen), it is fetched again.
       this.intervalLoads.delete(key);
       this.sayCompareFailed(symbol, err);
+    }
+  }
+
+  /** The next round of `followLowerBars`, `LOWER_FOLLOW_MS` from now, unless one waits. */
+  private armFollow(): void {
+    if (this.followTimer !== null || this.host.destroyed) return;
+    this.followTimer = setTimeout(() => {
+      this.followTimer = null;
+      void this.followLowerBars();
+    }, LOWER_FOLLOW_MS);
+  }
+
+  /**
+   * The lower bars of the chart's live bar fetched again, for the
+   * indicators that read them (`request.lower`), and given the chart as
+   * bars that go on (`updateIntervalSeries`): from the last one held to the
+   * live bar's end. Only when the live bar moved since the last round, and
+   * not in a replay. Rounds go on, `LOWER_FOLLOW_MS` apart, while any read
+   * is made.
+   */
+  async followLowerBars(): Promise<void> {
+    const { adapter, chart, state } = this.host;
+    if (this.host.destroyed || !adapter) return;
+    const reads = chart.getRequiredIntervals?.() ?? [];
+    if (reads.length === 0) return;
+    this.armFollow();
+    const live = chart.getData().at(-1);
+    const moved = live ? `${state.symbol}|${state.timeframe}|${live.time}|${live.close}|${live.volume ?? 0}` : '';
+    if (!live || moved === this.followedBar || chart.isReplayActive()) return;
+    this.followedBar = moved;
+    await Promise.all(reads.map((read) => this.followRead(read, live.time + timeframeToMs(state.timeframe))));
+  }
+
+  /** One read's lower bars from the last held to `until`, the live bar's end; dropped when a fetch of it, an interval or a symbol came meanwhile. */
+  private async followRead(read: IndicatorIntervalRead, until: number): Promise<void> {
+    const { adapter, chart } = this.host;
+    const held = chart.getIntervalSeries(read.interval, read.symbol)?.at(-1);
+    const key = intervalReadKey(read.interval, read.symbol);
+    if (!adapter || !held) return;
+    if (this.following.has(key)) {
+      // Still on its way: the next round asks again, though the live bar stays still.
+      this.followedBar = '';
+      return;
+    }
+    const timeframe = this.host.state.timeframe;
+    const shown = this.host.state.symbol;
+    const seq = this.host.symbolLoads.get(key);
+    const stale = () => this.host.destroyed || timeframe !== this.host.state.timeframe || (read.symbol === undefined && shown !== this.host.state.symbol) || this.host.symbolLoads.get(key) !== seq;
+    const span = Math.max(1, timeframeToMs(read.interval));
+    const count = Math.max(2, Math.ceil((until - held.time) / span) + 1);
+    if (count > MOST_FOLLOW_BARS) {
+      // Too far behind for the latest bars to meet those held (a tab asleep): all of them again.
+      this.intervalLoads.delete(key);
+      await this.loadIntervalSeries(read);
+      return;
+    }
+    this.following.add(key);
+    try {
+      const bars = await withResampling(adapter).fetchHistory(read.symbol ?? shown, read.interval, count);
+      if (!stale()) chart.updateIntervalSeries(read.interval, bars, read.symbol);
+    } catch {
+      // The bars held stay, and the next round asks again, though the live bar stays still.
+      this.followedBar = '';
+    } finally {
+      this.following.delete(key);
     }
   }
 

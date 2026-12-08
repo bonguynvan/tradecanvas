@@ -2135,6 +2135,25 @@ export class Chart {
     this.computeReaders(readers);
   }
 
+  /**
+   * Bars at another interval that go on from those given
+   * (`setIntervalSeries`): the bar still forming with its latest values, and
+   * bars after it, as a feed of them sends. In time order, they take the
+   * place of the bars held from the first one's time on. The indicators
+   * reading them run the chart's live bar again, not every bar: a script's
+   * `request.lower` takes them as they come, and runs from the start again
+   * only when a bar before the last one it ran changed. A bar the chart
+   * can't take is left out.
+   */
+  updateIntervalSeries(interval: TimeFrame, bars: readonly OHLCBar[], symbol?: string): void {
+    const readers = this.intervalReads.update(interval, bars.filter(isValidBar), symbol);
+    if (readers.length === 0) return;
+    const data = this.series.bars();
+    if (data.length === 0) return this.computeReaders(readers);
+    this.recalcIndicatorsFrom(data, data.length - 1);
+    this.scheduleRender();
+  }
+
   /** The bars given at `interval`, of the chart's own symbol or of `symbol`, or null. */
   getIntervalSeries(interval: TimeFrame, symbol?: string): DataSeries | null {
     return this.intervalReads.get(interval, symbol) ?? null;

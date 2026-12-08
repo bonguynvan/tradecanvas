@@ -83,6 +83,10 @@ export class ScriptRun {
   private otherSymbols: string[] = [];
   /** The bars at lower intervals its setup reads (`request.lower`). */
   private lowerReads: IndicatorIntervalRead[] = [];
+  /** Each lower read's way to take new bars, by its read's key: a setup may read one interval more than once. */
+  private lowerFollows = new Map<string, ((bars: readonly OHLCBar[]) => boolean)[]>();
+  /** The bars at lower intervals, by their read's key: those given, and those followed since. */
+  private intervalBars: Readonly<Record<string, readonly OHLCBar[]>>;
   /** The place of the last bar there is, for the bar run. */
   private lastIndex = -1;
 
@@ -92,6 +96,7 @@ export class ScriptRun {
     private readonly options: ScriptRunOptions = {},
   ) {
     this.limits = limitsOf(options.limits);
+    this.intervalBars = options.intervalSeries ?? {};
     this.start();
   }
 
@@ -187,6 +192,7 @@ export class ScriptRun {
     this.haltedAt = -1;
     this.otherSymbols = [];
     this.lowerReads = [];
+    this.lowerFollows = new Map();
     const declared = this.script.inputs ?? {};
     const inputs = Object.fromEntries(Object.keys(declared).map((name) => [name, inputValue(this.params[name], declared[name])]));
     this.onBar = inScope(scope, () => this.script.setup({
@@ -246,7 +252,10 @@ export class ScriptRun {
               scope.breach ??= error;
             },
           };
-          return lowerSecurityOf(context, label, this.options.intervalSeries?.[key], interval, setup);
+          const liveTime = () => (this.count > 0 ? this.prices.time.get(this.count - 1) : undefined);
+          const lower = lowerSecurityOf({ ...context, liveTime }, label, this.intervalBars[key], interval, setup);
+          this.lowerFollows.set(key, [...(this.lowerFollows.get(key) ?? []), lower.follow]);
+          return lower.read;
         },
       },
       hline: (price, options) => this.outputs.hline(price, options),
@@ -290,6 +299,34 @@ export class ScriptRun {
   /** The bars at lower intervals its setup reads (`request.lower`), in the order it asked for them. */
   get intervals(): readonly IndicatorIntervalRead[] {
     return this.lowerReads;
+  }
+
+  /** The bars it has run, as they last were: the live one with its latest values. */
+  get bars(): OHLCBar[] {
+    return Array.from({ length: this.count }, (_, i) => {
+      const { time, open, high, low, close, volume } = this.barAt(i);
+      return { time, open, high, low, close, volume };
+    });
+  }
+
+  /**
+   * The bars at lower intervals again, by their read's key, as the live bar
+   * goes on: the bar of each still forming with new values, and bars after
+   * it. The next `tick` or `next` reads them, and no bar before runs again.
+   * `series` is every read's bars, as `intervalSeries` is: a read not given
+   * has none. False when a bar it ran before changed, or bars went, or bars
+   * changed or came in a chart bar before the live one: `load` the bars
+   * again (`bars`), which reads these.
+   */
+  followIntervals(series: Readonly<Record<string, readonly OHLCBar[]>>): boolean {
+    this.intervalBars = series;
+    let followed = true;
+    for (const [key, follows] of this.lowerFollows) {
+      for (const follow of follows) followed = follow(series[key] ?? []) && followed;
+    }
+    // Taken back on the next load, which starts from the setup.
+    if (!followed) this.fresh = false;
+    return followed;
   }
 
   /** Whether the script has read the chart's symbol, as `readsInterval`. */
