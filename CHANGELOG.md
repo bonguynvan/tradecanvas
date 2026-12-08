@@ -6,6 +6,10 @@
 
 - **The live bar's lower bars as they form** (`@tradecanvas/script`, `@tradecanvas/chart`): `chart.updateIntervalSeries(interval, bars, symbol?)` gives bars at a lower interval that go on from those given: the bar still forming with its latest values, and those after it, which take the place of the bars held from the first one's time on (of two with one time, the later). The indicators reading them run the chart's live bar again, not every bar: a script's `request.lower` goes on from the last lower bar it ran, runs that one again when it came with new values, and starts from the beginning when a bar before it changed, bars went, or bars of a chart bar before the live one changed or came (a minute that closed after the next chart bar opened), so every bar reads what a full run reads. A script run in a worker is sent only the bars that went on, with its tick, and runs its bars again there when it must. `ChartWidget` fetches the live bar's lower bars again, from the last one held to the live bar's end, while the live bar moves, at most every 5 seconds; a quiet market and a replay fetch nothing, a fetch that failed is made again on the next round, one too far behind the bars held (a tab asleep) fetches them all again, and an answer that comes after the chart showed another symbol or interval is dropped. `run.followIntervals(series)` gives a run of your own the bars that went on; an indicator of your own is called with `update` on the chart's last bar, the new bars in `context.intervalSeries`.
 
+### Fixed
+
+- **Bar replay keeps a panned view across reconnects and bar corrections** (`@tradecanvas/chart`): when a stream reconnected and delivered a snapshot (or a bar correction updated an earlier bar) while a replay was running, rebuilding the replay forced `scrollToEnd()` and jumped the chart back to the right edge. The replay now keeps the user's scroll position when panned into history or empty future space, and still rests at the right edge when it was already there.
+
 ## 3.11.0 (2026-12-08)
 
 ### Added
@@ -30,10 +34,6 @@
 
 - **The shapes a script still keeps** (`@tradecanvas/script`): `drawings().all('label')`, and `'line'`, `'box'`, `'polyline'`, `'lineFill'` or `'table'`, lists the handles of the shapes of a kind not taken away and not let go past the limit, oldest first, as a tick leaves them.
 - **Where the market's day stands** (`@tradecanvas/commons`, `@tradecanvas/chart`): `chart.setSessionPhase('halted' | 'maintenance' | 'premarket' | …, with a `reason` and an `until`)`, from your feed or broker, wins over the symbol's hours. `ChartWidget`'s status bar and symbol info say it; a quiet feed in an auction, a halt or maintenance is not called stalled; while trading is halted or in maintenance the ticket sends no market order and a position is not closed or reversed, with a note, and orders at a price still go. It is the symbol's: another symbol starts with none. With `getSessionPhase()`, `sessionPhaseChange`, `readSessionPhase` and `stopsMarketOrders`.
-
-### Fixed
-
-- **Bar replay keeps a panned view across reconnects and bar corrections** (`@tradecanvas/chart`): when a stream reconnected and delivered a snapshot (or a bar correction updated an earlier bar) while a replay was running, rebuilding the replay forced `scrollToEnd()` and jumped the chart back to the right edge. The replay now keeps the user's scroll position when panned into history or empty future space, and still rests at the right edge when it was already there.
 
 ## 3.7.0 (2026-12-07)
 
