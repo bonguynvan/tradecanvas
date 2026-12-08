@@ -246,10 +246,12 @@ export class PriceFrame {
     };
   }
 
-  /** The built-in indicators, and those that read another symbol's bars, as the chart has them. */
+  /** The built-in indicators, and the other symbols' bars, as the chart has them. */
   private registerIndicators(): void {
     registerBuiltInIndicators(this.indicators);
     for (const [symbol, bars] of Object.entries(this.options.symbolSeries ?? {})) this.symbols.set(symbol.trim(), bars);
+    // Plugins and scripts that name the symbols they read (`symbolsOf`) read them here too.
+    this.indicators.setSymbolSeriesSource((symbol) => this.symbols.get(symbol));
     for (const Reader of [CompareSymbolIndicator, CompareSymbolPaneIndicator, SpreadIndicator, CorrelationCoefficientIndicator, CorrelationLogIndicator]) {
       this.indicators.register(new Reader(this.symbols));
     }

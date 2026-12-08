@@ -1,4 +1,5 @@
 import type {
+  IndicatorComputeContext,
   IndicatorLevelLook,
   IndicatorLayer,
   IndicatorRenderContext,
@@ -91,6 +92,12 @@ export class IndicatorEngine {
   private timeframe: string | null = null;
   /** The exchange's zone, given to every instance as `config.exchangeTimeZone` (null: UTC's days). */
   private exchangeTimeZone: string | null = null;
+  /** Where other symbols' bars are read from, for the indicators that name them (`symbolsOf`). */
+  private symbolSource: ((symbol: string) => DataSeries | undefined) | null = null;
+  /** What every computation is given besides its bars. */
+  private readonly computeContext: IndicatorComputeContext = {
+    symbolSeries: (symbol) => this.symbolSource?.(symbol.trim()),
+  };
   /** When the trading day starts, given to every instance as `config.sessionStart` (null: midnight). */
   private sessionStart: number | null = null;
   /** The chart's symbol, given to every instance as `config.symbol` (null: not known). */
@@ -588,9 +595,9 @@ export class IndicatorEngine {
     }
     const prev = instance.output;
     let next: IndicatorOutput | null = null;
-    if (from !== undefined && from > 0 && prev && plugin.update) next = plugin.update(bars, config, prev, from);
+    if (from !== undefined && from > 0 && prev && plugin.update) next = plugin.update(bars, config, prev, from, this.computeContext);
     instance.changedFrom = next ? Math.max(0, from! - (plugin.revisesBefore?.(config) ?? 0)) : 0;
-    instance.output = next ?? plugin.calculate(bars, config);
+    instance.output = next ?? plugin.calculate(bars, config, this.computeContext);
   }
 
   /**
@@ -620,7 +627,7 @@ export class IndicatorEngine {
         if (v !== undefined && Number.isFinite(v)) last = v;
         bars[i - start] = { time: data[i].time, open: last, high: last, low: last, close: last, volume: data[i].volume };
       }
-      const next = plugin.update(bars, config, cached.raw, changed - start);
+      const next = plugin.update(bars, config, cached.raw, changed - start, this.computeContext);
       if (next?.series) {
         // What this update rewrote, including bars before `changed` it may revise.
         const rewritten = Math.max(start, changed - (plugin.revisesBefore?.(config) ?? 0));
@@ -650,7 +657,7 @@ export class IndicatorEngine {
       instance.output = emptyOutput(data.length);
       return;
     }
-    const raw = plugin.calculate(input.bars, config);
+    const raw = plugin.calculate(input.bars, config, this.computeContext);
     const aligned = alignOutput(raw, input.start, data.length);
     instance.lineInput = { sourceId, key, start: input.start, bars: input.bars, raw, aligned };
     instance.output = aligned;
@@ -1009,6 +1016,32 @@ export class IndicatorEngine {
     const readers = this.dependentsOf('readsSymbol');
     if (data) this.computeAgain(readers, data);
     return readers.size > 0;
+  }
+
+  /**
+   * Where the indicators read other symbols' bars (`context.symbolSeries`):
+   * the chart's own, as its app gave them. The instances reading one are
+   * computed again by the caller when its bars come.
+   */
+  setSymbolSeriesSource(source: ((symbol: string) => DataSeries | undefined) | null): void {
+    this.symbolSource = source;
+  }
+
+  /**
+   * The other symbols an instance reads, trimmed: the one an indicator
+   * that compares with another symbol names (`'compareSymbol'`,
+   * `'spread'`…), and those its plugin names for its inputs (`symbolsOf`).
+   */
+  getSymbolsRead(instanceId: string): string[] {
+    const instance = this.instances.get(instanceId);
+    if (!instance) return [];
+    const { plugin, config } = instance;
+    const out = new Set<string>();
+    const named = config.params.symbol;
+    if (SYMBOL_INDICATOR_IDS.has(config.id) && typeof named === 'string') out.add(named.trim());
+    for (const symbol of plugin.symbolsOf?.(config) ?? []) if (typeof symbol === 'string') out.add(symbol.trim());
+    out.delete('');
+    return [...out];
   }
 
   /** Have instances computed again in full before the next read. */

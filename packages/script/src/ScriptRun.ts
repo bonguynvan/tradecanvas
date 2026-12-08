@@ -6,6 +6,7 @@ import { currentScope, inScope, type Scope } from './scope.js';
 import { arrayOf, keep, seriesOf } from './state.js';
 import { ScriptDrawings } from './drawings.js';
 import { securityOf } from './security.js';
+import { symbolSecurityOf } from './securitySymbol.js';
 import { lineOf } from './errorLine.js';
 import { countSteps, limitsOf, ScriptLimitError, type ScriptLimits } from './limits.js';
 
@@ -24,7 +25,16 @@ export interface ScriptRunOptions {
   symbol?: IndicatorSymbol;
   /** How far the run may go: loop steps a bar, numbers a list, ms a run. */
   limits?: ScriptLimits;
+  /**
+   * Other symbols' bars, by symbol, for `request.security(…, { symbol })`:
+   * the chart gives those of the symbols the script reads (`symbols`). One
+   * not given reads NaN.
+   */
+  symbolSeries?: Readonly<Record<string, readonly OHLCBar[]>>;
 }
+
+/** How many other symbols a script may read. */
+export const MOST_SYMBOLS = 40;
 
 /** What `update` did with a bar: ran the live bar again, ran a new bar, or nothing (an older bar: load the bars again). */
 export type UpdateKind = 'tick' | 'bar' | 'reload';
@@ -59,6 +69,8 @@ export class ScriptRun {
   private began = 0;
   private intervalRead = false;
   private symbolRead = false;
+  /** The other symbols its setup reads (`request.security(…, { symbol })`). */
+  private otherSymbols: string[] = [];
   /** The place of the last bar there is, for the bar run. */
   private lastIndex = -1;
 
@@ -161,6 +173,7 @@ export class ScriptRun {
     this.count = 0;
     this.failures = [];
     this.haltedAt = -1;
+    this.otherSymbols = [];
     const declared = this.script.inputs ?? {};
     const inputs = Object.fromEntries(Object.keys(declared).map((name) => [name, inputValue(this.params[name], declared[name])]));
     this.onBar = inScope(scope, () => this.script.setup({
@@ -177,9 +190,10 @@ export class ScriptRun {
       alertCondition: (title, options) => this.outputs.alertCondition(title, options),
       drawings: (limits) => this.outputs.addDrawings(new ScriptDrawings(currentScope('drawings'), limits)),
       request: {
-        security: (interval, setup, options) => {
+        security: (interval, setup, options = {}) => {
           // Only in setup: its run belongs to the script.
           const scope = currentScope('request.security');
+          const symbol = typeof options.symbol === 'string' ? options.symbol.trim() : '';
           const context = {
             timeline: () => this.loaded,
             barAt: (i: number) => this.barAt(i),
@@ -189,7 +203,15 @@ export class ScriptRun {
               scope.breach ??= error;
             },
           };
-          return securityOf(context, interval, setup, options);
+          if (symbol === '') {
+            if (interval === null) throw new Error('request.security names a higher interval, or another symbol ({ symbol })');
+            return securityOf(context, interval, setup, options);
+          }
+          if (!this.otherSymbols.includes(symbol)) {
+            if (this.otherSymbols.length >= MOST_SYMBOLS) throw new Error(`request.security reads at most ${MOST_SYMBOLS} other symbols`);
+            this.otherSymbols.push(symbol);
+          }
+          return symbolSecurityOf(context, symbol, this.options.symbolSeries?.[symbol], interval, setup, options);
         },
       },
       hline: (price, options) => this.outputs.hline(price, options),
@@ -223,6 +245,11 @@ export class ScriptRun {
         return readSymbol();
       },
     });
+  }
+
+  /** The other symbols its setup reads (`request.security(…, { symbol })`), in the order it asked for them. */
+  get symbols(): readonly string[] {
+    return this.otherSymbols;
   }
 
   /** Whether the script has read the chart's symbol, as `readsInterval`. */

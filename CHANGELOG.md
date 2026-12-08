@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **A script reads another symbol** (`@tradecanvas/script`, `@tradecanvas/commons`, `@tradecanvas/core`, `@tradecanvas/chart`): `request.security(interval, setup, { symbol: 'ETHUSDT' })` runs `setup`'s sums over another symbol's bars, cut into `interval`, or as they come when it is `null`. A chart bar takes in the other's bars that ended by the time it ends, so a longer bar of the other's (an hour's on a 5-minute chart) is read only once it is over, and reads them as a higher interval is read: the last one closed before its own, with `atClose` the one that closes with it, with `live` the one forming; a gap in the other's bars reads its last bar before the gap, and every bar reads NaN while its bars are not there. The chart learns the symbols from the script's setup, for its inputs (`run.symbols`, at most 40), asks the app for their bars with `symbolSeriesRequest`, and runs the script again when `setSymbolSeries` gives them or new ones; `ChartWidget` fetches them from its adapter at the chart's interval. A script run in a worker says them once the worker ran it, and its bars go to the worker with the chart's. An indicator of your own names the symbols it reads with `symbolsOf(config)` and is given their bars in `calculate(data, config, context)` and `update` (`context.symbolSeries(symbol)`); `engine.getSymbolsRead(instanceId)` lists them, with the symbol of those that compare with one.
+
 ## 3.8.0 (2026-12-08)
 
 ### Added

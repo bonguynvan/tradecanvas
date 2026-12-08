@@ -195,7 +195,7 @@ run.output.plots[0].values`}</code></pre>
   return (bar) => { crossed.set(cross(fast(bar.close), slow(bar.close))) }
 }`}</code></pre>
 
-<h2>Higher intervals</h2>
+<h2>Higher intervals and other symbols</h2>
 <p>
   <code>request.security(interval, setup)</code> reads a higher interval of the same symbol, made of the
   chart's own bars, with days cut on the exchange's clock. Each bar reads the value of the last bar of the
@@ -215,7 +215,33 @@ run.output.plots[0].values`}</code></pre>
 }`}</code></pre>
 <p>
   An interval is a count and a unit: <code>'15m'</code>, <code>'1h'</code>, <code>'4h'</code>, <code>'1d'</code>,
-  <code>'1w'</code>, <code>'1M'</code>. It must be higher than the chart's bars. Other symbols are not read yet.
+  <code>'1w'</code>, <code>'1M'</code>. It must be higher than the chart's bars.
+</p>
+<p>
+  <code>{'{'} symbol: 'ETHUSDT' {'}'}</code> reads another symbol: its bars as the app gives them, or cut into the
+  interval when one is named (<code>null</code> takes them as they come). They line up with the chart's bars by time:
+  a chart bar takes in the other's bars that ended by the time it ends (an hour's bar on a five-minute chart only once
+  the hour is over, so no bar reads what came after it), and reads them as it reads a higher interval
+  (the last one closed before its own; with <code>atClose</code>, the one that closes with it; with
+  <code>live</code>, the one forming). A bar of the other's ends one of its own spacings after it starts, and closes
+  with its period when an interval is named; a gap in its bars reads its last bar before the gap, and of two bars
+  with one time the later given counts. The value is <code>NaN</code> on every bar
+  while its bars are not there, and the script runs again when they come.
+</p>
+<pre><code>{`inputs: { other: { default: 'ETHUSDT' } },
+setup({ inputs, plot, request }) {
+  const other = request.security(null, () => (bar) => bar.close, { symbol: inputs.other, atClose: true })
+  const ratio = plot('Ratio')
+  return (bar) => { ratio.set(bar.close / other(bar)) }
+}`}</code></pre>
+<p>
+  The chart learns which symbols a script reads from its setup, for its inputs, and asks the app for their bars
+  with <code>symbolSeriesRequest</code>, as it does for <a href="/docs/api#comparing-symbols">compare lines</a>; the app gives them
+  with <code>chart.setSymbolSeries(symbol, bars)</code>, and again as they change. <code>ChartWidget</code> fetches
+  them from its data adapter at the chart's interval. A script reads at most 40 other symbols. Run in a worker, it
+  says the symbols it reads once the worker has run it, and the bars go to the worker with the chart's. A symbol's
+  name comes from the script: treat it as you treat what a viewer types in a symbol search before it goes into a
+  request.
 </p>
 
 <h2>Limits</h2>
@@ -333,6 +359,5 @@ try {
 
 <h2>What is not there yet</h2>
 <ul>
-  <li>Other symbols in <code>request.security</code>.</li>
   <li>Pine Script source: a compiler to these scripts is planned.</li>
 </ul>

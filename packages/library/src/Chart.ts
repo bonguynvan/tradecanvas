@@ -643,6 +643,7 @@ export class Chart {
       invalidateScales: () => this.panes.invalidateScales(),
     });
     this.symbolRequests = new SymbolRequests(this.indicatorEngine, this.symbolSeries);
+    this.indicatorEngine.setSymbolSeriesSource((symbol) => this.symbolSeries.get(symbol));
     this.pluginManager = new PluginManager(this.indicatorEngine, { plugins: options.plugins });
     this.eventBus = new EventBus();
 
@@ -2076,9 +2077,10 @@ export class Chart {
 
   /**
    * Another symbol's bars, for the indicators that read it ('compareSymbol',
-   * 'spread', 'correlation', 'correlationlog'): they line them up with the
-   * chart's bars by time. Give them
-   * again after a timeframe change; null forgets them.
+   * 'spread', 'correlation', 'correlationlog', and plugins and scripts that
+   * name it: `symbolsOf`): they line them up with the chart's bars by time.
+   * Give them again after a timeframe change, and as they change: those
+   * reading the symbol are computed again; null forgets them.
    */
   setSymbolSeries(symbol: string, bars: DataSeries | null): void {
     symbol = symbol.trim();
@@ -2095,6 +2097,8 @@ export class Chart {
   /** An indicator whose plugin's output came in later: computed again, with those that read it, and drawn. */
   private recomputeIndicator(instanceId: string): void {
     if (this.disposed) return;
+    // One computed elsewhere may say the symbols it reads only once it has run.
+    this.requestMissingSymbols(instanceId);
     const bars = this.indicatorBars();
     if (this.indicatorEngine.replacementReady(instanceId, bars)) {
       this.indicatorHistory.aside(() => {
@@ -2118,13 +2122,13 @@ export class Chart {
   }
 
   /**
-   * Ask once for the symbol an indicator just added or changed reads, when
-   * the chart hasn't got it (not for symbols other indicators read: one
-   * whose fetch failed is asked for again only by an indicator on it).
+   * Ask once for each symbol an indicator just added, changed or computed
+   * reads, when the chart hasn't got it (not for symbols other indicators
+   * read: one whose fetch failed is asked for again only by an indicator on
+   * it).
    */
   private requestMissingSymbols(instanceId: string): void {
-    const symbol = this.symbolRequests.toAsk(instanceId);
-    if (symbol) this.eventBus.emit('symbolSeriesRequest', { symbol });
+    for (const symbol of this.symbolRequests.toAsk(instanceId)) this.eventBus.emit('symbolSeriesRequest', { symbol });
   }
 
   /**

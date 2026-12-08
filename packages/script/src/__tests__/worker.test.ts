@@ -351,3 +351,51 @@ describe('a script run in a worker', () => {
     expect(plugin.descriptor).toEqual(scriptIndicator(emaCross).descriptor);
   });
 });
+
+describe('a script run in a worker that reads another symbol', () => {
+  const OTHER = seededBars(300, 99);
+  const ratio = defineScript({
+    id: 'ratio',
+    name: 'Ratio',
+    inputs: { other: { default: 'ETH' } },
+    setup({ inputs, plot, request }) {
+      const other = request.security(null, () => (bar) => bar.close, { symbol: inputs.other, atClose: true });
+      const line = plot('Ratio');
+      return (bar) => { line.set(bar.close / other(bar)); };
+    },
+  });
+  const config: IndicatorConfig = { id: 'ratio', instanceId: 'r1', params: { other: 'ETH' } };
+  const context = (held: Record<string, OHLCBar[]>) => ({ symbolSeries: (symbol: string) => held[symbol] });
+
+  it('says the symbols its run read once the worker answered, and loads again with their bars', async () => {
+    const worker = new InProcessWorker([ratio]);
+    const plugin = scriptWorkerIndicator(ratio, { spawn: () => worker });
+    const { host } = hostOf();
+    plugin.connect!(host);
+    expect(plugin.symbolsOf?.(config)).toEqual([]);
+    plugin.calculate(BARS, config, context({}));
+    await settle();
+    expect(plugin.symbolsOf?.(config)).toEqual(['ETH']);
+    // No bars of it yet: nothing new to send.
+    plugin.calculate(BARS, config, context({}));
+    expect(worker.sent.filter((m) => m.type === 'load')).toHaveLength(1);
+    plugin.calculate(BARS, config, context({ ETH: OTHER }));
+    await settle();
+    const out = plugin.calculate(BARS, config, context({ ETH: OTHER }));
+    const want = scriptIndicator(ratio).calculate(BARS, config, context({ ETH: OTHER }));
+    expect(valuesOf(out)).toEqual(valuesOf(want));
+    expect(worker.sent.filter((m) => m.type === 'load')).toHaveLength(2);
+    // New bars of it: the run starts again rather than ticking on.
+    expect(plugin.update?.(BARS, config, out, 299, context({ ETH: OTHER.slice(0, 200) }))).toBeNull();
+  });
+
+  it('refuses a worker that names a symbol that is no text', async () => {
+    const { readRunAnswer } = await import('../worker/readResponse.js');
+    const answer = { type: 'patch', run: 1, seq: 1, from: 0, points: [], palette: [], drawings: [], errors: [] };
+    expect(readRunAnswer({ ...answer, symbols: ['ETH'] }, { run: 1, seq: 1, bars: 0 })).toMatchObject({ symbols: ['ETH'] });
+    expect(() => readRunAnswer({ ...answer, symbols: [7] }, { run: 1, seq: 1, bars: 0 })).toThrow(/it\.symbols\[0\]/);
+    expect(() => readRunAnswer({ ...answer, symbols: ['ETH\nUSDT'] }, { run: 1, seq: 1, bars: 0 })).toThrow(/it\.symbols\[0\]/);
+    expect(() => readRunAnswer({ ...answer, symbols: ['x'.repeat(201)] }, { run: 1, seq: 1, bars: 0 })).toThrow(/it\.symbols\[0\]/);
+    expect(() => readRunAnswer({ ...answer, symbols: Array.from({ length: 41 }, (_, i) => `S${i}`) }, { run: 1, seq: 1, bars: 0 })).toThrow(/it\.symbols/);
+  });
+});

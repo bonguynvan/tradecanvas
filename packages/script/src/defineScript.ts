@@ -224,8 +224,14 @@ export interface ScriptSetup<V> {
      * the forming one's as it was then (it repaints). Neither reads a bar
      * after the chart's own. NaN before the first. Made in setup, called on
      * every bar.
+     *
+     * `{ symbol: 'ETHUSDT' }` reads another symbol instead: its bars as the
+     * app gives them (`chart.setSymbolSeries`), cut into `interval`, or as
+     * they come when it is null, read the same way by time; NaN on every bar
+     * while they are not there. The chart asks for the symbols a setup
+     * names (at most 40) and runs the script again when they come.
      */
-    security<T = number>(interval: TimeFrame, setup: SecuritySetup<T>, options?: SecurityOptions): (bar: ScriptBar) => T | number;
+    security<T = number>(interval: TimeFrame | null, setup: SecuritySetup<T>, options?: SecurityOptions): (bar: ScriptBar) => T | number;
   };
   /** A level drawn across the pane. */
   hline(price: number, options?: HlineOptions): void;

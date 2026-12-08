@@ -280,7 +280,8 @@ new ChartWidget(host, { trading: true, priceLimitOrder: ['reference', 'ceiling',
   chart's close to it — those last are indicators (<code>compareSymbol</code>, <code>compareSymbolPane</code>,
   <code>spread</code>), with legends, value tags, alerts and saved layouts like any
   other. The other symbol's bars line up with the chart's by time. The chart asks for
-  the bars it needs; give them again after a timeframe change. <code>correlation</code> (of the closes)
+  the bars it needs, for these and for the indicators of your own and scripts that name the symbols they read
+  (<code>symbolsOf</code>); give them again after a timeframe change. <code>correlation</code> (of the closes)
   and <code>correlationlog</code> (of bar-to-bar returns) read the other symbol the same way, from −1 to 1.
 </p>
 <pre><code>{`chart.addCompareSymbol('eth', 'ETHUSDT', ethBars, '#7c4dff')   // percent change, on this scale

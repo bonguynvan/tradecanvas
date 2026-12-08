@@ -1943,6 +1943,34 @@ chart.registerIndicator(scriptIndicator(emaCross));
 chart.addIndicator('emaCross', { fast: 12 });
 ```
 
+Another symbol is read with `request.security(interval, setup, { symbol })`
+(`null` for its bars as they come). The chart asks for its bars with
+`symbolSeriesRequest`, as for a compare line, and runs the script again when
+`setSymbolSeries` gives them; it reads NaN till then:
+
+```ts
+import { BinanceAdapter, type Chart } from '@tradecanvas/chart';
+import { defineScript, scriptIndicator } from '@tradecanvas/script';
+
+declare const chart: Chart;
+const adapter = new BinanceAdapter();
+
+const ratio = defineScript({
+  id: 'ratio',
+  name: 'Ratio',
+  inputs: { other: { default: 'ETHUSDT' } },
+  setup({ inputs, plot, request }) {
+    const other = request.security(null, () => (bar) => bar.close, { symbol: inputs.other, atClose: true });
+    const line = plot('Ratio');
+    return (bar) => { line.set(bar.close / other(bar)); };
+  },
+});
+
+chart.on('symbolSeriesRequest', async (e) => chart.setSymbolSeries(e.payload.symbol, await adapter.fetchHistory(e.payload.symbol, '1h', 1000)));
+chart.registerIndicator(scriptIndicator(ratio));
+chart.addIndicator('ratio', { other: 'SOLUSDT' });
+```
+
 Edited and run again, `chart.replaceIndicator(plugin)` puts the new version in
 the place of the old in every instance (same id, pane, style and inputs). A
 script the page has only the source of is made in a worker, whose

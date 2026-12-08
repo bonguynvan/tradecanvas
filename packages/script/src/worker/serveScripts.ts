@@ -98,7 +98,7 @@ export function createScriptHandler(
         const run = new ScriptRun(scriptOf(request), request.params, request.options);
         run.load(request.bars);
         runs.set(request.run, run);
-        post(patchOf(request.run, request.seq, run, 0, 0));
+        post({ ...patchOf(request.run, request.seq, run, 0, 0), symbols: [...run.symbols] });
       } catch (error) {
         fail(request.run, request.seq, error);
       }

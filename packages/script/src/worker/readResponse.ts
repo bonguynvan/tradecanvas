@@ -5,6 +5,7 @@ import type {
   IndicatorValue,
 } from '@tradecanvas/commons';
 import type { ScriptLimit } from '../limits.js';
+import { MOST_SYMBOLS } from '../ScriptRun.js';
 import type { ScriptError } from '../outputs.js';
 import type { FailedResponse, PatchResponse } from './messages.js';
 
@@ -33,6 +34,8 @@ const MOST_TRACKS = 100;
 const MOST_CELLS = 2000;
 const MOST_ALL_CELLS = 100_000;
 const MOST_ERRORS = 1000;
+/** A symbol's name past this many characters is no symbol's. */
+const MOST_SYMBOL_TEXT = 200;
 /** Free text past this many characters is cut: a label's, a cell's, an error's. */
 export const MOST_TEXT = 4096;
 /** A colour as a canvas or a style takes one: `#hex`, `rgb(…)`, a name. No quote, colon or `url(`, so it never loads anything. */
@@ -78,6 +81,14 @@ function finite(value: unknown, at: string): number {
 
 function count(value: unknown, at: string, most = Number.MAX_SAFE_INTEGER): number {
   return Number.isInteger(value) && (value as number) >= 0 && (value as number) <= most ? (value as number) : refuse(at, `a whole number from 0 to ${most}`);
+}
+
+/** A symbol's name: no control character, nothing that turns the direction of text. */
+const SYMBOL_NAME = /^[^\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]+$/;
+
+function symbolName(value: unknown, at: string): string {
+  const name = typeof value === 'string' ? value.trim() : '';
+  return name !== '' && name.length <= MOST_SYMBOL_TEXT && SYMBOL_NAME.test(name) ? name : refuse(at, `a symbol: a text of 1 to ${MOST_SYMBOL_TEXT} characters, none of them a control character`);
 }
 
 function cut(text: string): string {
@@ -268,6 +279,7 @@ export function readRunAnswer(value: unknown, awaited: Awaited): PatchResponse |
     errors: list(from.errors, 'it.errors', MOST_ERRORS).map((e, i) => scriptError(e, `it.errors[${i}]`)),
   };
   if (from.ahead !== undefined) patch.ahead = list(from.ahead, 'it.ahead', MOST_AHEAD).map((p, i) => barPoint(p, `it.ahead[${i}]`));
+  if (from.symbols !== undefined) patch.symbols = list(from.symbols, 'it.symbols', MOST_SYMBOLS).map((s, i) => symbolName(s, `it.symbols[${i}]`));
   return patch;
 }
 

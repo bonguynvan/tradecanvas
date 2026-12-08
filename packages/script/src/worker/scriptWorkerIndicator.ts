@@ -1,16 +1,18 @@
 import type {
   DataSeries,
+  IndicatorComputeContext,
   IndicatorConfig,
   IndicatorDescriptor,
   IndicatorOutput,
   IndicatorPlugin,
   IndicatorPluginHost,
+  OHLCBar,
 } from '@tradecanvas/commons';
 import { IndicatorBase, IndicatorValueMap } from '@tradecanvas/core';
 import type { Script, ScriptInputs } from '../defineScript.js';
 import { limitsOf, type ScriptLimits } from '../limits.js';
 import type { ScriptError } from '../outputs.js';
-import { chartKey, describeScript, paramsKey, runOptionsOf } from '../scriptIndicator.js';
+import { chartKey, describeScript, paramsKey, runOptionsOf, sameSymbolSeries, symbolSeriesOf } from '../scriptIndicator.js';
 import type { PatchResponse, ScriptWorkerRequest } from './messages.js';
 import { readRunAnswer, type Awaited } from './readResponse.js';
 
@@ -54,6 +56,10 @@ interface Entry {
   readonly output: IndicatorOutput;
   /** The bars the worker's run holds once what was sent is done. */
   length: number;
+  /** The other symbols the run reads, as the worker said last for these inputs; none till it answered. */
+  symbols: readonly string[];
+  /** The other symbols' bars it was loaded with: others load it again. */
+  others: Record<string, readonly OHLCBar[]>;
   /** The bars as last sent; empty: load again at the next computation. */
   sent: string;
   /** Its load is not answered yet. */
@@ -78,6 +84,11 @@ function sentOf(data: DataSeries): string {
 /** What an instance is loaded with besides the bars: its inputs, the exchange's clock, and what it reads of the chart. */
 function keyOf(config: IndicatorConfig, descriptor: IndicatorDescriptor): string {
   return `${paramsKey(config.params)}|${config.exchangeTimeZone ?? ''}|${config.sessionStart ?? ''}|${chartKey(descriptor, config)}`;
+}
+
+/** Other symbols' bars as plain bars, as the worker is sent the chart's. */
+function copiedSeries(others: Record<string, readonly OHLCBar[]>): Record<string, OHLCBar[]> {
+  return Object.fromEntries(Object.entries(others).map(([symbol, bars]) => [symbol, bars.map((bar) => ({ ...bar }))]));
 }
 
 /** Whether two series hold the same bars. */
@@ -163,8 +174,17 @@ class ScriptWorkerIndicator extends IndicatorBase {
    * tick sent meanwhile); otherwise the bars are sent to be run, and what
    * was drawn stays till the worker answers.
    */
-  calculate(data: DataSeries, config: IndicatorConfig): IndicatorOutput {
+  /** The other symbols the run reads, as the worker said once it ran them for these inputs: none till then. */
+  symbolsOf(config: IndicatorConfig): readonly string[] {
     const entry = this.entries.get(config);
+    return entry && entry.key === this.keyOf(config) ? entry.symbols : [];
+  }
+
+  calculate(data: DataSeries, config: IndicatorConfig, context?: IndicatorComputeContext): IndicatorOutput {
+    const entry = this.entries.get(config);
+    const others = symbolSeriesOf(this.symbolsOf(config), context);
+    // Other symbols' bars came, or changed: the run is loaded with them.
+    if (entry && !sameSymbolSeries(entry.others, others)) return this.load(data, config, entry, others).output;
     if (entry?.held && entry.key === this.keyOf(config) && goesOn(entry.bars, data)) {
       // Its worker hung on it, or broke the protocol: the bars ticking on start no other.
       entry.bars = data;
@@ -181,13 +201,15 @@ class ScriptWorkerIndicator extends IndicatorBase {
       entry.sent = '';
       return resized(entry.output, data.length);
     }
-    return this.load(data, config, entry).output;
+    return this.load(data, config, entry, others).output;
   }
 
   /** A tick, or new bars, sent to the worker one bar each; the output stays as it is till the answer comes. */
-  update(data: DataSeries, config: IndicatorConfig, prev: IndicatorOutput, from: number): IndicatorOutput | null {
+  update(data: DataSeries, config: IndicatorConfig, prev: IndicatorOutput, from: number, context?: IndicatorComputeContext): IndicatorOutput | null {
     const entry = this.entries.get(config);
     if (!entry || entry.output !== prev || entry.stopped || entry.key !== this.keyOf(config) || entry.bars !== data || entry.sent === '') return null;
+    // Other symbols' bars changed: the full computation that follows loads them.
+    if (!sameSymbolSeries(entry.others, symbolSeriesOf(entry.symbols, context))) return null;
     if (from < entry.length - 1 || from > entry.length || data.length < entry.length) {
       // An older bar changed, or bars went missing: the full computation that follows loads them again.
       entry.sent = '';
@@ -208,12 +230,16 @@ class ScriptWorkerIndicator extends IndicatorBase {
     return keyOf(config, this.descriptor);
   }
 
-  private load(data: DataSeries, config: IndicatorConfig, before: Entry | undefined): Entry {
+  private load(data: DataSeries, config: IndicatorConfig, before: Entry | undefined, others: Record<string, readonly OHLCBar[]>): Entry {
     if (before) this.drop(before);
+    const key = this.keyOf(config);
     const entry: Entry = {
       run: this.nextRun++,
       config,
-      key: this.keyOf(config),
+      key,
+      // The same inputs read the same symbols: known till the answer says again.
+      symbols: before?.key === key ? before.symbols : [],
+      others,
       bars: data,
       output: before ? resized(before.output, data.length) : emptyOutput(data.length),
       length: data.length,
@@ -231,7 +257,7 @@ class ScriptWorkerIndicator extends IndicatorBase {
       script: this.script.id,
       ...(this.script.source !== undefined ? { source: this.script.source } : {}),
       params: { ...config.params },
-      options: runOptionsOf(config, this.options.limits),
+      options: runOptionsOf(config, this.options.limits, copiedSeries(others)),
       bars: data.map((bar) => ({ ...bar })),
     }, data.length);
     return entry;
@@ -299,8 +325,9 @@ class ScriptWorkerIndicator extends IndicatorBase {
     this.recompute(entry);
   }
 
-  private apply(entry: Entry, { from, points, ahead, palette, drawings, errors }: PatchResponse): void {
+  private apply(entry: Entry, { from, points, ahead, palette, drawings, errors, symbols }: PatchResponse): void {
     entry.loading = false;
+    if (symbols) entry.symbols = symbols;
     const out = entry.output;
     const series = out.series!;
     if (from === 0) {
