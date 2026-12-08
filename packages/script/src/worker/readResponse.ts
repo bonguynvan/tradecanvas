@@ -1,11 +1,14 @@
 import type {
   IndicatorDrawing,
+  IndicatorIntervalRead,
   IndicatorPoint,
   IndicatorTableCell,
   IndicatorValue,
+  TimeFrame,
 } from '@tradecanvas/commons';
+import { timeframeToMs } from '@tradecanvas/commons';
 import type { ScriptLimit } from '../limits.js';
-import { MOST_SYMBOLS } from '../ScriptRun.js';
+import { MOST_LOWER_READS, MOST_SYMBOLS } from '../ScriptRun.js';
 import type { ScriptError } from '../outputs.js';
 import type { FailedResponse, PatchResponse } from './messages.js';
 
@@ -36,6 +39,8 @@ const MOST_ALL_CELLS = 100_000;
 const MOST_ERRORS = 1000;
 /** A symbol's name past this many characters is no symbol's. */
 const MOST_SYMBOL_TEXT = 200;
+/** The longest interval a worker may name (`'1m'`, `'240m'`). */
+const MOST_INTERVAL_TEXT = 12;
 /** Free text past this many characters is cut: a label's, a cell's, an error's. */
 export const MOST_TEXT = 4096;
 /** A colour as a canvas or a style takes one: `#hex`, `rgb(…)`, a name. No quote, colon or `url(`, so it never loads anything. */
@@ -89,6 +94,15 @@ const SYMBOL_NAME = /^[^\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u206
 function symbolName(value: unknown, at: string): string {
   const name = typeof value === 'string' ? value.trim() : '';
   return name !== '' && name.length <= MOST_SYMBOL_TEXT && SYMBOL_NAME.test(name) ? name : refuse(at, `a symbol: a text of 1 to ${MOST_SYMBOL_TEXT} characters, none of them a control character`);
+}
+
+/** A lower interval read: an interval the run can read, and a symbol or none. */
+function intervalRead(value: unknown, at: string): IndicatorIntervalRead {
+  const from = record(value, at);
+  const interval = typeof from.interval === 'string' && from.interval.length <= MOST_INTERVAL_TEXT && timeframeToMs(from.interval as TimeFrame) > 0
+    ? (from.interval as TimeFrame)
+    : refuse(`${at}.interval`, "an interval: a count and a unit, as '1m'");
+  return from.symbol === undefined ? { interval } : { interval, symbol: symbolName(from.symbol, `${at}.symbol`) };
 }
 
 function cut(text: string): string {
@@ -280,6 +294,7 @@ export function readRunAnswer(value: unknown, awaited: Awaited): PatchResponse |
   };
   if (from.ahead !== undefined) patch.ahead = list(from.ahead, 'it.ahead', MOST_AHEAD).map((p, i) => barPoint(p, `it.ahead[${i}]`));
   if (from.symbols !== undefined) patch.symbols = list(from.symbols, 'it.symbols', MOST_SYMBOLS).map((s, i) => symbolName(s, `it.symbols[${i}]`));
+  if (from.intervals !== undefined) patch.intervals = list(from.intervals, 'it.intervals', MOST_LOWER_READS).map((r, i) => intervalRead(r, `it.intervals[${i}]`));
   return patch;
 }
 

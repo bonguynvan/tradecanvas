@@ -245,6 +245,38 @@ setup({ inputs, plot, request }) {
   request.
 </p>
 
+<h3 id="lower-intervals">Lower intervals</h3>
+<p>
+  <code>request.lower(interval, setup, options)</code> reads inside each bar: the bars of a lower interval
+  (<code>'1m'</code> on a 15-minute chart) that start in it, in time order, each given to <code>setup</code>'s sums,
+  which run over them one after another in a run of their own. Each chart bar gets a list of their values: up to
+  fifteen there, none for a bar with no lower bars inside it, none on every bar while there are none. A bar of
+  days or longer holds those of its day, week or month, on the exchange's clock. <code>{'{'} symbol {'}'}</code> reads
+  another symbol's lower bars. An interval higher than the chart's is an error; a script reads at most 8 lower
+  intervals.
+</p>
+<pre><code>{`setup({ plot, request }) {
+  const volumes = request.lower('1m', () => (bar) => bar.volume)
+  const most = plot('Largest minute volume')
+  return (bar) => {
+    const v = volumes(bar)               // one number for each minute inside the bar
+    most.set(v.length > 0 ? Math.max(...v) : NaN)
+  }
+}`}</code></pre>
+<p>
+  The lower bars are the app's, as another symbol's are: the chart asks for them with
+  <code>intervalSeriesRequest</code> (<code>{'{'} interval, symbol? {'}'}</code>, no symbol for the chart's own) and runs
+  the script again when <code>chart.setIntervalSeries(interval, bars, symbol?)</code> gives them, and when it gives
+  them again. The chart's own symbol's go when it shows another, and are asked for again. <code>ChartWidget</code>
+  fetches them from its data adapter, as far back as the chart's bars go (at most 100,000), once: the live bar's
+  minutes are not followed as they come. Give them again to follow them.
+</p>
+<pre><code>{`chart.on('intervalSeriesRequest', async ({ payload }) => {
+  const symbol = payload.symbol ?? chart.getSymbol()
+  chart.setIntervalSeries(payload.interval, await adapter.fetchHistory(symbol, payload.interval, 5000), payload.symbol)
+})
+chart.getRequiredIntervals()   // what to fetch again`}</code></pre>
+
 <h2>Limits</h2>
 <p>
   A run stops a script at the bar that goes past one of its limits, and its error says which

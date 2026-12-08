@@ -10192,6 +10192,11 @@
           "doc": "Other symbols' bars, by symbol, for the indicators that read them (`'compareSymbol'`, `'compareSymbolPane'`, `'spread'`, `'correlation'`, `'correlationlog'`): what `chart.setSymbolSeries()` gives a chart on a page. An indicator whose symbol is not here draws nothing."
         },
         {
+          "name": "intervalSeries",
+          "type": "{ interval: TimeFrame; symbol?: string; bars: DataSeries; }[]",
+          "doc": "Bars at other intervals, of the chart's symbol or of `symbol`, for the indicators that read them (scripts' `request.lower`, plugins' `intervalsOf`): what `chart.setIntervalSeries()` gives a chart on a page. An indicator whose bars are not here reads none."
+        },
+        {
           "name": "visibleRange",
           "type": "{ from: number; to: number; }",
           "doc": "The times (ms) of the first and the last bar on view, as `chart.setVisibleRange()` takes them. With none, every bar is on view when they fit and the newest ones when they do not, as `chart.fitContent()` shows them."

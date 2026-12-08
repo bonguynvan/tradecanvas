@@ -4,6 +4,7 @@ import {
   PRICE_AXIS_WIDTH,
   autoPricePrecision,
   formatPrice,
+  intervalReadKey,
   fractionTick,
   priceFormatterFor,
   readChartStyleOverrides,
@@ -252,6 +253,9 @@ export class PriceFrame {
     for (const [symbol, bars] of Object.entries(this.options.symbolSeries ?? {})) this.symbols.set(symbol.trim(), bars);
     // Plugins and scripts that name the symbols they read (`symbolsOf`) read them here too.
     this.indicators.setSymbolSeriesSource((symbol) => this.symbols.get(symbol));
+    // And those that read bars at other intervals (`intervalsOf`).
+    const atIntervals = new Map((this.options.intervalSeries ?? []).map(({ interval, symbol, bars }) => [intervalReadKey(interval, symbol), bars] as const));
+    this.indicators.setIntervalSeriesSource((interval, symbol) => atIntervals.get(intervalReadKey(interval, symbol)));
     for (const Reader of [CompareSymbolIndicator, CompareSymbolPaneIndicator, SpreadIndicator, CorrelationCoefficientIndicator, CorrelationLogIndicator]) {
       this.indicators.register(new Reader(this.symbols));
     }

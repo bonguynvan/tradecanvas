@@ -84,6 +84,17 @@ function checkSymbolSeries(series: unknown): void {
   }
 }
 
+function checkIntervalSeries(series: unknown): void {
+  if (series === undefined) return;
+  if (!Array.isArray(series)) throw new TypeError("renderPriceChart: options.intervalSeries is a list: { interval: '1m', symbol?, bars } each.");
+  series.forEach((entry: unknown, i) => {
+    const at = `renderPriceChart: options.intervalSeries[${i}]`;
+    if (!isObject(entry) || typeof entry.interval !== 'string' || entry.interval === '') throw new TypeError(`${at} names its interval: { interval: '1m', symbol?, bars }.`);
+    if (entry.symbol !== undefined && typeof entry.symbol !== 'string') throw new TypeError(`${at}.symbol is a symbol's name, or unset for the chart's own.`);
+    if (!Array.isArray(entry.bars)) throw new TypeError(`${at}.bars is its bars: an array.`);
+  });
+}
+
 /**
  * Says what is wrong with a still chart's options before anything is drawn:
  * a TypeError for what is the wrong kind of thing, a RangeError for a value
@@ -109,4 +120,5 @@ export function checkOptions(given: PriceChartOptions): void {
   checkNumbers(options);
   checkZone(options.timeZone);
   checkSymbolSeries(options.symbolSeries);
+  checkIntervalSeries(options.intervalSeries);
 }

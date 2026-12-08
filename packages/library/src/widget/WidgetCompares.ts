@@ -1,5 +1,5 @@
-import type { DataAdapter, OHLCBar, TimeFrame } from '@tradecanvas/commons';
-import { tickerOf } from '@tradecanvas/commons';
+import type { DataAdapter, IndicatorIntervalRead, OHLCBar, TimeFrame } from '@tradecanvas/commons';
+import { intervalReadKey, tickerOf, timeframeToMs } from '@tradecanvas/commons';
 import { timeframeLabel } from './widgetTimeframes.js';
 import { barsBefore, comparedEntries, compareWayOptions, isCompareWay, withOlderBars, type CompareWay, type PercentCompare } from './widgetCompare.js';
 import { withResampling } from '@tradecanvas/core';
@@ -13,6 +13,8 @@ import type { ChartWidget } from './ChartWidget.js';
  * first EMA, a drawing and an alert).
  */
 const COMPARE_COLORS = ['#b552c9', '#1398a8', '#d4622b', '#e25592', '#6f7a8c', '#3e9a4f'];
+/** The most bars at another interval fetched for an indicator that reads them: a year of minutes is half a million. */
+const MOST_INTERVAL_BARS = 100_000;
 
 /** What the compares read of the widget around them, and ask of it. */
 export interface ComparesHost {
@@ -63,6 +65,8 @@ export class WidgetCompares {
 
   /** The latest round of percent compare fetches: an older round's answers are dropped. */
   private compareFetchSeq = 0;
+  /** Each read at another interval's last fetch, by its key: the symbol and the interval on screen it was for. */
+  private readonly intervalLoads = new Map<string, string>();
 
   /** The percent compares' older stretches are on their way; `compareOlderAgain`: more pages came meanwhile. */
   private compareOlderBusy = false;
@@ -286,10 +290,54 @@ export class WidgetCompares {
     }
   }
 
+  /**
+   * Bars at another interval an indicator reads (`request.lower`, a
+   * plugin's `intervalsOf`), of the chart's symbol or another, as far back
+   * as the chart's bars go. Fetched once: a live bar's minutes are not
+   * followed. A later fetch of the same read, a new interval on screen or
+   * another symbol shown wins.
+   */
+  async loadIntervalSeries(read: IndicatorIntervalRead): Promise<void> {
+    const { adapter } = this.host;
+    if (!adapter) return;
+    const { interval } = read;
+    const timeframe = this.host.state.timeframe;
+    const shown = this.host.state.symbol;
+    const symbol = read.symbol ?? shown;
+    // Keyed apart from the symbols' own loads: a read's key is never a symbol's name.
+    const key = intervalReadKey(interval, read.symbol);
+    // The same bars on their way, or here: asked again on a symbol switch, they are not fetched twice.
+    const load = `${symbol}|${timeframe}`;
+    if (this.intervalLoads.get(key) === load) return;
+    this.intervalLoads.set(key, load);
+    const seq = (this.host.symbolLoads.get(key) ?? 0) + 1;
+    this.host.symbolLoads.set(key, seq);
+    // Another symbol's bars stay its own whatever the chart shows; the chart's own are the symbol's it showed.
+    const stale = () => this.host.destroyed || timeframe !== this.host.state.timeframe || (read.symbol === undefined && shown !== this.host.state.symbol) || this.host.symbolLoads.get(key) !== seq;
+    try {
+      const bars = await withResampling(adapter).fetchHistory(symbol, interval, this.intervalDepth(interval));
+      if (stale()) return;
+      this.host.chart.setIntervalSeries(interval, bars, read.symbol);
+    } catch (err: unknown) {
+      if (stale()) return;
+      // Asked again (a new interval on screen), it is fetched again.
+      this.intervalLoads.delete(key);
+      this.sayCompareFailed(symbol, err);
+    }
+  }
+
+  /** As many bars at `interval` as cover the chart's bars, and no more than the most to fetch. */
+  private intervalDepth(interval: TimeFrame): number {
+    const ratio = timeframeToMs(this.host.state.timeframe) / Math.max(1, timeframeToMs(interval));
+    return Math.min(MOST_INTERVAL_BARS, Math.ceil(this.compareDepth() * Math.max(1, ratio)));
+  }
+
   /** Refetch every comparison overlay at the current symbol/timeframe. */
   async refetchCompares(): Promise<void> {
     // The symbols indicators read, at the new interval.
     for (const symbol of this.host.chart.getRequiredSymbols?.() ?? []) void this.loadSymbolSeries(symbol);
+    // Bars at other intervals, as far back as the chart's go now.
+    for (const read of this.host.chart.getRequiredIntervals?.() ?? []) void this.loadIntervalSeries(read);
     if (!this.host.adapter || this.compares.length === 0) return;
     // A comparison against the now-active symbol is redundant — drop it.
     const stale = this.compares.filter((c) => c.symbol === this.host.state.symbol);

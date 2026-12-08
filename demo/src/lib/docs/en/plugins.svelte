@@ -215,6 +215,17 @@ calculate(data, config, context) {
   const other = context?.symbolSeries(String(config.params.symbol))   // its bars, or undefined
   …
 }`}</code></pre>
+<p>
+  One that reads bars at other intervals, of the chart's symbol or another, names them in
+  <code>intervalsOf(config)</code> (<code>{'{'} interval, symbol? {'}'}</code> each). The chart asks for them
+  (<code>intervalSeriesRequest</code>), passes them as <code>context.intervalSeries(interval, symbol?)</code>, and
+  computes the instance again when <code>chart.setIntervalSeries</code> gives them.
+</p>
+<pre><code>{`intervalsOf() { return [{ interval: '1m' }] },
+calculate(data, config, context) {
+  const minutes = context?.intervalSeries?.('1m')   // the chart's symbol's minutes, or undefined
+  …
+}`}</code></pre>
 
 <h3 id="descriptor">The descriptor</h3>
 <ul>

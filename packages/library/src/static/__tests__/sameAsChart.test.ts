@@ -297,6 +297,29 @@ describe('the price chart drawn with no page is the chart’s own frame', () => 
     expect(firstDifference(staticFrame({ indicators }), onPage)).not.toBeNull();
   });
 
+  it('with bars at another interval, for the indicators that read them', async () => {
+    const inner = bars.map((bar) => ({ ...bar, close: bar.close * 0.5 + 20 }));
+    class Inside extends IndicatorBase {
+      readonly descriptor = { id: 'inside', name: 'Inside', placement: 'panel' as const, defaultConfig: {} };
+      intervalsOf() {
+        return [{ interval: '1m' as const }];
+      }
+      calculate(data: DataSeries, _config: unknown, context?: { intervalSeries?(interval: string): DataSeries | undefined }): IndicatorOutput {
+        const given = context?.intervalSeries?.('1m') ?? [];
+        const series = data.map((_, i) => (given[i] ? { value: given[i].close } : null));
+        return { values: new Map(data.map((bar, i) => [bar.time, series[i] ?? {}])), series };
+      }
+    }
+    const plugins: ChartPlugin[] = [{ kind: 'indicator', plugin: new Inside() }];
+    const onPage = await chartFrame({ plugins }, (chart) => {
+      chart.setIntervalSeries('1m', inner);
+      chart.addIndicator('inside' as never);
+    });
+    const drawn = staticFrame({ plugins, indicators: [{ id: 'inside' }], intervalSeries: [{ interval: '1m', bars: inner }] });
+    expect(firstDifference(drawn, onPage)).toBeNull();
+    expect(firstDifference(staticFrame({ plugins, indicators: [{ id: 'inside' }] }), onPage)).not.toBeNull();
+  });
+
   it('with an indicator’s tables, under the legend and in its pane', async () => {
     class Tables extends IndicatorBase {
       descriptor;

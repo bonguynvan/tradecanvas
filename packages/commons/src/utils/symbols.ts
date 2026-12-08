@@ -116,3 +116,12 @@ export function tradingDayStart(sessions: readonly SymbolSession[] | null | unde
   const toMidnight = minutes.find(({ start, end }) => start > 0 && end === MINUTES_A_DAY);
   return toMidnight && minutes.some(({ start }) => start === 0) ? toMidnight.start : null;
 }
+
+/**
+ * The name a read of bars at another interval is kept under (`setIntervalSeries`,
+ * `intervalSeriesRequest`): one for each symbol and interval, the chart's own
+ * symbol apart from any named.
+ */
+export function intervalReadKey(interval: string, symbol?: string): string {
+  return JSON.stringify([symbol?.trim() || null, interval]);
+}

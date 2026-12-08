@@ -2,6 +2,7 @@ import type { IndicatorInputSpec, IndicatorMarkerShape, IndicatorSymbol } from '
 import type { ScriptArray, ScriptSeries, Var } from './state.js';
 import type { DrawingLimits, ScriptDrawings } from './drawings.js';
 import type { SecurityOptions, SecuritySetup } from './security.js';
+import type { LowerOptions } from './securityLower.js';
 import type { LineStyle, TimeFrame } from '@tradecanvas/commons';
 
 export type ScriptInputValue = number | string | boolean;
@@ -251,6 +252,19 @@ export interface ScriptSetup<V> {
      * names (at most 40) and runs the script again when they come.
      */
     security<T = number>(interval: TimeFrame | null, setup: SecuritySetup<T>, options?: SecurityOptions): (bar: ScriptBar) => T | number;
+    /**
+     * The values of a lower interval's bars inside each chart bar (`'1m'` on
+     * a 15-minute chart: up to fifteen a bar), in time order: `setup` makes
+     * the sums of those bars, run one after another, and returns their value
+     * a bar. The bars are the app's (`chart.setIntervalSeries`; the chart
+     * asks for those a setup names with `intervalSeriesRequest`, and a
+     * `ChartWidget` fetches them from its adapter), of the chart's symbol, or
+     * of `{ symbol }`. A chart bar of days or longer holds those of its day,
+     * week or month; a bar with none inside it, or every bar while there are
+     * none, an empty list. An interval higher than the chart's is an error.
+     * At most 8 a script. Made in setup, called on any bar.
+     */
+    lower<T = number>(interval: TimeFrame, setup: SecuritySetup<T>, options?: LowerOptions): (bar: ScriptBar) => readonly T[];
   };
   /** A level drawn across the pane. */
   hline(price: number, options?: HlineOptions): void;

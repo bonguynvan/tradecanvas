@@ -1,5 +1,7 @@
 import type {
   IndicatorComputeContext,
+  IndicatorIntervalRead,
+  TimeFrame,
   IndicatorLevelLook,
   IndicatorLayer,
   IndicatorRenderContext,
@@ -18,7 +20,7 @@ import type {
   Theme,
   Rect,
 } from '@tradecanvas/commons';
-import { DARK_THEME, indicatorSource, isUtcTimeZone, isValidTimeZone } from '@tradecanvas/commons';
+import { DARK_THEME, indicatorSource, intervalReadKey, isUtcTimeZone, isValidTimeZone } from '@tradecanvas/commons';
 import { colorsInPane, freeColor, isShown, latestValues, overlayLatestValues, overlayPriceRange, paneRange, paneValuesAt } from './instanceReads.js';
 import { alignOutput, emptyOutput, inputSource, lineSourceBars, priceSourceBars, sourceParam } from './sources.js';
 import { cleanIntervals, shownOnInterval } from './intervals.js';
@@ -94,9 +96,12 @@ export class IndicatorEngine {
   private exchangeTimeZone: string | null = null;
   /** Where other symbols' bars are read from, for the indicators that name them (`symbolsOf`). */
   private symbolSource: ((symbol: string) => DataSeries | undefined) | null = null;
+  /** Where bars at other intervals are read from, for the indicators that name them (`intervalsOf`). */
+  private intervalSource: ((interval: TimeFrame, symbol?: string) => DataSeries | undefined) | null = null;
   /** What every computation is given besides its bars. */
   private readonly computeContext: IndicatorComputeContext = {
     symbolSeries: (symbol) => this.symbolSource?.(symbol.trim()),
+    intervalSeries: (interval, symbol) => this.intervalSource?.(interval, symbol?.trim() || undefined),
   };
   /** When the trading day starts, given to every instance as `config.sessionStart` (null: midnight). */
   private sessionStart: number | null = null;
@@ -1042,6 +1047,33 @@ export class IndicatorEngine {
     for (const symbol of plugin.symbolsOf?.(config) ?? []) if (typeof symbol === 'string') out.add(symbol.trim());
     out.delete('');
     return [...out];
+  }
+
+  /**
+   * Where the indicators read bars at other intervals (`context.intervalSeries`):
+   * the chart's own, as its app gave them. The instances reading them are
+   * computed again by the caller when they come.
+   */
+  setIntervalSeriesSource(source: ((interval: TimeFrame, symbol?: string) => DataSeries | undefined) | null): void {
+    this.intervalSource = source;
+  }
+
+  /**
+   * The bars at other intervals an instance reads (`intervalsOf`), each
+   * once, its symbol trimmed and left out when it is the chart's own; a read
+   * with no interval is none.
+   */
+  getIntervalsRead(instanceId: string): IndicatorIntervalRead[] {
+    const instance = this.instances.get(instanceId);
+    if (!instance?.plugin.intervalsOf) return [];
+    const out = new Map<string, IndicatorIntervalRead>();
+    for (const read of instance.plugin.intervalsOf(instance.config)) {
+      if (typeof read?.interval !== 'string' || (read.interval as string) === '') continue;
+      const symbol = typeof read.symbol === 'string' ? read.symbol.trim() : '';
+      const key = intervalReadKey(read.interval, symbol);
+      if (!out.has(key)) out.set(key, symbol ? { interval: read.interval, symbol } : { interval: read.interval });
+    }
+    return [...out.values()];
   }
 
   /** Have instances computed again in full before the next read. */

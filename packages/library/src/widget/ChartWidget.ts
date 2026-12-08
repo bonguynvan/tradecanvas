@@ -1387,6 +1387,8 @@ export class ChartWidget {
     this.menus.chartMenu = new WidgetContextMenu(this.root, this.t('chartMenu.label'), this.t('common.back'));
     // Indicators that read another symbol (a compare on its own scale, a spread) ask for its bars.
     this.chart.on('symbolSeriesRequest', (e) => void this.comparing.loadSymbolSeries(e.payload.symbol));
+    // Indicators that read bars at another interval (a script's `request.lower`) ask for those.
+    this.chart.on('intervalSeriesRequest', (e) => void this.comparing.loadIntervalSeries(e.payload));
     // Prices from the pointer go on the market's grid (its smallest step).
     this.chart.on('chartContextMenu', (e) => {
       if (!this.featureState['menu.chart']) return;

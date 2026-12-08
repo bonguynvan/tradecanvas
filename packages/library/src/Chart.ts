@@ -34,6 +34,7 @@ import type {
   ConnectionState,
   ConnectionInfo,
   TimeFrame,
+  IndicatorIntervalRead,
   DataAdapter,
   TimeZoneSetting,
   SymbolInfo,
@@ -160,6 +161,7 @@ import { IndicatorHistory, INDICATOR_EDIT_MERGE_MS } from './model/IndicatorHist
 import { IndicatorPanes } from './model/IndicatorPanes.js';
 import { captureIndicatorSetup, dependencyOrder, keptInPlace, renameSources, restorePanes } from './model/IndicatorSetup.js';
 import { SymbolRequests } from './model/SymbolRequests.js';
+import { IntervalReads } from './model/IntervalReads.js';
 import { drawingPaneAt, drawingPaneViewport, takesDrawing } from './model/DrawingPanes.js';
 import { HistoryPager, type HistoryLoader } from './HistoryPager.js';
 import { ThemeManager } from './ThemeManager.js';
@@ -474,6 +476,8 @@ export class Chart {
   private replayRestarting = false;
   /** The other symbols the indicators read, and those asked for (`symbolSeriesRequest`) and not given yet. */
   private readonly symbolRequests: SymbolRequests;
+  /** The bars at other intervals the indicators read (`intervalsOf`), those given and those asked for. */
+  private readonly intervalReads: IntervalReads;
   private gridRenderer: GridRenderer;
   private priceAxis: PriceAxis;
   /** The left price scale: overlays put on it, else a mirror of the price scale. */
@@ -644,6 +648,8 @@ export class Chart {
     });
     this.symbolRequests = new SymbolRequests(this.indicatorEngine, this.symbolSeries);
     this.indicatorEngine.setSymbolSeriesSource((symbol) => this.symbolSeries.get(symbol));
+    this.intervalReads = new IntervalReads(this.indicatorEngine);
+    this.indicatorEngine.setIntervalSeriesSource((interval, symbol) => this.intervalReads.get(interval, symbol));
     this.pluginManager = new PluginManager(this.indicatorEngine, { plugins: options.plugins });
     this.eventBus = new EventBus();
 
@@ -2086,12 +2092,7 @@ export class Chart {
     symbol = symbol.trim();
     this.symbolSeries.set(symbol, bars);
     this.symbolRequests.given(symbol);
-    const readers = this.symbolRequests.readersOf(symbol);
-    if (readers.length === 0) return;
-    const data = this.indicatorBars();
-    for (const instanceId of readers) this.indicatorEngine.updateIndicator(instanceId, {}, data);
-    this.announceIndicatorUpdate(0);
-    this.updateViewportAndRender();
+    this.computeReaders(this.symbolRequests.readersOf(symbol));
   }
 
   /** An indicator whose plugin's output came in later: computed again, with those that read it, and drawn. */
@@ -2122,6 +2123,45 @@ export class Chart {
   }
 
   /**
+   * Bars at another interval, for the indicators that read them (scripts'
+   * `request.lower`, plugins that name them: `intervalsOf`): of the chart's
+   * own symbol, or of `symbol`. Those reading them are computed again; null
+   * forgets them. The chart's own symbol's go when it shows another
+   * (`setSymbol`, a stream), and are asked for again
+   * (`intervalSeriesRequest`). Give them again as they change.
+   */
+  setIntervalSeries(interval: TimeFrame, bars: DataSeries | null, symbol?: string): void {
+    const readers = this.intervalReads.set(interval, bars, symbol);
+    this.computeReaders(readers);
+  }
+
+  /** The bars given at `interval`, of the chart's own symbol or of `symbol`, or null. */
+  getIntervalSeries(interval: TimeFrame, symbol?: string): DataSeries | null {
+    return this.intervalReads.get(interval, symbol) ?? null;
+  }
+
+  /** The bars at other intervals the chart's indicators read, whether they are here or not. */
+  getRequiredIntervals(): IndicatorIntervalRead[] {
+    return this.intervalReads.required();
+  }
+
+  /** Indicators whose bars at other intervals or of other symbols changed, computed again and drawn. */
+  private computeReaders(readers: readonly string[]): void {
+    if (readers.length === 0) return;
+    const data = this.indicatorBars();
+    for (const instanceId of readers) this.indicatorEngine.updateIndicator(instanceId, {}, data);
+    this.announceIndicatorUpdate(0);
+    this.updateViewportAndRender();
+  }
+
+  /** The chart shows another symbol: the bars of its own at other intervals go, and are asked for again. */
+  private forgetOwnIntervals(): void {
+    const readers = this.intervalReads.forgetOwn();
+    this.computeReaders(readers);
+    for (const instanceId of readers) this.requestMissingSymbols(instanceId);
+  }
+
+  /**
    * Ask once for each symbol an indicator just added, changed or computed
    * reads, when the chart hasn't got it (not for symbols other indicators
    * read: one whose fetch failed is asked for again only by an indicator on
@@ -2129,6 +2169,7 @@ export class Chart {
    */
   private requestMissingSymbols(instanceId: string): void {
     for (const symbol of this.symbolRequests.toAsk(instanceId)) this.eventBus.emit('symbolSeriesRequest', { symbol });
+    for (const read of this.intervalReads.toAsk(instanceId)) this.eventBus.emit('intervalSeriesRequest', read);
   }
 
   /**
@@ -2271,6 +2312,7 @@ export class Chart {
     if (!members) return;
     this.eventBus.emit('indicatorRemove', { instanceId });
     this.symbolRequests.forgetUnread();
+    this.intervalReads.forgetUnread();
   }
 
   /** The colours, line widths and opacity an indicator draws with (a copy), or null. */
@@ -3426,7 +3468,10 @@ export class Chart {
     this.takeBackQuote();
     // The book is the last symbol's: its numbers mean nothing to this one's deltas.
     if (this.tradedSymbol !== '') this.forgetBook();
+    // Bars of its own at other intervals were the last symbol's; given before it had a name, they are this one's.
+    const named = this.tradedSymbol !== '';
     this.tradedSymbol = symbol;
+    if (named) this.forgetOwnIntervals();
     // The account is told what a price of this symbol is worth, as the market now set has it.
     this.executionAdapter?.setMultiplier?.(this.marketConfig?.contractMultiplier, symbol);
     if (!this.features.trading) return;

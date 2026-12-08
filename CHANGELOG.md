@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **A script reads inside each bar** (`@tradecanvas/script`, `@tradecanvas/commons`, `@tradecanvas/core`, `@tradecanvas/chart`): `request.lower(interval, setup, { symbol? })` gives each chart bar a list of the values of the bars of a lower interval (`'1m'` on a 15-minute chart) that start in it, in time order: `setup`'s sums run over those bars one after another in a run of their own, a bar with none inside it gets an empty list, every bar does while there are none, and a bar of days or longer holds those of its day, week or month on the exchange's clock. An interval higher than the chart's is an error; a script reads at most 8 (`run.intervals`). The chart asks the app for the bars with `intervalSeriesRequest` (`{ interval, symbol? }`, no symbol for its own) and computes the script again when `chart.setIntervalSeries(interval, bars, symbol?)` gives them or new ones (`getIntervalSeries`, `getRequiredIntervals`); those of its own symbol go when it shows another, and are asked for again. `ChartWidget` fetches them from its adapter as far back as the chart's bars go (at most 100,000), once: the live bar's lower bars are not followed. A script run in a worker says them once the worker ran it. An indicator of your own names the bars it reads with `intervalsOf(config)` and is given them as `context.intervalSeries(interval, symbol?)` (`engine.getIntervalsRead(instanceId)`); `renderPriceChart` takes them as `intervalSeries: [{ interval, symbol?, bars }]`, and `intervalReadKey(interval, symbol?)` names a read.
+
 ## 3.10.0 (2026-12-08)
 
 ### Added

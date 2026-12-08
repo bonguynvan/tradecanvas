@@ -4,6 +4,7 @@ import type {
   IndicatorConfig,
   IndicatorDescriptor,
   IndicatorFill,
+  IndicatorIntervalRead,
   IndicatorLevelLook,
   IndicatorMarkerPosition,
   IndicatorOutput,
@@ -12,7 +13,7 @@ import type {
   OHLCBar,
   TimeFrame,
 } from '@tradecanvas/commons';
-import { fadeBy } from '@tradecanvas/commons';
+import { fadeBy, intervalReadKey } from '@tradecanvas/commons';
 import { IndicatorBase, IndicatorValueMap } from '@tradecanvas/core';
 import type { Script, ScriptInputs, ShapePosition } from './defineScript.js';
 import type { LevelDeclaration, ScriptDeclarations } from './outputs.js';
@@ -36,11 +37,18 @@ function markPosition(position: ShapePosition, overlay: boolean): IndicatorMarke
   return position === 'aboveBar' ? 'top' : 'bottom';
 }
 
-/** A run's options for an instance: its limits, the exchange's clock its days are counted on, and other symbols' bars it reads. */
-export function runOptionsOf(config: IndicatorConfig, limits?: ScriptLimits, symbolSeries?: Readonly<Record<string, readonly OHLCBar[]>>): ScriptRunOptions {
+/** Bars a run reads besides the chart's, by name: other symbols' by symbol, lower intervals' by their read's key. */
+export type SeriesByName = Readonly<Record<string, readonly OHLCBar[]>>;
+
+/**
+ * A run's options for an instance: its limits, the exchange's clock its days
+ * are counted on, and the other symbols' bars and lower intervals' it reads.
+ */
+export function runOptionsOf(config: IndicatorConfig, limits?: ScriptLimits, symbolSeries?: SeriesByName, intervalSeries?: SeriesByName): ScriptRunOptions {
   return {
     ...(limits ? { limits } : {}),
     ...(symbolSeries && Object.keys(symbolSeries).length > 0 ? { symbolSeries } : {}),
+    ...(intervalSeries && Object.keys(intervalSeries).length > 0 ? { intervalSeries } : {}),
     ...(config.exchangeTimeZone ? { exchangeTimeZone: config.exchangeTimeZone } : {}),
     ...(config.sessionStart !== undefined ? { sessionStart: config.sessionStart } : {}),
     ...(config.interval !== undefined ? { interval: config.interval as TimeFrame } : {}),
@@ -59,6 +67,16 @@ export function symbolSeriesOf(symbols: readonly string[], context: IndicatorCom
   for (const symbol of symbols) {
     const bars = context?.symbolSeries(symbol);
     if (bars && bars.length > 0) out[symbol] = bars;
+  }
+  return out;
+}
+
+/** The bars the chart gives at the lower intervals `reads` names, those it has, by their read's key. */
+export function intervalSeriesOf(reads: readonly IndicatorIntervalRead[], context: IndicatorComputeContext | undefined): Record<string, readonly OHLCBar[]> {
+  const out: Record<string, readonly OHLCBar[]> = {};
+  for (const { interval, symbol } of reads) {
+    const bars = context?.intervalSeries?.(interval, symbol);
+    if (bars && bars.length > 0) out[intervalReadKey(interval, symbol)] = bars;
   }
   return out;
 }
@@ -169,14 +187,20 @@ export function describeScript(script: Script<ScriptInputs>): IndicatorDescripto
   };
 }
 
+/** The other symbols and lower intervals a run reads. */
+interface ScriptReads {
+  symbols: readonly string[];
+  intervals: readonly IndicatorIntervalRead[];
+}
+
 /** How many inputs' sets of other symbols an indicator keeps: a set is run again from its setup past it. */
 const MOST_SYMBOL_SETS = 32;
 
 class ScriptIndicator extends IndicatorBase {
   readonly descriptor: IndicatorDescriptor;
-  private readonly runs = new WeakMap<IndicatorOutput, { run: ScriptRun; params: string; chart: string; others: Record<string, readonly OHLCBar[]> }>();
-  /** The other symbols the script reads, by its inputs and what it reads of the chart. */
-  private readonly symbolSets = new Map<string, readonly string[]>();
+  private readonly runs = new WeakMap<IndicatorOutput, { run: ScriptRun; params: string; chart: string; others: SeriesByName; lower: SeriesByName }>();
+  /** The other symbols and lower intervals the script reads, by its inputs and what it reads of the chart. */
+  private readonly readSets = new Map<string, ScriptReads>();
   /** How far back an instance's bars change what is drawn: its inputs may move its plots. */
   private readonly reaches = new WeakMap<IndicatorConfig, number>();
 
@@ -190,28 +214,39 @@ class ScriptIndicator extends IndicatorBase {
 
   /** The other symbols its setup reads for these inputs (`request.security(…, { symbol })`). */
   symbolsOf(config: IndicatorConfig): readonly string[] {
+    return this.readsOf(config).symbols;
+  }
+
+  /** The lower intervals its setup reads for these inputs (`request.lower`). */
+  intervalsOf(config: IndicatorConfig): readonly IndicatorIntervalRead[] {
+    return this.readsOf(config).intervals;
+  }
+
+  private readsOf(config: IndicatorConfig): ScriptReads {
     const key = `${paramsKey(config.params)}|${chartKey(this.descriptor, config)}`;
-    const known = this.symbolSets.get(key);
+    const known = this.readSets.get(key);
     if (known) return known;
-    let symbols: readonly string[] = [];
+    let reads: ScriptReads = { symbols: [], intervals: [] };
     try {
-      symbols = new ScriptRun(this.script, config.params, runOptionsOf(config, this.options.limits)).symbols;
+      const run = new ScriptRun(this.script, config.params, runOptionsOf(config, this.options.limits));
+      reads = { symbols: run.symbols, intervals: run.intervals };
     } catch {
       // A setup that throws reads nothing: its run says why where it is drawn.
     }
-    if (this.symbolSets.size >= MOST_SYMBOL_SETS) this.symbolSets.clear();
-    this.symbolSets.set(key, symbols);
-    return symbols;
+    if (this.readSets.size >= MOST_SYMBOL_SETS) this.readSets.clear();
+    this.readSets.set(key, reads);
+    return reads;
   }
 
   calculate(data: DataSeries, config: IndicatorConfig, context?: IndicatorComputeContext): IndicatorOutput {
     const others = symbolSeriesOf(this.symbolsOf(config), context);
+    const lower = intervalSeriesOf(this.intervalsOf(config), context);
     // Days counted on the exchange's clock, from its trading day's start: a daily interval's bars as the chart's.
-    const run = new ScriptRun(this.script, config.params, runOptionsOf(config, this.options.limits, others));
+    const run = new ScriptRun(this.script, config.params, runOptionsOf(config, this.options.limits, others, lower));
     run.load(data);
     const output: IndicatorOutput = { values: new IndicatorValueMap(), series: new Array(data.length).fill(null), meta: {} };
     this.writeFrom(output, data, run, 0);
-    this.runs.set(output, { run, params: paramsKey(config.params), chart: chartKey(this.descriptor, config), others });
+    this.runs.set(output, { run, params: paramsKey(config.params), chart: chartKey(this.descriptor, config), others, lower });
     this.reaches.set(config, reachBack(run.declarations));
     return output;
   }
@@ -224,6 +259,8 @@ class ScriptIndicator extends IndicatorBase {
     if (!entry || moved || entry.params !== paramsKey(config.params) || !this.canResume(data, prev, from)) return null;
     // Other symbols' bars changed: their bars are read whole, so the run starts again.
     if (!sameSymbolSeries(entry.others, symbolSeriesOf(entry.run.symbols, context))) return null;
+    // So are lower intervals' bars.
+    if (!sameSymbolSeries(entry.lower, intervalSeriesOf(entry.run.intervals, context))) return null;
     const { run } = entry;
     if (from < run.length - 1 || data.length < run.length) return null;
     const before = run.length;
