@@ -127,6 +127,8 @@ export class ScriptDrawings {
   private readonly limits: Record<Kind, number>;
   /** The id of the shape a handle is of. */
   private readonly ids = new WeakMap<object, number>();
+  /** The handle of each shape kept, by its id: what `all` lists. */
+  private readonly handles = new Map<number, object>();
   private nextId = 0;
   private undo: (() => void)[] = [];
 
@@ -200,7 +202,24 @@ export class ScriptDrawings {
       cell: (column, row, cell) => this.setCell(id, column, row, cell),
       clear: (column, row, toColumn = column, toRow = row) => this.clearCells(id, column, row, toColumn, toRow),
     };
+    this.handles.set(id, table);
     return table;
+  }
+
+  /**
+   * The handles of the shapes of a kind still kept, oldest first: those the
+   * script has not taken away, and the limit has not let go (Pine's
+   * `label.all`). A tick's shapes are those of its own run only.
+   */
+  all(kind: 'table'): TableHandle[];
+  all(kind: 'label'): DrawingHandle<LabelProps>[];
+  all(kind: 'line'): DrawingHandle<LineProps>[];
+  all(kind: 'box'): DrawingHandle<BoxProps>[];
+  all(kind: 'polyline'): DrawingHandle<PolylineProps>[];
+  all(kind: 'lineFill'): DrawingHandle<LineFillProps>[];
+  all(kind: Kind): object[] {
+    if (!Object.hasOwn(this.order, kind)) throw new Error(`no shape is a ${String(kind)}`);
+    return this.order[kind].map((id) => this.handles.get(id) as object);
   }
 
   /** The shapes kept, in the order made. */
@@ -240,6 +259,10 @@ export class ScriptDrawings {
       remove: () => this.remove(id),
     };
     this.ids.set(handle, id);
+    this.handles.set(id, handle);
+    this.record(() => {
+      this.handles.delete(id);
+    });
     return handle;
   }
 
@@ -259,9 +282,12 @@ export class ScriptDrawings {
     const ids = this.order[before.kind];
     const at = ids.indexOf(id);
     if (at >= 0) ids.splice(at, 1);
+    const handle = this.handles.get(id);
+    this.handles.delete(id);
     this.record(() => {
       this.items.set(id, before);
       if (at >= 0) ids.splice(at, 0, id);
+      if (handle) this.handles.set(id, handle);
     });
     if (before.kind !== 'line') return;
     for (const fill of [...this.order.lineFill]) if ((this.items.get(fill) as KeptFill).between.includes(id)) this.remove(fill);

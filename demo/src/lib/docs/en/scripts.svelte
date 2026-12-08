@@ -165,6 +165,8 @@ run.output.plots[0].values`}</code></pre>
   <code>polyline({'{'} points, curved, closed, fill {'}'})</code> is a line through many points (10,000 at most;
   <code>maxPolylines</code>, 100 at most), and
   <code>fill(a, b, {'{'} color {'}'})</code> fills the space between two lines, following them.
+  <code>all('label')</code> (or <code>'line'</code>, <code>'box'</code>, <code>'polyline'</code>, <code>'lineFill'</code>,
+  <code>'table'</code>) lists the handles of the shapes of a kind still kept, oldest first.
   <code>table({'{'} position: 'top-right', columns: 2, rows: 3 {'}'})</code> is a table in a place of the pane:
   <code>cell(column, row, {'{'} text, color, textColor, size, align, columnSpan {'}'})</code> sets a cell (set again, it
   keeps what is not said) and <code>clear()</code> empties them. A table keeps clear of the legend, and so does a label
