@@ -114,6 +114,59 @@ describe('request.lower', () => {
     expect(plotted(r, 1)[9]).toBe(49);
   });
 
+  it('takes the live bar’s new lower bars as they come, without running those before again', () => {
+    let runs = 0;
+    const counting = defineScript({
+      id: 'counting',
+      name: 'Counting',
+      setup({ plot, request }) {
+        const inside = request.lower('1m', () => (b) => {
+          runs++;
+          return b.volume;
+        });
+        const most = plot('Most');
+        return (b) => {
+          const values = inside(b);
+          most.set(values.length > 0 ? Math.max(...values) : Number.NaN);
+        };
+      },
+    });
+    const r = run(counting as never, own(MINUTES.slice(0, 47)));
+    expect(plotted(r, 0)[9]).toBe(46);
+    const before = runs;
+    expect(r.followIntervals(own(MINUTES.slice(0, 49)))).toBe(true);
+    r.tick(CHART[9]);
+    expect(plotted(r, 0)[9]).toBe(48);
+    // The two new minutes, each closing the one before it as a run's next bar does.
+    expect(runs - before).toBe(4);
+  });
+
+  it('runs the lower bar still forming again with its new values, its sums from the bar before it', () => {
+    const r = run(reading('1m', {}, true), own(MINUTES.slice(0, 47)));
+    const forming = (close: number) => [...MINUTES.slice(0, 46), { ...MINUTES[46], close }];
+    expect(r.followIntervals(own(forming(1000)))).toBe(true);
+    r.tick(CHART[9]);
+    expect(r.followIntervals(own(forming(2000)))).toBe(true);
+    r.tick(CHART[9]);
+    expect(plotted(r, 1)[9]).toBe((MINUTES[45].close + 2000) / 2);
+  });
+
+  it('cannot follow bars that changed before the last lower bar it ran, or went', () => {
+    const changed = MINUTES.map((b, i) => (i === 10 ? { ...b, volume: 99 } : b));
+    expect(run(reading('1m'), own(MINUTES)).followIntervals(own(changed))).toBe(false);
+    expect(run(reading('1m'), own(MINUTES)).followIntervals(own(MINUTES.slice(0, 49)))).toBe(false);
+    expect(run(reading('1m'), own(MINUTES)).followIntervals({})).toBe(false);
+    expect(run(reading('1m'), own(MINUTES)).followIntervals(own(MINUTES))).toBe(true);
+  });
+
+  it('cannot follow bars that change or come in a chart bar before the live one', () => {
+    // Bar 8 holds minutes 40 to 44; the live bar 9 none yet.
+    expect(run(reading('1m'), own(MINUTES.slice(0, 44))).followIntervals(own(MINUTES.slice(0, 47)))).toBe(false);
+    expect(run(reading('1m'), own(MINUTES.slice(0, 45))).followIntervals(own(MINUTES.slice(0, 47)))).toBe(true);
+    // Bars given for the first time, the chart's bars run without them.
+    expect(run(reading('1m'), {}).followIntervals(own(MINUTES))).toBe(false);
+  });
+
   it('refuses an interval higher than the chart’s, and one it cannot read', () => {
     expect(run(reading('15m'), {}).errors[0]?.message).toMatch(/request\.lower\('15m'\) reads a lower interval than the chart's/);
     expect(() => new ScriptRun(reading('7x' as TimeFrame))).toThrow(/'7x' is no interval/);
@@ -130,5 +183,16 @@ describe('request.lower', () => {
     const output = indicator.calculate(CHART, config, context);
     const fewer = { ...context, intervalSeries: () => MINUTES.slice(0, 5) };
     expect(indicator.update?.(CHART, config, output, 9, fewer)).toBeNull();
+  });
+
+  it('is computed again on its live bar, not from the start, when its lower bars go on', () => {
+    const indicator = scriptIndicator(reading('1m'));
+    const config = { id: 'lower', instanceId: 'l', params: {}, interval: '5m' };
+    const given = (bars: readonly OHLCBar[]) => ({ symbolSeries: () => undefined, intervalSeries: () => bars });
+    const output = indicator.calculate(CHART, config, given(MINUTES.slice(0, 47)));
+    expect(output.series?.[9]?.p1).toBe(46);
+    const next = indicator.update?.(CHART, config, output, 9, given(MINUTES));
+    expect(next).toBe(output);
+    expect(next?.series?.[9]?.p1).toBe(49);
   });
 });

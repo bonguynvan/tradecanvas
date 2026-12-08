@@ -1,9 +1,10 @@
-import type { IndicatorValue } from '@tradecanvas/commons';
+import type { IndicatorValue, OHLCBar } from '@tradecanvas/commons';
 import type { Script, ScriptInputs } from '../defineScript.js';
 import { lineOf } from '../errorLine.js';
 import { describeScript } from '../scriptIndicator.js';
 import { aheadOf, firstChanged, pointAt } from '../points.js';
 import { ScriptRun } from '../ScriptRun.js';
+import { withLowerTail, type LowerTail } from '../securityLower.js';
 import type { DescribeRequest, LoadRequest, PatchResponse, ScriptWorkerRequest, ScriptWorkerResponse } from './messages.js';
 
 /** How the worker answers. */
@@ -71,6 +72,8 @@ export function createScriptHandler(
 ): (request: ScriptWorkerRequest) => void {
   const byId = new Map(scripts.map((script) => [script.id, script]));
   const runs = new Map<number, ScriptRun>();
+  /** The bars at lower intervals each run was given, and those that went on since. */
+  const lowerBars = new Map<number, Record<string, readonly OHLCBar[]>>();
   const fail = (run: number, seq: number, error: unknown) => post({ type: 'failed', run, seq, message: messageOf(error), ...lineOf(error) });
   const { resolve } = options;
   let made: { source: string; id: string; script: Script<ScriptInputs> } | null = null;
@@ -87,17 +90,34 @@ export function createScriptHandler(
     return made.script;
   };
 
+  /**
+   * A run's lower intervals' bars with the tails sent in place of theirs.
+   * One the run cannot follow (bars of a chart bar before the live one) runs
+   * its bars again with them: true then, and every point is answered.
+   */
+  const followLower = (id: number, run: ScriptRun, tails: Record<string, LowerTail>): boolean => {
+    const held = { ...(lowerBars.get(id) ?? {}) };
+    for (const [key, tail] of Object.entries(tails)) held[key] = withLowerTail(held[key] ?? [], tail);
+    lowerBars.set(id, held);
+    if (run.followIntervals(held)) return false;
+    run.load(run.bars);
+    return true;
+  };
+
   return (request) => {
     if (request.type === 'drop') {
       runs.delete(request.run);
+      lowerBars.delete(request.run);
       return;
     }
     if (request.type === 'load') {
       runs.delete(request.run);
+      lowerBars.delete(request.run);
       try {
         const run = new ScriptRun(scriptOf(request), request.params, request.options);
         run.load(request.bars);
         runs.set(request.run, run);
+        lowerBars.set(request.run, { ...(request.options.intervalSeries ?? {}) });
         post({ ...patchOf(request.run, request.seq, run, 0, 0), symbols: [...run.symbols], intervals: run.intervals.map((read) => ({ ...read })) });
       } catch (error) {
         fail(request.run, request.seq, error);
@@ -117,12 +137,14 @@ export function createScriptHandler(
     // A new bar closes the one before, which runs again.
     const before = run.length;
     try {
+      const reloaded = request.intervals ? followLower(request.run, run, request.intervals) : false;
       if (request.type === 'tick') run.tick(request.bar);
       else run.next(request.bar);
-      post(patchOf(request.run, request.seq, run, Math.max(0, before - 1), before));
+      post(reloaded ? patchOf(request.run, request.seq, run, 0, 0) : patchOf(request.run, request.seq, run, Math.max(0, before - 1), before));
     } catch (error) {
       // Always an answer: the page waits for one in order.
       runs.delete(request.run);
+      lowerBars.delete(request.run);
       fail(request.run, request.seq, error);
     }
   };

@@ -219,7 +219,9 @@ calculate(data, config, context) {
   One that reads bars at other intervals, of the chart's symbol or another, names them in
   <code>intervalsOf(config)</code> (<code>{'{'} interval, symbol? {'}'}</code> each). The chart asks for them
   (<code>intervalSeriesRequest</code>), passes them as <code>context.intervalSeries(interval, symbol?)</code>, and
-  computes the instance again when <code>chart.setIntervalSeries</code> gives them.
+  computes the instance again when <code>chart.setIntervalSeries</code> gives them. Bars that go on from those
+  (<code>chart.updateIntervalSeries</code>, the live bar's) call <code>update</code> on the chart's last bar instead,
+  with the new bars in the context: compare them with those you computed with, and return null to be computed in full.
 </p>
 <pre><code>{`intervalsOf() { return [{ interval: '1m' }] },
 calculate(data, config, context) {
