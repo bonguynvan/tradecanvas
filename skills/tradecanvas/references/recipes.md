@@ -1483,7 +1483,9 @@ What happens inside each bar is read with `request.lower(interval, setup,
 { symbol? })`: a list of the values of the lower interval's bars that start in
 the chart's bar. The chart asks for those bars with `intervalSeriesRequest`
 (no `symbol`: the chart's own) and runs the script again when
-`setIntervalSeries` gives them; `ChartWidget` fetches them by itself:
+`setIntervalSeries` gives them. `updateIntervalSeries` gives the live bar's
+lower bars as they form (those from the first one's time on are replaced), and
+the script runs only its live bar again. `ChartWidget` does both by itself:
 
 ```ts
 import { BinanceAdapter, type Chart } from '@tradecanvas/chart';

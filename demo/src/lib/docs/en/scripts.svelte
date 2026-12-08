@@ -267,15 +267,24 @@ setup({ inputs, plot, request }) {
   The lower bars are the app's, as another symbol's are: the chart asks for them with
   <code>intervalSeriesRequest</code> (<code>{'{'} interval, symbol? {'}'}</code>, no symbol for the chart's own) and runs
   the script again when <code>chart.setIntervalSeries(interval, bars, symbol?)</code> gives them, and when it gives
-  them again. The chart's own symbol's go when it shows another, and are asked for again. <code>ChartWidget</code>
-  fetches them from its data adapter, as far back as the chart's bars go (at most 100,000), once: the live bar's
-  minutes are not followed as they come. Give them again to follow them.
+  them again. The chart's own symbol's go when it shows another, and are asked for again.
+</p>
+<p>
+  The live bar's lower bars come with <code>chart.updateIntervalSeries(interval, bars, symbol?)</code>: the bar still
+  forming with its latest values, and those after it, which take the place of the bars held from the first one's
+  time on. The script runs only the chart's live bar again, its lower run going on from the last lower bar it ran; a
+  lower bar before that one that changed, or one that changed or came in a chart bar before the live one, runs it
+  from the start. <code>ChartWidget</code> does both from its data
+  adapter: it fetches the bars as far back as the chart's bars go (at most 100,000), then, while the chart's live bar
+  moves, the live bar's lower bars again, at most every 5 seconds. A quiet market and a replay fetch nothing.
 </p>
 <pre><code>{`chart.on('intervalSeriesRequest', async ({ payload }) => {
   const symbol = payload.symbol ?? chart.getSymbol()
   chart.setIntervalSeries(payload.interval, await adapter.fetchHistory(symbol, payload.interval, 5000), payload.symbol)
 })
-chart.getRequiredIntervals()   // what to fetch again`}</code></pre>
+chart.getRequiredIntervals()   // what to fetch again
+// the live bar's minutes, as they form: from the last one given on
+chart.updateIntervalSeries('1m', await adapter.fetchHistory(chart.getSymbol(), '1m', 3))`}</code></pre>
 
 <h2>Limits</h2>
 <p>

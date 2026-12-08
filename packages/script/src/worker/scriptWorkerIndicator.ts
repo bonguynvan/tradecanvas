@@ -16,6 +16,7 @@ import type { ScriptError } from '../outputs.js';
 import { chartKey, describeScript, intervalSeriesOf, paramsKey, runOptionsOf, sameSymbolSeries, symbolSeriesOf, type SeriesByName } from '../scriptIndicator.js';
 import type { PatchResponse, ScriptWorkerRequest } from './messages.js';
 import { readRunAnswer, type Awaited } from './readResponse.js';
+import { lowerTailOf, type LowerTail } from '../securityLower.js';
 
 /** How long a request may go unanswered by default, in ms. */
 const DEFAULT_TIMEOUT_MS = 5000;
@@ -94,6 +95,17 @@ function keyOf(config: IndicatorConfig, descriptor: IndicatorDescriptor): string
 /** Other symbols' bars as plain bars, as the worker is sent the chart's. */
 function copiedSeries(others: SeriesByName): Record<string, OHLCBar[]> {
   return Object.fromEntries(Object.entries(others).map(([symbol, bars]) => [symbol, bars.map((bar) => ({ ...bar }))]));
+}
+
+/** Each lower interval's bars from the last one the run was given on, where only they changed or came; null where an older one changed or bars went. */
+function lowerTailsOf(before: SeriesByName, after: SeriesByName): Record<string, LowerTail> | null {
+  const tails: Record<string, LowerTail> = {};
+  for (const key of new Set([...Object.keys(before), ...Object.keys(after)])) {
+    const tail = lowerTailOf(before[key] ?? [], after[key] ?? []);
+    if (tail === undefined) return null;
+    if (tail) tails[key] = { from: tail.from, bars: tail.bars.map((bar) => ({ ...bar })) };
+  }
+  return tails;
 }
 
 /** Whether two series hold the same bars. */
@@ -222,16 +234,22 @@ class ScriptWorkerIndicator extends IndicatorBase {
     if (!entry || entry.output !== prev || entry.stopped || entry.key !== this.keyOf(config) || entry.bars !== data || entry.sent === '') return null;
     // Other symbols' bars changed: the full computation that follows loads them.
     if (!sameSymbolSeries(entry.others, symbolSeriesOf(entry.symbols, context))) return null;
-    if (!sameSymbolSeries(entry.lower, intervalSeriesOf(entry.intervals, context))) return null;
     if (from < entry.length - 1 || from > entry.length || data.length < entry.length) {
       // An older bar changed, or bars went missing: the full computation that follows loads them again.
       entry.sent = '';
       return null;
     }
+    // Lower intervals' bars that went on as the live bar did go with it; others load the run again.
+    const lower = intervalSeriesOf(entry.intervals, context);
+    const tails = sameSymbolSeries(entry.lower, lower) ? {} : lowerTailsOf(entry.lower, lower);
+    // No bar to send them with: the full computation loads them.
+    if (!tails || (Object.keys(tails).length > 0 && from >= data.length)) return null;
+    entry.lower = lower;
     for (let i = from; i < data.length; i++) {
       const type = i === entry.length - 1 ? 'tick' : 'next';
       if (type === 'next') entry.length = i + 1;
-      this.send(entry, { type, run: entry.run, seq: this.nextSeq++, bar: data[i] }, entry.length);
+      const intervals = i === from && Object.keys(tails).length > 0 ? { intervals: tails } : {};
+      this.send(entry, { type, run: entry.run, seq: this.nextSeq++, bar: data[i], ...intervals }, entry.length);
     }
     resized(prev, data.length);
     entry.sent = sentOf(data);

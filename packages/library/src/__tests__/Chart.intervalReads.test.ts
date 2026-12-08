@@ -69,6 +69,40 @@ describe('bars at another interval an indicator reads', () => {
     expect(asked).toHaveLength(1);
   });
 
+  it('go on from those given, and the indicator runs its live bar again with them', () => {
+    const updates: number[] = [];
+    let calculated = 0;
+    class Following extends Inside {
+      override readonly descriptor = { ...new Inside().descriptor, id: 'following' };
+      override calculate(data: DataSeries, config: IndicatorConfig, context?: IndicatorComputeContext): IndicatorOutput {
+        calculated++;
+        return super.calculate(data, config, context);
+      }
+      update(data: DataSeries, config: IndicatorConfig, _prev: IndicatorOutput, from: number, context?: IndicatorComputeContext): IndicatorOutput {
+        updates.push(from);
+        return super.calculate(data, config, context);
+      }
+    }
+    chart.registerIndicator(new Following());
+    const id = chart.addIndicator('following')!;
+    chart.setIntervalSeries('1m', minutes.slice(0, 57));
+    expect(values(id)[11]).toBe(56);
+    calculated = 0;
+    // The minute still forming with new values, and the two after it; one older than the first held stays.
+    chart.updateIntervalSeries('1m', [bar(T0 + 56 * MINUTE, 100, 90), bar(T0 + 57 * MINUTE, 100, 91), bar(T0 + 58 * MINUTE, 100, 92)]);
+    const held = chart.getIntervalSeries('1m')!;
+    expect(held).toHaveLength(59);
+    expect(held[55].volume).toBe(55);
+    expect(held[56].volume).toBe(90);
+    expect(values(id)[11]).toBe(92);
+    expect(updates).toEqual([11]);
+    expect(calculated).toBe(0);
+    // Bars no indicator reads, or none to take: nothing is computed.
+    chart.updateIntervalSeries('5m', [bar(T0, 1)]);
+    chart.updateIntervalSeries('1m', []);
+    expect(updates).toEqual([11]);
+  });
+
   it("keep another symbol's apart from the chart's own", () => {
     const asked = asking();
     const id = chart.addIndicator('inside', { symbol: 'ETH' })!;

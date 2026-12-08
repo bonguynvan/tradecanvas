@@ -1,4 +1,4 @@
-import type { DataSeries, IndicatorIntervalRead, TimeFrame } from '@tradecanvas/commons';
+import type { DataSeries, IndicatorIntervalRead, OHLCBar, TimeFrame } from '@tradecanvas/commons';
 import { intervalReadKey } from '@tradecanvas/commons';
 import { SymbolSeriesStore, type IndicatorEngine } from '@tradecanvas/core';
 import { SymbolRequests, type SymbolReaders } from './SymbolRequests.js';
@@ -40,6 +40,26 @@ export class IntervalReads {
   set(interval: TimeFrame, bars: DataSeries | null, symbol?: string): string[] {
     const key = intervalReadKey(interval, symbol);
     this.store.set(key, bars);
+    this.requests.given(key);
+    return this.requests.readersOf(key);
+  }
+
+  /**
+   * Bars that go on from those given: in time order, those from the first
+   * one's time on take the place of the ones held (of two with one time,
+   * the later given). The indicators that read them, to compute again.
+   */
+  update(interval: TimeFrame, bars: readonly OHLCBar[], symbol?: string): string[] {
+    if (bars.length === 0) return [];
+    const key = intervalReadKey(interval, symbol);
+    const tail: OHLCBar[] = [];
+    for (const bar of [...bars].sort((a, b) => a.time - b.time)) {
+      if (tail.length > 0 && tail[tail.length - 1].time === bar.time) tail[tail.length - 1] = bar;
+      else tail.push(bar);
+    }
+    const from = tail[0].time;
+    const held = this.store.get(key) ?? [];
+    this.store.set(key, [...held.filter((bar) => bar.time < from), ...tail]);
     this.requests.given(key);
     return this.requests.readersOf(key);
   }

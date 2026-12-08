@@ -1,6 +1,7 @@
 import type { IndicatorDescriptor, IndicatorDrawing, IndicatorIntervalRead, IndicatorValue, OHLCBar } from '@tradecanvas/commons';
 import type { ScriptError } from '../outputs.js';
 import type { ScriptRunOptions } from '../ScriptRun.js';
+import type { LowerTail } from '../securityLower.js';
 
 /** Run a script over all of `bars`, as a run of its own (`run`); one with that number before is dropped. */
 export interface LoadRequest {
@@ -30,6 +31,12 @@ export interface BarRequest {
   run: number;
   seq: number;
   bar: OHLCBar;
+  /**
+   * Lower intervals' bars that went on, by their read's key: each the bars
+   * from the last one the run was given on, which take the place of those
+   * held from `from` on before the bar runs.
+   */
+  intervals?: Record<string, LowerTail>;
 }
 
 /** Forget a run. */
