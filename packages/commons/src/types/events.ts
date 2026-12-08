@@ -100,6 +100,8 @@ export type ChartEventType =
   /** An alert reached its `expiresAt` without firing. */
   | 'alertExpired'
   | 'symbolSeriesRequest'
+  /** An indicator reads bars at another interval the chart has not got: give them with `setIntervalSeries`. */
+  | 'intervalSeriesRequest'
   /** A replay step: the bar forming, when it opened, and up to when the replay has shown. */
   | 'replayStep'
   /** A replay started playing, paused or ended. */
@@ -607,6 +609,12 @@ export interface ChartEventMap {
   alertExpired: AlertPayload;
   /** An indicator reads a symbol the chart has no bars of: give them with `setSymbolSeries`. */
   symbolSeriesRequest: { symbol: string };
+  /**
+   * An indicator reads bars at another interval the chart has not got: the
+   * chart's own symbol's (`symbol` unset) or another's. Give them with
+   * `setIntervalSeries`.
+   */
+  intervalSeriesRequest: { interval: import('./ohlc.js').TimeFrame; symbol?: string };
   replayStep: ReplayStepPayload;
   replayState: { state: 'playing' | 'paused' | 'stopped' };
   replayComplete: { barIndex: number; time: number };

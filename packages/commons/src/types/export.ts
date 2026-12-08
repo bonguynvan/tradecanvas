@@ -181,6 +181,13 @@ export interface PriceChartOptions
    */
   symbolSeries?: Record<string, DataSeries>;
   /**
+   * Bars at other intervals, of the chart's symbol or of `symbol`, for the
+   * indicators that read them (scripts' `request.lower`, plugins'
+   * `intervalsOf`): what `chart.setIntervalSeries()` gives a chart on a
+   * page. An indicator whose bars are not here reads none.
+   */
+  intervalSeries?: { interval: TimeFrame; symbol?: string; bars: DataSeries }[];
+  /**
    * The times (ms) of the first and the last bar on view, as
    * `chart.setVisibleRange()` takes them. With none, every bar is on view
    * when they fit and the newest ones when they do not, as

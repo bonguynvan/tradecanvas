@@ -399,3 +399,48 @@ describe('a script run in a worker that reads another symbol', () => {
     expect(() => readRunAnswer({ ...answer, symbols: Array.from({ length: 41 }, (_, i) => `S${i}`) }, { run: 1, seq: 1, bars: 0 })).toThrow(/it\.symbols/);
   });
 });
+
+describe('a script run in a worker that reads a lower interval', () => {
+  const MINUTES = seededBars(1500, 7).map((bar, i) => ({ ...bar, time: BARS[0].time + i * 60_000 }));
+  const inside = defineScript({
+    id: 'inside',
+    name: 'Inside',
+    setup({ plot, request }) {
+      const volumes = request.lower('1m', () => (bar) => bar.volume);
+      const line = plot('Most');
+      return (bar) => {
+        const got = volumes(bar);
+        line.set(got.length > 0 ? Math.max(...got) : Number.NaN);
+      };
+    },
+  });
+  const config: IndicatorConfig = { id: 'inside', instanceId: 'i1', params: {}, interval: '5m' };
+  const context = (bars: OHLCBar[] | undefined) => ({ symbolSeries: () => undefined, intervalSeries: (interval: string) => (interval === '1m' ? bars : undefined) });
+
+  it('says the lower intervals its run read once the worker answered, and loads again with their bars', async () => {
+    const worker = new InProcessWorker([inside]);
+    const plugin = scriptWorkerIndicator(inside, { spawn: () => worker });
+    plugin.connect!(hostOf().host);
+    expect(plugin.intervalsOf?.(config)).toEqual([]);
+    plugin.calculate(BARS, config, context(undefined));
+    await settle();
+    expect(plugin.intervalsOf?.(config)).toEqual([{ interval: '1m' }]);
+    plugin.calculate(BARS, config, context(MINUTES));
+    await settle();
+    const out = plugin.calculate(BARS, config, context(MINUTES));
+    expect(valuesOf(out)).toEqual(valuesOf(scriptIndicator(inside).calculate(BARS, config, context(MINUTES))));
+    expect(worker.sent.filter((m) => m.type === 'load')).toHaveLength(2);
+    expect(plugin.update?.(BARS, config, out, 299, context(MINUTES.slice(0, 100)))).toBeNull();
+  });
+
+  it('refuses a worker that names a lower interval it cannot read', async () => {
+    const { readRunAnswer } = await import('../worker/readResponse.js');
+    const answer = { type: 'patch', run: 1, seq: 1, from: 0, points: [], palette: [], drawings: [], errors: [] };
+    const asked = { run: 1, seq: 1, bars: 0 };
+    expect(readRunAnswer({ ...answer, intervals: [{ interval: '1m' }, { interval: '5m', symbol: 'ETH' }] }, asked)).toMatchObject({ intervals: [{ interval: '1m' }, { interval: '5m', symbol: 'ETH' }] });
+    expect(() => readRunAnswer({ ...answer, intervals: [{ interval: '7x' }] }, asked)).toThrow(/it\.intervals\[0\]\.interval/);
+    expect(() => readRunAnswer({ ...answer, intervals: [{ interval: '0m' }] }, asked)).toThrow(/it\.intervals\[0\]\.interval/);
+    expect(() => readRunAnswer({ ...answer, intervals: [{ interval: '1m', symbol: 7 }] }, asked)).toThrow(/it\.intervals\[0\]\.symbol/);
+    expect(() => readRunAnswer({ ...answer, intervals: Array.from({ length: 9 }, () => ({ interval: '1m' })) }, asked)).toThrow(/it\.intervals/);
+  });
+});

@@ -1,4 +1,4 @@
-import type { IndicatorDescriptor, IndicatorDrawing, IndicatorValue, OHLCBar } from '@tradecanvas/commons';
+import type { IndicatorDescriptor, IndicatorDrawing, IndicatorIntervalRead, IndicatorValue, OHLCBar } from '@tradecanvas/commons';
 import type { ScriptError } from '../outputs.js';
 import type { ScriptRunOptions } from '../ScriptRun.js';
 
@@ -56,6 +56,8 @@ export interface PatchResponse {
   errors: ScriptError[];
   /** A load's answer: the other symbols the run reads (`request.security(…, { symbol })`), whose bars the chart is to give. */
   symbols?: string[];
+  /** A load's answer: the lower intervals the run reads (`request.lower`), whose bars the chart is to give. */
+  intervals?: IndicatorIntervalRead[];
 }
 
 /** What a script made of a source draws. */

@@ -33,6 +33,7 @@ export type {
 export { ScriptRun } from './ScriptRun.js';
 export type { ScriptRunOptions, UpdateKind } from './ScriptRun.js';
 export type { SecurityOptions, SecuritySetup, SecuritySetupApi } from './security.js';
+export type { LowerOptions } from './securityLower.js';
 export type {
   AlertConditionDeclaration,
   AlertConditionOutput,

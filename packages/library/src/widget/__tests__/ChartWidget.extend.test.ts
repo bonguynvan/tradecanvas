@@ -76,6 +76,11 @@ class FakeChart {
   getChartTypeOptions(): unknown { return this.chartTypeOptions; }
   required: string[] = [];
   getRequiredSymbols(): string[] { return this.required; }
+  atIntervals = new Map<string, unknown>();
+  setIntervalSeries(interval: string, bars: unknown, symbol?: string): void { this.atIntervals.set(`${symbol ?? ''}@${interval}`, bars); }
+  getIntervalSeries(interval: string, symbol?: string): unknown { return this.atIntervals.get(`${symbol ?? ''}@${interval}`) ?? null; }
+  requiredIntervals: { interval: string; symbol?: string }[] = [];
+  getRequiredIntervals(): { interval: string; symbol?: string }[] { return this.requiredIntervals; }
   replays: Record<string, unknown>[] = [];
   replayStart(config: Record<string, unknown>): void { this.replays.push(config); this.replaying = true; }
   replaying = false;
@@ -655,6 +660,58 @@ describe('ChartWidget comparing with another symbol', () => {
     await new Promise((r) => setTimeout(r, 0));
     expect(fake.series.get('BBB')).toBe(bars);
     expect(adapter.fetchHistory).toHaveBeenLastCalledWith('BBB', '1h', expect.any(Number));
+  });
+
+  it('fetches the bars at another interval an indicator reads, of the chart’s symbol or another', async () => {
+    const own = { ...adapter, fetchHistory: vi.fn(async () => bars) };
+    widget = new ChartWidget(host, { symbol: 'AAA', watchlist: false, adapter: own as never, timeframe: '1h' });
+    const fake = FakeChart.last;
+    fake.emit('intervalSeriesRequest', { interval: '1m' });
+    fake.emit('intervalSeriesRequest', { interval: '5m', symbol: 'BBB' });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(fake.atIntervals.get('@1m')).toBe(bars);
+    expect(fake.atIntervals.get('BBB@5m')).toBe(bars);
+    const calls = own.fetchHistory.mock.calls as unknown as [string, string, number][];
+    expect(calls.find(([symbol, tf]) => symbol === 'AAA' && tf === '1m')).toBeDefined();
+    // As far back as the chart's bars go: sixty minutes to each of its hours.
+    const depth = calls.find(([symbol]) => symbol === 'BBB')![2];
+    expect(depth).toBeGreaterThanOrEqual(12 * 500);
+  });
+
+  it('drops bars at another interval of the chart’s symbol that come after it shows another', async () => {
+    let release: () => void = () => {};
+    const own = { ...adapter, fetchHistory: vi.fn((symbol: string, tf: string) => (tf === '1m' && symbol === 'AAA' ? new Promise((r) => { release = () => r(bars); }) : Promise.resolve(bars))) };
+    widget = new ChartWidget(host, { symbol: 'AAA', watchlist: false, adapter: own as never, timeframe: '1h' });
+    const fake = FakeChart.last;
+    fake.emit('intervalSeriesRequest', { interval: '1m' });
+    await widget.setSymbol('CCC');
+    release();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(fake.atIntervals.has('@1m')).toBe(false);
+  });
+
+  it('keeps another symbol’s bars at another interval that come after the chart shows another symbol', async () => {
+    let release: () => void = () => {};
+    const own = { ...adapter, fetchHistory: vi.fn((symbol: string) => (symbol === 'BBB' ? new Promise((r) => { release = () => r(bars); }) : Promise.resolve(bars))) };
+    widget = new ChartWidget(host, { symbol: 'AAA', watchlist: false, adapter: own as never, timeframe: '1h' });
+    const fake = FakeChart.last;
+    fake.emit('intervalSeriesRequest', { interval: '1m', symbol: 'BBB' });
+    await widget.setSymbol('CCC');
+    release();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(fake.atIntervals.get('BBB@1m')).toBe(bars);
+  });
+
+  it('fetches a read at another interval once while it is on its way, however often it is asked for', async () => {
+    const own = { ...adapter, fetchHistory: vi.fn(async () => bars) };
+    widget = new ChartWidget(host, { symbol: 'AAA', watchlist: false, adapter: own as never, timeframe: '1h' });
+    const fake = FakeChart.last;
+    fake.requiredIntervals = [{ interval: '1m' }];
+    fake.emit('intervalSeriesRequest', { interval: '1m' });
+    await widget.comparing.refetchCompares();
+    await new Promise((r) => setTimeout(r, 0));
+    const calls = own.fetchHistory.mock.calls as unknown as [string, string][];
+    expect(calls.filter(([symbol, tf]) => symbol === 'AAA' && tf === '1m')).toHaveLength(1);
   });
 
   /** An adapter that answers BBB with `answer`, and anything else with the bars. */

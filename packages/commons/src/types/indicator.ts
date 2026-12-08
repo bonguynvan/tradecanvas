@@ -1,4 +1,4 @@
-import type { DataSeries } from './ohlc.js';
+import type { DataSeries, TimeFrame } from './ohlc.js';
 import type { Rect, ViewportState } from './rendering.js';
 import type { LineStyle } from './chart.js';
 import type { BuiltInIndicators } from './builtInIndicators.js';
@@ -666,6 +666,17 @@ export interface ResolvedIndicatorStyle {
   plots?: Record<string, IndicatorPlotStyle>;
 }
 
+/**
+ * Bars an indicator reads at an interval of its own: the chart's symbol, or
+ * `symbol`, cut into `interval` (a lower one than the chart's, to read what
+ * happens inside each of its bars).
+ */
+export interface IndicatorIntervalRead {
+  interval: TimeFrame;
+  /** Another symbol's bars; unset: the chart's own symbol. */
+  symbol?: string;
+}
+
 /** What an indicator is given to compute with besides its bars and its config. */
 export interface IndicatorComputeContext {
   /**
@@ -674,6 +685,12 @@ export interface IndicatorComputeContext {
    * not there.
    */
   symbolSeries(symbol: string): DataSeries | undefined;
+  /**
+   * The bars of the chart's symbol, or of `symbol`, at `interval`, as the app
+   * gave them (`chart.setIntervalSeries`), for an indicator that names them
+   * (`intervalsOf`); undefined while they are not there.
+   */
+  intervalSeries?(interval: TimeFrame, symbol?: string): DataSeries | undefined;
 }
 
 export interface IndicatorPlugin {
@@ -704,6 +721,13 @@ export interface IndicatorPlugin {
    * again when they come (`chart.setSymbolSeries`). Unset: none.
    */
   symbolsOf?(config: IndicatorConfig): readonly string[];
+  /**
+   * The bars at other intervals an instance reads, for its inputs: the chart
+   * asks its app for them (`intervalSeriesRequest`), gives them to
+   * `calculate` (`context.intervalSeries`), and computes the instance again
+   * when they come (`chart.setIntervalSeries`). Unset: none.
+   */
+  intervalsOf?(config: IndicatorConfig): readonly IndicatorIntervalRead[];
   /**
    * How many bars before `from` an `update` may rewrite (a fractal is decided
    * by the bars after it). Default 0: only bars from `from` on change.

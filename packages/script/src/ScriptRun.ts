@@ -1,4 +1,5 @@
-import type { IndicatorSymbol, OHLCBar, TimeFrame } from '@tradecanvas/commons';
+import type { IndicatorIntervalRead, IndicatorSymbol, OHLCBar, TimeFrame } from '@tradecanvas/commons';
+import { intervalReadKey } from '@tradecanvas/commons';
 import { floatColumn, type Column } from './Column.js';
 import { inputValue, type OnBar, type PriceSeries, type Script, type ScriptBar, type ScriptChart, type ScriptInputs, type ScriptPrices } from './defineScript.js';
 import { Outputs, type ScriptDeclarations, type ScriptError, type ScriptOutput } from './outputs.js';
@@ -7,6 +8,7 @@ import { arrayOf, keep, seriesOf } from './state.js';
 import { ScriptDrawings } from './drawings.js';
 import { securityOf } from './security.js';
 import { symbolSecurityOf } from './securitySymbol.js';
+import { lowerSecurityOf } from './securityLower.js';
 import { lineOf } from './errorLine.js';
 import { countSteps, limitsOf, ScriptLimitError, type ScriptLimits } from './limits.js';
 
@@ -31,10 +33,18 @@ export interface ScriptRunOptions {
    * not given reads NaN.
    */
   symbolSeries?: Readonly<Record<string, readonly OHLCBar[]>>;
+  /**
+   * Bars at other intervals, for `request.lower`, by their read's key
+   * (`intervalReadKey(interval, symbol)`): the chart gives those the script
+   * reads (`intervals`). One not given reads none.
+   */
+  intervalSeries?: Readonly<Record<string, readonly OHLCBar[]>>;
 }
 
 /** How many other symbols a script may read. */
 export const MOST_SYMBOLS = 40;
+/** How many lower intervals a script may read (`request.lower`), of any symbols. */
+export const MOST_LOWER_READS = 8;
 
 /** What `update` did with a bar: ran the live bar again, ran a new bar, or nothing (an older bar: load the bars again). */
 export type UpdateKind = 'tick' | 'bar' | 'reload';
@@ -71,6 +81,8 @@ export class ScriptRun {
   private symbolRead = false;
   /** The other symbols its setup reads (`request.security(…, { symbol })`). */
   private otherSymbols: string[] = [];
+  /** The bars at lower intervals its setup reads (`request.lower`). */
+  private lowerReads: IndicatorIntervalRead[] = [];
   /** The place of the last bar there is, for the bar run. */
   private lastIndex = -1;
 
@@ -174,6 +186,7 @@ export class ScriptRun {
     this.failures = [];
     this.haltedAt = -1;
     this.otherSymbols = [];
+    this.lowerReads = [];
     const declared = this.script.inputs ?? {};
     const inputs = Object.fromEntries(Object.keys(declared).map((name) => [name, inputValue(this.params[name], declared[name])]));
     this.onBar = inScope(scope, () => this.script.setup({
@@ -214,6 +227,27 @@ export class ScriptRun {
           }
           return symbolSecurityOf(context, symbol, this.options.symbolSeries?.[symbol], interval, setup, options);
         },
+        lower: (interval, setup, options = {}) => {
+          const scope = currentScope('request.lower');
+          const symbol = typeof options.symbol === 'string' ? options.symbol.trim() : '';
+          const label = symbol === '' ? `request.lower('${String(interval)}')` : `request.lower('${String(interval)}', '${symbol}')`;
+          const read: IndicatorIntervalRead = symbol === '' ? { interval } : { interval, symbol };
+          const key = intervalReadKey(interval, symbol);
+          if (!this.lowerReads.some((known) => intervalReadKey(known.interval, known.symbol) === key)) {
+            if (this.lowerReads.length >= MOST_LOWER_READS) throw new Error(`request.lower reads at most ${MOST_LOWER_READS} lower intervals`);
+            this.lowerReads.push(read);
+          }
+          const context = {
+            timeline: () => this.loaded,
+            barAt: (i: number) => this.barAt(i),
+            ...this.options,
+            limits: this.limits,
+            onLimit: (error: ScriptLimitError) => {
+              scope.breach ??= error;
+            },
+          };
+          return lowerSecurityOf(context, label, this.options.intervalSeries?.[key], interval, setup);
+        },
       },
       hline: (price, options) => this.outputs.hline(price, options),
       state: { var: keep, array: arrayOf, series: seriesOf },
@@ -251,6 +285,11 @@ export class ScriptRun {
   /** The other symbols its setup reads (`request.security(…, { symbol })`), in the order it asked for them. */
   get symbols(): readonly string[] {
     return this.otherSymbols;
+  }
+
+  /** The bars at lower intervals its setup reads (`request.lower`), in the order it asked for them. */
+  get intervals(): readonly IndicatorIntervalRead[] {
+    return this.lowerReads;
   }
 
   /** Whether the script has read the chart's symbol, as `readsInterval`. */

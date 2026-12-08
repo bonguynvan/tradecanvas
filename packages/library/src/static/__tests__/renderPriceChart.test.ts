@@ -180,6 +180,9 @@ describe('the price chart drawn on a context of the caller’s', () => {
       [{ pricePrecision: 1.5 }, /pricePrecision/],
       [{ visibleRange: { from: 'a', to: 2 } }, /visibleRange/],
       [{ symbolSeries: { OTHER: 'bars' } }, /symbolSeries/],
+      [{ intervalSeries: { '1m': [] } }, /intervalSeries/],
+      [{ intervalSeries: [{ interval: '1m', bars: 'x' }] }, /intervalSeries\[0\]/],
+      [{ intervalSeries: [{ bars: [] }] }, /intervalSeries\[0\]/],
       [{ features: 'none' }, /features/],
     ];
     for (const [options, named] of wrong) {

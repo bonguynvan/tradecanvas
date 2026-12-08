@@ -97,6 +97,8 @@ ALMA, `linreg`, the stochastic, MFI, OBV and `sar` give the values of the built-
 
 `request.security(null, setup, { symbol: 'ETHUSDT' })` reads another symbol, its bars as the app gives them (`chart.setSymbolSeries`), or cut into an interval when one is named. A chart bar takes in the other's bars that ended by the time it ends (an hour's bar on a 5-minute chart once the hour is over) and reads them as a higher interval is read; NaN on every bar while they are not there. The chart asks for them (`symbolSeriesRequest`) from the symbols the script's setup names (`run.symbols`, `plugin.symbolsOf(config)`), at most 40.
 
+`request.lower('1m', setup, { symbol? })` reads inside each bar: a list of the values of the lower interval's bars that start in the chart's bar, in time order (none while there are none), `setup`'s sums run over them one after another. A bar of days or longer holds those of its period, on the exchange's clock. The bars are the app's (`chart.setIntervalSeries(interval, bars, symbol?)`); the chart asks for them (`intervalSeriesRequest`) from what the setup names (`run.intervals`, `plugin.intervalsOf(config)`), at most 8. An interval higher than the chart's is an error.
+
 ## Levels
 
 `hline(70, { color: '#ef4444', lineStyle: 'solid', title: 'Overbought' })` in `setup` draws a level across the pane in a colour and dash of its own; without a colour it is faint and dashed, as the chart's levels are. The title is not drawn.

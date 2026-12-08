@@ -3,6 +3,7 @@ import type {
   IndicatorComputeContext,
   IndicatorConfig,
   IndicatorDescriptor,
+  IndicatorIntervalRead,
   IndicatorOutput,
   IndicatorPlugin,
   IndicatorPluginHost,
@@ -12,7 +13,7 @@ import { IndicatorBase, IndicatorValueMap } from '@tradecanvas/core';
 import type { Script, ScriptInputs } from '../defineScript.js';
 import { limitsOf, type ScriptLimits } from '../limits.js';
 import type { ScriptError } from '../outputs.js';
-import { chartKey, describeScript, paramsKey, runOptionsOf, sameSymbolSeries, symbolSeriesOf } from '../scriptIndicator.js';
+import { chartKey, describeScript, intervalSeriesOf, paramsKey, runOptionsOf, sameSymbolSeries, symbolSeriesOf, type SeriesByName } from '../scriptIndicator.js';
 import type { PatchResponse, ScriptWorkerRequest } from './messages.js';
 import { readRunAnswer, type Awaited } from './readResponse.js';
 
@@ -59,7 +60,11 @@ interface Entry {
   /** The other symbols the run reads, as the worker said last for these inputs; none till it answered. */
   symbols: readonly string[];
   /** The other symbols' bars it was loaded with: others load it again. */
-  others: Record<string, readonly OHLCBar[]>;
+  others: SeriesByName;
+  /** The lower intervals the run reads, as the worker said last for these inputs; none till it answered. */
+  intervals: readonly IndicatorIntervalRead[];
+  /** The lower intervals' bars it was loaded with: others load it again. */
+  lower: SeriesByName;
   /** The bars as last sent; empty: load again at the next computation. */
   sent: string;
   /** Its load is not answered yet. */
@@ -87,7 +92,7 @@ function keyOf(config: IndicatorConfig, descriptor: IndicatorDescriptor): string
 }
 
 /** Other symbols' bars as plain bars, as the worker is sent the chart's. */
-function copiedSeries(others: Record<string, readonly OHLCBar[]>): Record<string, OHLCBar[]> {
+function copiedSeries(others: SeriesByName): Record<string, OHLCBar[]> {
   return Object.fromEntries(Object.entries(others).map(([symbol, bars]) => [symbol, bars.map((bar) => ({ ...bar }))]));
 }
 
@@ -180,11 +185,18 @@ class ScriptWorkerIndicator extends IndicatorBase {
     return entry && entry.key === this.keyOf(config) ? entry.symbols : [];
   }
 
+  /** The lower intervals the run reads, as the worker said once it ran them for these inputs: none till then. */
+  intervalsOf(config: IndicatorConfig): readonly IndicatorIntervalRead[] {
+    const entry = this.entries.get(config);
+    return entry && entry.key === this.keyOf(config) ? entry.intervals : [];
+  }
+
   calculate(data: DataSeries, config: IndicatorConfig, context?: IndicatorComputeContext): IndicatorOutput {
     const entry = this.entries.get(config);
     const others = symbolSeriesOf(this.symbolsOf(config), context);
-    // Other symbols' bars came, or changed: the run is loaded with them.
-    if (entry && !sameSymbolSeries(entry.others, others)) return this.load(data, config, entry, others).output;
+    const lower = intervalSeriesOf(this.intervalsOf(config), context);
+    // Other symbols' or lower intervals' bars came, or changed: the run is loaded with them.
+    if (entry && (!sameSymbolSeries(entry.others, others) || !sameSymbolSeries(entry.lower, lower))) return this.load(data, config, entry, others, lower).output;
     if (entry?.held && entry.key === this.keyOf(config) && goesOn(entry.bars, data)) {
       // Its worker hung on it, or broke the protocol: the bars ticking on start no other.
       entry.bars = data;
@@ -201,7 +213,7 @@ class ScriptWorkerIndicator extends IndicatorBase {
       entry.sent = '';
       return resized(entry.output, data.length);
     }
-    return this.load(data, config, entry, others).output;
+    return this.load(data, config, entry, others, lower).output;
   }
 
   /** A tick, or new bars, sent to the worker one bar each; the output stays as it is till the answer comes. */
@@ -210,6 +222,7 @@ class ScriptWorkerIndicator extends IndicatorBase {
     if (!entry || entry.output !== prev || entry.stopped || entry.key !== this.keyOf(config) || entry.bars !== data || entry.sent === '') return null;
     // Other symbols' bars changed: the full computation that follows loads them.
     if (!sameSymbolSeries(entry.others, symbolSeriesOf(entry.symbols, context))) return null;
+    if (!sameSymbolSeries(entry.lower, intervalSeriesOf(entry.intervals, context))) return null;
     if (from < entry.length - 1 || from > entry.length || data.length < entry.length) {
       // An older bar changed, or bars went missing: the full computation that follows loads them again.
       entry.sent = '';
@@ -230,7 +243,7 @@ class ScriptWorkerIndicator extends IndicatorBase {
     return keyOf(config, this.descriptor);
   }
 
-  private load(data: DataSeries, config: IndicatorConfig, before: Entry | undefined, others: Record<string, readonly OHLCBar[]>): Entry {
+  private load(data: DataSeries, config: IndicatorConfig, before: Entry | undefined, others: SeriesByName, lower: SeriesByName): Entry {
     if (before) this.drop(before);
     const key = this.keyOf(config);
     const entry: Entry = {
@@ -240,6 +253,8 @@ class ScriptWorkerIndicator extends IndicatorBase {
       // The same inputs read the same symbols: known till the answer says again.
       symbols: before?.key === key ? before.symbols : [],
       others,
+      intervals: before?.key === key ? before.intervals : [],
+      lower,
       bars: data,
       output: before ? resized(before.output, data.length) : emptyOutput(data.length),
       length: data.length,
@@ -257,7 +272,7 @@ class ScriptWorkerIndicator extends IndicatorBase {
       script: this.script.id,
       ...(this.script.source !== undefined ? { source: this.script.source } : {}),
       params: { ...config.params },
-      options: runOptionsOf(config, this.options.limits, copiedSeries(others)),
+      options: runOptionsOf(config, this.options.limits, copiedSeries(others), copiedSeries(lower)),
       bars: data.map((bar) => ({ ...bar })),
     }, data.length);
     return entry;
@@ -325,9 +340,10 @@ class ScriptWorkerIndicator extends IndicatorBase {
     this.recompute(entry);
   }
 
-  private apply(entry: Entry, { from, points, ahead, palette, drawings, errors, symbols }: PatchResponse): void {
+  private apply(entry: Entry, { from, points, ahead, palette, drawings, errors, symbols, intervals }: PatchResponse): void {
     entry.loading = false;
     if (symbols) entry.symbols = symbols;
+    if (intervals) entry.intervals = intervals;
     const out = entry.output;
     const series = out.series!;
     if (from === 0) {
