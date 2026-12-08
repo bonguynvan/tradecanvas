@@ -184,6 +184,7 @@ export class ScriptRun {
       // Work done at once (a list sorted, a text repeated) counts as the steps it takes.
       loop: (steps = 1) => countSteps(scope, steps > 1 ? Math.ceil(steps) : 1),
       shape: (title, options) => this.outputs.shape(title, options),
+      candles: (title, options) => this.outputs.candles(title, options),
       fill: (a, b, options) => this.outputs.fill(a, b, options),
       bgcolor: (options) => this.outputs.bgcolor(options),
       barcolor: () => this.outputs.barcolor(),

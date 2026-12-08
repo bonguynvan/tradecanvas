@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **Candles an indicator draws of its own** (`@tradecanvas/commons`, `@tradecanvas/core`, `@tradecanvas/chart`, `@tradecanvas/script`): a plot of `kind: 'candles'` draws a candle a bar from four fields of the output, `key` the close and `candle: { open, high, low }` the rest, in the rectangles the chart's own candles take (Heikin-Ashi of the prices in a pane, a spread's candles). It is coloured as any plot is (`colorBy`, `paletteBy`, `tone`), a bar without all four has none, its pane is fitted to the highs and the lows, its value in the legend, on the axis and for alerts is the close, and zoomed out below a pixel a bar each is a line from its low to its high. `defineIndicator` refuses a candles plot that does not name its three fields. A script draws them with `candles(title, { color })` and `.set(open, high, low, close, color)` on each bar, with `offset` and `last` as a plot takes them; its keys are `k0` (the close), `k0o`, `k0h` and `k0l`.
+
 ## 3.9.0 (2026-12-08)
 
 ### Added

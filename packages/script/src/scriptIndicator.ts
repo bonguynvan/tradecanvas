@@ -18,7 +18,7 @@ import type { Script, ScriptInputs, ShapePosition } from './defineScript.js';
 import type { LevelDeclaration, ScriptDeclarations } from './outputs.js';
 import { limitsOf, type ScriptLimits } from './limits.js';
 import { ScriptRun, type ScriptRunOptions } from './ScriptRun.js';
-import { aheadOf, backgroundKey, barColorKey, colorKey, conditionKey, fillColorKey, firstChanged, plotKey, pointAt, reachBack, shapeKey } from './points.js';
+import { aheadOf, backgroundKey, barColorKey, candleFields, candleKey, colorKey, conditionKey, fillColorKey, firstChanged, plotKey, pointAt, reachBack, shapeKey } from './points.js';
 
 /** The colours of plots that name none, in order. */
 const FALLBACK_COLORS = ['#2962ff', '#ff6d00', '#00bfa5', '#d500f9', '#ffd600', '#ef5350', '#26a69a', '#8d6e63'];
@@ -101,6 +101,14 @@ function drawingOf(declared: ScriptDeclarations): Pick<IndicatorDescriptor, 'plo
     ...(shape.text !== undefined ? { text: shape.text } : {}),
     ...(shape.textColor !== undefined ? { textColor: shape.textColor } : {}),
   }));
+  const candles: IndicatorPlot[] = declared.candles.map((candle, i) => ({
+    key: candleKey(i),
+    title: candle.title,
+    color: colorIndex(candle.color),
+    kind: 'candles',
+    candle: candleFields(i),
+    paletteBy: colorKey(candleKey(i)),
+  }));
   // Drawn behind everything in a pass of their own, so last in the list: the lines keep their places for widths. A bar without a colour has no background.
   const backgrounds: IndicatorPlot[] = declared.backgrounds.map((background, i) => ({
     key: backgroundKey(i),
@@ -129,7 +137,7 @@ function drawingOf(declared: ScriptDeclarations): Pick<IndicatorDescriptor, 'plo
     kind: 'barColor',
     paletteBy: colorKey(barColorKey(i)),
   }));
-  return { plots: [...lines, ...marks, ...backgrounds, ...barColors], fills, colors };
+  return { plots: [...lines, ...candles, ...marks, ...backgrounds, ...barColors], fills, colors };
 }
 
 /** The indicator a script is to the chart: its id, inputs, plots, fills and levels, known from its setup. */
@@ -270,7 +278,8 @@ export interface ScriptIndicatorOptions {
 /**
  * A script as an indicator the chart draws: register it
  * (`chart.registerIndicator(scriptIndicator(script))`) and add it by its id.
- * Its plots are its lines under the keys `p0`, `p1`…, its marks `s0`, `s1`…,
+ * Its plots are its lines under the keys `p0`, `p1`…, its candles `k0`… (the
+ * close; `k0o`, `k0h`, `k0l` the rest), its marks `s0`, `s1`…,
  * its backgrounds `bg0`…, its levels the pane's. A colour a bar is an index
  * into the output's `palette` (`p0c`, `bg0c`, `f0c` for a fill). A tick
  * runs only the live bar again.

@@ -8,6 +8,9 @@ const MARKED = 1;
 
 export const plotKey = (i: number) => `p${i}`;
 export const shapeKey = (i: number) => `s${i}`;
+/** A candle's close; its open, high and low are under this key and `o`, `h`, `l`. */
+export const candleKey = (i: number) => `k${i}`;
+export const candleFields = (i: number) => ({ open: `k${i}o`, high: `k${i}h`, low: `k${i}l` });
 export const backgroundKey = (i: number) => `bg${i}`;
 export const barColorKey = (i: number) => `bc${i}`;
 /** The field that holds a bar's colour, by its place in the output's palette. */
@@ -46,6 +49,17 @@ export function pointAt(output: ScriptOutput, i: number): IndicatorValue | null 
     point[shapeKey(k)] = MARKED;
     withColor(point, colorKey(shapeKey(k)), shape.colors, from);
   });
+  output.candles.forEach((candle, k) => {
+    const from = sourceAt(candle, i, length);
+    // All four were set or none: the close says which.
+    if (from < 0 || !Number.isFinite(candle.close[from])) return;
+    const fields = candleFields(k);
+    point[fields.open] = candle.open[from];
+    point[fields.high] = candle.high[from];
+    point[fields.low] = candle.low[from];
+    point[candleKey(k)] = candle.close[from];
+    withColor(point, colorKey(candleKey(k)), candle.colors, from);
+  });
   output.backgrounds.forEach((background, k) => {
     const from = sourceAt(background, i, length);
     if (from < 0 || background.colors[from] === 0) return;
@@ -75,9 +89,9 @@ function withBar(point: IndicatorValue, output: ScriptOutput, i: number): void {
   });
 }
 
-type Shifted = Pick<ScriptDeclarations, 'plots' | 'shapes' | 'backgrounds'>;
+type Shifted = Pick<ScriptDeclarations, 'plots' | 'shapes' | 'candles' | 'backgrounds'>;
 
-const shifts = (declared: Shifted): readonly ShiftDeclaration[] => [...declared.plots, ...declared.shapes, ...declared.backgrounds];
+const shifts = (declared: Shifted): readonly ShiftDeclaration[] => [...declared.plots, ...declared.shapes, ...declared.candles, ...declared.backgrounds];
 
 /** What is drawn past the last bar, the first a bar after it; undefined when nothing is drawn on. */
 export function aheadOf(output: ScriptOutput): (IndicatorValue | null)[] | undefined {

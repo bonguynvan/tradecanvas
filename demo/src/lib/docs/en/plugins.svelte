@@ -227,7 +227,10 @@ calculate(data, config, context) {
     behind the bars and the levels, at the plot's <code>opacity</code> (0.1 unless set), <code>'area'</code>, a line with
     the space down to zero shaded under it, or <code>'barColor'</code>, the price bars painted in its colour on the bars
     it has a value at, over candles and OHLC bars and under every line (another chart type, the left scale, a pane of
-    its own, and a zoom below a pixel a bar show the bars as they are). <code>color</code> is an index into the style's colours; <code>tone</code> and
+    its own, and a zoom below a pixel a bar show the bars as they are), or <code>'candles'</code>, a candle a bar of
+    four fields: <code>candle: {'{'} open, high, low {'}'}</code> names three and <code>key</code> is the close
+    (Heikin-Ashi of the prices in a pane, a spread's candles). A bar without all four has none, its pane is fitted to
+    the highs and the lows, and its value in the legend is the close. <code>color</code> is an index into the style's colours; <code>tone</code> and
     <code>downColor</code> draw a plot in two colours; <code>colorBy</code> names a field that holds, bar by bar,
     the index of the colour to draw in there, and <code>paletteBy</code> one that indexes the output's own
     <code>palette</code> (colours known only as it runs). A line's stretch takes the colour of the bar it ends on.

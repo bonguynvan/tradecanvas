@@ -34,13 +34,15 @@ export interface PaintedBar {
  */
 export function paintBars(
   ctx: CanvasRenderingContext2D,
-  bars: readonly PaintedBar[],
+  /** The bars by their place, or what gives the bar at a place. */
+  bars: readonly PaintedBar[] | ((index: number) => PaintedBar | undefined),
   indexes: readonly number[],
   color: string,
   viewport: ViewportState,
   shape: BarShape,
 ): void {
   if (indexes.length === 0 || isDense(viewport)) return;
+  const barAt = typeof bars === 'function' ? bars : (i: number) => bars[i];
   const toY = priceToYMapper(viewport);
   const barUnit = viewport.barWidth + viewport.barSpacing;
   const offsetX = -viewport.offset + viewport.chartRect.x + viewport.barWidth / 2;
@@ -48,7 +50,7 @@ export function paintBars(
     const { body, wick } = barColumns(viewport.barWidth, px.ratio);
     ctx.beginPath();
     for (const i of indexes) {
-      const bar = bars[i];
+      const bar = barAt(i);
       if (!bar) continue;
       const stem = px.left(i * barUnit + offsetX, wick);
       const high = px.y(toY(bar.high));

@@ -90,6 +90,19 @@ export interface PlotHandle {
   set(value: number, color?: string): number;
 }
 
+export interface CandleOptions extends ShiftOptions {
+  /** Its colour, wick and body alike (`'#rrggbb'`, `'#rrggbbaa'`); unset: the theme's next series colour. */
+  color?: string;
+}
+
+export interface CandleHandle {
+  /**
+   * This bar's candle, and a colour for this bar only. A bar where any of
+   * the four is not a number has no candle.
+   */
+  set(open: number, high: number, low: number, close: number, color?: string): void;
+}
+
 /**
  * Where a mark goes: over or under its bar, or at the top or the bottom of
  * the pane. In a pane of its own, over the bar is the top and under it the
@@ -188,6 +201,12 @@ export interface ScriptSetup<V> {
   plot(title: string, options?: PlotOptions): PlotHandle;
   /** A mark over or under the bars it is set on, or at the top or the bottom of the pane. */
   shape(title: string, options?: ShapeOptions): ShapeHandle;
+  /**
+   * A candle a bar of four values of the script's own (Heikin-Ashi of the
+   * prices in a pane, a spread's candles), its pane fitted to their highs and
+   * lows. Its value, in the legend and read by alerts, is the close.
+   */
+  candles(title: string, options?: CandleOptions): CandleHandle;
   /** The area between two plots, in a colour a bar if need be. */
   fill(a: PlotHandle, b: PlotHandle, options?: FillOptions): FillHandle;
   /** A colour behind the bars it is set on, the pane's whole height. */
