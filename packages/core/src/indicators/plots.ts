@@ -15,6 +15,7 @@ import { LinePen, fillDenseBand, isDenseSlots } from './linePen.js';
 import { breaksBetween } from './periods.js';
 import { paintBars, type BarShape } from './barPaint.js';
 import { drawMarks, drawnAsLabels, type MarkWords } from './marks.js';
+import { drawCandles } from './candlePlot.js';
 import { finite } from './values.js';
 
 /** Room left above and below the values in an auto-fitted pane, as a share of their span. */
@@ -77,12 +78,15 @@ export function drawnKeys(descriptor: Pick<IndicatorDescriptor, 'plots'>, priceP
   if (!descriptor.plots) return null;
   return descriptor.plots
     .filter((p) => !isBackgroundPlot(p) && !isBarColorPlot(p) && (!isMarkerPlot(p) || markerPosition(p, pricePane) === 'value'))
-    .map((p) => p.key);
+    // A candle's high and low are on the scale as well as its close.
+    .flatMap((p) => (p.kind === 'candles' && p.candle ? [p.key, p.candle.open, p.candle.high, p.candle.low] : [p.key]));
 }
 
 /** Whether a two-tone plot is drawn in its up colour at `val`. */
 export function isUpTone(plot: IndicatorPlot, val: IndicatorValue): boolean {
   if (!plot.tone) return true;
+  // A candle is up when it closes at or over its open, whatever the sign of its prices.
+  if (plot.tone === 'sign' && plot.kind === 'candles' && plot.candle) return (val[plot.key] ?? 0) >= (val[plot.candle.open] ?? 0);
   if (plot.tone === 'sign') return (val[plot.key] ?? 0) >= 0;
   return val[plot.tone.field] === 1;
 }
@@ -346,6 +350,9 @@ export function renderPlots(
         else if (kind === 'dots') drawDots(ctx, series, plot.key, from, to, viewport, toY, color, every);
         else if (kind === 'markers') drawMarks({ ctx, output, series, plot, own: style.plots?.[plot.key], from, to, viewport, toY, color, colorOf, take: every, position: markerPosition(plot, pricePane), words });
         else if (kind === 'barColor') drawBarColors(ctx, series, plot.key, from, to, viewport, color, every, barShape);
+        else if (kind === 'candles') {
+          if (plot.candle) drawCandles(ctx, series, plot.key, plot.candle, from, to, viewport, toY, color, every);
+        }
         else if (kind === 'area') {
           drawArea(ctx, series, plot.key, from, to, viewport, toY, fadeBy(color, plot.opacity ?? AREA_OPACITY), take, breaks);
           drawPath(ctx, series, plot.key, from, to, viewport, toY, color, width, false, take, dash, breaks);

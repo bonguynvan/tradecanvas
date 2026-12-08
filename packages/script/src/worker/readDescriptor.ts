@@ -1,5 +1,6 @@
 import type {
   IndicatorAlertCondition,
+  IndicatorCandleFields,
   IndicatorDescriptor,
   IndicatorFill,
   IndicatorInputSpec,
@@ -9,7 +10,7 @@ import type {
 import { MAX_MARK_TEXT } from '../outputs.js';
 
 const PLACEMENTS = ['overlay', 'panel'] as const;
-const PLOT_KINDS = ['line', 'histogram', 'dots', 'step', 'markers', 'background', 'area', 'barColor'] as const;
+const PLOT_KINDS = ['line', 'histogram', 'dots', 'step', 'markers', 'background', 'area', 'barColor', 'candles'] as const;
 const MARKER_SHAPES = ['dot', 'triangleUp', 'triangleDown', 'arrowUp', 'arrowDown', 'square', 'diamond', 'cross', 'xCross', 'labelUp', 'labelDown'] as const;
 const MARKER_POSITIONS = ['value', 'aboveBar', 'belowBar', 'top', 'bottom'] as const;
 const INPUT_KINDS = ['int', 'number', 'boolean', 'choice', 'source', 'color', 'text'] as const;
@@ -60,7 +61,7 @@ function shape<T>(fields: { [K in keyof T]-?: Read<NonNullable<T[K]>> }, needed:
   };
 }
 
-type ScriptPlot = Pick<IndicatorPlot, 'key' | 'title' | 'color' | 'kind' | 'shape' | 'position' | 'width' | 'paletteBy' | 'opacity' | 'text' | 'textColor'>;
+type ScriptPlot = Pick<IndicatorPlot, 'key' | 'title' | 'color' | 'kind' | 'shape' | 'position' | 'width' | 'paletteBy' | 'opacity' | 'text' | 'textColor' | 'candle'>;
 type ScriptFill = Pick<IndicatorFill, 'between' | 'color' | 'opacity' | 'paletteBy'>;
 type ScriptDescriptor = Pick<
   IndicatorDescriptor,
@@ -69,6 +70,7 @@ type ScriptDescriptor = Pick<
 
 const plot = shape<ScriptPlot>({
   key: text, title: text, color: place, kind: one(PLOT_KINDS), shape: one(MARKER_SHAPES), position: one(MARKER_POSITIONS), width: number, paletteBy: text, opacity: number, text: words, textColor: text,
+  candle: shape<IndicatorCandleFields>({ open: text, high: text, low: text }, ['open', 'high', 'low']),
 }, ['key', 'title', 'color']);
 
 const between: Read<readonly [string, string]> = (value, at) => {
@@ -112,6 +114,10 @@ const descriptor = shape<ScriptDescriptor>({
  */
 export function readDescriptor(value: unknown, id: string): IndicatorDescriptor {
   const read = descriptor(value, 'it');
+  read.plots?.forEach((plot, i) => {
+    // Candles without the fields of their open, high and low would draw nothing.
+    if (plot.kind === 'candles' && !plot.candle) refuse(`it.plots[${i}].candle`, 'the fields of its open, high and low');
+  });
   const keys = new Set(read.plots?.map((plot) => plot.key));
   read.fills?.forEach((fill, i) => {
     if (!fill.between.every((key) => keys.has(key))) refuse(`it.fills[${i}].between`, 'two of its plots');

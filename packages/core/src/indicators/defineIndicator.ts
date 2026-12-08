@@ -153,7 +153,7 @@ class DefinedIndicator<D extends Record<string, DefinedIndicatorInput>> extends 
       name: definition.name,
       placement: definition.placement ?? 'panel',
       defaultConfig: Object.fromEntries(names.map((name) => [name, inputs[name].default])),
-      plots: definition.plots ? definition.plots.map((plot) => ({ ...plot })) : this.plotsFound(),
+      plots: definition.plots ? definition.plots.map((plot) => ({ ...plot, ...(plot.candle ? { candle: { ...plot.candle } } : {}) })) : this.plotsFound(),
       ...(definition.shortName !== undefined ? { shortName: definition.shortName } : {}),
       ...(definition.category !== undefined ? { category: definition.category } : {}),
       ...(definition.fills ? { fills: definition.fills.map((fill) => ({ ...fill })) } : {}),
@@ -243,6 +243,18 @@ function checkConditions(definition: Pick<IndicatorDefinition, 'id' | 'plots' | 
   }
 }
 
+/** A candles plot names the fields of its open, high and low: without them it would draw nothing. */
+function checkCandles(definition: Pick<IndicatorDefinition, 'id' | 'plots'>): void {
+  for (const plot of definition.plots ?? []) {
+    if (plot.kind !== 'candles') continue;
+    const fields = plot.candle;
+    const named = (field: unknown) => typeof field === 'string' && field !== '';
+    if (!fields || !named(fields.open) || !named(fields.high) || !named(fields.low)) {
+      throw new Error(`defineIndicator('${definition.id}'): the candles plot '${plot.key}' needs candle: { open, high, low }, the fields it reads them from`);
+    }
+  }
+}
+
 /** An input as the descriptor declares it: all of it but where it starts. */
 function specOf(input: DefinedIndicatorInput): IndicatorInputSpec {
   const { default: _start, ...spec } = input;
@@ -263,5 +275,6 @@ export function defineIndicator<D extends Record<string, DefinedIndicatorInput> 
   if (typeof definition.id !== 'string' || definition.id.trim() === '') throw new Error('defineIndicator: an indicator needs an id');
   if (typeof definition.calculate !== 'function') throw new Error(`defineIndicator('${definition.id}'): an indicator needs a calculate function`);
   checkConditions(definition);
+  checkCandles(definition);
   return new DefinedIndicator(definition);
 }

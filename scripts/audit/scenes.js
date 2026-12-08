@@ -1501,6 +1501,38 @@ const SCENES = {
   },
 
   /**
+   * Candles an indicator draws of its own: Heikin-Ashi of the prices in a
+   * pane, green up and red down, its scale fitted to their highs and lows.
+   */
+  async candlePane() {
+    const s = await widget();
+    s.chart.registerIndicator(defineIndicator({
+      id: 'haPane',
+      name: 'Heikin-Ashi',
+      placement: 'panel',
+      plots: [{ key: 'c', title: 'HA', color: 0, kind: 'candles', candle: { open: 'o', high: 'h', low: 'l' }, colorBy: 'tone' }],
+      calculate: ({ bars }) => {
+        const o = [];
+        const c = bars.close.map((close, i) => (bars.open[i] + bars.high[i] + bars.low[i] + close) / 4);
+        c.forEach((_, i) => { o.push(i === 0 ? (bars.open[0] + bars.close[0]) / 2 : (o[i - 1] + c[i - 1]) / 2); });
+        return {
+          o, c,
+          h: c.map((_, i) => Math.max(bars.high[i], o[i], c[i])),
+          l: c.map((_, i) => Math.min(bars.low[i], o[i], c[i])),
+          tone: c.map((v, i) => (v >= o[i] ? 0 : 1)),
+        };
+      },
+    }));
+    const ha = s.chart.addIndicator('haPane');
+    s.chart.updateIndicatorStyle(ha, { colors: ['#22c55e', '#ef4444'] });
+    const checks = () => {
+      const series = s.chart.getIndicatorOutput(ha)?.series ?? [];
+      return series.some((p) => p?.c !== undefined && p?.h !== undefined) ? [] : ['the scene has no candles in its pane to draw'];
+    };
+    return { ...s, checks };
+  },
+
+  /**
    * The alert form on a condition an indicator says ("EMA Cross: Cross up"):
    * no comparison, no value to type, its own message as the placeholder.
    */

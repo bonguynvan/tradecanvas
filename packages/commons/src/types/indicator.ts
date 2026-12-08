@@ -43,9 +43,16 @@ export type IndicatorParamsFor<Id extends string> = Id extends BuiltInIndicatorI
  * `colorBy`), over candles and OHLC bars, under every indicator's lines; not
  * on other chart types (hollow candles, Heikin-Ashi, Renko, a line), not
  * from the left scale or a pane, and not zoomed out below a pixel a bar. It
- * is no value either.
+ * is no value either. `'candles'` draws a candle a bar from four fields:
+ * its `candle` names the open, the high and the low, and `key` is the
+ * close (Heikin-Ashi of the prices in a pane, a spread's candles). Its wick
+ * and body take the plot's colour (`colorBy`, `paletteBy`, or `tone:
+ * 'sign'` with `downColor` for a candle that closes under its open), a bar
+ * without all four has none, and its pane
+ * is fitted to the highs and the lows. Zoomed out below a pixel a bar, each
+ * is a line from its low to its high. Its value is the close.
  */
-export type IndicatorPlotKind = 'line' | 'histogram' | 'dots' | 'step' | 'markers' | 'background' | 'area' | 'barColor';
+export type IndicatorPlotKind = 'line' | 'histogram' | 'dots' | 'step' | 'markers' | 'background' | 'area' | 'barColor' | 'candles';
 
 /**
  * The shape of a markers plot's marks. `'cross'` is upright, `'xCross'`
@@ -64,6 +71,13 @@ export type IndicatorMarkerShape =
  */
 export type IndicatorMarkerPosition = 'value' | 'aboveBar' | 'belowBar' | 'top' | 'bottom';
 
+/** The output fields a candles plot reads each candle's open, high and low from. */
+export interface IndicatorCandleFields {
+  open: string;
+  high: string;
+  low: string;
+}
+
 /**
  * One series an indicator draws from a field of its output: a line, a
  * histogram, dots. Fields of the output that no plot names are not drawn
@@ -78,6 +92,8 @@ export interface IndicatorPlot {
   color: number;
   /** Default `'line'`. */
   kind?: IndicatorPlotKind;
+  /** For `kind: 'candles'`: the output fields of each candle's open, high and low; `key` is its close. */
+  candle?: IndicatorCandleFields;
   /** For `kind: 'markers'`: the shape of its marks; default `'dot'`. */
   shape?: IndicatorMarkerShape;
   /** For `kind: 'markers'`: where a mark goes on its bar; default `'value'`. */

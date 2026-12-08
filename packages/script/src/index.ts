@@ -5,6 +5,8 @@ export type {
   AlertConditionOptions,
   BackgroundHandle,
   BackgroundOptions,
+  CandleHandle,
+  CandleOptions,
   FillHandle,
   FillOptions,
   HlineOptions,

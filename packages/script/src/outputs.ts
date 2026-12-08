@@ -8,6 +8,8 @@ import type {
   AlertConditionOptions,
   BackgroundHandle,
   BackgroundOptions,
+  CandleHandle,
+  CandleOptions,
   FillHandle,
   FillOptions,
   HlineOptions,
@@ -43,6 +45,11 @@ export interface ShapeDeclaration extends ShiftDeclaration {
   readonly textColor?: string;
 }
 
+export interface CandleDeclaration extends ShiftDeclaration {
+  readonly title: string;
+  readonly color?: string;
+}
+
 export interface LevelDeclaration {
   readonly price: number;
   readonly color?: string;
@@ -70,6 +77,7 @@ export interface ScriptDeclarations {
   readonly overlay: boolean;
   readonly plots: readonly PlotDeclaration[];
   readonly shapes: readonly ShapeDeclaration[];
+  readonly candles: readonly CandleDeclaration[];
   readonly levels: readonly LevelDeclaration[];
   readonly fills: readonly FillDeclaration[];
   readonly backgrounds: readonly BackgroundDeclaration[];
@@ -92,6 +100,16 @@ export interface ShapeOutput extends ShapeDeclaration {
   /** 1 on the bars it marks. */
   readonly on: Uint8Array;
   /** Each bar's colour: 0 for the mark's own. */
+  readonly colors: BarColors;
+}
+
+/** A candle a bar: NaN in any of the four where a bar has none. */
+export interface CandleOutput extends CandleDeclaration {
+  readonly open: Float64Array;
+  readonly high: Float64Array;
+  readonly low: Float64Array;
+  readonly close: Float64Array;
+  /** Each bar's colour: 0 for the candles' own. */
   readonly colors: BarColors;
 }
 
@@ -125,6 +143,7 @@ export interface ScriptOutput {
   readonly length: number;
   readonly plots: readonly PlotOutput[];
   readonly shapes: readonly ShapeOutput[];
+  readonly candles: readonly CandleOutput[];
   readonly levels: readonly LevelDeclaration[];
   readonly fills: readonly FillOutput[];
   readonly backgrounds: readonly BackgroundOutput[];
@@ -168,6 +187,12 @@ interface ShapeSlot {
   colors: Column<Uint16Array>;
 }
 
+interface CandleSlot {
+  declaration: CandleDeclaration;
+  prices: readonly [Column<Float64Array>, Column<Float64Array>, Column<Float64Array>, Column<Float64Array>];
+  colors: Column<Uint16Array>;
+}
+
 interface ColorSlot<D> {
   declaration: D;
   colors: Column<Uint16Array>;
@@ -178,6 +203,7 @@ export class Outputs {
   private readonly plots: PlotSlot[] = [];
   private readonly handles = new Map<PlotHandle, number>();
   private readonly shapes: ShapeSlot[] = [];
+  private readonly candleSlots: CandleSlot[] = [];
   private readonly fills: ColorSlot<FillDeclaration>[] = [];
   private readonly backgrounds: ColorSlot<BackgroundDeclaration>[] = [];
   private readonly conditions: { declaration: AlertConditionDeclaration; on: Column<Uint8Array> }[] = [];
@@ -197,6 +223,10 @@ export class Outputs {
       for (const shape of this.shapes) {
         shape.on.set(bar, 0);
         shape.colors.set(bar, 0);
+      }
+      for (const candle of this.candleSlots) {
+        for (const price of candle.prices) price.set(bar, Number.NaN);
+        candle.colors.set(bar, 0);
       }
       for (const fill of this.fills) fill.colors.set(bar, 0);
       for (const background of this.backgrounds) background.colors.set(bar, 0);
@@ -271,6 +301,25 @@ export class Outputs {
     };
   }
 
+  candles(title: string, options: CandleOptions = {}): CandleHandle {
+    this.declaring('candles');
+    const slot: CandleSlot = {
+      declaration: { title, ...(options.color ? { color: options.color } : {}), ...shiftOf('candles', options) },
+      prices: [floatColumn(), floatColumn(), floatColumn(), floatColumn()],
+      colors: colorColumn(),
+    };
+    this.candleSlots.push(slot);
+    return {
+      set: (open, high, low, close, color) => {
+        const values = [open, high, low, close];
+        // A candle is all four or none: one missing leaves the bar without it.
+        const whole = values.every(Number.isFinite);
+        slot.prices.forEach((price, i) => price.set(this.scope.bar, whole ? values[i] : Number.NaN));
+        slot.colors.set(this.scope.bar, whole && color !== undefined ? this.colorIndex(color) : 0);
+      },
+    };
+  }
+
   fill(a: PlotHandle, b: PlotHandle, options: FillOptions = {}): FillHandle {
     this.declaring('fill');
     const first = this.handles.get(a);
@@ -338,6 +387,7 @@ export class Outputs {
       overlay,
       plots: this.plots.map((p) => p.declaration),
       shapes: this.shapes.map((s) => s.declaration),
+      candles: this.candleSlots.map((c) => c.declaration),
       levels: [...this.levels],
       fills: this.fills.map((f) => f.declaration),
       backgrounds: this.backgrounds.map((b) => b.declaration),
@@ -351,6 +401,9 @@ export class Outputs {
       length,
       plots: this.plots.map((p) => ({ ...p.declaration, values: p.values.view(length), colors: p.colors.view(length) })),
       shapes: this.shapes.map((s) => ({ ...s.declaration, on: s.on.view(length), colors: s.colors.view(length) })),
+      candles: this.candleSlots.map(({ declaration, prices: [open, high, low, close], colors }) => ({
+        ...declaration, open: open.view(length), high: high.view(length), low: low.view(length), close: close.view(length), colors: colors.view(length),
+      })),
       levels: [...this.levels],
       fills: this.fills.map((f) => ({ ...f.declaration, colors: f.colors.view(length) })),
       backgrounds: this.backgrounds.map((b) => ({ ...b.declaration, colors: b.colors.view(length) })),

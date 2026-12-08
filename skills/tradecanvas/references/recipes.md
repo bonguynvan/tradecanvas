@@ -1044,7 +1044,10 @@ return a line of colour indexes and name it in the plot's `colorBy`
 (`{ key: 'avg', title: 'Avg', color: 0, colorBy: 'avgColor' }`): bar `i` is
 drawn in `style.colors[avgColor[i]]`, a bar without one in `color`.
 `kind: 'area'` shades a line down to zero (or to the pane's edge); `kind:
-'barColor'` paints the candles or OHLC bars it has a value at, in its colour.
+'barColor'` paints the candles or OHLC bars it has a value at, in its colour;
+`kind: 'candles'` draws a candle a bar from four fields, `key` the close and
+`candle: { open, high, low }` the rest (`{ key: 'haClose', title: 'HA', color:
+0, kind: 'candles', candle: { open: 'haOpen', high: 'haHigh', low: 'haLow' } }`).
 An indicator of your own (`IndicatorBase`) can also return `drawings` with its
 output: labels, lines, boxes and polylines at `{ bar, value }` points (`bar`
 is the place among the chart's bars), `lineFill` between two lines, and tables
