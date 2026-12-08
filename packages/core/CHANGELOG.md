@@ -1,5 +1,16 @@
 # @tradecanvas/core
 
+## 3.10.0
+
+### Minor Changes
+
+- e9131d1: Candles an indicator draws of its own: a plot of `kind: 'candles'` draws a candle a bar from four fields, `key` the close and `candle: { open, high, low }` the rest (Heikin-Ashi of the prices in a pane, a spread's candles), coloured as any plot is; its pane is fitted to the highs and lows and its value is the close. A script draws them with `candles(title)` and `.set(open, high, low, close, color)`, with `offset` and `last` as a plot takes them.
+
+### Patch Changes
+
+- Updated dependencies [e9131d1]
+  - @tradecanvas/commons@3.10.0
+
 ## 3.9.0
 
 ### Minor Changes

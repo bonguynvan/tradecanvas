@@ -1,5 +1,12 @@
 # @tradecanvas/analytics
 
+## 3.10.0
+
+### Patch Changes
+
+- Updated dependencies [e9131d1]
+  - @tradecanvas/commons@3.10.0
+
 ## 3.9.0
 
 ### Patch Changes
