@@ -1,5 +1,11 @@
 # @tradecanvas/core
 
+## 3.13.0
+
+### Patch Changes
+
+- @tradecanvas/commons@3.13.0
+
 ## 3.12.0
 
 ### Minor Changes
