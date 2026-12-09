@@ -56,7 +56,9 @@ interface Formed {
  * default the value of the other's last bar closed before its own;
  * `atClose`, or with it; `live`, the forming one's. A bar of the other's
  * closes with its period (`interval`), else as it ends. NaN before the
- * other's first bar, and on every bar while there are none.
+ * other's first bar, and on every bar while there are none. With
+ * `anyBar` it may be called first on any bar, and skip bars: it reads on
+ * from the other's bars it took in (a symbol named as the script runs).
  */
 export function symbolSecurityOf<T = number>(
   context: SecurityContext,
@@ -65,6 +67,7 @@ export function symbolSecurityOf<T = number>(
   interval: TimeFrame | null,
   setup: SecuritySetup<T>,
   options: SecurityOptions = {},
+  anyBar = false,
 ): (bar: ScriptBar) => T | number {
   const label = interval === null ? `request.security('${symbol}')` : `request.security('${symbol}', '${interval}')`;
   const span = interval === null ? Number.NaN : timeframeToMs(interval);
@@ -150,7 +153,7 @@ export function symbolSecurityOf<T = number>(
         pending ??= { fresh: false };
         runPending(false);
       }
-    } else if (bar.index === lastIndex + 1) {
+    } else if (bar.index === lastIndex + 1 || (anyBar && bar.index > lastIndex)) {
       // A live bar that closed without this call: its forming bar, closed, first.
       if (ranLive && formed) {
         pending ??= { fresh: false };

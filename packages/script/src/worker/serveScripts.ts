@@ -136,11 +136,14 @@ export function createScriptHandler(
     if (!run) return fail(request.run, request.seq, `no run ${request.run} here: load it first`);
     // A new bar closes the one before, which runs again.
     const before = run.length;
+    const named = run.symbols.length;
     try {
       const reloaded = request.intervals ? followLower(request.run, run, request.intervals) : false;
       if (request.type === 'tick') run.tick(request.bar);
       else run.next(request.bar);
-      post(reloaded ? patchOf(request.run, request.seq, run, 0, 0) : patchOf(request.run, request.seq, run, Math.max(0, before - 1), before));
+      const patch = reloaded ? patchOf(request.run, request.seq, run, 0, 0) : patchOf(request.run, request.seq, run, Math.max(0, before - 1), before);
+      // A symbol first named on this bar (`request.bySymbol`): the page asks for it.
+      post(run.symbols.length > named ? { ...patch, symbols: [...run.symbols] } : patch);
     } catch (error) {
       // Always an answer: the page waits for one in order.
       runs.delete(request.run);

@@ -250,6 +250,30 @@ setup({ inputs, plot, request }) {
   name comes from the script: treat it as you treat what a viewer types in a symbol search before it goes into a
   request.
 </p>
+<p>
+  Symbols named as the script runs, not in its setup (a list typed into an input, gone through on each bar), are
+  read with <code>request.bySymbol(interval, setup, options)</code>: it gives <code>read(bar, symbol)</code>, which
+  reads that symbol as <code>request.security</code> with <code>{'{'} symbol {'}'}</code> does, each symbol run with
+  <code>setup</code>'s sums of its own. A symbol first named on a later bar is read from its own first bar, and one
+  not named on some bars reads on from where it was. The chart asks for each symbol once the script has named it
+  (<code>run.symbols</code> and <code>plugin.symbolsOf(config)</code> list it then, with those of the setup, at most
+  40 in all), and runs the script again when its bars come; one it already holds is read at once. An empty name
+  reads <code>NaN</code>.
+</p>
+<pre><code>{`inputs: { list: { default: 'BTC,ETH,SOL' } },
+setup({ inputs, plot, request }) {
+  const read = request.bySymbol(null, () => (bar) => bar.close)
+  const names = String(inputs.list).split(',')
+  const top = plot('Highest close')
+  return (bar) => {
+    let best = NaN
+    for (const name of names) {
+      const close = read(bar, name + 'USDT')
+      if (close > best || Number.isNaN(best)) best = close
+    }
+    top.set(best)
+  }
+}`}</code></pre>
 
 <h3 id="lower-intervals">Lower intervals</h3>
 <p>

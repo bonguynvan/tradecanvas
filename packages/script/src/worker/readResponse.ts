@@ -8,7 +8,7 @@ import type {
 } from '@tradecanvas/commons';
 import { timeframeToMs } from '@tradecanvas/commons';
 import type { ScriptLimit } from '../limits.js';
-import { MOST_LOWER_READS, MOST_SYMBOLS } from '../ScriptRun.js';
+import { isSymbolName, MOST_LOWER_READS, MOST_SYMBOL_TEXT, MOST_SYMBOLS } from '../ScriptRun.js';
 import type { ScriptError } from '../outputs.js';
 import type { FailedResponse, PatchResponse } from './messages.js';
 
@@ -37,8 +37,6 @@ const MOST_TRACKS = 100;
 const MOST_CELLS = 2000;
 const MOST_ALL_CELLS = 100_000;
 const MOST_ERRORS = 1000;
-/** A symbol's name past this many characters is no symbol's. */
-const MOST_SYMBOL_TEXT = 200;
 /** The longest interval a worker may name (`'1m'`, `'240m'`). */
 const MOST_INTERVAL_TEXT = 12;
 /** Free text past this many characters is cut: a label's, a cell's, an error's. */
@@ -89,11 +87,9 @@ function count(value: unknown, at: string, most = Number.MAX_SAFE_INTEGER): numb
 }
 
 /** A symbol's name: no control character, nothing that turns the direction of text. */
-const SYMBOL_NAME = /^[^\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]+$/;
-
 function symbolName(value: unknown, at: string): string {
   const name = typeof value === 'string' ? value.trim() : '';
-  return name !== '' && name.length <= MOST_SYMBOL_TEXT && SYMBOL_NAME.test(name) ? name : refuse(at, `a symbol: a text of 1 to ${MOST_SYMBOL_TEXT} characters, none of them a control character`);
+  return isSymbolName(name) ? name : refuse(at, `a symbol: a text of 1 to ${MOST_SYMBOL_TEXT} characters, none of them a control character`);
 }
 
 /** A lower interval read: an interval the run can read, and a symbol or none. */

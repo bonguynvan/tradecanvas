@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **Symbols named as a script runs** (`@tradecanvas/script`, `@tradecanvas/chart`): `request.bySymbol(interval, setup, options)` gives `read(bar, symbol)`, which reads another symbol named on the bar, not in setup (a list an input gives, gone through on each bar), as `request.security` with `{ symbol }` reads it, each symbol with `setup`'s sums of its own. A symbol first named on a later bar is read from its own first bar, and one not named on some bars reads on from where it was. `run.symbols` and `plugin.symbolsOf(config)` list each once named, counted with those of setup in the 40; the chart asks for it then (`symbolSeriesRequest`), on any bar, from a worker too, and runs the script again when its bars come, reading at once the bars it already holds. An indicator of your own that names a symbol only once computed, or on a bar that streamed in, is asked for then as well.
+
 ## 3.12.0 (2026-12-09)
 
 ### Added
