@@ -1,4 +1,4 @@
-import type { IndicatorIntervalRead, IndicatorSymbol, OHLCBar, TimeFrame } from '@tradecanvas/commons';
+import type { IndicatorChartColors, IndicatorIntervalRead, IndicatorSymbol, IndicatorVisibleRange, OHLCBar, TimeFrame } from '@tradecanvas/commons';
 import { intervalReadKey } from '@tradecanvas/commons';
 import { floatColumn, type Column } from './Column.js';
 import { inputValue, type OnBar, type PriceSeries, type Script, type ScriptBar, type ScriptChart, type ScriptInputs, type ScriptPrices } from './defineScript.js';
@@ -25,6 +25,10 @@ export interface ScriptRunOptions {
   interval?: TimeFrame;
   /** What is known of the symbol, which the script may read; unset: nothing. */
   symbol?: IndicatorSymbol;
+  /** The colours the chart is drawn in, which the script may read; unset: not known. */
+  colors?: IndicatorChartColors;
+  /** The times of the first and the last bar in view, which the script may read; unset: not known. */
+  visibleRange?: IndicatorVisibleRange;
   /** How far the run may go: loop steps a bar, numbers a list, ms a run. */
   limits?: ScriptLimits;
   /**
@@ -43,6 +47,15 @@ export interface ScriptRunOptions {
 
 /** How many other symbols a script may read. */
 export const MOST_SYMBOLS = 40;
+/** A symbol's name past this many characters is no symbol's. */
+export const MOST_SYMBOL_TEXT = 200;
+/** What a symbol's name may not hold: a control character, or one that turns the direction of text. */
+const NOT_IN_A_NAME = /[\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]/;
+
+/** Whether `name` (trimmed) can name a symbol the chart asks its app for. */
+export function isSymbolName(name: string): boolean {
+  return name !== '' && name.length <= MOST_SYMBOL_TEXT && !NOT_IN_A_NAME.test(name);
+}
 /** How many lower intervals a script may read (`request.lower`), of any symbols. */
 export const MOST_LOWER_READS = 8;
 
@@ -79,6 +92,8 @@ export class ScriptRun {
   private began = 0;
   private intervalRead = false;
   private symbolRead = false;
+  private colorsRead = false;
+  private rangeRead = false;
   /** The other symbols its setup reads (`request.security(…, { symbol })`). */
   private otherSymbols: string[] = [];
   /** The bars at lower intervals its setup reads (`request.lower`). */
@@ -89,6 +104,8 @@ export class ScriptRun {
   private intervalBars: Readonly<Record<string, readonly OHLCBar[]>>;
   /** The place of the last bar there is, for the bar run. */
   private lastIndex = -1;
+  /** Its time. */
+  private lastTime = Number.NaN;
 
   constructor(
     private readonly script: Script<ScriptInputs>,
@@ -121,6 +138,7 @@ export class ScriptRun {
     this.fresh = false;
     this.clockIn();
     this.lastIndex = bars.length - 1;
+    this.lastTime = bars.length > 0 ? bars[bars.length - 1].time : Number.NaN;
     for (let i = 0; i < bars.length; i++) {
       if (i === bars.length - 1) this.goLive();
       this.write(i, bars[i]);
@@ -136,6 +154,7 @@ export class ScriptRun {
     this.clockIn();
     const i = this.count - 1;
     this.write(i, bar);
+    if (i === this.lastIndex) this.lastTime = bar.time;
     for (const unit of this.scope.units) unit.rollback();
     if (this.haltedAt === i) {
       this.haltedAt = -1;
@@ -158,6 +177,7 @@ export class ScriptRun {
     this.goLive();
     const i = this.count;
     this.lastIndex = i;
+    this.lastTime = bar.time;
     this.write(i, bar);
     this.count = i + 1;
     this.runBar(i);
@@ -212,26 +232,35 @@ export class ScriptRun {
       request: {
         security: (interval, setup, options = {}) => {
           // Only in setup: its run belongs to the script.
-          const scope = currentScope('request.security');
+          const context = this.securityContext(currentScope('request.security'));
           const symbol = typeof options.symbol === 'string' ? options.symbol.trim() : '';
-          const context = {
-            timeline: () => this.loaded,
-            barAt: (i: number) => this.barAt(i),
-            ...this.options,
-            limits: this.limits,
-            onLimit: (error: ScriptLimitError) => {
-              scope.breach ??= error;
-            },
-          };
           if (symbol === '') {
             if (interval === null) throw new Error('request.security names a higher interval, or another symbol ({ symbol })');
             return securityOf(context, interval, setup, options);
           }
-          if (!this.otherSymbols.includes(symbol)) {
-            if (this.otherSymbols.length >= MOST_SYMBOLS) throw new Error(`request.security reads at most ${MOST_SYMBOLS} other symbols`);
-            this.otherSymbols.push(symbol);
-          }
+          this.readSymbol(symbol, 'request.security');
           return symbolSecurityOf(context, symbol, this.options.symbolSeries?.[symbol], interval, setup, options);
+        },
+        bySymbol: (interval, setup, options = {}) => {
+          const context = this.securityContext(currentScope('request.bySymbol'));
+          // Each symbol's reader, made as it is first named: the run starts again, and these with it, when bars come.
+          const readers = new Map<string, (bar: ScriptBar) => unknown>();
+          const read = (bar: ScriptBar, named: string) => {
+            const symbol = typeof named === 'string' ? named.trim() : '';
+            if (symbol === '') return Number.NaN;
+            let reader = readers.get(symbol);
+            if (!reader) {
+              // A name made of the bars or an input may be no name: said here, not sent to the app.
+              if (!isSymbolName(symbol)) throw new Error(`request.bySymbol: ${JSON.stringify(symbol.slice(0, 40))} is no symbol's name: a text of 1 to ${MOST_SYMBOL_TEXT} characters, none of them a control character`);
+              if (!this.otherSymbols.includes(symbol) && this.otherSymbols.length >= MOST_SYMBOLS) throw new Error(`request.bySymbol reads at most ${MOST_SYMBOLS} other symbols`);
+              // Listed once its reader is made: one that could not be is not asked for.
+              reader = symbolSecurityOf(context, symbol, this.options.symbolSeries?.[symbol], interval, setup, { ...options, symbol }, true);
+              this.readSymbol(symbol, 'request.bySymbol');
+              readers.set(symbol, reader);
+            }
+            return reader(bar);
+          };
+          return read as never;
         },
         lower: (interval, setup, options = {}) => {
           const scope = currentScope('request.lower');
@@ -243,15 +272,7 @@ export class ScriptRun {
             if (this.lowerReads.length >= MOST_LOWER_READS) throw new Error(`request.lower reads at most ${MOST_LOWER_READS} lower intervals`);
             this.lowerReads.push(read);
           }
-          const context = {
-            timeline: () => this.loaded,
-            barAt: (i: number) => this.barAt(i),
-            ...this.options,
-            limits: this.limits,
-            onLimit: (error: ScriptLimitError) => {
-              scope.breach ??= error;
-            },
-          };
+          const context = this.securityContext(scope);
           const liveTime = () => (this.count > 0 ? this.prices.time.get(this.count - 1) : undefined);
           const lower = lowerSecurityOf({ ...context, liveTime }, label, this.intervalBars[key], interval, setup);
           this.lowerFollows.set(key, [...(this.lowerFollows.get(key) ?? []), lower.follow]);
@@ -279,6 +300,16 @@ export class ScriptRun {
       this.symbolRead = true;
       return symbol;
     };
+    const colors = this.options.colors ? Object.freeze({ ...this.options.colors }) : null;
+    const range = this.options.visibleRange ? Object.freeze({ ...this.options.visibleRange }) : null;
+    const readColors = () => {
+      this.colorsRead = true;
+      return colors;
+    };
+    const readRange = () => {
+      this.rangeRead = true;
+      return range;
+    };
     return Object.freeze({
       timeZone: exchangeTimeZone,
       dayStart: sessionStart,
@@ -288,10 +319,36 @@ export class ScriptRun {
       get symbol() {
         return readSymbol();
       },
+      get colors() {
+        return readColors();
+      },
+      get visibleRange() {
+        return readRange();
+      },
     });
   }
 
-  /** The other symbols its setup reads (`request.security(…, { symbol })`), in the order it asked for them. */
+  /** What a request of a higher interval or another symbol reads of the run: its bars, its options and limits. */
+  private securityContext(scope: Scope) {
+    return {
+      timeline: () => this.loaded,
+      barAt: (i: number) => this.barAt(i),
+      ...this.options,
+      limits: this.limits,
+      onLimit: (error: ScriptLimitError) => {
+        scope.breach ??= error;
+      },
+    };
+  }
+
+  /** Another symbol read: listed once, at most `MOST_SYMBOLS` of them. */
+  private readSymbol(symbol: string, what: string): void {
+    if (this.otherSymbols.includes(symbol)) return;
+    if (this.otherSymbols.length >= MOST_SYMBOLS) throw new Error(`${what} reads at most ${MOST_SYMBOLS} other symbols`);
+    this.otherSymbols.push(symbol);
+  }
+
+  /** The other symbols it reads (`request.security(…, { symbol })`, and `request.bySymbol` as it runs), in the order it asked for them. */
   get symbols(): readonly string[] {
     return this.otherSymbols;
   }
@@ -337,6 +394,16 @@ export class ScriptRun {
   /** Whether the script has read the chart's interval: in its setup, for one that has run no bar. */
   get readsInterval(): boolean {
     return this.intervalRead;
+  }
+
+  /** Whether the script has read the chart's colours, as `readsInterval`. */
+  get readsChartColors(): boolean {
+    return this.colorsRead;
+  }
+
+  /** Whether the script has read the bars in view, as `readsInterval`. */
+  get readsVisibleRange(): boolean {
+    return this.rangeRead;
   }
 
   /** From here on the bar run is the live one: keep the state the bars before left. */
@@ -385,6 +452,7 @@ export class ScriptRun {
       volume: p.volume.get(i),
       live: this.scope.live && i === this.count - 1,
       lastIndex: this.lastIndex,
+      lastTime: this.lastTime,
     };
   }
 

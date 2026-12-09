@@ -1,5 +1,18 @@
 # @tradecanvas/mcp
 
+## 3.13.0
+
+### Patch Changes
+
+- @tradecanvas/commons@3.13.0
+
+## 3.12.0
+
+### Patch Changes
+
+- Updated dependencies [35af249]
+  - @tradecanvas/commons@3.12.0
+
 ## 3.11.0
 
 ### Patch Changes

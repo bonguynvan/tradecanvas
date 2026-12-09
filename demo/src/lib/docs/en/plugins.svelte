@@ -260,7 +260,10 @@ calculate(data, config, context) {
     one, drawn in the empty slots there (a line drawn some bars on).</li>
   <li><strong>What it is told of the chart</strong>: <code>readsInterval</code> and <code>readsSymbol</code> have it
     computed again when the chart's interval (<code>config.interval</code>) or its symbol
-    (<code>config.symbol</code>: its ticker, smallest step, currency…) changes.</li>
+    (<code>config.symbol</code>: its ticker, smallest step, currency…) changes. <code>readsChartColors</code> does it
+    when the theme changes the chart's colours (<code>config.chartColors</code>: its background and its text), and
+    <code>readsVisibleRange</code> a moment after the view stops moving (<code>config.visibleRange</code>: the times of
+    the first and the last bar in view), only for the indicators that say so.</li>
   <li><strong>Its look</strong>: <code>defaultStyle</code>, a style or one for each theme (below).</li>
   <li><strong>Shapes of its own</strong>: an output's <code>drawings</code> are labels, lines, boxes and tables it draws over
     its plots, at a bar (by its place among the chart's bars, past the last one too) and a value on its scale:

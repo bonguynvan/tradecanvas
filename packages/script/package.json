@@ -1,6 +1,6 @@
 {
   "name": "@tradecanvas/script",
-  "version": "0.10.0",
+  "version": "0.12.0",
   "type": "module",
   "description": "Indicators written bar by bar for TradeCanvas: state kept across bars, history read back, ta sums that run one bar at a time, and a live bar run again on each tick.",
   "license": "MIT",

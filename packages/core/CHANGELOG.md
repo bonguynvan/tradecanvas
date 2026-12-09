@@ -1,5 +1,23 @@
 # @tradecanvas/core
 
+## 3.13.0
+
+### Patch Changes
+
+- @tradecanvas/commons@3.13.0
+
+## 3.12.0
+
+### Minor Changes
+
+- 35af249: A script reads the chart's colours (`chart.colors`: its theme's background and text) and the bars in view (`chart.visibleRange`: the times of the first and the last), and `bar.lastTime`. A script that reads the colours is run again in a new theme; one that reads the bars in view is told of them when it is added and a moment after the view stops moving, and run again then. An indicator of your own says `readsChartColors` or `readsVisibleRange` and reads `config.chartColors` or `config.visibleRange`.
+
+### Patch Changes
+
+- 35af249: An indicator's boxes, labels and lines that lie wholly past the last bar (a volume profile drawn ahead of the price) are drawn when the view shows the space after the last bar; they were dropped.
+- Updated dependencies [35af249]
+  - @tradecanvas/commons@3.12.0
+
 ## 3.11.0
 
 ### Minor Changes

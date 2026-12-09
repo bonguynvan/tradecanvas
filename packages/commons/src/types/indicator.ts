@@ -277,6 +277,18 @@ export interface IndicatorDescriptor {
    */
   readsSymbol?: boolean;
   /**
+   * Whether its values depend on the chart's colours
+   * (`config.chartColors`): a change of the theme computes again only the
+   * indicators that say so and those that read their lines.
+   */
+  readsChartColors?: boolean;
+  /**
+   * Whether its values depend on the bars in view (`config.visibleRange`):
+   * the chart tells only these, a moment after the view stops moving, and
+   * computes them again.
+   */
+  readsVisibleRange?: boolean;
+  /**
    * The look it starts with: a style, or one for each theme the chart draws
    * with (`(theme) => style`, the theme with the chart's style overrides on
    * it), which an instance follows when the theme changes. Under the
@@ -391,6 +403,34 @@ export interface IndicatorConfig {
    * not known.
    */
   symbol?: IndicatorSymbol;
+  /**
+   * The colours the chart is drawn in: its background and its text. Set by
+   * the chart from its theme, and never saved with a layout. Unset: not
+   * known.
+   */
+  chartColors?: IndicatorChartColors;
+  /**
+   * The times of the first and the last bar in view. Set by the chart a
+   * moment after the view stops moving, for an indicator that reads it
+   * (`readsVisibleRange`), and never saved with a layout. Unset: not known.
+   */
+  visibleRange?: IndicatorVisibleRange;
+}
+
+/** The colours the chart is drawn in (`config.chartColors`). */
+export interface IndicatorChartColors {
+  /** The chart's background. */
+  background: string;
+  /** Its text: a colour that stands out on the background. */
+  foreground: string;
+}
+
+/** The bars in view (`config.visibleRange`), by their times, ms since the epoch. */
+export interface IndicatorVisibleRange {
+  /** The time of the first bar in view. */
+  from: number;
+  /** The time of the last bar in view. */
+  to: number;
 }
 
 /** What an indicator is told of the chart's symbol (`config.symbol`). */

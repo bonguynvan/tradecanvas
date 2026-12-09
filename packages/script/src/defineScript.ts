@@ -1,4 +1,4 @@
-import type { IndicatorInputSpec, IndicatorMarkerShape, IndicatorSymbol } from '@tradecanvas/commons';
+import type { IndicatorChartColors, IndicatorInputSpec, IndicatorMarkerShape, IndicatorSymbol, IndicatorVisibleRange } from '@tradecanvas/commons';
 import type { ScriptArray, ScriptSeries, Var } from './state.js';
 import type { DrawingLimits, ScriptDrawings } from './drawings.js';
 import type { SecurityOptions, SecuritySetup } from './security.js';
@@ -44,6 +44,8 @@ export interface ScriptBar {
    * draw the last bars alone, use `last`.
    */
   readonly lastIndex: number;
+  /** The time of the last bar there is (`lastIndex`'s), ms since the epoch. */
+  readonly lastTime: number;
 }
 
 /** A price of the bars, read back from the bar being run. */
@@ -190,6 +192,18 @@ export interface ScriptChart {
   readonly symbol: Readonly<IndicatorSymbol> | null;
   /** When the trading day starts, in minutes after midnight in `timeZone` (1020 for a 17:00 open); 0 for midnight. */
   readonly dayStart: number;
+  /**
+   * The colours the chart is drawn in, its background and its text; null
+   * when they are not known. Read it in setup: the script is run again when
+   * the theme changes.
+   */
+  readonly colors: Readonly<IndicatorChartColors> | null;
+  /**
+   * The times of the first and the last bar in view; null when not known.
+   * Read it in setup: the chart tells a script that reads it a moment after
+   * the view stops moving, and runs it again.
+   */
+  readonly visibleRange: Readonly<IndicatorVisibleRange> | null;
 }
 
 /** What a script's setup is given to declare what it draws and keeps. */
@@ -252,6 +266,19 @@ export interface ScriptSetup<V> {
      * names (at most 40) and runs the script again when they come.
      */
     security<T = number>(interval: TimeFrame | null, setup: SecuritySetup<T>, options?: SecurityOptions): (bar: ScriptBar) => T | number;
+    /**
+     * Other symbols named as the script runs, not in setup (a list an input
+     * gives, gone through on each bar): `read(bar, 'ETHUSDT')` is what
+     * `security(interval, setup, { ...options, symbol: 'ETHUSDT' })` gives
+     * on that bar, each symbol run with `setup`'s sums of its own. A symbol
+     * first named on a later bar is read from its own first bar, and one not
+     * named on some bars reads on from where it was. The run's `symbols`
+     * lists each once named, with those of setup, at most 40 in all: the
+     * chart asks for them once the script has run, and runs it again when
+     * they come. NaN while a symbol's bars are not there, and for an empty
+     * name. Made in setup, called on any bar.
+     */
+    bySymbol<T = number>(interval: TimeFrame | null, setup: SecuritySetup<T>, options?: SecurityOptions): (bar: ScriptBar, symbol: string) => T | number;
     /**
      * The values of a lower interval's bars inside each chart bar (`'1m'` on
      * a 15-minute chart: up to fifteen a bar), in time order: `setup` makes

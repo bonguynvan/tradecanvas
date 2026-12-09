@@ -2,13 +2,27 @@
 
 ## Unreleased
 
+### Fixed
+
+- **Bar replay keeps a panned view across reconnects and bar corrections** (`@tradecanvas/chart`): when a stream reconnected and delivered a snapshot (or a bar correction updated an earlier bar) while a replay was running, rebuilding the replay forced `scrollToEnd()` and jumped the chart back to the right edge. The replay now keeps the user's scroll position when panned into history or empty future space, and still rests at the right edge when it was already there.
+
+## 3.13.0 (2026-12-09)
+
 ### Added
+
+- **Symbols named as a script runs** (`@tradecanvas/script`, `@tradecanvas/chart`): `request.bySymbol(interval, setup, options)` gives `read(bar, symbol)`, which reads another symbol named on the bar, not in setup (a list an input gives, gone through on each bar), as `request.security` with `{ symbol }` reads it, each symbol with `setup`'s sums of its own. A symbol first named on a later bar is read from its own first bar, and one not named on some bars reads on from where it was. `run.symbols` and `plugin.symbolsOf(config)` list each once named, counted with those of setup in the 40; the chart asks for it then (`symbolSeriesRequest`), on any bar, from a worker too, and runs the script again when its bars come, reading at once the bars it already holds. An indicator of your own that names a symbol only once computed, or on a bar that streamed in, is asked for then as well.
+
+## 3.12.0 (2026-12-09)
+
+### Added
+
+- **A script reads the chart's colours and the bars in view** (`@tradecanvas/script`, `@tradecanvas/commons`, `@tradecanvas/core`, `@tradecanvas/chart`): `chart.colors` in `setup` is `{ background, foreground }`, the background and the text of the chart's theme, and `chart.visibleRange` is `{ from, to }`, the times of the first and the last bar in view (both null when not known); `bar.lastTime` is the time of the last bar there is, as `bar.lastIndex` is its place. A script that reads the colours is run again when the theme changes them; one that reads the bars in view is told of them when it is added and 200 ms after the view stops moving, and run again then, so a pan or a zoom runs it once. Scripts that read neither are not run again. An indicator of your own says `readsChartColors` or `readsVisibleRange` in its descriptor and reads `config.chartColors` or `config.visibleRange` (`engine.setChartColors`, `engine.setVisibleRange`); `renderPriceChart` tells them its theme's colours and the bars it shows. A run of your own is told them as `new ScriptRun(script, params, { colors, visibleRange })`.
 
 - **The live bar's lower bars as they form** (`@tradecanvas/script`, `@tradecanvas/chart`): `chart.updateIntervalSeries(interval, bars, symbol?)` gives bars at a lower interval that go on from those given: the bar still forming with its latest values, and those after it, which take the place of the bars held from the first one's time on (of two with one time, the later). The indicators reading them run the chart's live bar again, not every bar: a script's `request.lower` goes on from the last lower bar it ran, runs that one again when it came with new values, and starts from the beginning when a bar before it changed, bars went, or bars of a chart bar before the live one changed or came (a minute that closed after the next chart bar opened), so every bar reads what a full run reads. A script run in a worker is sent only the bars that went on, with its tick, and runs its bars again there when it must. `ChartWidget` fetches the live bar's lower bars again, from the last one held to the live bar's end, while the live bar moves, at most every 5 seconds; a quiet market and a replay fetch nothing, a fetch that failed is made again on the next round, one too far behind the bars held (a tab asleep) fetches them all again, and an answer that comes after the chart showed another symbol or interval is dropped. `run.followIntervals(series)` gives a run of your own the bars that went on; an indicator of your own is called with `update` on the chart's last bar, the new bars in `context.intervalSeries`.
 
 ### Fixed
 
-- **Bar replay keeps a panned view across reconnects and bar corrections** (`@tradecanvas/chart`): when a stream reconnected and delivered a snapshot (or a bar correction updated an earlier bar) while a replay was running, rebuilding the replay forced `scrollToEnd()` and jumped the chart back to the right edge. The replay now keeps the user's scroll position when panned into history or empty future space, and still rests at the right edge when it was already there.
+- **Drawings past the last bar** (`@tradecanvas/core`): an indicator's boxes, labels and lines that lie wholly in the space after the last bar, as a volume profile drawn ahead of the price, are drawn when the view shows that space. They were dropped, because the bars in view stop at the last bar; a line that began before it was drawn.
 
 ## 3.11.0 (2026-12-08)
 

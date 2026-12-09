@@ -53,6 +53,8 @@ export function runOptionsOf(config: IndicatorConfig, limits?: ScriptLimits, sym
     ...(config.sessionStart !== undefined ? { sessionStart: config.sessionStart } : {}),
     ...(config.interval !== undefined ? { interval: config.interval as TimeFrame } : {}),
     ...(config.symbol ? { symbol: config.symbol } : {}),
+    ...(config.chartColors ? { colors: config.chartColors } : {}),
+    ...(config.visibleRange ? { visibleRange: config.visibleRange } : {}),
   };
 }
 
@@ -89,7 +91,9 @@ export function sameSymbolSeries(a: Readonly<Record<string, readonly OHLCBar[]>>
 
 /** What a run is made for besides its inputs, of what it reads: another of either is a run of its own. */
 export function chartKey(descriptor: IndicatorDescriptor, config: IndicatorConfig): string {
-  return `${descriptor.readsInterval ? config.interval ?? '' : ''}|${descriptor.readsSymbol && config.symbol ? JSON.stringify(config.symbol) : ''}`;
+  const colors = descriptor.readsChartColors && config.chartColors ? `${config.chartColors.background},${config.chartColors.foreground}` : '';
+  const range = descriptor.readsVisibleRange && config.visibleRange ? `${config.visibleRange.from},${config.visibleRange.to}` : '';
+  return `${descriptor.readsInterval ? config.interval ?? '' : ''}|${descriptor.readsSymbol && config.symbol ? JSON.stringify(config.symbol) : ''}|${colors}|${range}`;
 }
 
 /** What the chart draws of a script: its plots, marks, backgrounds and fills, and the colours they start in. */
@@ -184,6 +188,8 @@ export function describeScript(script: Script<ScriptInputs>): IndicatorDescripto
     readsExchangeTimeZone: true,
     ...(run.readsInterval ? { readsInterval: true } : {}),
     ...(run.readsSymbol ? { readsSymbol: true } : {}),
+    ...(run.readsChartColors ? { readsChartColors: true } : {}),
+    ...(run.readsVisibleRange ? { readsVisibleRange: true } : {}),
   };
 }
 
@@ -195,6 +201,12 @@ interface ScriptReads {
 
 /** How many inputs' sets of other symbols an indicator keeps: a set is run again from its setup past it. */
 const MOST_SYMBOL_SETS = 32;
+
+/**
+ * How many times a calculation runs again for symbols the script named as
+ * it ran whose bars the chart already holds: each run may name more.
+ */
+const MOST_NAMING_ROUNDS = 4;
 
 class ScriptIndicator extends IndicatorBase {
   readonly descriptor: IndicatorDescriptor;
@@ -223,7 +235,7 @@ class ScriptIndicator extends IndicatorBase {
   }
 
   private readsOf(config: IndicatorConfig): ScriptReads {
-    const key = `${paramsKey(config.params)}|${chartKey(this.descriptor, config)}`;
+    const key = this.readsKey(config);
     const known = this.readSets.get(key);
     if (known) return known;
     let reads: ScriptReads = { symbols: [], intervals: [] };
@@ -238,12 +250,34 @@ class ScriptIndicator extends IndicatorBase {
     return reads;
   }
 
-  calculate(data: DataSeries, config: IndicatorConfig, context?: IndicatorComputeContext): IndicatorOutput {
-    const others = symbolSeriesOf(this.symbolsOf(config), context);
+  private readsKey(config: IndicatorConfig): string {
+    return `${paramsKey(config.params)}|${chartKey(this.descriptor, config)}`;
+  }
+
+  /** The symbols a run named as it ran (`request.bySymbol`), kept with its setup's for these inputs: the chart asks for them. */
+  private learn(config: IndicatorConfig, run: ScriptRun): void {
+    const reads = this.readsOf(config);
+    if (run.symbols.every((symbol) => reads.symbols.includes(symbol))) return;
+    this.readSets.set(this.readsKey(config), { ...reads, symbols: [...new Set([...reads.symbols, ...run.symbols])] });
+  }
+
+  /** A run of these inputs loaded with the bars: again, while it names symbols whose bars the chart holds and it was not given. */
+  private runOn(data: DataSeries, config: IndicatorConfig, context: IndicatorComputeContext | undefined) {
+    let others = symbolSeriesOf(this.symbolsOf(config), context);
     const lower = intervalSeriesOf(this.intervalsOf(config), context);
+    for (let round = 0; ; round++) {
+      const run = new ScriptRun(this.script, config.params, runOptionsOf(config, this.options.limits, others, lower));
+      run.load(data);
+      this.learn(config, run);
+      const named = symbolSeriesOf(run.symbols, context);
+      if (round + 1 >= MOST_NAMING_ROUNDS || Object.keys(named).every((symbol) => symbol in others)) return { run, others, lower };
+      others = named;
+    }
+  }
+
+  calculate(data: DataSeries, config: IndicatorConfig, context?: IndicatorComputeContext): IndicatorOutput {
     // Days counted on the exchange's clock, from its trading day's start: a daily interval's bars as the chart's.
-    const run = new ScriptRun(this.script, config.params, runOptionsOf(config, this.options.limits, others, lower));
-    run.load(data);
+    const { run, others, lower } = this.runOn(data, config, context);
     const output: IndicatorOutput = { values: new IndicatorValueMap(), series: new Array(data.length).fill(null), meta: {} };
     this.writeFrom(output, data, run, 0);
     this.runs.set(output, { run, params: paramsKey(config.params), chart: chartKey(this.descriptor, config), others, lower });
@@ -271,6 +305,13 @@ class ScriptIndicator extends IndicatorBase {
     for (let i = from; i < data.length; i++) {
       if (i === run.length - 1) run.tick(data[i]);
       else run.next(data[i]);
+    }
+    // A symbol first named on these bars: the chart asks for it, and runs the script again when it comes.
+    this.learn(config, run);
+    // One whose bars the chart holds already: the run is made again with them, not drawn without them.
+    if (!sameSymbolSeries(entry.others, symbolSeriesOf(run.symbols, context))) {
+      this.runs.delete(prev);
+      return null;
     }
     prev.series!.length = data.length;
     // The live bar before a new one ran again as it closed.

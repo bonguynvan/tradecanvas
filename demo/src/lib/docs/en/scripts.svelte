@@ -114,8 +114,14 @@ chart.addIndicator('emaCross', { fast: 12 })`}</code></pre>
   <code>setup</code> is run again when it changes. <code>chart.symbol</code> is what is known of the symbol, null when
   nothing is (its <code>symbol</code>, <code>minTick</code>, <code>currency</code>, <code>exchange</code>…), read the same
   way, and <code>chart.dayStart</code> the minute of the day the trading day starts at (0 for midnight).
+  <code>chart.colors</code> is the colours the chart is drawn in, <code>{'{'} background, foreground {'}'}</code> from its
+  theme (null when not known): a script that reads it in <code>setup</code> is run again in a new theme.
+  <code>chart.visibleRange</code> is the times of the first and the last bar in view, <code>{'{'} from, to {'}'}</code>
+  (null when not known): a script that reads it in <code>setup</code> is told of it when it is added and a moment
+  after the view stops moving, and run again then, so a pan runs it once, when it ends.
   <code>bar.lastIndex</code> is the place of the last bar there is: of the bars loaded, the last of them; of one that
-  came after, its own. What is drawn by it is drawn otherwise once the bars are loaded again.
+  came after, its own, and <code>bar.lastTime</code> its time. What is drawn by it is drawn otherwise once the bars are
+  loaded again.
 </p>
 
 <h2>Running a script without a chart</h2>
@@ -244,6 +250,30 @@ setup({ inputs, plot, request }) {
   name comes from the script: treat it as you treat what a viewer types in a symbol search before it goes into a
   request.
 </p>
+<p>
+  Symbols named as the script runs, not in its setup (a list typed into an input, gone through on each bar), are
+  read with <code>request.bySymbol(interval, setup, options)</code>: it gives <code>read(bar, symbol)</code>, which
+  reads that symbol as <code>request.security</code> with <code>{'{'} symbol {'}'}</code> does, each symbol run with
+  <code>setup</code>'s sums of its own. A symbol first named on a later bar is read from its own first bar, and one
+  not named on some bars reads on from where it was. The chart asks for each symbol once the script has named it
+  (<code>run.symbols</code> and <code>plugin.symbolsOf(config)</code> list it then, with those of the setup, at most
+  40 in all), and runs the script again when its bars come; one it already holds is read at once. An empty name
+  reads <code>NaN</code>.
+</p>
+<pre><code>{`inputs: { list: { default: 'BTC,ETH,SOL' } },
+setup({ inputs, plot, request }) {
+  const read = request.bySymbol(null, () => (bar) => bar.close)
+  const names = String(inputs.list).split(',')
+  const top = plot('Highest close')
+  return (bar) => {
+    let best = NaN
+    for (const name of names) {
+      const close = read(bar, name + 'USDT')
+      if (close > best || Number.isNaN(best)) best = close
+    }
+    top.set(best)
+  }
+}`}</code></pre>
 
 <h3 id="lower-intervals">Lower intervals</h3>
 <p>
