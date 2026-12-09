@@ -1,4 +1,4 @@
-import type { IndicatorIntervalRead, IndicatorSymbol, OHLCBar, TimeFrame } from '@tradecanvas/commons';
+import type { IndicatorChartColors, IndicatorIntervalRead, IndicatorSymbol, IndicatorVisibleRange, OHLCBar, TimeFrame } from '@tradecanvas/commons';
 import { intervalReadKey } from '@tradecanvas/commons';
 import { floatColumn, type Column } from './Column.js';
 import { inputValue, type OnBar, type PriceSeries, type Script, type ScriptBar, type ScriptChart, type ScriptInputs, type ScriptPrices } from './defineScript.js';
@@ -25,6 +25,10 @@ export interface ScriptRunOptions {
   interval?: TimeFrame;
   /** What is known of the symbol, which the script may read; unset: nothing. */
   symbol?: IndicatorSymbol;
+  /** The colours the chart is drawn in, which the script may read; unset: not known. */
+  colors?: IndicatorChartColors;
+  /** The times of the first and the last bar in view, which the script may read; unset: not known. */
+  visibleRange?: IndicatorVisibleRange;
   /** How far the run may go: loop steps a bar, numbers a list, ms a run. */
   limits?: ScriptLimits;
   /**
@@ -79,6 +83,8 @@ export class ScriptRun {
   private began = 0;
   private intervalRead = false;
   private symbolRead = false;
+  private colorsRead = false;
+  private rangeRead = false;
   /** The other symbols its setup reads (`request.security(…, { symbol })`). */
   private otherSymbols: string[] = [];
   /** The bars at lower intervals its setup reads (`request.lower`). */
@@ -89,6 +95,8 @@ export class ScriptRun {
   private intervalBars: Readonly<Record<string, readonly OHLCBar[]>>;
   /** The place of the last bar there is, for the bar run. */
   private lastIndex = -1;
+  /** Its time. */
+  private lastTime = Number.NaN;
 
   constructor(
     private readonly script: Script<ScriptInputs>,
@@ -121,6 +129,7 @@ export class ScriptRun {
     this.fresh = false;
     this.clockIn();
     this.lastIndex = bars.length - 1;
+    this.lastTime = bars.length > 0 ? bars[bars.length - 1].time : Number.NaN;
     for (let i = 0; i < bars.length; i++) {
       if (i === bars.length - 1) this.goLive();
       this.write(i, bars[i]);
@@ -136,6 +145,7 @@ export class ScriptRun {
     this.clockIn();
     const i = this.count - 1;
     this.write(i, bar);
+    if (i === this.lastIndex) this.lastTime = bar.time;
     for (const unit of this.scope.units) unit.rollback();
     if (this.haltedAt === i) {
       this.haltedAt = -1;
@@ -158,6 +168,7 @@ export class ScriptRun {
     this.goLive();
     const i = this.count;
     this.lastIndex = i;
+    this.lastTime = bar.time;
     this.write(i, bar);
     this.count = i + 1;
     this.runBar(i);
@@ -279,6 +290,16 @@ export class ScriptRun {
       this.symbolRead = true;
       return symbol;
     };
+    const colors = this.options.colors ? Object.freeze({ ...this.options.colors }) : null;
+    const range = this.options.visibleRange ? Object.freeze({ ...this.options.visibleRange }) : null;
+    const readColors = () => {
+      this.colorsRead = true;
+      return colors;
+    };
+    const readRange = () => {
+      this.rangeRead = true;
+      return range;
+    };
     return Object.freeze({
       timeZone: exchangeTimeZone,
       dayStart: sessionStart,
@@ -287,6 +308,12 @@ export class ScriptRun {
       },
       get symbol() {
         return readSymbol();
+      },
+      get colors() {
+        return readColors();
+      },
+      get visibleRange() {
+        return readRange();
       },
     });
   }
@@ -339,6 +366,16 @@ export class ScriptRun {
     return this.intervalRead;
   }
 
+  /** Whether the script has read the chart's colours, as `readsInterval`. */
+  get readsChartColors(): boolean {
+    return this.colorsRead;
+  }
+
+  /** Whether the script has read the bars in view, as `readsInterval`. */
+  get readsVisibleRange(): boolean {
+    return this.rangeRead;
+  }
+
   /** From here on the bar run is the live one: keep the state the bars before left. */
   private goLive(): void {
     for (const unit of this.scope.units) unit.commit();
@@ -385,6 +422,7 @@ export class ScriptRun {
       volume: p.volume.get(i),
       live: this.scope.live && i === this.count - 1,
       lastIndex: this.lastIndex,
+      lastTime: this.lastTime,
     };
   }
 

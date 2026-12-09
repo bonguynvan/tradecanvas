@@ -53,6 +53,8 @@ export function runOptionsOf(config: IndicatorConfig, limits?: ScriptLimits, sym
     ...(config.sessionStart !== undefined ? { sessionStart: config.sessionStart } : {}),
     ...(config.interval !== undefined ? { interval: config.interval as TimeFrame } : {}),
     ...(config.symbol ? { symbol: config.symbol } : {}),
+    ...(config.chartColors ? { colors: config.chartColors } : {}),
+    ...(config.visibleRange ? { visibleRange: config.visibleRange } : {}),
   };
 }
 
@@ -89,7 +91,9 @@ export function sameSymbolSeries(a: Readonly<Record<string, readonly OHLCBar[]>>
 
 /** What a run is made for besides its inputs, of what it reads: another of either is a run of its own. */
 export function chartKey(descriptor: IndicatorDescriptor, config: IndicatorConfig): string {
-  return `${descriptor.readsInterval ? config.interval ?? '' : ''}|${descriptor.readsSymbol && config.symbol ? JSON.stringify(config.symbol) : ''}`;
+  const colors = descriptor.readsChartColors && config.chartColors ? `${config.chartColors.background},${config.chartColors.foreground}` : '';
+  const range = descriptor.readsVisibleRange && config.visibleRange ? `${config.visibleRange.from},${config.visibleRange.to}` : '';
+  return `${descriptor.readsInterval ? config.interval ?? '' : ''}|${descriptor.readsSymbol && config.symbol ? JSON.stringify(config.symbol) : ''}|${colors}|${range}`;
 }
 
 /** What the chart draws of a script: its plots, marks, backgrounds and fills, and the colours they start in. */
@@ -184,6 +188,8 @@ export function describeScript(script: Script<ScriptInputs>): IndicatorDescripto
     readsExchangeTimeZone: true,
     ...(run.readsInterval ? { readsInterval: true } : {}),
     ...(run.readsSymbol ? { readsSymbol: true } : {}),
+    ...(run.readsChartColors ? { readsChartColors: true } : {}),
+    ...(run.readsVisibleRange ? { readsVisibleRange: true } : {}),
   };
 }
 

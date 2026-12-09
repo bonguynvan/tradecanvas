@@ -57,6 +57,7 @@ import { isReshapedChartType, resolveRenderer } from '../charts/ChartTypeStrateg
 import { LayoutManager } from '../layout/LayoutManager.js';
 import { nextPriceAxisWidth, requiredPriceAxisWidth } from '../layout/priceAxisWidth.js';
 import { DisplaySeries } from '../model/DisplaySeries.js';
+import { chartColorsOf, visibleTimesOf } from '../model/chartContext.js';
 import { footprintRowSize } from '../model/FootprintFeed.js';
 import { drawingPaneViewport } from '../model/DrawingPanes.js';
 import { IndicatorPanes } from '../model/IndicatorPanes.js';
@@ -164,6 +165,7 @@ export class PriceFrame {
     this.viewport = this.makeViewport(size, spacing);
     this.layout.resize(size.width, size.height);
     this.indicators.setTheme(this.themes.getTheme());
+    this.indicators.setChartColors(chartColorsOf(this.themes.getTheme()));
     this.registerIndicators();
     this.panes = new PaneLayout(this.layout, this.indicators, () => undefined);
     this.indicatorPanes = new IndicatorPanes(this.indicators, this.layout, {
@@ -507,6 +509,17 @@ export class PriceFrame {
    * goes round until the scales stand.
    */
   private fit(): void {
+    this.fitView();
+    // The indicators that read the bars in view are told of them once the view is placed, as the chart tells them once it
+    // stays still; what they draw may move the scales and so the view, which is told again till it stands.
+    const bars = this.indicatorBars();
+    for (let round = 0; round < MAX_FIT_ROUNDS; round++) {
+      if (!this.indicators.setVisibleRange(visibleTimesOf(this.viewport.getState(), this.display.get()), bars.length > 0 ? bars : undefined)) break;
+      this.fitView();
+    }
+  }
+
+  private fitView(): void {
     this.indicators.setBarsTimed(this.timeAligned());
     this.layout.setPanelsAside(this.panes.offChartType());
     this.layout.setLeftAxisWidth(this.leftScaleShown() ? this.leftAxisWidth : 0);

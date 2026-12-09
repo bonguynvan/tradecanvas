@@ -150,6 +150,7 @@ import { SeriesStore, isWholeBar, type LiveChange } from './SeriesStore.js';
 import { PriceFit, hasVolume } from './model/PriceFit.js';
 import { FootprintFeed, barOfTrade, barSpanOf, footprintRowSize } from './model/FootprintFeed.js';
 import { TradeStream } from './model/TradeStream.js';
+import { chartColorsOf, rangeKey, VISIBLE_RANGE_MAX_WAIT_MS, VISIBLE_RANGE_SETTLE_MS, visibleTimesOf } from './model/chartContext.js';
 import { BookFeed, type BookState } from './BookFeed.js';
 import type { BookStep } from './model/SequencedBook.js';
 import { TradingBook, ofSymbol } from './model/TradingBook.js';
@@ -374,6 +375,14 @@ export class Chart {
   private studyZoneTimer: ReturnType<typeof setTimeout> | null = null;
   /** A disconnect's end of the hold, waiting to see whether a connect follows at once. */
   private studyZoneReleaseQueued = false;
+  /** Tells the indicators that read the bars in view of them, once the view stays still (`VISIBLE_RANGE_SETTLE_MS`). */
+  private visibleRangeTimer: ReturnType<typeof setTimeout> | null = null;
+  /** The bars in view the timer will tell, as `rangeKey` gives them; undefined while it tells none. */
+  private visibleRangeWaiting: string | undefined = undefined;
+  /** The bars in view told last, as `rangeKey` gives them; undefined before any was. */
+  private visibleRangeTold: string | undefined = undefined;
+  /** When the timer began waiting through a view that keeps moving (`VISIBLE_RANGE_MAX_WAIT_MS`). */
+  private visibleRangeWaitingSince = 0;
   private sessionBreaks: SessionBreaks;
   private sessionShading: SessionShading;
   /** The session hours the host set (or the default); a symbol's own hours show over them. */
@@ -636,6 +645,7 @@ export class Chart {
     this.indicatorEngine = new IndicatorEngine();
     // The chart's theme from the start: indicators added before the first frame take its look too.
     this.indicatorEngine.setTheme(this.themeManager.getTheme());
+    this.indicatorEngine.setChartColors(chartColorsOf(this.themeManager.getTheme()));
     // The bars a colour by bar falls on.
     this.indicatorEngine.setBarShape(barShapeOf(options.chartType));
     // A plugin's output that comes later (a worker's, a server's): computed again with the chart's bars, and drawn.
@@ -2065,6 +2075,8 @@ export class Chart {
     if (!this.isIndicatorAllowed(id)) return null;
     const descriptor = this.indicatorEngine.getAvailableIndicators().find((d) => d.id === id);
     const pane = descriptor ? this.indicatorPanes.paneFor(descriptor, params, options.pane) : null;
+    // One that reads the bars in view is computed with them from the start, not once the view next settles.
+    if (descriptor?.readsVisibleRange) this.tellVisibleRange();
     const instanceId = this.indicatorEngine.addIndicator(id, params, this.indicatorBars(), {
       ...(pane ? { pane } : {}),
       ...(options.scale === 'left' ? { scale: 'left' as const } : {}),
@@ -2460,6 +2472,7 @@ export class Chart {
   replaceIndicator(plugin: IndicatorPlugin): string[] {
     if (this.disposed) return [];
     return this.indicatorHistory.aside(() => {
+      if (plugin.descriptor.readsVisibleRange) this.tellVisibleRange();
       const { instanceIds, replaced } = this.indicatorEngine.replace(plugin, this.indicatorBars());
       this.pluginManager.registerIndicator(plugin);
       this.settleReplaced(replaced);
@@ -4664,16 +4677,7 @@ export class Chart {
    * Null without data.
    */
   getVisibleTimeRange(): { from: number; to: number } | null {
-    const data = this.getDisplayData();
-    if (data.length === 0) return null;
-    // The bars whose middles are inside the plot (the viewport's range keeps a bar more each side to draw).
-    const { offset, barWidth, barSpacing, chartRect } = this.viewport.getState();
-    const unit = barWidth + barSpacing;
-    if (unit <= 0) return null;
-    const first = Math.ceil((offset - barWidth / 2) / unit);
-    const last = Math.floor((offset + chartRect.width - barWidth / 2) / unit);
-    const at = (index: number) => data[Math.max(0, Math.min(data.length - 1, index))].time;
-    return { from: at(first), to: at(Math.max(first, last)) };
+    return visibleTimesOf(this.viewport.getState(), this.getDisplayData());
   }
 
   /**
@@ -7750,6 +7754,7 @@ export class Chart {
 
   destroy(): void {
     this.disposed = true;
+    this.cancelVisibleRangeTell();
     // Its recomputes in the worker go with it: none lands on a chart that is gone.
     this.indicatorEngine.stopWorker();
     // Plugins whose outputs come later stop sending them here.
@@ -7876,6 +7881,52 @@ export class Chart {
     const aligned = this.isTimeAligned();
     if (aligned ? this.indicatorsOnDrawn === null : this.indicatorsOnDrawn === displayData) return;
     this.recalcIndicators(this.series.bars());
+  }
+
+  /** The indicators that read the chart's colours (`readsChartColors`) are computed again in a new theme. */
+  private tellIndicatorsColors(): void {
+    const bars = this.indicatorsOnDrawn ?? this.series.bars();
+    const computes = bars.length > 0;
+    if (this.indicatorEngine.setChartColors(chartColorsOf(this.themeManager.getTheme()), computes ? bars : undefined) && computes) this.announceIndicatorUpdate(0);
+  }
+
+  /**
+   * The bars in view changed: the indicators that read them
+   * (`readsVisibleRange`) are told once the view stays still, so a pan or a
+   * zoom runs them again once.
+   */
+  private queueVisibleRangeTell(): void {
+    if (this.disposed || !this.indicatorEngine.readsVisibleRange()) return;
+    const key = rangeKey(this.getVisibleTimeRange());
+    if (key === this.visibleRangeWaiting) return;
+    const waiting = this.visibleRangeTimer !== null;
+    this.cancelVisibleRangeTell();
+    if (key === this.visibleRangeTold) return;
+    const now = Date.now();
+    if (!waiting) this.visibleRangeWaitingSince = now;
+    this.visibleRangeWaiting = key;
+    // A view that never stays still (a live chart following its newest bars) is still told now and then.
+    const wait = Math.max(0, Math.min(VISIBLE_RANGE_SETTLE_MS, this.visibleRangeWaitingSince + VISIBLE_RANGE_MAX_WAIT_MS - now));
+    this.visibleRangeTimer = setTimeout(() => this.tellVisibleRange(), wait);
+  }
+
+  private cancelVisibleRangeTell(): void {
+    if (this.visibleRangeTimer !== null) clearTimeout(this.visibleRangeTimer);
+    this.visibleRangeTimer = null;
+    this.visibleRangeWaiting = undefined;
+  }
+
+  /** The indicators that read the bars in view are told of them now, and those that changed are computed again. */
+  private tellVisibleRange(): void {
+    this.cancelVisibleRangeTell();
+    if (this.disposed) return;
+    const range = this.getVisibleTimeRange();
+    this.visibleRangeTold = rangeKey(range);
+    const bars = this.indicatorsOnDrawn ?? this.series.bars();
+    const computes = bars.length > 0;
+    if (!this.indicatorEngine.setVisibleRange(range, computes ? bars : undefined) || !computes) return;
+    this.announceIndicatorUpdate(0);
+    this.scheduleRender();
   }
 
   /**
@@ -8133,6 +8184,7 @@ export class Chart {
    */
   private emitViewportEvents(): void {
     const vs = this.viewport.getState();
+    this.queueVisibleRangeTell();
 
     const from = Math.max(0, Math.floor(vs.visibleRange.from));
     const to = Math.max(from, Math.ceil(vs.visibleRange.to));
@@ -8195,6 +8247,7 @@ export class Chart {
 
     // Indicators draw in the theme drawn, and those on their descriptor's look for it follow it.
     this.indicatorEngine.setTheme(this.themeManager.getTheme());
+    this.tellIndicatorsColors();
     const panels = this.features.indicators ? this.buildPanelRenderInfos() : [];
     const timeAxisY = this.panes.timeAxisTop();
 

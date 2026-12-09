@@ -9,6 +9,8 @@ import type {
   IndicatorConfig,
   IndicatorOutput,
   IndicatorSymbol,
+  IndicatorChartColors,
+  IndicatorVisibleRange,
   IndicatorDescriptor,
   ResolvedIndicatorStyle,
   IndicatorStyleConfig,
@@ -107,6 +109,10 @@ export class IndicatorEngine {
   private sessionStart: number | null = null;
   /** The chart's symbol, given to every instance as `config.symbol` (null: not known). */
   private symbol: IndicatorSymbol | null = null;
+  /** The chart's colours, given to every instance as `config.chartColors` (null: not known). */
+  private chartColors: IndicatorChartColors | null = null;
+  /** The bars in view, given to every instance as `config.visibleRange` (null: not known). */
+  private visibleRange: IndicatorVisibleRange | null = null;
   /** Whether the bars drawn carry times of their own: not Renko bricks, Kagi lines and the like. */
   private barsTimed = true;
   /** The plugins connected, with what each returned to be let go with (`IndicatorPlugin.connect`). */
@@ -426,6 +432,8 @@ export class IndicatorEngine {
     if (this.sessionStart !== null) config.sessionStart = this.sessionStart;
     if (this.timeframe !== null) config.interval = this.timeframe;
     if (this.symbol) config.symbol = this.symbol;
+    if (this.chartColors) config.chartColors = this.chartColors;
+    if (this.visibleRange) config.visibleRange = this.visibleRange;
 
     // What the config sets, over the kind's defaults (setStyleDefaults), over the descriptor's look for the theme.
     const defaults = this.styleDefaults.get(id);
@@ -1024,6 +1032,50 @@ export class IndicatorEngine {
   }
 
   /**
+   * The colours the chart is drawn in (`config.chartColors`); null when not
+   * known. True when they changed and an instance's values depend on them
+   * (`readsChartColors`). With `data`, those and the ones that read their
+   * lines are computed again before the next read; without, the caller
+   * recomputes.
+   */
+  setChartColors(colors: IndicatorChartColors | null, data?: DataSeries): boolean {
+    const same = colors === null ? this.chartColors === null : this.chartColors !== null && colors.background === this.chartColors.background && colors.foreground === this.chartColors.foreground;
+    if (same) return false;
+    this.chartColors = colors ? Object.freeze({ background: colors.background, foreground: colors.foreground }) : null;
+    for (const config of this.configs()) {
+      if (this.chartColors) config.chartColors = this.chartColors;
+      else delete config.chartColors;
+    }
+    const readers = this.dependentsOf('readsChartColors');
+    if (data) this.computeAgain(readers, data);
+    return readers.size > 0;
+  }
+
+  /**
+   * The times of the first and the last bar in view (`config.visibleRange`);
+   * null when not known. True when they changed and an instance's values
+   * depend on them (`readsVisibleRange`), computed again as `setChartColors`
+   * says.
+   */
+  setVisibleRange(range: IndicatorVisibleRange | null, data?: DataSeries): boolean {
+    const same = range === null ? this.visibleRange === null : this.visibleRange !== null && range.from === this.visibleRange.from && range.to === this.visibleRange.to;
+    if (same) return false;
+    this.visibleRange = range ? Object.freeze({ from: range.from, to: range.to }) : null;
+    for (const config of this.configs()) {
+      if (this.visibleRange) config.visibleRange = this.visibleRange;
+      else delete config.visibleRange;
+    }
+    const readers = this.dependentsOf('readsVisibleRange');
+    if (data) this.computeAgain(readers, data);
+    return readers.size > 0;
+  }
+
+  /** Whether an instance's values depend on the bars in view: the chart tells the engine of them only then. */
+  readsVisibleRange(): boolean {
+    return [...this.instances.values()].some(({ plugin }) => plugin.descriptor.readsVisibleRange === true);
+  }
+
+  /**
    * Where the indicators read other symbols' bars (`context.symbolSeries`):
    * the chart's own, as its app gave them. The instances reading one are
    * computed again by the caller when its bars come.
@@ -1094,7 +1146,7 @@ export class IndicatorEngine {
   }
 
   /** The instances a change of the interval or the symbol moves: those that say they read it, and those that read their lines. */
-  private dependentsOf(reads: 'readsInterval' | 'readsSymbol'): Set<string> {
+  private dependentsOf(reads: 'readsInterval' | 'readsSymbol' | 'readsChartColors' | 'readsVisibleRange'): Set<string> {
     const out = new Set<string>();
     for (const { plugin, config } of this.instances.values()) {
       if (plugin.descriptor[reads] !== true) continue;
