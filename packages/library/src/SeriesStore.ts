@@ -54,12 +54,14 @@ export interface SeriesPage {
 
 /**
  * How the live series changed during a replay, other than at its end: a
- * new one (`series`: `load`, a reconnect's snapshot), older bars in front
- * (`older`, with how many it took), the hours shown (`hours`), or a bar
- * corrected (`bar`, at its time). A replay follows each by time.
+ * new one (`series`: `load`, a disjoint reconnect), a continuous reconnect
+ * snapshot (`reconnect`), older bars in front (`older`, with how many it
+ * took), the hours shown (`hours`), or a bar corrected (`bar`, at its time).
+ * A replay follows each by time.
  */
 export type LiveChange =
   | { readonly kind: 'series' }
+  | { readonly kind: 'reconnect' }
   | { readonly kind: 'older'; readonly taken: number }
   | { readonly kind: 'hours' }
   | { readonly kind: 'bar'; readonly time: number };
@@ -186,8 +188,13 @@ export class SeriesStore {
   mergeSnapshot(bars: DataSeries): boolean {
     if (this.aside) {
       // During a replay the live series kept aside takes it, merged the same way.
-      this.aside.setData(mergedSnapshot(this.aside.getData(), bars) ?? bars);
-      this.onLiveChange({ kind: 'series' });
+      const before = this.aside.getData();
+      const merged = mergedSnapshot(before, bars);
+      this.aside.setData(merged ?? bars);
+      // Same-start or overlapping reconnects stay on the same series; a disjoint
+      // snapshot after a long outage is treated as a new series.
+      const continuous = merged !== null || (before.length > 0 && bars.length > 0 && bars[0].time <= before[before.length - 1].time);
+      this.onLiveChange({ kind: continuous ? 'reconnect' : 'series' });
       return true;
     }
     const merged = mergedSnapshot(this.whole ?? this.shown.getData(), bars);

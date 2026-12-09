@@ -268,6 +268,63 @@ describe('a replay over a series that changes', () => {
     expect(chart.getData()).toHaveLength(paged);
   });
 
+  it('a reconnect snapshot during a replay keeps a panned view instead of jumping to the right edge', async () => {
+    const viewport = (chart as unknown as {
+      viewport: { getState(): { offset: number }; isAtEnd(): boolean; scrollBy(px: number): void };
+    }).viewport;
+    const emitSnapshot = (bars: OHLCBar[]) =>
+      (chart as unknown as { streamManager: { emit(e: string, p: unknown): void } }).streamManager.emit('snapshot', bars);
+    const adapter: DataAdapter = {
+      name: 'reconnect-view',
+      connect: () => {},
+      disconnect: () => {},
+      getConnectionState: () => 'connected',
+      fetchHistory: () => Promise.resolve(series(HOUR, 500)),
+      on: () => {},
+      off: () => {},
+      dispose: () => {},
+    };
+    await chart.connect({ adapter, symbol: 'BTCUSDT', timeframe: '1h' });
+    await vi.advanceTimersByTimeAsync(10);
+    chart.replayStart({ startIndex: 250, paused: true });
+
+    // Pan left into empty future space (leaving room past the newest bar).
+    viewport.scrollBy(400);
+    const futureOffset = viewport.getState().offset;
+    expect(viewport.isAtEnd()).toBe(false);
+    emitSnapshot(series(HOUR, 500));
+    expect(viewport.getState().offset).toBeCloseTo(futureOffset, 6);
+    expect(viewport.isAtEnd()).toBe(false);
+
+    // Pan back into history.
+    viewport.scrollBy(-1200);
+    const historyOffset = viewport.getState().offset;
+    expect(viewport.isAtEnd()).toBe(false);
+    emitSnapshot(series(HOUR, 500));
+    expect(viewport.getState().offset).toBeCloseTo(historyOffset, 6);
+
+    // Resting at the right edge stays at the right edge on reconnect.
+    chart.scrollToEnd();
+    expect(viewport.isAtEnd()).toBe(true);
+    emitSnapshot(series(HOUR, 500));
+    expect(viewport.isAtEnd()).toBe(true);
+  });
+
+  it('a bar correction during a replay keeps a panned view instead of jumping to the right edge', () => {
+    const viewport = (chart as unknown as {
+      viewport: { getState(): { offset: number }; isAtEnd(): boolean; scrollBy(px: number): void };
+    }).viewport;
+    const hourly = series(HOUR, 300);
+    chart.setData(hourly);
+    chart.replayStart({ startIndex: 200, paused: true });
+    viewport.scrollBy(350);
+    const before = viewport.getState().offset;
+    expect(viewport.isAtEnd()).toBe(false);
+    expect(chart.updateBar({ ...hourly[150], close: 999, high: 999 })).toBe(true);
+    expect(viewport.getState().offset).toBeCloseTo(before, 6);
+    expect(viewport.isAtEnd()).toBe(false);
+  });
+
   it('shows a correction before the position in the replayed bars', () => {
     const hourly = series(HOUR, 300);
     chart.setData(hourly);

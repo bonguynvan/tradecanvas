@@ -197,7 +197,7 @@ describe('SeriesStore during a replay', () => {
     store.mergeSnapshot([bar(30, 12), bar(40), bar(50), bar(60)]);
     store.refilter();
     store.replace(bar(20, 11));
-    expect(changes).toEqual([{ kind: 'series' }, { kind: 'older', taken: 1 }, { kind: 'series' }, { kind: 'hours' }, { kind: 'bar', time: 20 }]);
+    expect(changes).toEqual([{ kind: 'series' }, { kind: 'older', taken: 1 }, { kind: 'reconnect' }, { kind: 'hours' }, { kind: 'bar', time: 20 }]);
     // None of them touched the bars replayed.
     expect(times(store.bars())).toEqual([10, 20]);
   });
@@ -216,5 +216,12 @@ describe('SeriesStore during a replay', () => {
     store.prepend([bar(1), bar(5)]);
     store.mergeSnapshot([bar(30, 12), bar(40)]);
     expect(times(store.endReplay()!)).toEqual([1, 5, 10, 20, 30, 40]);
+  });
+
+  it('tells reconnect for a same-start snapshot and series for a disjoint one', () => {
+    const { store, changes } = replaying();
+    store.mergeSnapshot([bar(10), bar(20), bar(30), bar(40), bar(50)]);
+    store.mergeSnapshot([bar(100), bar(110)]);
+    expect(changes).toEqual([{ kind: 'reconnect' }, { kind: 'series' }]);
   });
 });
