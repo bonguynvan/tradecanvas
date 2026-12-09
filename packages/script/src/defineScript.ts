@@ -1,4 +1,4 @@
-import type { IndicatorInputSpec, IndicatorMarkerShape, IndicatorSymbol } from '@tradecanvas/commons';
+import type { IndicatorChartColors, IndicatorInputSpec, IndicatorMarkerShape, IndicatorSymbol, IndicatorVisibleRange } from '@tradecanvas/commons';
 import type { ScriptArray, ScriptSeries, Var } from './state.js';
 import type { DrawingLimits, ScriptDrawings } from './drawings.js';
 import type { SecurityOptions, SecuritySetup } from './security.js';
@@ -44,6 +44,8 @@ export interface ScriptBar {
    * draw the last bars alone, use `last`.
    */
   readonly lastIndex: number;
+  /** The time of the last bar there is (`lastIndex`'s), ms since the epoch. */
+  readonly lastTime: number;
 }
 
 /** A price of the bars, read back from the bar being run. */
@@ -190,6 +192,18 @@ export interface ScriptChart {
   readonly symbol: Readonly<IndicatorSymbol> | null;
   /** When the trading day starts, in minutes after midnight in `timeZone` (1020 for a 17:00 open); 0 for midnight. */
   readonly dayStart: number;
+  /**
+   * The colours the chart is drawn in, its background and its text; null
+   * when they are not known. Read it in setup: the script is run again when
+   * the theme changes.
+   */
+  readonly colors: Readonly<IndicatorChartColors> | null;
+  /**
+   * The times of the first and the last bar in view; null when not known.
+   * Read it in setup: the chart tells a script that reads it a moment after
+   * the view stops moving, and runs it again.
+   */
+  readonly visibleRange: Readonly<IndicatorVisibleRange> | null;
 }
 
 /** What a script's setup is given to declare what it draws and keeps. */

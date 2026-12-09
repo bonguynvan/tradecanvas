@@ -65,7 +65,7 @@ type ScriptPlot = Pick<IndicatorPlot, 'key' | 'title' | 'color' | 'kind' | 'shap
 type ScriptFill = Pick<IndicatorFill, 'between' | 'color' | 'opacity' | 'paletteBy'>;
 type ScriptDescriptor = Pick<
   IndicatorDescriptor,
-  'name' | 'placement' | 'defaultConfig' | 'plots' | 'fills' | 'shortName' | 'levels' | 'levelLooks' | 'inputs' | 'alertConditions' | 'readsExchangeTimeZone' | 'readsInterval' | 'readsSymbol'
+  'name' | 'placement' | 'defaultConfig' | 'plots' | 'fills' | 'shortName' | 'levels' | 'levelLooks' | 'inputs' | 'alertConditions' | 'readsExchangeTimeZone' | 'readsInterval' | 'readsSymbol' | 'readsChartColors' | 'readsVisibleRange'
 > & { defaultStyle?: { colors?: string[] } };
 
 const plot = shape<ScriptPlot>({
@@ -105,6 +105,8 @@ const descriptor = shape<ScriptDescriptor>({
   readsExchangeTimeZone: flag,
   readsInterval: flag,
   readsSymbol: flag,
+  readsChartColors: flag,
+  readsVisibleRange: flag,
 }, ['name', 'placement', 'defaultConfig', 'plots']);
 
 /**

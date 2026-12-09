@@ -114,8 +114,14 @@ chart.addIndicator('emaCross', { fast: 12 })`}</code></pre>
   <code>setup</code> is run again when it changes. <code>chart.symbol</code> is what is known of the symbol, null when
   nothing is (its <code>symbol</code>, <code>minTick</code>, <code>currency</code>, <code>exchange</code>…), read the same
   way, and <code>chart.dayStart</code> the minute of the day the trading day starts at (0 for midnight).
+  <code>chart.colors</code> is the colours the chart is drawn in, <code>{'{'} background, foreground {'}'}</code> from its
+  theme (null when not known): a script that reads it in <code>setup</code> is run again in a new theme.
+  <code>chart.visibleRange</code> is the times of the first and the last bar in view, <code>{'{'} from, to {'}'}</code>
+  (null when not known): a script that reads it in <code>setup</code> is told of it when it is added and a moment
+  after the view stops moving, and run again then, so a pan runs it once, when it ends.
   <code>bar.lastIndex</code> is the place of the last bar there is: of the bars loaded, the last of them; of one that
-  came after, its own. What is drawn by it is drawn otherwise once the bars are loaded again.
+  came after, its own, and <code>bar.lastTime</code> its time. What is drawn by it is drawn otherwise once the bars are
+  loaded again.
 </p>
 
 <h2>Running a script without a chart</h2>

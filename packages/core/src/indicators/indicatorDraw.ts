@@ -90,12 +90,24 @@ export const isPoint = (point: IndicatorPoint | undefined): point is IndicatorPo
   !!point && typeof point.bar === 'number' && typeof point.value === 'number';
 
 /**
+ * The last bar's place the pane reaches: past the last bar there is when the
+ * view shows the empty space after it, where a drawing may be (the view's
+ * range stops at the last bar).
+ */
+function lastBarInPane(viewport: ViewportState): number {
+  const unit = viewport.barWidth + viewport.barSpacing;
+  if (!(unit > 0) || !viewport.chartRect) return viewport.visibleRange.to;
+  return Math.max(viewport.visibleRange.to, Math.ceil((viewport.offset + viewport.chartRect.width) / unit));
+}
+
+/**
  * Whether a shape over bars `lo` to `hi`, carried on `left` and `right`,
  * reaches the bars in view, `pad` bars more each way (a label's bubble is
  * wider than its bar).
  */
 export function inView(lo: number, hi: number, viewport: ViewportState, left = false, right = false, pad = 1): boolean {
-  const { from, to } = viewport.visibleRange;
+  const { from } = viewport.visibleRange;
+  const to = lastBarInPane(viewport);
   // Carried on right, it reaches every bar after its first; left, every bar before its last.
   return (left || lo <= to + pad) && (right || hi >= from - pad);
 }

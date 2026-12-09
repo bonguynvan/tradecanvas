@@ -197,3 +197,27 @@ describe('drawings, at the edges', () => {
     expect(text.at!.x).toBeLessThanOrEqual(44);
   });
 });
+
+describe('drawings past the last bar', () => {
+  // Five bars, the pane ten bars wide: the view's range stops at the last bar, the pane goes on.
+  const fewBars = { ...viewport, visibleRange: { from: 0, to: 4 } } as ViewportState;
+  const drawOn = (drawings: IndicatorDrawing[], at: ViewportState) => {
+    const r = recorder();
+    renderIndicatorDrawings(r.ctx, drawings, at, style, 11);
+    return r.marks;
+  };
+
+  it('are drawn in the empty space after it, as far as the pane goes', () => {
+    const marks = drawOn([
+      { kind: 'box', from: { bar: 6, value: 80 }, to: { bar: 8, value: 20 }, fill: '#ahead' },
+      { kind: 'label', at: { bar: 7, value: 50 }, text: 'ahead', color: '#bubble' },
+    ], fewBars);
+    expect(marks.some((m) => m.op === 'fill' && m.color === '#ahead')).toBe(true);
+    expect(marks.some((m) => m.op === 'text' && m.text === 'ahead')).toBe(true);
+  });
+
+  it('are not drawn past the pane’s right edge', () => {
+    const marks = drawOn([{ kind: 'box', from: { bar: 14, value: 80 }, to: { bar: 16, value: 20 }, fill: '#far' }], fewBars);
+    expect(marks.some((m) => m.color === '#far')).toBe(false);
+  });
+});
