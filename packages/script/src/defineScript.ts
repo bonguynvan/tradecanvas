@@ -267,6 +267,19 @@ export interface ScriptSetup<V> {
      */
     security<T = number>(interval: TimeFrame | null, setup: SecuritySetup<T>, options?: SecurityOptions): (bar: ScriptBar) => T | number;
     /**
+     * Other symbols named as the script runs, not in setup (a list an input
+     * gives, gone through on each bar): `read(bar, 'ETHUSDT')` is what
+     * `security(interval, setup, { ...options, symbol: 'ETHUSDT' })` gives
+     * on that bar, each symbol run with `setup`'s sums of its own. A symbol
+     * first named on a later bar is read from its own first bar, and one not
+     * named on some bars reads on from where it was. The run's `symbols`
+     * lists each once named, with those of setup, at most 40 in all: the
+     * chart asks for them once the script has run, and runs it again when
+     * they come. NaN while a symbol's bars are not there, and for an empty
+     * name. Made in setup, called on any bar.
+     */
+    bySymbol<T = number>(interval: TimeFrame | null, setup: SecuritySetup<T>, options?: SecurityOptions): (bar: ScriptBar, symbol: string) => T | number;
+    /**
      * The values of a lower interval's bars inside each chart bar (`'1m'` on
      * a 15-minute chart: up to fifteen a bar), in time order: `setup` makes
      * the sums of those bars, run one after another, and returns their value

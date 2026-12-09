@@ -2181,8 +2181,19 @@ export class Chart {
     if (readers.length === 0) return;
     const data = this.indicatorBars();
     for (const instanceId of readers) this.indicatorEngine.updateIndicator(instanceId, {}, data);
+    // Computed with the bars that came, a script may name more symbols.
+    this.requestNamedSymbols();
     this.announceIndicatorUpdate(0);
     this.updateViewportAndRender();
+  }
+
+  /** How many bars the indicators had when the chart last looked for symbols they named as they ran. */
+  private namedOnBars = -1;
+
+  /** Ask once for each symbol an indicator named as it was computed (`request.bySymbol`) that the chart hasn't got. */
+  private requestNamedSymbols(): void {
+    this.namedOnBars = this.indicatorBars().length;
+    for (const symbol of this.symbolRequests.toAskAll()) this.eventBus.emit('symbolSeriesRequest', { symbol });
   }
 
   /** The chart shows another symbol: the bars of its own at other intervals go, and are asked for again. */
@@ -7828,6 +7839,8 @@ export class Chart {
     if (!this.isTimeAligned()) return this.recalcIndicators(data);
     this.indicatorEngine.recalculateFrom(data, from);
     this.indicatorsOnDrawn = null;
+    // On a new bar, not each tick: a script may name a symbol there first.
+    if (data.length !== this.namedOnBars) this.requestNamedSymbols();
     this.announceIndicatorUpdate(from);
   }
 
@@ -7851,6 +7864,7 @@ export class Chart {
     const bars = this.indicatorBars(data);
     this.indicatorEngine.recalculateAll(bars);
     this.indicatorsOnDrawn = bars === data ? null : bars;
+    this.requestNamedSymbols();
     this.announceIndicatorUpdate(0);
   }
 

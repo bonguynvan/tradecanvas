@@ -128,6 +128,52 @@ describe('a plugin of the app’s that reads other symbols', () => {
     expect(values(id).at(-1)).toBe(other.at(-1)!.close);
   });
 
+  it('asks for a symbol it names only once computed with another’s bars', () => {
+    const asked: string[] = [];
+    chart.on('symbolSeriesRequest', (e) => asked.push(e.payload.symbol));
+    /** Names C once it has been computed with B's bars: a script that goes through symbols as it runs. */
+    class Chain extends Reader {
+      sawB = false;
+      override symbolsOf(): string[] {
+        return this.sawB ? ['B', 'C'] : ['B'];
+      }
+      override calculate(data: DataSeries, config: IndicatorConfig, context?: IndicatorComputeContext): IndicatorOutput {
+        if (context?.symbolSeries('B')) this.sawB = true;
+        return super.calculate(data, config, context);
+      }
+    }
+    chart.registerIndicator(new Chain());
+    chart.addIndicator('reader', { symbols: 'B' });
+    expect(asked).toEqual(['B']);
+    chart.setSymbolSeries('B', other);
+    expect(asked).toEqual(['B', 'C']);
+    // C's fetch failed: computing again does not ask for it again, nor in a loop.
+    chart.setSymbolSeries('C', null);
+    chart.setSymbolSeries('B', other.slice(0, 20));
+    expect(asked).toEqual(['B', 'C']);
+  });
+
+  it('asks for a symbol it names first on a bar that streamed in', () => {
+    const asked: string[] = [];
+    chart.on('symbolSeriesRequest', (e) => asked.push(e.payload.symbol));
+    /** Names C once it has been computed on more bars than were loaded. */
+    class Later extends Reader {
+      bars = 0;
+      override symbolsOf(): string[] {
+        return this.bars > main.length ? ['B', 'C'] : ['B'];
+      }
+      override calculate(data: DataSeries, config: IndicatorConfig, context?: IndicatorComputeContext): IndicatorOutput {
+        this.bars = data.length;
+        return super.calculate(data, config, context);
+      }
+    }
+    chart.registerIndicator(new Later());
+    chart.addIndicator('reader', { symbols: 'B' });
+    expect(asked).toEqual(['B']);
+    chart.appendBar(bar(T0 + main.length * HOUR, 200));
+    expect(asked).toEqual(['B', 'C']);
+  });
+
   it('asks for the symbols it names only once it has run, when it says them then', () => {
     const asked: string[] = [];
     chart.on('symbolSeriesRequest', (e) => asked.push(e.payload.symbol));

@@ -1479,6 +1479,39 @@ chart.registerIndicator(scriptIndicator(ratio));
 chart.addIndicator('ratio', { other: 'SOLUSDT' });
 ```
 
+Symbols named only as the script runs (a list an input gives) are read with
+`request.bySymbol(interval, setup)`, made in setup and called on a bar as
+`read(bar, symbol)`. The chart asks for each once the script has named it:
+
+```ts
+import type { Chart } from '@tradecanvas/chart';
+import { defineScript, scriptIndicator } from '@tradecanvas/script';
+
+declare const chart: Chart;
+
+const highest = defineScript({
+  id: 'highest',
+  name: 'Highest of a list',
+  inputs: { list: { default: 'BTCUSDT,ETHUSDT' } },
+  setup({ inputs, plot, request }) {
+    const read = request.bySymbol(null, () => (bar) => bar.close);
+    const names = String(inputs.list).split(',');
+    const line = plot('Highest');
+    return (bar) => {
+      let best = Number.NaN;
+      for (const name of names) {
+        const close = read(bar, name);
+        if (close > best || Number.isNaN(best)) best = close;
+      }
+      line.set(best);
+    };
+  },
+});
+
+chart.registerIndicator(scriptIndicator(highest));
+chart.addIndicator('highest', { list: 'BTCUSDT,ETHUSDT,SOLUSDT' });
+```
+
 What happens inside each bar is read with `request.lower(interval, setup,
 { symbol? })`: a list of the values of the lower interval's bars that start in
 the chart's bar. The chart asks for those bars with `intervalSeriesRequest`

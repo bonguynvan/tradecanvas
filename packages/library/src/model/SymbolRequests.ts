@@ -16,6 +16,8 @@ export interface HeldSymbols {
  */
 export class SymbolRequests {
   private readonly asked = new Set<string>();
+  /** Symbols the app answered, with bars or none: asked for again only by an indicator added or changed on one. */
+  private readonly answered = new Set<string>();
 
   constructor(
     private readonly readers: SymbolReaders,
@@ -42,12 +44,14 @@ export class SymbolRequests {
   /** The bars of `symbol` came: it is no longer waited for. */
   given(symbol: string): void {
     this.asked.delete(symbol.trim());
+    this.answered.add(symbol.trim());
   }
 
   /** A symbol no indicator reads any more may be asked for again later. */
   forgetUnread(): void {
     const required = new Set(this.required());
     for (const symbol of this.asked) if (!required.has(symbol)) this.asked.delete(symbol);
+    for (const symbol of this.answered) if (!required.has(symbol)) this.answered.delete(symbol);
   }
 
   /**
@@ -58,11 +62,28 @@ export class SymbolRequests {
    */
   toAsk(instanceId: string): string[] {
     this.forgetUnread();
+    return this.unasked([instanceId]);
+  }
+
+  /**
+   * The symbols the indicators name once computed, never asked for nor
+   * answered: a script names some of those it reads only as it runs
+   * (`request.bySymbol`), on any bar. One whose fetch failed is not asked
+   * for again here, as each computation would ask again.
+   */
+  toAskAll(): string[] {
+    this.forgetUnread();
+    return this.unasked(this.readers.getActiveIndicators().map((ind) => ind.instanceId), this.answered);
+  }
+
+  private unasked(instanceIds: readonly string[], skip: ReadonlySet<string> = new Set()): string[] {
     const out: string[] = [];
-    for (const symbol of this.readers.getSymbolsRead(instanceId)) {
-      if (this.held.has(symbol) || this.asked.has(symbol)) continue;
-      this.asked.add(symbol);
-      out.push(symbol);
+    for (const instanceId of instanceIds) {
+      for (const symbol of this.readers.getSymbolsRead(instanceId)) {
+        if (this.held.has(symbol) || this.asked.has(symbol) || skip.has(symbol)) continue;
+        this.asked.add(symbol);
+        out.push(symbol);
+      }
     }
     return out;
   }
