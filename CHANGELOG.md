@@ -4,6 +4,8 @@
 
 ### Fixed
 
+- **Nothing is left running after `destroy()`** (`@tradecanvas/chart`, `@tradecanvas/core`): a grid given a layout after it was destroyed built four widgets, whose listeners nothing could take away; a widget switched to another symbol or interval after it was destroyed, or a destroyed chart asked to `connect` or `connectExecution`, opened a connection nothing closed. They do nothing now, and the grid's other setters too. A `ChartWidget` given no container throws before it adds its stylesheet to the page, which was left behind. An adapter connected again without a disconnect (`WebSocketAdapter` and those built on it, `BinanceAdapter`) closes its first socket, which went on feeding the old symbol.
+
 - **Bar replay keeps a panned view across reconnects and bar corrections** (`@tradecanvas/chart`): when a stream reconnected and delivered a snapshot (or a bar correction updated an earlier bar) while a replay was running, rebuilding the replay forced `scrollToEnd()` and jumped the chart back to the right edge. The replay now keeps the user's scroll position when panned into history or empty future space, and still rests at the right edge when it was already there.
 
 ## 3.13.0 (2026-12-09)

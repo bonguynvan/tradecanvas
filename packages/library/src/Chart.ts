@@ -4005,6 +4005,8 @@ export class Chart {
    * Throws when the config has both an adapter and a feed, or neither.
    */
   async connect(options: StreamConfig): Promise<void> {
+    // A destroyed chart connects to nothing: no one would disconnect it.
+    if (this.disposed) return;
     // One adapter for the whole connection: a feed's is made once, here.
     const config: StreamConfig & { adapter: DataAdapter } = { ...options, adapter: streamAdapterOf(options), feed: undefined };
     if (!servesTimeframe(config.adapter, config.timeframe)) {
@@ -4350,6 +4352,8 @@ export class Chart {
     if (!this.features.trading) {
       throw new Error('connectExecution requires features.trading to be enabled');
     }
+    // A disposed chart would hold the broker's connection with nothing left to close it.
+    if (this.disposed) return;
     this.disconnectExecution();
     // Another broker's orders are what is there, not orders placed now.
     this.activity.rebase();

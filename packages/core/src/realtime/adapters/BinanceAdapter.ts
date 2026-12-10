@@ -115,26 +115,33 @@ export class BinanceAdapter implements DataAdapter {
   // --- DataAdapter interface ---
 
   connect(config: DataAdapterConfig): void {
+    // Connected again with no disconnect: the first socket would go on feeding the old symbol.
+    this.dropSocket();
     this.config = config;
     this.newestBar.reset(config.symbol, config.timeframe);
     this.connectWs();
   }
 
   disconnect(): void {
-    if (this.ws) {
-      // Detach every handler, not just onclose: closing a socket that is
-      // still CONNECTING fires `error`, and the adapter is typically reused by
-      // the next connection (symbol/timeframe switch) — a stale error or
-      // message would land on that connection's listeners.
-      const ws = this.ws;
-      ws.onopen = null;
-      ws.onmessage = null;
-      ws.onerror = null;
-      ws.onclose = null;
-      ws.close();
-      this.ws = null;
-    }
+    this.dropSocket();
     this.setState('disconnected');
+  }
+
+  /**
+   * The socket closed with every handler taken off first, not just onclose:
+   * closing a socket that is still CONNECTING fires `error`, and the adapter
+   * is typically reused by the next connection (symbol/timeframe switch), so
+   * a stale error or message would land on that connection's listeners.
+   */
+  private dropSocket(): void {
+    const ws = this.ws;
+    if (!ws) return;
+    ws.onopen = null;
+    ws.onmessage = null;
+    ws.onerror = null;
+    ws.onclose = null;
+    ws.close();
+    this.ws = null;
   }
 
   getConnectionState(): ConnectionState {

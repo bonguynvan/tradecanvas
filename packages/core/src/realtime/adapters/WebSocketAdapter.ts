@@ -108,6 +108,9 @@ export class WebSocketAdapter implements DataAdapter {
   }
 
   connect(config: DataAdapterConfig): void {
+    // Connected again with no disconnect: the first socket would go on feeding the old symbol.
+    // No unsubscribe is sent for it: closing the socket ends its subscription on the server.
+    this.dropSocket();
     this.config = config;
     this.newestBar.reset(config.symbol, config.timeframe);
     this.openSocket();
@@ -123,18 +126,25 @@ export class WebSocketAdapter implements DataAdapter {
           // best-effort unsubscribe during teardown
         }
       }
-      // Detach every handler (matches BinanceAdapter): a still-CONNECTING
-      // socket fires `error` on close, which would reach the next
-      // connection's listeners on this (reused) adapter.
-      const ws = this.ws;
-      ws.onopen = null;
-      ws.onmessage = null;
-      ws.onerror = null;
-      ws.onclose = null;
-      ws.close();
-      this.ws = null;
+      this.dropSocket();
     }
     this.setState('disconnected');
+  }
+
+  /**
+   * The socket closed with every handler taken off first (as BinanceAdapter
+   * does): a still-CONNECTING socket fires `error` on close, which would
+   * reach the next connection's listeners on this (reused) adapter.
+   */
+  private dropSocket(): void {
+    const ws = this.ws;
+    if (!ws) return;
+    ws.onopen = null;
+    ws.onmessage = null;
+    ws.onerror = null;
+    ws.onclose = null;
+    ws.close();
+    this.ws = null;
   }
 
   getConnectionState(): ConnectionState {

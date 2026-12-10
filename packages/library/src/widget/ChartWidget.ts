@@ -476,6 +476,8 @@ export class ChartWidget {
   private marksDefault = true;
 
   constructor(container: HTMLElement, givenOptions: ChartWidgetOptions = {}) {
+    // Checked before anything is built: a throw later would leave the widget's stylesheet behind.
+    if (!container || typeof container.appendChild !== 'function') throw new TypeError('ChartWidget needs a container element');
     const options = withFeedAdapter(givenOptions);
     this.options = options;
     const { isDark, resolvedTheme, features, chartFeatures } = this.readOptions(options);
@@ -2158,6 +2160,8 @@ export class ChartWidget {
   }
 
   async setSymbol(symbol: string): Promise<void> {
+    // A destroyed widget opens no connection that nothing would close.
+    if (this.destroyed) return;
     // Flush the outgoing symbol's layout BEFORE switching state, so the
     // saved snapshot reflects what the user actually saw under that ticker.
     this.layouts.flushActiveLayout();
@@ -2211,7 +2215,7 @@ export class ChartWidget {
 
   /** Ignored when the chart's `features.timeframes` whitelist leaves `tf` out. */
   async setTimeframe(tf: TimeFrame): Promise<void> {
-    if (!this.chart.isTimeframeAllowed(tf)) return;
+    if (this.destroyed || !this.chart.isTimeframeAllowed(tf)) return;
     // The user's pick: it bounds the range bar from now on, and wins over a range on its way.
     this.chosenTimeframe = tf;
     this.intervals.rangeSeq++;
@@ -4039,7 +4043,7 @@ export class ChartWidget {
   }
 
   private async connectStream(): Promise<void> {
-    if (!this.adapter) return;
+    if (!this.adapter || this.destroyed) return;
     const seq = ++this.connectSeq;
 
     this.state = {

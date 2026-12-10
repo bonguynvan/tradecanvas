@@ -282,3 +282,26 @@ describe('WebSocketAdapter', () => {
     expect(fetchHistoryBefore).toHaveBeenCalledWith('BTCUSDT', '1m', 60_000, 100);
   });
 });
+
+describe('WebSocketAdapter connected twice', () => {
+  it('closes the first socket before it opens the second', () => {
+    const sockets: MockSocket[] = [];
+    const adapter = new WebSocketAdapter({
+      name: 'test',
+      wsUrl: (c) => `wss://example/${c.symbol}`,
+      fetchHistory: vi.fn().mockResolvedValue([]),
+      parseMessage: () => null,
+      socketFactory: () => {
+        const socket = new MockSocket();
+        sockets.push(socket);
+        return socket;
+      },
+    });
+    adapter.connect(CONFIG);
+    adapter.connect({ symbol: 'ETHUSDT', timeframe: '1m' });
+    expect(sockets).toHaveLength(2);
+    expect(sockets[0].closed).toBe(true);
+    expect(sockets[0].onmessage).toBeNull();
+    expect(sockets[1].closed).toBe(false);
+  });
+});
