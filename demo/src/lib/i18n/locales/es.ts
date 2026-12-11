@@ -4,7 +4,7 @@ const es: SiteMessages = {
   meta: {
     title: 'TradeCanvas · Gráficos de trading en Canvas para la web',
     description:
-      'TradeCanvas es una biblioteca de gráficos de trading para la web, dibujada con Canvas 2D o WebGL: 18 tipos de gráfico, 138 indicadores, 76 herramientas de dibujo, datos en vivo de exchanges, órdenes en el gráfico, replay y backtesting, en 30 idiomas. Sin dependencias, MIT.',
+      'TradeCanvas es una biblioteca de gráficos de trading para la web, dibujada con Canvas 2D o WebGL: 25 tipos de gráfico, 138 indicadores, 76 herramientas de dibujo, datos en vivo de exchanges, órdenes en el gráfico, replay y backtesting, en 30 idiomas. Sin dependencias, MIT.',
   },
 
   nav: {
@@ -394,7 +394,7 @@ const es: SiteMessages = {
     },
     parts: {
       title: 'Tu widget, tus piezas',
-      stat: '114 interruptores',
+      stat: '139 interruptores',
       blurb:
         'Cada parte del widget tiene un interruptor, encendido hasta que lo apagas y cambiable en marcha: una capacidad entera (alertas, ajustes, atajos) o un solo lugar (un botón de la barra, una entrada de menú, una sección de herramientas de dibujo). Tus propios botones, menús y elementos de estado van en las barras del widget. Aquí la reproducción, dos secciones de dibujo y la descarga de datos están apagadas, y la barra lleva un menú de interruptores.',
       tryThis: [
@@ -722,7 +722,7 @@ const es: SiteMessages = {
       chartTypes: [
         { name: 'Velas, barras OHLC, línea, área, línea base, Heikin-Ashi, velas huecas', detail: 'candlestick, bar, line, area, baseline, heikinAshi, hollowCandle' },
         { name: 'Renko, ruptura de línea, Kagi, punto y figura, barras de rango', detail: 'Tamaño de caja o ATR, líneas para la ruptura, reversión en porcentaje o en precio, rango por barra' },
-        { name: 'Velas de volumen, Equivolume, área HLC, línea escalonada, línea con marcadores, máximo-mínimo', detail: '18 tipos de gráfico en total' },
+        { name: 'Velas de volumen, Equivolume, área HLC, línea escalonada, línea con marcadores, máximo-mínimo', detail: '25 tipos de gráfico en total' },
         { name: 'Serie principal oculta', detail: 'Solo quedan los indicadores y los dibujos' },
         { name: 'Gráficos para paneles', detail: 'Barras (agrupadas, apiladas, horizontales), donut y tarta, dispersión y burbujas, histogramas, calendarios, matrices de correlación, mapas por sectores, curvas antihorarias, sparklines, medidores, mapas de calor y treemaps, cascadas, profundidad, curvas de capital' },
       ],
@@ -806,10 +806,10 @@ const es: SiteMessages = {
         { name: 'Eventos para la aplicación', detail: 'symbolChange, timeframeChange, ordersChange, executionFill, styleChange y más' },
       ],
       customization: [
-        { name: 'Tres aspectos para el widget', detail: 'Studio, Terminal, Capsule; ui y setUI; variables CSS --tcw-*' },
+        { name: 'Siete aspectos para el widget', detail: 'Graphite, Modern, Print, Studio, Terminal, Capsule, Desk; ui y setUI; variables CSS --tcw-*' },
         { name: 'El aspecto del gráfico por clave', detail: 'applyOverrides sobre 122 claves tipadas, en una capa de la aplicación y otra del usuario' },
         { name: 'Una configuración que llega a cada clave', detail: 'Una pestaña de estilo para el tipo de gráfico visible, una pestaña de trading' },
-        { name: '114 interruptores de funciones', detail: 'features, setFeatures, isFeatureOn; se cambian en marcha' },
+        { name: '139 interruptores de funciones', detail: 'features, setFeatures, isFeatureOn; se cambian en marcha' },
         { name: 'Tus propias piezas en el widget', detail: 'Botones y desplegables en la barra de herramientas, botones laterales, elementos de estado, slots, entradas de menú' },
         { name: 'Tus propios atajos', detail: 'addHotkey según la distribución del teclado' },
       ],

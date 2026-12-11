@@ -4,7 +4,7 @@ const fr: SiteMessages = {
   meta: {
     title: 'TradeCanvas · Graphiques de trading en Canvas pour le web',
     description:
-      'TradeCanvas est une bibliothèque de graphiques de trading pour le web, dessinée en Canvas 2D ou WebGL : 18 types de graphiques, 138 indicateurs, 76 outils de dessin, flux de marché en direct, ordres sur le graphique, replay et backtesting, en 30 langues. Aucune dépendance, MIT.',
+      'TradeCanvas est une bibliothèque de graphiques de trading pour le web, dessinée en Canvas 2D ou WebGL : 25 types de graphiques, 138 indicateurs, 76 outils de dessin, flux de marché en direct, ordres sur le graphique, replay et backtesting, en 30 langues. Aucune dépendance, MIT.',
   },
 
   nav: {
@@ -392,7 +392,7 @@ const fr: SiteMessages = {
     },
     parts: {
       title: 'Votre widget, vos pièces',
-      stat: '114 interrupteurs',
+      stat: '139 interrupteurs',
       blurb:
         'Chaque partie du widget a son interrupteur, allumé jusqu’à ce que vous l’éteigniez et modifiable en marche : une capacité entière (alertes, réglages, raccourcis) ou un seul endroit (un bouton de la barre, une entrée de menu, une section d’outils de dessin). Vos propres boutons, menus et éléments d’état prennent place dans les barres du widget. Ici le replay, deux sections de dessin et le téléchargement des données sont éteints, et la barre porte un menu d’interrupteurs.',
       tryThis: [
@@ -718,7 +718,7 @@ const fr: SiteMessages = {
       chartTypes: [
         { name: 'Bougies, barres OHLC, ligne, aire, ligne de base, Heikin-Ashi, bougies creuses', detail: 'candlestick, bar, line, area, baseline, heikinAshi, hollowCandle' },
         { name: 'Renko, line break, Kagi, point & figure, barres de range', detail: 'Taille de boîte ou ATR, lignes à casser, retournement en pourcentage ou en prix, amplitude par barre' },
-        { name: 'Bougies de volume, Equivolume, aire HLC, ligne en escalier, ligne avec marqueurs, haut-bas', detail: '18 types de graphiques au total' },
+        { name: 'Bougies de volume, Equivolume, aire HLC, ligne en escalier, ligne avec marqueurs, haut-bas', detail: '25 types de graphiques au total' },
         { name: 'La série principale masquée', detail: 'Seuls les indicateurs et les dessins restent' },
         { name: 'Graphiques pour tableaux de bord', detail: 'Barres (groupées, empilées, horizontales), anneau et camembert, nuages de points et bulles, histogrammes, calendriers, matrices de corrélation, cartes par secteur, courbes anti-horaires, sparklines, jauges, cartes de chaleur et treemaps, cascades, profondeur, courbes de capital' },
       ],
@@ -802,10 +802,10 @@ const fr: SiteMessages = {
         { name: 'Des événements pour l’application hôte', detail: 'symbolChange, timeframeChange, ordersChange, executionFill, styleChange et d’autres' },
       ],
       customization: [
-        { name: 'Trois apparences pour le widget', detail: 'Studio, Terminal, Capsule ; ui et setUI ; variables CSS --tcw-*' },
+        { name: 'Sept apparences pour le widget', detail: 'Graphite, Modern, Print, Studio, Terminal, Capsule, Desk ; ui et setUI ; variables CSS --tcw-*' },
         { name: 'L’apparence du graphique, clé par clé', detail: 'applyOverrides sur 122 clés typées, sur une couche hôte et une couche utilisateur' },
         { name: 'Des paramètres qui atteignent chaque clé', detail: 'Un onglet de style pour le type de graphique affiché, un onglet trading' },
-        { name: '114 interrupteurs de fonctionnalités', detail: 'features, setFeatures, isFeatureOn ; modifiables en marche' },
+        { name: '139 interrupteurs de fonctionnalités', detail: 'features, setFeatures, isFeatureOn ; modifiables en marche' },
         { name: 'Vos propres pièces dans le widget', detail: 'Boutons et menus déroulants de la barre d’outils, boutons de la barre latérale, éléments d’état, emplacements, entrées de menu' },
         { name: 'Vos propres raccourcis', detail: 'addHotkey selon la disposition du clavier' },
       ],

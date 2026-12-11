@@ -217,22 +217,27 @@ export class ChartWidgetGrid {
 
   // --- Public API ---
 
+  /** The widget in cell `index`, or null. */
   getWidget(index: number): ChartWidget | null {
     return this.cells[index]?.widget ?? null;
   }
 
+  /** Every widget in the grid, in cell order. */
   getWidgets(): ChartWidget[] {
     return this.cells.map((c) => c.widget);
   }
 
+  /** The cell of the active widget. */
   getActiveIndex(): number {
     return this.active;
   }
 
+  /** The widget the user worked in last. */
   getActiveWidget(): ChartWidget {
     return this.cells[this.active].widget;
   }
 
+  /** Make the widget in cell `index` the active one. */
   setActive(index: number): void {
     if (this.destroyed || index < 0 || index >= this.cells.length || index === this.active) return;
     this.active = index;
@@ -314,6 +319,7 @@ export class ChartWidgetGrid {
     return canvas ? canvasesToPdf([canvas], options) : null;
   }
 
+  /** The grid's layout (`'2x2'`…). */
   getLayout(): GridLayout {
     return this.layout;
   }
@@ -350,6 +356,7 @@ export class ChartWidgetGrid {
     this.session?.changed();
   }
 
+  /** What the grid links between its charts: the crosshair, the interval, the time, the symbol (a copy). */
   getSync(): WidgetGridSync {
     return { ...this.sync };
   }
@@ -368,6 +375,7 @@ export class ChartWidgetGrid {
     return resolveWidgetUI(this.uiTheme ?? this.options.widget?.ui);
   }
 
+  /** Link or unlink the crosshair, the interval, the time, the symbol, the drawings or the replay between the charts. */
   setSync(patch: Partial<WidgetGridSync>): void {
     if (this.destroyed) return;
     const before = this.sync;
@@ -464,6 +472,7 @@ export class ChartWidgetGrid {
     if (failed) throw failed.reason;
   }
 
+  /** The grid as a string: its layout, its links and each chart's state. `applyLayoutContent` shows it again. */
   getLayoutContent(): string {
     return JSON.stringify(this.captureLayout());
   }
@@ -476,6 +485,7 @@ export class ChartWidgetGrid {
     return true;
   }
 
+  /** Take the grid off the page, and every widget in it. */
   destroy(): void {
     if (this.destroyed) return;
     this.destroyed = true;

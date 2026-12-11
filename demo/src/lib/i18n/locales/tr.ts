@@ -4,7 +4,7 @@ const tr: SiteMessages = {
   meta: {
     title: 'TradeCanvas · Web için Canvas alım satım grafikleri',
     description:
-      'TradeCanvas, Canvas 2D veya WebGL ile çizen, web için bir alım satım grafik kütüphanesidir: 18 grafik türü, 138 gösterge, 76 çizim aracı, canlı borsa akışları, grafik üzerinde emirler, replay ve backtest, 30 dilde. Sıfır bağımlılık, MIT.',
+      'TradeCanvas, Canvas 2D veya WebGL ile çizen, web için bir alım satım grafik kütüphanesidir: 25 grafik türü, 138 gösterge, 76 çizim aracı, canlı borsa akışları, grafik üzerinde emirler, replay ve backtest, 30 dilde. Sıfır bağımlılık, MIT.',
   },
 
   nav: {
@@ -392,7 +392,7 @@ const tr: SiteMessages = {
     },
     parts: {
       title: 'Sizin widget’ınız, sizin parçalarınız',
-      stat: '114 anahtar',
+      stat: '139 anahtar',
       blurb:
         'Widget’ın her parçasının bir anahtarı var; siz kapatana dek açık ve çalışırken değiştirilebilir: bütün bir yetenek (uyarılar, ayarlar, kısayollar) ya da tek bir yer (bir araç çubuğu düğmesi, bir menü girişi, bir çizim aracı bölümü). Kendi düğmeleriniz, menüleriniz ve durum öğeleriniz widget’ın çubuklarına yerleşir. Burada yeniden oynatma, iki çizim bölümü ve veri indirme kapalı; araç çubuğunda bir anahtar menüsü var.',
       tryThis: [
@@ -718,7 +718,7 @@ const tr: SiteMessages = {
       chartTypes: [
         { name: 'Mumlar, OHLC barları, çizgi, alan, taban çizgisi, Heikin-Ashi, içi boş mumlar', detail: 'candlestick, bar, line, area, baseline, heikinAshi, hollowCandle' },
         { name: 'Renko, çizgi kırılımı, Kagi, nokta ve şekil, aralık barları', detail: 'Kutu boyutu veya ATR, kırılım için çizgi sayısı, yüzde ya da fiyat olarak dönüş, bar başına aralık' },
-        { name: 'Hacim mumları, Equivolume, HLC alanı, basamaklı çizgi, işaretçili çizgi, yüksek-düşük', detail: 'Toplam 18 grafik türü' },
+        { name: 'Hacim mumları, Equivolume, HLC alanı, basamaklı çizgi, işaretçili çizgi, yüksek-düşük', detail: 'Toplam 25 grafik türü' },
         { name: 'Ana seri gizli', detail: 'Yalnızca göstergeler ve çizimler kalır' },
         { name: 'Gösterge panoları için grafikler', detail: 'Çubuklar (gruplu, yığılmış, yatay), halka ve pasta, dağılım ve kabarcık, histogramlar, takvimler, korelasyon matrisleri, sektör haritaları, saat yönünün tersi eğriler, sparkline’lar, kadranlar, ısı haritaları ve ağaç haritaları, şelaleler, derinlik, sermaye eğrileri' },
       ],
@@ -802,10 +802,10 @@ const tr: SiteMessages = {
         { name: 'Ana uygulama için olaylar', detail: 'symbolChange, timeframeChange, ordersChange, executionFill, styleChange ve daha fazlası' },
       ],
       customization: [
-        { name: 'Widget için üç görünüm', detail: 'Studio, Terminal, Capsule; ui ve setUI; --tcw-* CSS değişkenleri' },
+        { name: 'Widget için yedi görünüm', detail: 'Graphite, Modern, Print, Studio, Terminal, Capsule, Desk; ui ve setUI; --tcw-* CSS değişkenleri' },
         { name: 'Anahtar anahtar grafik görünümü', detail: 'Ana uygulama katmanı ve kullanıcı katmanında, 122 tipli anahtar üzerinde applyOverrides' },
         { name: 'Her anahtara ulaşan ayarlar', detail: 'Görüntülenen grafik türü için stil sekmesi, alım satım sekmesi' },
-        { name: 'Açılıp kapatılabilen 114 özellik', detail: 'features, setFeatures, isFeatureOn; çalışırken değiştirilebilir' },
+        { name: 'Açılıp kapatılabilen 139 özellik', detail: 'features, setFeatures, isFeatureOn; çalışırken değiştirilebilir' },
         { name: 'Widget’ta kendi parçalarınız', detail: 'Araç çubuğu düğmeleri ve açılır menüler, kenar çubuğu düğmeleri, durum öğeleri, yuvalar, menü öğeleri' },
         { name: 'Kendi kısayollarınız', detail: 'Klavye düzenine göre addHotkey' },
       ],

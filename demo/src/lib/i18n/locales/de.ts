@@ -4,7 +4,7 @@ const de: SiteMessages = {
   meta: {
     title: 'TradeCanvas · Canvas-Trading-Charts fürs Web',
     description:
-      'TradeCanvas ist eine Trading-Chart-Bibliothek für das Web, gezeichnet mit Canvas 2D oder WebGL: 18 Charttypen, 138 Indikatoren, 76 Zeichenwerkzeuge, Live-Daten von Börsen, Orders im Chart, Replay und Backtesting, in 30 Sprachen. Keine Abhängigkeiten, MIT.',
+      'TradeCanvas ist eine Trading-Chart-Bibliothek für das Web, gezeichnet mit Canvas 2D oder WebGL: 25 Charttypen, 138 Indikatoren, 76 Zeichenwerkzeuge, Live-Daten von Börsen, Orders im Chart, Replay und Backtesting, in 30 Sprachen. Keine Abhängigkeiten, MIT.',
   },
 
   nav: {
@@ -392,7 +392,7 @@ const de: SiteMessages = {
     },
     parts: {
       title: 'Dein Widget, deine Teile',
-      stat: '114 Schalter',
+      stat: '139 Schalter',
       blurb:
         'Jeder Teil des Widgets hat einen Schalter, an, bis du ihn ausschaltest, und im Betrieb änderbar: eine ganze Funktion (Alarme, Einstellungen, Tastenkürzel) oder eine Stelle (ein Knopf der Werkzeugleiste, ein Menüeintrag, eine Gruppe von Zeichenwerkzeugen). Eigene Knöpfe, Menüs und Statuseinträge sitzen in den Leisten des Widgets. Hier sind Replay, zwei Zeichengruppen und der Datendownload aus, und die Werkzeugleiste trägt ein Menü der Schalter.',
       tryThis: [
@@ -718,7 +718,7 @@ const de: SiteMessages = {
       chartTypes: [
         { name: 'Kerzen, OHLC-Balken, Linie, Fläche, Basislinie, Heikin-Ashi, hohle Kerzen', detail: 'candlestick, bar, line, area, baseline, heikinAshi, hollowCandle' },
         { name: 'Renko, Line Break, Kagi, Point & Figure, Range-Balken', detail: 'Boxgröße oder ATR, Linien bis zum Durchbruch, Umkehr in Prozent oder Preis, Spanne pro Balken' },
-        { name: 'Volumenkerzen, Equivolume, HLC-Fläche, Stufenlinie, Linie mit Markern, Hoch-Tief', detail: '18 Charttypen insgesamt' },
+        { name: 'Volumenkerzen, Equivolume, HLC-Fläche, Stufenlinie, Linie mit Markern, Hoch-Tief', detail: '25 Charttypen insgesamt' },
         { name: 'Hauptserie ausgeblendet', detail: 'Nur Indikatoren und Zeichnungen bleiben' },
         { name: 'Charts für Dashboards', detail: 'Balken (gruppiert, gestapelt, waagerecht), Donut- und Kreisdiagramme, Streu- und Blasendiagramme, Histogramme, Kalender, Korrelationsmatrizen, Sektorkarten, Gegenuhrzeigerkurven, Sparklines, Tachos, Heatmaps und Treemaps, Wasserfälle, Orderbuchtiefe, Equity-Kurven' },
       ],
@@ -802,10 +802,10 @@ const de: SiteMessages = {
         { name: 'Events für die Host-Anwendung', detail: 'symbolChange, timeframeChange, ordersChange, executionFill, styleChange und mehr' },
       ],
       customization: [
-        { name: 'Drei Erscheinungsbilder für das Widget', detail: 'Studio, Terminal, Capsule; ui und setUI; CSS-Variablen --tcw-*' },
+        { name: 'Sieben Erscheinungsbilder für das Widget', detail: 'Graphite, Modern, Print, Studio, Terminal, Capsule, Desk; ui und setUI; CSS-Variablen --tcw-*' },
         { name: 'Das Aussehen des Charts per Schlüssel', detail: 'applyOverrides über 122 typisierte Schlüssel, auf einer Host- und einer Nutzerebene' },
         { name: 'Einstellungen, die jeden Schlüssel erreichen', detail: 'Ein Stil-Tab für den gezeigten Charttyp, ein Trading-Tab' },
-        { name: '114 Feature-Schalter', detail: 'features, setFeatures, isFeatureOn; im laufenden Betrieb änderbar' },
+        { name: '139 Feature-Schalter', detail: 'features, setFeatures, isFeatureOn; im laufenden Betrieb änderbar' },
         { name: 'Eigene Teile im Widget', detail: 'Buttons und Dropdowns in der Werkzeugleiste, Buttons in der Seitenleiste, Statuseinträge, Slots, Menüeinträge' },
         { name: 'Eigene Tastenkürzel', detail: 'addHotkey nach Tastaturbelegung' },
       ],

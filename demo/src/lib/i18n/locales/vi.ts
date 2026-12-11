@@ -4,7 +4,7 @@ const vi: SiteMessages = {
   meta: {
     title: 'TradeCanvas · Biểu đồ giao dịch Canvas cho web',
     description:
-      'TradeCanvas là thư viện biểu đồ giao dịch cho web, vẽ bằng Canvas 2D hoặc WebGL: 18 loại biểu đồ, 138 chỉ báo, 76 công cụ vẽ, dữ liệu trực tiếp từ sàn, đặt lệnh ngay trên biểu đồ, phát lại và backtest, bằng 30 ngôn ngữ. Không phụ thuộc thư viện nào, giấy phép MIT.',
+      'TradeCanvas là thư viện biểu đồ giao dịch cho web, vẽ bằng Canvas 2D hoặc WebGL: 25 loại biểu đồ, 138 chỉ báo, 76 công cụ vẽ, dữ liệu trực tiếp từ sàn, đặt lệnh ngay trên biểu đồ, phát lại và backtest, bằng 30 ngôn ngữ. Không phụ thuộc thư viện nào, giấy phép MIT.',
   },
 
   nav: {
@@ -392,7 +392,7 @@ const vi: SiteMessages = {
     },
     parts: {
       title: 'Widget của bạn, phần nào tùy bạn',
-      stat: '114 công tắc',
+      stat: '139 công tắc',
       blurb:
         'Mỗi phần của widget có một công tắc, bật sẵn cho tới khi bạn tắt và đổi được khi đang chạy: cả một tính năng (cảnh báo, cài đặt, phím tắt) hoặc một chỗ (một nút trên toolbar, một mục menu, một nhóm công cụ vẽ). Nút, menu và mục trạng thái của riêng bạn nằm ngay trong các thanh của widget. Ở đây replay, hai nhóm công cụ vẽ và nút tải dữ liệu đã tắt, còn toolbar có thêm một menu công tắc.',
       tryThis: [
@@ -718,7 +718,7 @@ const vi: SiteMessages = {
       chartTypes: [
         { name: 'Nến, thanh OHLC, đường, vùng, baseline, Heikin-Ashi, nến rỗng', detail: 'candlestick, bar, line, area, baseline, heikinAshi, hollowCandle' },
         { name: 'Renko, line break, Kagi, point & figure, range bars', detail: 'Cỡ ô hoặc ATR, số đường để đảo chiều, đảo chiều theo % hoặc theo giá, biên độ mỗi thanh' },
-        { name: 'Volume candles, Equivolume, HLC area, step line, đường có điểm, high-low', detail: '18 loại biểu đồ tất cả' },
+        { name: 'Volume candles, Equivolume, HLC area, step line, đường có điểm, high-low', detail: '25 loại biểu đồ tất cả' },
         { name: 'Ẩn chuỗi giá chính', detail: 'Chỉ giữ lại chỉ báo và hình vẽ' },
         { name: 'Biểu đồ cho dashboard', detail: 'Cột (nhóm, chồng, nằm ngang), donut và tròn, scatter và bong bóng, histogram, lịch, ma trận tương quan, bản đồ theo ngành, đường ngược chiều kim đồng hồ, sparkline, đồng hồ đo, bản đồ nhiệt và treemap, thác nước, độ sâu, đường cong vốn' },
       ],
@@ -802,10 +802,10 @@ const vi: SiteMessages = {
         { name: 'Sự kiện cho ứng dụng', detail: 'symbolChange, timeframeChange, ordersChange, executionFill, styleChange và nhiều hơn' },
       ],
       customization: [
-        { name: 'Ba kiểu giao diện cho widget', detail: 'Studio, Terminal, Capsule; ui và setUI; biến CSS --tcw-*' },
+        { name: 'Bảy kiểu giao diện cho widget', detail: 'Graphite, Modern, Print, Studio, Terminal, Capsule, Desk; ui và setUI; biến CSS --tcw-*' },
         { name: 'Giao diện biểu đồ theo khoá', detail: 'applyOverrides trên 122 khoá có kiểu, ở lớp ứng dụng và lớp người dùng' },
         { name: 'Settings chỉnh được mọi khoá', detail: 'Tab style theo loại biểu đồ đang xem, tab giao dịch' },
-        { name: '114 công tắc tính năng', detail: 'features, setFeatures, isFeatureOn; đổi được khi đang chạy' },
+        { name: '139 công tắc tính năng', detail: 'features, setFeatures, isFeatureOn; đổi được khi đang chạy' },
         { name: 'Thành phần của riêng bạn trong widget', detail: 'Nút và dropdown trên toolbar, nút sidebar, mục thanh trạng thái, slot, mục menu' },
         { name: 'Phím tắt của riêng bạn', detail: 'addHotkey theo bố cục bàn phím' },
       ],

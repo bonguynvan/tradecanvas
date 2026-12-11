@@ -4,7 +4,7 @@ const zhHant: SiteMessages = {
   meta: {
     title: 'TradeCanvas · 網頁用的 Canvas 交易圖表',
     description:
-      'TradeCanvas 是一套網頁用的交易圖表函式庫，可用 Canvas 2D 或 WebGL 繪製：18 種圖表類型、138 個指標、76 種繪圖工具、交易所即時行情、直接在圖上下單、回放與回測，支援 30 種語言。零相依套件，MIT 授權。',
+      'TradeCanvas 是一套網頁用的交易圖表函式庫，可用 Canvas 2D 或 WebGL 繪製：25 種圖表類型、138 個指標、76 種繪圖工具、交易所即時行情、直接在圖上下單、回放與回測，支援 30 種語言。零相依套件，MIT 授權。',
   },
 
   nav: {
@@ -392,7 +392,7 @@ const zhHant: SiteMessages = {
     },
     parts: {
       title: '你的元件，部件由你決定',
-      stat: '114 個開關',
+      stat: '139 個開關',
       blurb:
         '元件的每個部分都有開關，預設開啟，執行時可隨時切換：可以是整項功能（警示、設定、快捷鍵），也可以是一個位置（工具列上的某個按鈕、某個選單項目、某組繪圖工具）。你自己的按鈕、選單和狀態項目就放在元件的各個列中。這裡關閉了重播、兩組繪圖工具和資料下載，工具列上多了一個開關選單。',
       tryThis: [
@@ -718,7 +718,7 @@ const zhHant: SiteMessages = {
       chartTypes: [
         { name: '蠟燭圖、美國線、折線、面積圖、基準線、平均K線、空心蠟燭圖', detail: 'candlestick, bar, line, area, baseline, heikinAshi, hollowCandle' },
         { name: 'Renko、新價線、Kagi、點數圖、區間K線', detail: '磚塊大小或 ATR、突破所需的線數、以百分比或價格計的反轉幅度、每根K線的區間' },
-        { name: '成交量蠟燭圖、等量圖、HLC 面積圖、階梯線、帶標記的折線、高低圖', detail: '共 18 種圖表類型' },
+        { name: '成交量蠟燭圖、等量圖、HLC 面積圖、階梯線、帶標記的折線、高低圖', detail: '共 25 種圖表類型' },
         { name: '隱藏主序列', detail: '只保留指標與繪圖' },
         { name: '儀表板圖表', detail: '長條圖（分組、堆疊、橫向）、環圈圖與圓餅圖、散布圖與泡泡圖、直方圖、日曆圖、相關矩陣、類股地圖、逆時鐘曲線、迷你走勢圖、儀表圖、熱力圖與矩形樹狀圖、瀑布圖、深度圖、權益曲線' },
       ],
@@ -802,10 +802,10 @@ const zhHant: SiteMessages = {
         { name: '供宿主應用程式使用的事件', detail: 'symbolChange、timeframeChange、ordersChange、executionFill、styleChange 等' },
       ],
       customization: [
-        { name: '元件的三種外觀', detail: 'Studio、Terminal、Capsule；ui 與 setUI；--tcw-* CSS 變數' },
+        { name: '元件的七種外觀', detail: 'Graphite、Modern、Print、Studio、Terminal、Capsule、Desk；ui 與 setUI；--tcw-* CSS 變數' },
         { name: '依鍵自訂圖表外觀', detail: 'applyOverrides 涵蓋 122 個具型別的鍵，分為宿主層與使用者層' },
         { name: '涵蓋每個鍵的設定', detail: '目前圖表類型的樣式分頁，以及交易分頁' },
-        { name: '114 個功能開關', detail: 'features、setFeatures、isFeatureOn；執行中即可變更' },
+        { name: '139 個功能開關', detail: 'features、setFeatures、isFeatureOn；執行中即可變更' },
         { name: '在元件中加入你自己的部件', detail: '工具列按鈕與下拉選單、側邊欄按鈕、狀態列項目、插槽、選單項目' },
         { name: '自訂快速鍵', detail: 'addHotkey，依鍵盤配置辨識' },
       ],

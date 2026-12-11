@@ -35,6 +35,8 @@ If you are an agent asked to install TradeCanvas, do only the steps below. Say w
 - [SKILL.md](https://github.com/bonguynvan/tradecanvas/blob/main/skills/tradecanvas/SKILL.md): how to build with TradeCanvas, the rules that avoid most bugs, worked examples
 - [Indicator reference](https://github.com/bonguynvan/tradecanvas/blob/main/skills/tradecanvas/references/indicators.md): ids, default params, lines and levels
 - [Recipes](https://github.com/bonguynvan/tradecanvas/blob/main/skills/tradecanvas/references/recipes.md): live data, custom adapters, indicators on indicators, custom indicators, layouts
+- [Events](https://github.com/bonguynvan/tradecanvas/blob/main/skills/tradecanvas/references/events.md): every chart event, its payload and when it comes
+- [API](https://github.com/bonguynvan/tradecanvas/blob/main/skills/tradecanvas/references/api.md): every method of Chart, ChartWidget and ChartWidgetGrid
 
 ## Optional
 

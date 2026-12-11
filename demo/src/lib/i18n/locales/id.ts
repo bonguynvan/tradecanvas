@@ -4,7 +4,7 @@ const id: SiteMessages = {
   meta: {
     title: 'TradeCanvas · Grafik trading berbasis Canvas untuk web',
     description:
-      'TradeCanvas adalah pustaka grafik trading untuk web, digambar dengan Canvas 2D atau WebGL: 18 jenis grafik, 138 indikator, 76 alat gambar, feed bursa langsung, order di grafik, replay dan backtesting, dalam 30 bahasa. Tanpa dependensi, MIT.',
+      'TradeCanvas adalah pustaka grafik trading untuk web, digambar dengan Canvas 2D atau WebGL: 25 jenis grafik, 138 indikator, 76 alat gambar, feed bursa langsung, order di grafik, replay dan backtesting, dalam 30 bahasa. Tanpa dependensi, MIT.',
   },
 
   nav: {
@@ -392,7 +392,7 @@ const id: SiteMessages = {
     },
     parts: {
       title: 'Widget Anda, bagian pilihan Anda',
-      stat: '114 sakelar',
+      stat: '139 sakelar',
       blurb:
         'Setiap bagian widget punya sakelar, menyala sampai Anda mematikannya dan bisa diubah saat berjalan: satu kemampuan utuh (peringatan, pengaturan, pintasan) atau satu tempat (tombol toolbar, entri menu, kelompok alat gambar). Tombol, menu, dan item status milik Anda sendiri duduk di bilah-bilah widget. Di sini replay, dua kelompok alat gambar, dan unduhan data dimatikan, dan toolbar membawa menu sakelar.',
       tryThis: [
@@ -718,7 +718,7 @@ const id: SiteMessages = {
       chartTypes: [
         { name: 'Candle, bar OHLC, garis, area, baseline, Heikin-Ashi, candle berongga', detail: 'candlestick, bar, line, area, baseline, heikinAshi, hollowCandle' },
         { name: 'Renko, line break, Kagi, point & figure, range bar', detail: 'Ukuran kotak atau ATR, jumlah garis untuk break, pembalikan dalam persen atau harga, rentang per bar' },
-        { name: 'Candle volume, Equivolume, area HLC, garis tangga, garis dengan penanda, high-low', detail: 'Total 18 jenis grafik' },
+        { name: 'Candle volume, Equivolume, area HLC, garis tangga, garis dengan penanda, high-low', detail: 'Total 25 jenis grafik' },
         { name: 'Seri utama disembunyikan', detail: 'Hanya indikator dan gambar yang tetap tampil' },
         { name: 'Grafik untuk dasbor', detail: 'Batang (berkelompok, bertumpuk, mendatar), donat dan pai, sebar dan gelembung, histogram, kalender, matriks korelasi, peta per sektor, kurva berlawanan jarum jam, sparkline, meteran, peta panas dan treemap, air terjun, kedalaman, kurva ekuitas' },
       ],
@@ -802,10 +802,10 @@ const id: SiteMessages = {
         { name: 'Event untuk aplikasi host', detail: 'symbolChange, timeframeChange, ordersChange, executionFill, styleChange, dan lainnya' },
       ],
       customization: [
-        { name: 'Tiga tampilan widget', detail: 'Studio, Terminal, Capsule; ui dan setUI; variabel CSS --tcw-*' },
+        { name: 'Tujuh tampilan widget', detail: 'Graphite, Modern, Print, Studio, Terminal, Capsule, Desk; ui dan setUI; variabel CSS --tcw-*' },
         { name: 'Tampilan grafik per kunci', detail: 'applyOverrides atas 122 kunci bertipe, pada lapisan host dan lapisan pengguna' },
         { name: 'Pengaturan yang menjangkau setiap kunci', detail: 'Tab gaya untuk jenis grafik yang sedang tampil, tab trading' },
-        { name: '114 sakelar fitur', detail: 'features, setFeatures, isFeatureOn; dapat diubah saat berjalan' },
+        { name: '139 sakelar fitur', detail: 'features, setFeatures, isFeatureOn; dapat diubah saat berjalan' },
         { name: 'Komponen Anda sendiri di widget', detail: 'Tombol dan dropdown bilah alat, tombol panel samping, item status, slot, item menu' },
         { name: 'Pintasan Anda sendiri', detail: 'addHotkey sesuai tata letak keyboard' },
       ],

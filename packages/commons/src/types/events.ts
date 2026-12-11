@@ -462,11 +462,14 @@ export type DataUpdatePayload =
   | { kind: 'error'; error: string };
 
 export interface ChartEventMap {
+  /** The bar under the crosshair changed (not told on every move of the pointer within a bar): the bar, and `time` as the axis dates it (a Renko brick by the bar it was finished on). */
   crosshairMove: CrosshairMovePayload;
   /** The pointer left the plot; the crosshair is gone. */
   crosshairLeave: Record<string, never>;
   crosshairSync: CrosshairSyncPayload;
+  /** A click on the chart that hit no mark (nor a signal marker, while `signalMarkerClick` is listened to), at `x`, `y` in the chart's pixels. */
   click: { x: number; y: number };
+  /** A click over a bar (after `click`): the bar, its index and where the click was. */
   barClick: BarClickPayload;
   visibleRangeChange: VisibleRangeChangePayload;
   priceRangeChange: PriceRangeChangePayload;
@@ -482,6 +485,7 @@ export interface ChartEventMap {
   marketChange: { market: MarketConfig };
   /** A compare line changed: added, taken off (each one `clearCompareSymbols` takes too), given new bars (`updateCompareData`), shown or hidden (`setCompareVisible`). */
   compareChange: { id: string; change: 'add' | 'remove' | 'data' | 'visible' };
+  /** The chart type changed (`setChartType`, the widget's menu); `getChartType()` reads it back. */
   chartTypeChange: { type: string; previous: string };
   /**
    * What draws the chart now. `reason` says why: no WebGL 2 here (or only a
@@ -490,12 +494,17 @@ export interface ChartEventMap {
    * (`setMaxWebGLCharts`; WebGL follows once one is let go).
    */
   rendererChange: { renderer: 'canvas' | 'webgl'; reason?: 'unsupported' | 'contextLost' | 'contextRestored' | 'limit' };
+  /** Another symbol shows: a stream's, or `previous` null for the first. */
   symbolChange: { symbol: string; previous: string | null };
+  /** Another interval shows: a stream's, or the one `setDataTimeframe` names for bars set by hand. */
   timeframeChange: { timeframe: string; previous: string | null };
+  /** What undo and redo can do now changed. */
   historyChange: { canUndo: boolean; canRedo: boolean };
   /** The selected drawings' ids, the primary (its handles show) first; none: nothing selected. */
   drawingSelect: { ids: string[]; primary: string | null };
+  /** An indicator was added: its instance id and its indicator id. */
   indicatorAdd: IndicatorChangePayload;
+  /** An indicator was taken off. */
   indicatorRemove: IndicatorChangePayload;
   /** An indicator pane was resized (by dragging its divider or `setPanelSize`). */
   paneResize: { instanceId: string; size: number };
@@ -507,10 +516,12 @@ export interface ChartEventMap {
   indicatorUpdate: { from: number };
   /** One indicator's settings changed: shown or hidden, restyled, new levels or inputs, moved to another pane. */
   indicatorChange: IndicatorSettingsChangePayload;
+  /** The theme changed (`setTheme`): its name, or the theme itself when one was given. */
   themeChange: ThemeChangePayload;
   styleChange: StyleChangePayload;
   /** The chart's size changed: its element was resized (a window, a rotation, a panel beside it) or `resize()` was called. */
   resize: ResizePayload;
+  /** An order asked for on the chart (a button, the ticket, a quick order). With no execution adapter it is the app's to send; with one, the chart sends it there. */
   orderPlace: OrderPlacePayload;
   /**
    * The execution adapter took an order asked for: until this, or an `executionError` naming its
@@ -518,13 +529,19 @@ export interface ChartEventMap {
    * then the app's to place, and to answer for.
    */
   orderPlaced: OrderPlacedPayload;
+  /** A bracket confirmed on the chart: its entry, stop and target, and the reward to risk. */
   bracketPlace: BracketPlacePayload;
   /** A confirmed bracket the execution adapter took, as the order it placed (not with `connectExecution(adapter, { brackets: 'event' })`). */
   bracketOrder: { order: TradingOrder; bracket: BracketPlacePayload };
+  /** An order asked to move (dragged, or set in its settings): its new price, and the new stop price of a stop-limit order. */
   orderModify: OrderModifyPayload;
+  /** An order asked to be cancelled (its tag's close button, a menu). */
   orderCancel: OrderCancelPayload;
+  /** A position asked to be closed (its tag's close button, a menu). */
   positionClose: PositionClosePayload;
+  /** A position's stop, targets or trailing stop asked to change (dragged, or set in its settings). */
   positionModify: PositionModifyPayload;
+  /** The execution adapter refused or failed a command, or the chart did not send one (`reason`). `command` names the intent, `clientOrderId` the order asked for. */
   executionError: ExecutionErrorPayload;
   /** An order filled, from the execution adapter or `addFill`. */
   executionFill: FillEvent;
@@ -576,7 +593,9 @@ export interface ChartEventMap {
   chartContextMenu: ChartContextMenuPayload;
   /** The "+" by the price axis was pressed (`features.priceAxisAddButton`). */
   priceAxisAdd: PriceAxisAddPayload;
+  /** A drawing was added: drawn, from code, pasted, or brought back by undo or redo (`drawn` says which). */
   drawingCreate: DrawingCreatePayload;
+  /** A drawing was taken off. */
   drawingRemove: DrawingRemovePayload;
   /** A drawing changed: moved, restyled, given new text or anchors. */
   drawingUpdate: { id: string };
@@ -594,18 +613,31 @@ export interface ChartEventMap {
   crosshairCursorChange: { cursor: import('./chart.js').CrosshairCursor };
   /** The active drawing tool changed — picked, finished, or cancelled (`tool: null`). */
   drawingToolChange: { tool: DrawingToolType | null };
+  /** A signal marker was added (`addSignalMarker`). */
   signalMarkerAdd: SignalMarkerAddPayload;
+  /** A signal marker was taken off. */
   signalMarkerRemove: SignalMarkerRemovePayload;
+  /** The pointer came over a signal marker, or left it (`marker: null`): only while something listens. */
   signalMarkerHover: { marker: import('./signal.js').SignalMarker | null; x: number; y: number };
+  /** A signal marker was clicked: only while something listens. */
   signalMarkerClick: { marker: import('./signal.js').SignalMarker; x: number; y: number };
+  /** The pointer came over a badge of marks, or left it (`marks: null`). */
   markHover: { marks: import('./mark.js').ChartMark[] | null; x: number; y: number };
+  /** A badge of marks was clicked: the marks in it. */
   markClick: { marks: import('./mark.js').ChartMark[]; x: number; y: number };
+  /** The marks on the chart changed: how many there are now. */
   marksChange: { count: number };
+  /** A trade zone was added (`addTradeZone`). */
   tradeZoneAdd: TradeZoneAddPayload;
+  /** A trade zone was taken off. */
   tradeZoneRemove: TradeZoneRemovePayload;
+  /** An alert was set. */
   alertAdd: AlertPayload;
+  /** An alert was taken off. */
   alertRemove: AlertRemovePayload;
+  /** An alert went off. */
   alertTriggered: AlertPayload;
+  /** An alert reached its end time without going off. */
   alertExpired: AlertPayload;
   /** An indicator reads a symbol the chart has no bars of: give them with `setSymbolSeries`. */
   symbolSeriesRequest: { symbol: string };
@@ -616,9 +648,12 @@ export interface ChartEventMap {
    */
   intervalSeriesRequest: { interval: import('./ohlc.js').TimeFrame; symbol?: string };
   replayStep: ReplayStepPayload;
+  /** The replay was started, paused or stopped. */
   replayState: { state: 'playing' | 'paused' | 'stopped' };
+  /** The replay reached its last bar. */
   replayComplete: { barIndex: number; time: number };
   replayStepsLoad: ReplayStepsLoadPayload;
+  /** An alert changed: moved, edited, re-armed, ended, or the drawing or line it follows changed. */
   alertUpdate: AlertPayload;
 }
 
@@ -637,7 +672,7 @@ export interface ReplayStepsLoadPayload {
   error?: string;
 }
 
-/** Payload for `replayStep`. */
+/** Payload for `replayStep`: the replay showed another step (played, sought, or carried on to new bars: `cause`). */
 export interface ReplayStepPayload {
   /** The chart's bar forming now. */
   barIndex: number;

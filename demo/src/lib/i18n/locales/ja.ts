@@ -4,7 +4,7 @@ const ja: SiteMessages = {
   meta: {
     title: 'TradeCanvas · Web 向け Canvas トレーディングチャート',
     description:
-      'TradeCanvas は Canvas 2D または WebGL で描画する Web 向けトレーディングチャートライブラリです。18 種類のチャート、138 種類のインジケーター、76 種類の描画ツール、取引所のライブフィード、チャート上での注文、リプレイとバックテストを 30 言語で提供します。依存関係ゼロ、MIT ライセンス。',
+      'TradeCanvas は Canvas 2D または WebGL で描画する Web 向けトレーディングチャートライブラリです。25 種類のチャート、138 種類のインジケーター、76 種類の描画ツール、取引所のライブフィード、チャート上での注文、リプレイとバックテストを 30 言語で提供します。依存関係ゼロ、MIT ライセンス。',
   },
 
   nav: {
@@ -392,7 +392,7 @@ const ja: SiteMessages = {
     },
     parts: {
       title: 'ウィジェットの部品はあなた次第',
-      stat: 'スイッチ 114 個',
+      stat: 'スイッチ 139 個',
       blurb:
         'ウィジェットのあらゆる部分にスイッチがあり、オフにするまではオン、動作中でも切り替えられます。機能まるごと（アラート、設定、キー操作）も、一か所（ツールバーのボタン、メニューの項目、描画ツールのグループ）も。自分のボタン、メニュー、ステータス項目はウィジェットの各バーに収まります。ここではリプレイ、描画ツール 2 グループ、データのダウンロードをオフにし、ツールバーにスイッチのメニューを加えています。',
       tryThis: [
@@ -718,7 +718,7 @@ const ja: SiteMessages = {
       chartTypes: [
         { name: 'ローソク足、OHLC バー、ライン、エリア、ベースライン、平均足、中抜きローソク足', detail: 'candlestick, bar, line, area, baseline, heikinAshi, hollowCandle' },
         { name: '練行足（Renko）、新値足、カギ足、ポイント・アンド・フィギュア、レンジバー', detail: 'ボックスサイズまたは ATR、転換に必要な本数、パーセントまたは価格での反転幅、1 本あたりのレンジ' },
-        { name: '出来高ローソク足、エクイボリューム、HLC エリア、ステップライン、マーカー付きライン、高値・安値', detail: '全 18 種類のチャートタイプ' },
+        { name: '出来高ローソク足、エクイボリューム、HLC エリア、ステップライン、マーカー付きライン、高値・安値', detail: '全 25 種類のチャートタイプ' },
         { name: 'メイン系列の非表示', detail: 'インジケーターと描画だけを残す' },
         { name: 'ダッシュボード向けチャート', detail: '棒グラフ（グループ、積み上げ、横向き）、ドーナツと円グラフ、散布図とバブル、ヒストグラム、カレンダー、相関行列、セクターマップ、逆ウォッチ曲線、スパークライン、ゲージ、ヒートマップとツリーマップ、ウォーターフォール、板の厚み、エクイティカーブ' },
       ],
@@ -802,10 +802,10 @@ const ja: SiteMessages = {
         { name: 'ホストアプリ向けのイベント', detail: 'symbolChange、timeframeChange、ordersChange、executionFill、styleChange など' },
       ],
       customization: [
-        { name: 'ウィジェットの 3 つの外観', detail: 'Studio、Terminal、Capsule。ui と setUI。--tcw-* CSS 変数' },
+        { name: 'ウィジェットの 7 つの外観', detail: 'Graphite、Modern、Print、Studio、Terminal、Capsule、Desk。ui と setUI。--tcw-* CSS 変数' },
         { name: 'キー単位でのチャートの見た目', detail: '型付きの 122 キーに applyOverrides。ホスト層とユーザー層の 2 層' },
         { name: 'すべてのキーに届く設定', detail: '表示中のチャートタイプのスタイルタブと、トレードタブ' },
-        { name: '114 個の機能スイッチ', detail: 'features、setFeatures、isFeatureOn。実行中に変更可能' },
+        { name: '139 個の機能スイッチ', detail: 'features、setFeatures、isFeatureOn。実行中に変更可能' },
         { name: 'ウィジェットに独自のパーツ', detail: 'ツールバーのボタンとドロップダウン、サイドバーのボタン、ステータス項目、スロット、メニュー項目' },
         { name: '独自のショートカット', detail: 'キーボード配列に合わせた addHotkey' },
       ],

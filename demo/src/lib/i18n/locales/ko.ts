@@ -802,7 +802,7 @@ const ko: SiteMessages = {
         { name: '호스트 앱을 위한 이벤트', detail: 'symbolChange, timeframeChange, ordersChange, executionFill, styleChange 등' },
       ],
       customization: [
-        { name: '위젯의 세 가지 외관', detail: 'Studio, Terminal, Capsule. ui와 setUI. --tcw-* CSS 변수' },
+        { name: '위젯의 일곱 가지 외관', detail: 'Graphite, Modern, Print, Studio, Terminal, Capsule, Desk. ui와 setUI. --tcw-* CSS 변수' },
         { name: '키 단위로 정하는 차트의 모양', detail: '타입이 지정된 122개 키에 applyOverrides, 호스트 계층과 사용자 계층' },
         { name: '모든 키에 닿는 설정', detail: '보고 있는 차트 유형의 스타일 탭과 트레이딩 탭' },
         { name: '기능 스위치 114개', detail: 'features, setFeatures, isFeatureOn. 실행 중에도 변경' },
