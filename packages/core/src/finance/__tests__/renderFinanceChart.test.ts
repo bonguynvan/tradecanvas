@@ -48,6 +48,12 @@ describe('a finance chart drawn on a context of the caller’s', () => {
     }
   });
 
+  it('draws an equity curve with a time no date can be', () => {
+    const { ctx } = recorder();
+    const data = [{ time: start, value: 1 }, { time: 1e17, value: 2 }];
+    expect(() => renderFinanceChart(ctx, 'equityCurve', { data }, { width: 480, height: 320 })).not.toThrow();
+  });
+
   it('draws at the size given, on the chart’s own ground', () => {
     for (const kind of FINANCE_CHART_KINDS) {
       // A sparkline has no ground of its own: it lies on the caller's.

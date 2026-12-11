@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import type { DataSeries, IndicatorComputeContext, IndicatorConfig, IndicatorOutput, IndicatorPluginHost, OHLCBar, ViewportState } from '@tradecanvas/commons';
+import type { DataAdapter, DataAdapterListener, DataSeries, IndicatorComputeContext, IndicatorConfig, IndicatorOutput, IndicatorPluginHost, OHLCBar, ViewportState } from '@tradecanvas/commons';
 import { IndicatorBase, IndicatorValueMap, type CompareRenderer } from '@tradecanvas/core';
 import { Chart } from '../Chart.js';
 import { installChartStubs, sizedHost } from './chartTestEnv.js';
@@ -171,6 +171,39 @@ describe('a plugin of the app’s that reads other symbols', () => {
     chart.addIndicator('reader', { symbols: 'B' });
     expect(asked).toEqual(['B']);
     chart.appendBar(bar(T0 + main.length * HOUR, 200));
+    expect(asked).toEqual(['B', 'C']);
+  });
+
+  it('asks for a symbol it names first on a bar a stream started', async () => {
+    const asked: string[] = [];
+    chart.on('symbolSeriesRequest', (e) => asked.push(e.payload.symbol));
+    /** Names C once it has been computed on more bars than were loaded. */
+    class Later extends Reader {
+      bars = 0;
+      override symbolsOf(): string[] {
+        return this.bars > main.length ? ['B', 'C'] : ['B'];
+      }
+      override calculate(data: DataSeries, config: IndicatorConfig, context?: IndicatorComputeContext): IndicatorOutput {
+        this.bars = data.length;
+        return super.calculate(data, config, context);
+      }
+    }
+    const listeners = new Set<DataAdapterListener>();
+    const adapter = {
+      name: 'stream',
+      connect: () => {},
+      disconnect: () => {},
+      getConnectionState: () => 'connected' as const,
+      fetchHistory: async () => main,
+      on: (_event: string, listener: DataAdapterListener) => void listeners.add(listener),
+      off: (_event: string, listener: DataAdapterListener) => void listeners.delete(listener),
+    } as unknown as DataAdapter;
+    chart.registerIndicator(new Later());
+    chart.addIndicator('reader', { symbols: 'B' });
+    await chart.connect({ adapter, symbol: 'AAA', timeframe: '1h' });
+    expect(asked).toEqual(['B']);
+    for (const listener of listeners) listener({ type: 'bar', data: { bar: bar(T0 + main.length * HOUR, 200), closed: false }, timestamp: 0 });
+    await Promise.resolve();
     expect(asked).toEqual(['B', 'C']);
   });
 

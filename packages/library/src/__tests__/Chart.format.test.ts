@@ -300,3 +300,29 @@ describe('the chart’s shapes', () => {
     expect(chart.getShapes()).toEqual({ tagRadius: 999 }); // and the shape still outlasts a theme switch
   });
 });
+
+describe('a price precision that is not a count of decimals', () => {
+  const decimals = () => (chart as unknown as { viewport: { getState(): ViewportState } }).viewport.getState().pricePrecision;
+
+  it('draws with the nearest one there can be, from the symbol or the market', () => {
+    vi.useFakeTimers();
+    try {
+      chart = new Chart(host, {});
+      chart.setData(bars);
+      for (const pricePrecision of [-1, 101, 2.6, Number.NaN]) {
+        chart.setSymbolInfo({ symbol: 'X', pricePrecision });
+        expect(() => vi.advanceTimersByTime(50)).not.toThrow();
+      }
+      expect(decimals()).toBeUndefined();
+      chart.setSymbolInfo({ symbol: 'X', pricePrecision: 2.6 });
+      expect(decimals()).toBe(3);
+      chart.setSymbolInfo({ symbol: 'X', pricePrecision: 101 });
+      expect(decimals()).toBe(16);
+      chart.setMarket({ ...MARKET_HOSE, pricePrecision: -4 });
+      expect(() => vi.advanceTimersByTime(50)).not.toThrow();
+      expect(decimals()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

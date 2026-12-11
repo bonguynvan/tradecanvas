@@ -528,3 +528,58 @@ describe('Chart: every write path agrees with setData', () => {
     }
   });
 });
+
+describe('Chart: a bar from the host placed by its time', () => {
+  const MINUTE = 60_000;
+  const at = (slot: number, close: number): OHLCBar => ({ time: T0 + slot * MINUTE, open: close, high: close + 1, low: close - 1, close, volume: 1 });
+  let chart: Chart;
+  afterEach(() => {
+    chart.destroy();
+    document.body.innerHTML = '';
+    vi.unstubAllGlobals();
+  });
+  const closes = () => chart.getData().map((b) => b.close);
+
+  it('leaves out an older bar, takes one at the last bar\'s time as that bar, and one after it as a new bar', () => {
+    installChartStubs();
+    chart = new Chart(sizedHost(), {});
+    chart.setData([at(0, 10), at(1, 11), at(2, 12)]);
+    const lengths: number[] = [];
+    chart.on('dataUpdate', (e) => { if (e.payload.kind === 'bars') lengths.push(e.payload.length); });
+    chart.appendBar(at(1, 99));
+    chart.updateLastBar(at(0, 98));
+    expect(closes()).toEqual([10, 11, 12]);
+    chart.appendBar(at(2, 13));
+    expect(closes()).toEqual([10, 11, 13]);
+    chart.updateLastBar(at(3, 14));
+    expect(closes()).toEqual([10, 11, 13, 14]);
+    expect(lengths).toEqual([4]);
+  });
+
+  it('takes a run of bars in time order only', () => {
+    installChartStubs();
+    chart = new Chart(sizedHost(), {});
+    chart.setData([at(0, 10), at(1, 11), at(2, 12)]);
+    chart.appendBars([at(1, 99), at(2, 13), at(4, 14), at(3, 98), at(5, 15)]);
+    expect(closes()).toEqual([10, 11, 13, 14, 15]);
+    expect(chart.getData().map((b) => (b.time - T0) / MINUTE)).toEqual([0, 1, 2, 4, 5]);
+    chart.appendBars([at(1, 50), at(0, 51)]);
+    expect(closes()).toEqual([10, 11, 13, 14, 15]);
+  });
+
+  it('computes the indicators as setData would, after a bar out of order', () => {
+    installChartStubs();
+    chart = new Chart(sizedHost(), {});
+    const oracle = new Chart(sizedHost(), {});
+    const ema = chart.addIndicator('ema', { period: 3 })!;
+    const same = oracle.addIndicator('ema', { period: 3 })!;
+    chart.setData([at(0, 10), at(1, 11), at(2, 12)]);
+    chart.appendBar(at(1, 99));
+    chart.appendBar(at(3, 14));
+    chart.updateLastBar(at(4, 15));
+    oracle.setData([at(0, 10), at(1, 11), at(2, 12), at(3, 14), at(4, 15)]);
+    expect(chart.getIndicatorOutput(ema)?.series).toHaveLength(5);
+    expect(chart.getIndicatorOutput(ema)?.series).toEqual(oracle.getIndicatorOutput(same)?.series);
+    oracle.destroy();
+  });
+});

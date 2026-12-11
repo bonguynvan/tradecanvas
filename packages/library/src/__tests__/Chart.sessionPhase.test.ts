@@ -57,4 +57,15 @@ describe('Chart: the session phase the host gives', () => {
     expect(chart.getSessionPhase()).toBeNull();
     expect(told).toEqual([null, ['symbolChange', null]]);
   });
+
+  it('goes with a symbol set by hand: the next one starts with none, and the unnamed bars keep theirs', () => {
+    const bar = { time: 1, open: 1, high: 2, low: 0.5, close: 1.5, volume: 1 };
+    chart.setData([bar]);
+    chart.setSessionPhase('halted');
+    chart.setSymbol('AAA');
+    expect(chart.getSessionPhase()).toEqual({ phase: 'halted' });
+    chart.setData([{ ...bar, close: 5 }]);
+    chart.setSymbol('BBB');
+    expect(chart.getSessionPhase()).toBeNull();
+  });
 });

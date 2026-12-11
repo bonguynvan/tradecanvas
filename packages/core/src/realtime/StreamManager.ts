@@ -116,6 +116,12 @@ export class StreamManager extends Emitter<StreamEvents> {
   private lastMessageTime = 0;
   /** Bumped by every connect attempt and by disconnect — see doConnect. */
   private connectSeq = 0;
+  /**
+   * A switch's history still on its way: a bar or a trade come meanwhile is
+   * the old series' (a feed may send a few after it is unsubscribed), and would
+   * otherwise go on top of the new one's history.
+   */
+  private switching = false;
   /** The exchange's zone, where days built from ticks start (`setTimeZone`). */
   private timeZone: string | null = null;
   /** When the history's last bar starts, ms (null: no history yet): bars from ticks follow its grid. */
@@ -174,6 +180,7 @@ export class StreamManager extends Emitter<StreamEvents> {
 
   disconnect(): void {
     this.connectSeq++;
+    this.switching = false;
     this.reconnector.stop();
     this.stopHeartbeat();
 
@@ -222,6 +229,7 @@ export class StreamManager extends Emitter<StreamEvents> {
     this.config.symbol = symbol;
     this.config.timeframe = timeframe;
 
+    this.switching = true;
     await this.doConnect();
   }
 
@@ -319,6 +327,8 @@ export class StreamManager extends Emitter<StreamEvents> {
         this.updatePrice(last.close);
       }
 
+      // From here on, what the source sends is the new series'.
+      this.switching = false;
       this.emit('snapshot', withForming(history, forming));
 
       // 2. Start streaming
@@ -378,6 +388,7 @@ export class StreamManager extends Emitter<StreamEvents> {
 
   private onTick(tick: RawTick): void {
     this.lastMessageTime = Date.now();
+    if (this.switching) return;
     this.emit('tick', tick);
     if (tick.bid !== undefined || tick.ask !== undefined) this.emit('quote', { bid: tick.bid, ask: tick.ask });
 
@@ -391,6 +402,7 @@ export class StreamManager extends Emitter<StreamEvents> {
   /** A bar the source formed itself (most do). */
   private onBar(bar: OHLCBar, closed: boolean): void {
     this.lastMessageTime = Date.now();
+    if (this.switching) return;
     this.aggregator?.processBar(bar, closed);
   }
 
