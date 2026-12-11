@@ -89,3 +89,15 @@ describe('BinanceAdapter klines', () => {
     expect(prices).toEqual([104]);
   });
 });
+
+describe('BinanceAdapter connected twice', () => {
+  it('closes the first socket before it opens the second', () => {
+    const { adapter } = connected();
+    const first = FakeSocket.all.at(-1)!;
+    const closed = vi.spyOn(first, 'close');
+    adapter.connect({ symbol: 'ETHUSDT', timeframe: '1m' });
+    expect(closed).toHaveBeenCalled();
+    expect(first.onmessage).toBeNull();
+    expect(FakeSocket.all.at(-1)).not.toBe(first);
+  });
+});

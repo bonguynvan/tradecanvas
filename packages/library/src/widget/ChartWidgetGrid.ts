@@ -234,7 +234,7 @@ export class ChartWidgetGrid {
   }
 
   setActive(index: number): void {
-    if (index < 0 || index >= this.cells.length || index === this.active) return;
+    if (this.destroyed || index < 0 || index >= this.cells.length || index === this.active) return;
     this.active = index;
     this.markActive();
     this.options.onActiveChange?.(index, this.cells[index].widget);
@@ -325,7 +325,8 @@ export class ChartWidgetGrid {
    * are synced.
    */
   setLayout(layout: GridLayout): void {
-    if (layout === this.layout || !isGridLayout(layout)) return;
+    // A destroyed grid builds no charts: nothing would take them down.
+    if (this.destroyed || layout === this.layout || !isGridLayout(layout)) return;
     this.layout = layout;
     const count = this.shapeCount();
     while (this.cells.length > count) {
@@ -355,6 +356,7 @@ export class ChartWidgetGrid {
 
   /** Every chart's look, and the bar's (see `ChartWidget.setUI`). */
   setUI(theme: WidgetUIPreset | WidgetUITheme): void {
+    if (this.destroyed) return;
     const ui = resolveWidgetUI(theme);
     applyWidgetUI(this.root, ui);
     for (const cell of this.cells) cell.widget.setUI(ui);
@@ -367,6 +369,7 @@ export class ChartWidgetGrid {
   }
 
   setSync(patch: Partial<WidgetGridSync>): void {
+    if (this.destroyed) return;
     const before = this.sync;
     this.sync = { ...this.sync, ...patch };
     if (before.crosshair && !this.sync.crosshair) for (const c of this.cells) c.widget.getChart().setCrosshairTime(null);
@@ -402,6 +405,7 @@ export class ChartWidgetGrid {
    * not given stay as they are. Charts added later get them too.
    */
   setFeatures(patch: WidgetFeatures): void {
+    if (this.destroyed) return;
     const read = readWidgetFeatures(patch);
     for (const c of this.cells) c.widget.setFeatures(read);
     this.featureSwitches = { ...this.featureSwitches, ...read };
@@ -410,6 +414,7 @@ export class ChartWidgetGrid {
 
   /** Every chart's theme. */
   setTheme(theme: ThemeName | Theme): void {
+    if (this.destroyed) return;
     for (const c of this.cells) c.widget.setTheme(theme);
     this.followTheme();
   }
@@ -438,6 +443,7 @@ export class ChartWidgetGrid {
    * `getLayoutSession()`, so an auto-save can't catch it half shown.
    */
   async restoreLayout(content: WidgetGridLayoutContent): Promise<void> {
+    if (this.destroyed) return;
     this.relayDepth++;
     let results: PromiseSettledResult<void>[];
     try {
