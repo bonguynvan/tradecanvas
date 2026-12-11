@@ -43,6 +43,15 @@ answer that only the fix lets pass).
    when the symbol names none, and `setMarket` says so; the axis still keeps
    a zone chosen otherwise. Task 10 has a right answer that uses it.
 
+6. **`setData` keeps rows as given.** Rows newest first, as most APIs send
+   them, went in newest first, and the chart's searches by time went wrong.
+   Tasks 01 and 23 graded it as a mistake an agent makes.
+   *Fixed in the release after 3.13.0:* `setData` puts bars in time order,
+   one per time. Task 01 has a right answer that gives the rows as they come;
+   task 23's first bug is now a day-first date read by `Date.parse` (month
+   first, or not at all), so runs of task 23 from before 2026-12-11 fixed
+   another bug.
+
 ## From the baseline (2026-10-24, Sonnet)
 
 [The baseline](baselines/2026-10-24-sonnet.md): 96 runs, two failures, and

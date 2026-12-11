@@ -22,7 +22,7 @@
 <table>
   <thead><tr><th>Method</th><th>Purpose</th></tr></thead>
   <tbody>
-    <tr><td><code>setData(data)</code></td><td>Replace the entire series.</td></tr>
+    <tr><td><code>setData(data)</code></td><td>Replace the entire series. Bars out of order are put in time order, one per time: of two at a time, the one given last.</td></tr>
     <tr><td><code>appendBar(bar)</code></td><td>Append a new bar; auto-scroll if enabled.</td></tr>
     <tr><td><code>appendBars(bars)</code></td><td>Batch append; recalculates indicators once.</td></tr>
     <tr><td><code>updateLastBar(bar)</code></td><td>Mutate the current forming bar.</td></tr>
@@ -37,7 +37,7 @@
 </table>
 
 <p id="live-price">
-  A bar from <code>appendBar</code>, <code>appendBars</code> or <code>updateLastBar</code>, and a tick, is the live price: the price line, the alerts and the orders' P&amp;L follow it, as they follow a connected stream and <code>setCurrentPrice</code>. A new bar sends <code>dataUpdate</code>; a tick on the forming bar sends none.
+  A bar from <code>appendBar</code>, <code>appendBars</code> or <code>updateLastBar</code>, and a tick, is the live price: the price line, the alerts and the orders' P&amp;L follow it, as they follow a connected stream and <code>setCurrentPrice</code>. A new bar sends <code>dataUpdate</code>; a tick on the forming bar sends none. Each bar is placed by its time, as a stream's is: one at the last bar's time is that bar again, a later one is a new bar, and an older one is left out, price and all (correct it with <code>updateBar</code>).
 </p>
 
 <p id="corrections">

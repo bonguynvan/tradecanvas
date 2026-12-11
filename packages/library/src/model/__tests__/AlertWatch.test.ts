@@ -77,6 +77,23 @@ describe('moveAlertsToHeirs', () => {
     alerts.clearAlerts();
   });
 
+  it('keeps an alert that fired once done, and its id', () => {
+    const alerts = new AlertManager();
+    const fired: string[] = [];
+    alerts.on('triggered', (a) => fired.push(a.id));
+    const once = alerts.addAlert(70, 'greaterThan', undefined, false, 'tc_rsi_1:value');
+    const rsi = (v: number) => (id: string) => (id.startsWith('tc_rsi') ? [{ value: v }] : undefined);
+    checkAlerts(alerts, { price: 1, barTime: 0, lines: rsi(60) });
+    checkAlerts(alerts, { price: 1, barTime: 1, lines: rsi(75) });
+    expect(fired).toEqual([once]);
+    moveAlertsToHeirs(alerts, new Map([['tc_rsi_1', 'rsi']]), ['tc_rsi_9'], kindOf);
+    expect(alerts.getAlerts()).toMatchObject([{ id: once, channel: 'tc_rsi_9:value', triggered: true }]);
+    checkAlerts(alerts, { price: 1, barTime: 2, lines: rsi(60) });
+    checkAlerts(alerts, { price: 1, barTime: 3, lines: rsi(76) });
+    expect(fired).toEqual([once]);
+    alerts.dispose();
+  });
+
   it('leaves alerts with no heir or two heirs, and those of an indicator still there', () => {
     const alerts = new AlertManager();
     alerts.addAlert(1, 'crossing', undefined, false, 'tc_rsi_1:value');

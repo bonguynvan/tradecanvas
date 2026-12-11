@@ -48,7 +48,7 @@ import type {
   ExecutionConfig,
   CrosshairCursor,
 } from '@tradecanvas/commons';
-import { isValidTimeZone, sessionMinute, symbolTimeZone, tradingDayStart, LayerType, setLocale as setGlobalLocale, computePriceLimits, readSessionPhase, createMarketTheme, priceStepAt, PRICE_AXIS_WIDTH, autoPricePrecision, formatPrice, stepDecimals, priceFormatterFor, fractionTick } from '@tradecanvas/commons';
+import { isValidTimeZone, sessionMinute, symbolTimeZone, tradingDayStart, LayerType, setLocale as setGlobalLocale, computePriceLimits, readSessionPhase, createMarketTheme, priceStepAt, PRICE_AXIS_WIDTH, autoPricePrecision, formatPrice, stepDecimals, priceFormatterFor, fractionTick, priceDecimals } from '@tradecanvas/commons';
 import { CHART_SPACING } from '@tradecanvas/commons';
 import type { BarLayout, ChartDensity, ChartImageOptions, ChartPdfOptions, ChartPrintOptions, ChartSpacing, ChartTypeOptions, DataUpdatePayload, FontConfig, IndicatorId, IndicatorParamsFor, PriceFormatter, PriceFraction, ShapeConfig, TimeFormatter } from '@tradecanvas/commons';
 import type { ResolvedLayout, ChartStyleKey, ChartStyleOverrides, ChartStyleOverridesPatch, IndicatorIntervals, IndicatorStyleConfig, PaneStyle, ResolvedChartStyle, StyleLayer } from '@tradecanvas/commons';
@@ -1618,20 +1618,27 @@ export class Chart {
    * they do `setCurrentPrice` and a connected stream. Sends `dataUpdate`
    * (`{ kind: 'bars', length }`), before the alerts it sets off. A bar the
    * chart can't take (a price that isn't a number, below zero, a high under
-   * its low) is left out, price and all.
+   * its low) is left out, price and all. A bar is placed by its time: one at
+   * the last bar's time is that bar again, an older one is left out (correct
+   * an older bar with `updateBar`).
    */
   appendBar(bar: OHLCBar): void {
     if (!isValidBar(bar)) return;
     const write = this.series.append(bar);
+    if (write.to === 'none') return;
     if (write.to !== 'shown') {
       this.takeLivePrice(bar.close);
       if (write.to === 'hidden') this.scheduleRender();
       return;
     }
+    this.showNewBar(write.before, bar);
+  }
+
+  /** A bar the host gave onto the bars shown: a new one, or the last again. */
+  private showNewBar(before: number, bar: OHLCBar): void {
     // Follow the live edge only if the view is already there — browsing
     // history shouldn't be yanked back to the end on every new bar.
     const follow = this.autoScrollOnNewBar && this.viewport.isAtEnd();
-    const before = write.before;
     const data = this.series.bars();
     this.crosshairHandler.setData(data);
     // Re-finalise the bar that just closed (its last tick may differ from the
@@ -1649,13 +1656,16 @@ export class Chart {
   /**
    * Several new bars at once (a catch-up after a reconnect), the indicators
    * computed once. The last bar's close is the live price, as with
-   * `appendBar`; one `dataUpdate` for them all.
+   * `appendBar`; one `dataUpdate` for them all. Each is placed by its time,
+   * as `appendBar` places one: those older than the bar before them are left out.
    */
   appendBars(bars: OHLCBar[]): void {
     bars = bars.filter(isValidBar);
     if (bars.length === 0) return;
-    const price = bars[bars.length - 1].close;
     const write = this.series.appendMany(bars);
+    // The live price is the last bar taken: each older than the one before is no price now.
+    if (!write.last) return;
+    const price = write.last.close;
     if (write.shown === 0) {
       this.takeLivePrice(price);
       if (!write.aside) this.scheduleRender();
@@ -1678,11 +1688,18 @@ export class Chart {
    * The forming bar again, with its latest values (same `time` as the last
    * bar). Its close is the live price: the price line, the orders' P&L and
    * the alerts follow it. A tick sends no `dataUpdate`; `indicatorUpdate`
-   * says the indicators moved. A bar the chart can't take is left out.
+   * says the indicators moved. A bar the chart can't take is left out. A bar
+   * after the last is a new bar, as `appendBar` takes it; an older one is
+   * left out.
    */
   updateLastBar(bar: OHLCBar): void {
     if (!isValidBar(bar)) return;
     const write = this.series.updateLast(bar);
+    if (write.to === 'none') return;
+    if (write.to === 'shown' && this.series.bars().length !== write.before) {
+      this.showNewBar(write.before, bar);
+      return;
+    }
     if (write.to !== 'shown') {
       this.takeLivePrice(bar.close);
       if (write.to === 'hidden') this.scheduleRender();
@@ -2187,12 +2204,32 @@ export class Chart {
     this.updateViewportAndRender();
   }
 
-  /** How many bars the indicators had when the chart last looked for symbols they named as they ran. */
+  /** How many bars the chart had when it last looked for symbols the indicators named as they ran (bars, not Renko bricks: what the writes compare). */
   private namedOnBars = -1;
+  /** A look for symbols named waiting for the indicators put off to be computed. */
+  private namesDue = false;
+
+  /**
+   * `requestNamedSymbols` once the indicators put off are computed: after
+   * what is running now, once for all the frames that came with it. The
+   * symbols are known only once a script has run on the new bar.
+   */
+  private askNamedSymbolsSoon(): void {
+    // No indicator that names symbols: nothing to look for, and the computation waits for the frame (or the worker).
+    if (this.namesDue || !this.indicatorEngine.hasSymbolNamers()) return;
+    this.namesDue = true;
+    queueMicrotask(() => {
+      this.namesDue = false;
+      if (this.disposed) return;
+      // The computation put off, run now as a read would run it: the frame then finds it done.
+      this.indicatorEngine.flush();
+      this.requestNamedSymbols();
+    });
+  }
 
   /** Ask once for each symbol an indicator named as it was computed (`request.bySymbol`) that the chart hasn't got. */
   private requestNamedSymbols(): void {
-    this.namedOnBars = this.indicatorBars().length;
+    this.namedOnBars = this.series.bars().length;
     for (const symbol of this.symbolRequests.toAskAll()) this.eventBus.emit('symbolSeriesRequest', { symbol });
   }
 
@@ -3497,9 +3534,13 @@ export class Chart {
    * Say which symbol the chart's bars are of, where they are set by hand
    * (`setData`); a stream names its own. The chart then draws that symbol's
    * orders, positions and fills, keeps those that name another, and names it
-   * on the orders it asks for. `''` takes it back: everything is drawn.
+   * on the orders it asks for. `''` takes it back: everything is drawn. A
+   * session phase said goes with the symbol it was said for: another symbol
+   * starts with none, so set the symbol first, then its phase.
    */
   setSymbol(symbol: string): void {
+    // The phase said was the last symbol's; said while the bars had no name, it is this one's.
+    if (symbol !== this.tradedSymbol && this.tradedSymbol !== '') this.setSessionPhase(null);
     this.showTradingOf(symbol);
     this.tellIndicatorsSymbol(true);
   }
@@ -4051,7 +4092,7 @@ export class Chart {
     this.streamManager.on('barClose', (bar) => {
       this.feedToldAt = Date.now();
       if (!isValidBar(bar)) return;
-      const write = this.series.placeStreamBar(bar);
+      const write = this.series.placeBar(bar);
       if (write.to === 'none') {
         this.updateBar(bar);
         return;
@@ -4079,7 +4120,7 @@ export class Chart {
     this.streamManager.on('barUpdate', (bar) => {
       this.feedToldAt = Date.now();
       if (!isValidBar(bar)) return;
-      const write = this.series.placeStreamBar(bar);
+      const write = this.series.placeBar(bar);
       // A frame of a bar older than the last is stale: it moves nothing, the price line included.
       if (write.to === 'none') return;
       if (!this.replaySession) this.currentPriceLine.setPrice(bar.close);
@@ -7620,7 +7661,9 @@ export class Chart {
   }
 
   /** Prices show `precision` decimals everywhere; null goes back to fitting the price range. */
-  private applyPricePrecision(precision: number | null): void {
+  private applyPricePrecision(given: number | null): void {
+    // From a symbol or a market as given: -1 or 101 would throw from every price written.
+    const precision = priceDecimals(given);
     this.marketPricePrecision = precision;
     // On the viewport for what draws from it alone: drawing labels, price
     // limits, pivots, the measure, the market profile and plugins.
@@ -7860,6 +7903,8 @@ export class Chart {
 
   /** `recalcIndicatorsFrom`, before the next read of a value: once for all that came since. */
   private deferIndicatorsFrom(data: DataSeries, from: number): void {
+    // A new bar (a stream's first frame of it): a script may name a symbol there first.
+    if (data.length !== this.namedOnBars) this.askNamedSymbolsSoon();
     if (this.isTimeAligned()) {
       this.indicatorEngine.deferRecalculateFrom(data, from);
       this.announceIndicatorUpdate(from);

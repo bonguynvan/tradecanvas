@@ -10,7 +10,7 @@ export interface SeriesWrite {
   /**
    * Where the bar went: kept aside during a replay, into the whole series
    * only (outside the hours shown), onto the bars shown, or nowhere (older
-   * than the last, from a stream).
+   * than the last).
    */
   readonly to: 'aside' | 'hidden' | 'shown' | 'none';
   /** The number of bars shown before it went on, after any filtering it set off. */
@@ -44,6 +44,8 @@ export interface SeriesBatch {
   readonly refiltered: boolean;
   /** Whether they were kept aside, a replay running. */
   readonly aside: boolean;
+  /** The last of them taken anywhere (shown, hidden or aside), or null when each was older than the one before. */
+  readonly last: OHLCBar | null;
 }
 
 /** What a page of older bars did: the bars it added to those shown, and all it took, hidden ones too. */
@@ -75,6 +77,14 @@ export function barPlacement(series: readonly OHLCBar[], bar: OHLCBar): 'append'
   const at = normalizeBarTime(bar.time);
   const lastAt = normalizeBarTime(last.time);
   return at > lastAt ? 'append' : at === lastAt ? 'update' : 'stale';
+}
+
+/** A bar onto `series` by its time: the last bar again, a new one after it, or none when it is older. Whether it went on. */
+function placeOn(series: Pick<DataManager, 'getData' | 'appendBar' | 'updateLastBar'>, bar: OHLCBar): boolean {
+  const how = barPlacement(series.getData(), bar);
+  if (how === 'append') series.appendBar(bar);
+  else if (how === 'update') series.updateLastBar(bar);
+  return how !== 'stale';
 }
 
 /** Whether a bar's time and prices are all numbers. */
@@ -218,50 +228,49 @@ export class SeriesStore {
 
   // --- Live bars ---
 
-  /** A new bar after the last, from the host: on the bars shown unless outside the hours shown. */
+  /**
+   * A new bar after the last, from the host: placed by its time, as a
+   * stream's bar is. One at the last bar's time is that bar again; an older
+   * one goes nowhere, where it would have broken the series' order.
+   */
   append(given: OHLCBar): SeriesWrite {
-    if (this.aside) {
-      this.aside.appendBar(given);
-      return this.wrote('aside', false);
-    }
-    const bar = this.inSeriesUnit(given);
-    const refiltered = this.startWholeSeries(bar, 'append');
-    if (!this.take(bar, 'append')) return this.wrote('hidden', refiltered);
-    const before = this.shown.getLength();
-    this.shown.appendBar(bar);
-    return { to: 'shown', before, refiltered };
+    return this.placeBar(given);
   }
 
-  /** New bars after the last, from the host: the ones shown and what the first write set off. */
+  /**
+   * New bars after the last, from the host: the ones shown and what the
+   * first write set off. Each is placed by its time, as `append` places one.
+   */
   appendMany(bars: readonly OHLCBar[]): SeriesBatch {
     if (this.aside) {
-      for (const bar of bars) this.aside.appendBar(bar);
-      return { shown: 0, before: this.shown.getLength(), refiltered: false, aside: true };
+      let taken: OHLCBar | null = null;
+      for (const bar of bars) if (placeOn(this.aside, bar)) taken = bar;
+      return { shown: 0, before: this.shown.getLength(), refiltered: false, aside: true, last: taken };
     }
     let refiltered = false;
+    const series = this.whole ?? this.shown.getData();
+    let last: OHLCBar | undefined = series[series.length - 1];
+    let taken: OHLCBar | null = null;
     const onShown: OHLCBar[] = [];
     for (const given of bars) {
       const bar = this.inSeriesUnit(given);
-      refiltered = this.startWholeSeries(bar, 'append') || refiltered;
-      if (this.take(bar, 'append')) onShown.push(bar);
+      const how = barPlacement(last ? [last] : [], bar);
+      if (how === 'stale') continue;
+      last = taken = bar;
+      refiltered = this.startWholeSeries(bar, how) || refiltered;
+      if (this.take(bar, how)) onShown.push(bar);
     }
     const before = this.shown.getLength();
-    for (const bar of onShown) this.shown.appendBar(bar);
-    return { shown: onShown.length, before, refiltered, aside: false };
+    for (const bar of onShown) placeOn(this.shown, bar);
+    return { shown: onShown.length, before, refiltered, aside: false, last: taken };
   }
 
-  /** The forming bar again, from the host. */
+  /**
+   * The forming bar again, from the host, placed by its time: one after
+   * the last is a new bar, an older one goes nowhere.
+   */
   updateLast(given: OHLCBar): SeriesWrite {
-    if (this.aside) {
-      this.aside.updateLastBar(given);
-      return this.wrote('aside', false);
-    }
-    const bar = this.inSeriesUnit(given);
-    const refiltered = this.startWholeSeries(bar, 'update');
-    if (!this.take(bar, 'update')) return this.wrote('hidden', refiltered);
-    const before = this.shown.getLength();
-    this.shown.updateLastBar(bar);
-    return { to: 'shown', before, refiltered };
+    return this.placeBar(given);
   }
 
   /** A trade into the forming bar. One outside the hours shown moves no bar. */
@@ -282,15 +291,14 @@ export class SeriesStore {
   }
 
   /**
-   * A stream's bar, placed by its time: the last bar again, a new one after
-   * it, or none when it is older. During a replay it goes onto the live
-   * series kept aside the same way.
+   * A bar from a stream or the host, placed by its time: the last bar
+   * again, a new one after it, or none when it is older. During a replay it
+   * goes onto the live series kept aside the same way.
    */
-  placeStreamBar(given: OHLCBar): SeriesWrite {
+  placeBar(given: OHLCBar): SeriesWrite {
     if (this.aside) {
       const how = barPlacement(this.aside.getData(), given);
-      if (how === 'append') this.aside.appendBar(given);
-      else if (how === 'update') this.aside.updateLastBar(given);
+      placeOn(this.aside, given);
       return this.wrote(how === 'stale' ? 'none' : 'aside', false);
     }
     const bar = this.inSeriesUnit(given);

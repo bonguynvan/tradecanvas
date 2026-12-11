@@ -115,12 +115,15 @@ export class DataManager {
     // sharing them with the caller is safe, and it saves allocating a fresh
     // object per bar on every symbol/timeframe switch.
     const out: OHLCBar[] = [];
+    let ordered = true;
     for (let i = 0; i < data.length; i++) {
       const bar = data[i];
       if (!isValidBar(bar)) continue;
+      if (ordered && out.length > 0 && bar.time <= out[out.length - 1].time) ordered = false;
       out.push(isSanitized(bar) ? bar : sanitizeBar(bar));
     }
-    this.data = out;
+    // Everything after reads the bars in time order, one per time (a search by time, the axis, the indicators).
+    this.data = ordered ? out : inTimeOrder(out);
     this.changes++;
   }
 
@@ -201,4 +204,17 @@ export class DataManager {
     this.data = [];
     this.changes++;
   }
+}
+
+/** Bars in time order, one per time: of two at a time, the one given last (a feed's later word on it). */
+function inTimeOrder(bars: OHLCBar[]): OHLCBar[] {
+  // Sorting is stable: bars of a time stay in the order given, and the last of them is kept.
+  // The array is setData's own: sorted where it is.
+  const sorted = bars.sort((a, b) => a.time - b.time);
+  const out: OHLCBar[] = [];
+  for (const bar of sorted) {
+    if (out.length > 0 && out[out.length - 1].time === bar.time) out[out.length - 1] = bar;
+    else out.push(bar);
+  }
+  return out;
 }

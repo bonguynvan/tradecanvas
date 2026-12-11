@@ -55,7 +55,7 @@ function collectLineValues(alerts: readonly PriceAlert[], lines: IndicatorLines,
 }
 
 /** What moving alerts to other indicators needs of them. */
-export type MovedAlerts = Pick<AlertManager, 'getAlerts' | 'removeAlert' | 'addAlert'>;
+export type MovedAlerts = Pick<AlertManager, 'getAlerts' | 'removeAlert' | 'restoreAlerts'>;
 
 /**
  * Alerts on the lines of indicators that went (`before`: id → kind) move to
@@ -84,10 +84,8 @@ export function moveAlertsToHeirs(
     const target = alert.target ? heirOf(alert.target) : null;
     if (!channel && !target) continue;
     alerts.removeAlert(alert.id);
-    alerts.addAlert(alert.price, alert.condition, alert.message, alert.repeating, channel ?? alert.channel, alert.label, {
-      ...optionsOf(alert),
-      ...(alert.target ? { target: target ?? alert.target } : {}),
-    });
+    // The same alert, read off another line: one that fired once or ran out stays done, and keeps its id.
+    alerts.restoreAlerts([{ ...alert, channel: channel ?? alert.channel, ...(alert.target ? { target: target ?? alert.target } : {}) }]);
   }
 }
 

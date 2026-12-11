@@ -1084,6 +1084,12 @@ export class IndicatorEngine {
     this.symbolSource = source;
   }
 
+  /** Whether an instance's plugin names the symbols it reads (`symbolsOf`): a script may name more as it runs. */
+  hasSymbolNamers(): boolean {
+    for (const instance of this.instances.values()) if (instance.plugin.symbolsOf) return true;
+    return false;
+  }
+
   /**
    * The other symbols an instance reads, trimmed: the one an indicator
    * that compares with another symbol names (`'compareSymbol'`,

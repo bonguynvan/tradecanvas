@@ -1,4 +1,4 @@
-// Wrong: fixes the bands, but the rows still go in newest first.
+// Wrong: fixes the bands, but still reads the day-first dates with Date.parse (month first, or not at all).
 import { Chart } from '@tradecanvas/chart';
 
 export interface DayRow { date: string; o: number; h: number; l: number; c: number; v: number }

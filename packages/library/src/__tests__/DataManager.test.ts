@@ -16,6 +16,14 @@ describe('DataManager.setData', () => {
     expect(out[1]).toBe(input[1]);
   });
 
+  it('puts bars given out of order in time order, one per time: the last given of a time', () => {
+    const dm = new DataManager();
+    const late = bar(2, 20, 21, 19, 20.5, 1);
+    dm.setData([bar(3, 30, 31, 29, 30, 1), bar(1, 10, 11, 9, 10, 1), bar(2, 11, 12, 10, 11, 1), late]);
+    expect(dm.getData().map((b) => b.time)).toEqual([1, 2, 3]);
+    expect(dm.getData()[1]).toBe(late);
+  });
+
   it('copies and repairs bars whose high/low do not envelope open/close', () => {
     const input = [bar(1, 10, 10.5, 9, 11, 5), bar(2, 11, 13, 11.5, 11.2, 1)];
     const dm = new DataManager();

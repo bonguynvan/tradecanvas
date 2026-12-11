@@ -89,13 +89,14 @@ also works on a widget.
    the type check. `addIndicator` returns an instance id (`null` if the feature or
    id is turned off); later calls take that instance id, not the indicator id.
 6. **Live updates:** `appendBar` for a new bar, `updateLastBar` for the forming
-   one, `updateBar` for a closed bar the feed corrects (same `time`, anywhere
-   in the series; `false` when no loaded bar has it). Never `setData` on every
-   tick, or to fix a bar: it resets the view and recomputes everything. The
-   close of a new or forming bar is the live price: the price line, the alerts
-   and the orders' P&L follow it (a feed with only a price, no bars:
-   `setCurrentPrice`); a correction is not. A connected feed corrects a bar by
-   sending it again with `closed: true`.
+   one, `updateBar` for a closed bar the feed corrects (same `time`, anywhere in
+   the series; `false` when no loaded bar has it). A bar is placed by its time:
+   an older one given to `appendBar` or `updateLastBar` is left out. Never
+   `setData` on every tick, or to fix a bar: it resets the view and recomputes
+   everything. The close of a new or forming bar is the live price: the price
+   line, the alerts and the orders' P&L follow it (a feed with only a price, no
+   bars: `setCurrentPrice`); a correction is not. A connected feed corrects a
+   bar by sending it again with `closed: true`.
 7. Read values with `chart.getIndicatorOutput(instanceId)?.series[i]` (an object
    keyed by the indicator's line keys), not by guessing from the drawing, after
    `await chart.whenIndicatorsReady()`: it resolves at once in 3.x, and from 4.0

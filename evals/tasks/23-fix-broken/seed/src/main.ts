@@ -2,7 +2,8 @@ import { Chart } from '@tradecanvas/chart';
 
 /** A day as our API sends it: newest day first. */
 export interface DayRow {
-  date: string; // '2026-01-05'
+  /** Day, month, year: '05/01/2026' is the 5th of January. */
+  date: string;
   o: number;
   h: number;
   l: number;

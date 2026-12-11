@@ -3,9 +3,15 @@ import assert from 'node:assert/strict';
 const COUNT = 120;
 const days = (fixtures) => fixtures.bars({ count: COUNT, seed: 83 });
 
-/** The API's rows: a date string per day, newest first. */
+/** A day as the API writes it: day, month, year ('05/01/2026' is the 5th of January). */
+const dayFirst = (time) => {
+  const [year, month, day] = new Date(time).toISOString().slice(0, 10).split('-');
+  return `${day}/${month}/${year}`;
+};
+
+/** The API's rows: a date string per day, day first, newest first. */
 export function args({ fixtures }) {
-  return [days(fixtures).map((b) => ({ date: new Date(b.time).toISOString().slice(0, 10), o: b.open, h: b.high, l: b.low, c: b.close, v: b.volume })).reverse()];
+  return [days(fixtures).map((b) => ({ date: dayFirst(b.time), o: b.open, h: b.high, l: b.low, c: b.close, v: b.volume })).reverse()];
 }
 
 const asMs = (time) => (time < 1e12 ? time * 1000 : time);

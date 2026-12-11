@@ -42,9 +42,9 @@ describe('SeriesStore', () => {
   it('places a stream bar by its time, and leaves an older one out', () => {
     const store = new SeriesStore(() => null);
     store.load([bar(1), bar(2)]);
-    expect(store.placeStreamBar(bar(2, 12)).to).toBe('shown');
-    expect(store.placeStreamBar(bar(3)).to).toBe('shown');
-    expect(store.placeStreamBar(bar(1, 99)).to).toBe('none');
+    expect(store.placeBar(bar(2, 12)).to).toBe('shown');
+    expect(store.placeBar(bar(3)).to).toBe('shown');
+    expect(store.placeBar(bar(1, 99)).to).toBe('none');
     expect(store.bars().map((b) => [b.time, b.close])).toEqual([[1, 10], [2, 12], [3, 10]]);
   });
 
@@ -70,9 +70,9 @@ describe('SeriesStore', () => {
     store.beginReplay();
     store.showReplayed([bar(1)]);
     expect(store.append(bar(4)).to).toBe('aside');
-    expect(store.placeStreamBar(bar(5)).to).toBe('aside');
-    expect(store.placeStreamBar(bar(5, 15)).to).toBe('aside');
-    expect(store.placeStreamBar(bar(2)).to).toBe('none');
+    expect(store.placeBar(bar(5)).to).toBe('aside');
+    expect(store.placeBar(bar(5, 15)).to).toBe('aside');
+    expect(store.placeBar(bar(2)).to).toBe('none');
     expect(store.mergeTick({ price: 16, time: 5 }).to).toBe('aside');
     expect(times(store.bars())).toEqual([1]);
     const live = store.endReplay();
@@ -206,7 +206,7 @@ describe('SeriesStore during a replay', () => {
     const { store, changes } = replaying();
     store.append(bar(50));
     store.updateLast(bar(50, 11));
-    store.placeStreamBar(bar(60));
+    store.placeBar(bar(60));
     store.replace(bar(20));
     expect(changes).toEqual([]);
   });

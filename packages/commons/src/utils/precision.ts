@@ -1,4 +1,6 @@
 const NUMBER_FORMAT_CACHE_LIMIT = 64;
+/** Most fraction digits every `Intl.NumberFormat` takes. */
+const MAX_FRACTION_DIGITS = 20;
 const numberFormatCache = new Map<string, Intl.NumberFormat>();
 
 /**
@@ -8,7 +10,9 @@ const numberFormatCache = new Map<string, Intl.NumberFormat>();
  * numbers per frame, so formatters are cached per (locale, precision). The
  * output is identical: per spec, `toLocaleString` is defined as exactly this.
  */
-function numberFormat(locale: string, precision: number): Intl.NumberFormat {
+function numberFormat(locale: string, decimals: number): Intl.NumberFormat {
+  // Outside what Intl takes it throws, from inside a frame: the nearest it takes is written instead.
+  const precision = Number.isFinite(decimals) ? Math.min(MAX_FRACTION_DIGITS, Math.max(0, Math.round(decimals))) : 0;
   const key = `${locale}|${precision}`;
   let nf = numberFormatCache.get(key);
   if (!nf) {
@@ -41,6 +45,16 @@ export function priceTagText(
 
 /** Most decimals a price is written with: within what every `Intl.NumberFormat` takes (20). */
 export const MAX_PRICE_DECIMALS = 16;
+
+/**
+ * A price precision as decimals a price can be written with: rounded, and
+ * kept within 0 and `MAX_PRICE_DECIMALS`; null for one that is not a
+ * number, so the axis picks its own.
+ */
+export function priceDecimals(precision: number | null | undefined): number | null {
+  if (typeof precision !== 'number' || !Number.isFinite(precision)) return null;
+  return Math.min(MAX_PRICE_DECIMALS, Math.max(0, Math.round(precision)));
+}
 
 /**
  * Decimals that show `figures` significant figures of a value under 1: 5 for

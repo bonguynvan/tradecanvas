@@ -2,7 +2,8 @@ import { Chart } from '@tradecanvas/chart';
 
 /** A day as our API sends it: newest day first. */
 export interface DayRow {
-  date: string; // '2026-01-05'
+  /** Day, month, year: '05/01/2026' is the 5th of January. */
+  date: string;
   o: number;
   h: number;
   l: number;
@@ -12,11 +13,12 @@ export interface DayRow {
 
 export function mount(host: HTMLElement, rows: DayRow[]): Chart {
   const chart = new Chart(host, { theme: 'dark' });
-  // setData doesn't sort: the API's newest-first rows go in oldest first.
-  const bars = rows
-    .map((r) => ({ time: Date.parse(r.date), open: r.o, high: r.h, low: r.l, close: r.c, volume: r.v }))
-    .sort((a, b) => a.time - b.time);
-  chart.setData(bars);
+  // Date.parse reads '05/01/2026' month first (and '13/01/2026' not at all): the date is day, month, year.
+  const time = (date: string) => {
+    const [day, month, year] = date.split('/').map(Number);
+    return Date.UTC(year, month - 1, day);
+  };
+  chart.setData(rows.map((r) => ({ time: time(r.date), open: r.o, high: r.h, low: r.l, close: r.c, volume: r.v })));
   chart.addIndicator('bb', { period: 20, stdDev: 2 });
   return chart;
 }

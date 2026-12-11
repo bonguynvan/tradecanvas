@@ -375,6 +375,22 @@ describe.each(KINDS)('StreamManager on %s', (_kind, make) => {
     sm.dispose();
   });
 
+  it('a bar or a trade of the old series, come while the new one loads, goes nowhere', async () => {
+    const source = make();
+    const { sm, log, snapshots } = await connected(source, { aggregateTicks: true });
+    log.length = 0;
+
+    const done = sm.switchTo('BBB', '5m');
+    source.bar(bar(20, 500), false);
+    source.tick({ price: 501, time: at(21), volume: 1 });
+    source.loads[1].resolve([bar(5, 50), bar(10, 60)]);
+    await done;
+
+    expect(snapshots.at(-1)?.map((b) => b.close)).toEqual([50, 60]);
+    expect(log.filter((line) => !line.startsWith('state'))).toEqual(['price 60 from 60', 'snapshot 50,60']);
+    sm.dispose();
+  });
+
   it('drops the history of a switch that a newer switch overtook', async () => {
     const source = make();
     const { sm, snapshots } = await connected(source);

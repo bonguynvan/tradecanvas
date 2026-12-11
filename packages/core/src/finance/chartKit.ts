@@ -162,7 +162,10 @@ export function percentFormat(locale?: string): (share: number) => string {
   return (share) => percent.format(share);
 }
 
-/** A date or a time in `locale`, by `Intl.DateTimeFormat`'s options; a tag it can't read falls back to the browser's. */
+/**
+ * A date or a time in `locale`, by `Intl.DateTimeFormat`'s options; a tag it can't read falls back to the browser's.
+ * A time no date can be (past ±8.64e15 ms, or not a number) reads as nothing, instead of throwing mid-frame.
+ */
 export function dateFormat(locale: string | undefined, options: Intl.DateTimeFormatOptions): (ts: number) => string {
   let format: Intl.DateTimeFormat;
   try {
@@ -170,7 +173,10 @@ export function dateFormat(locale: string | undefined, options: Intl.DateTimeFor
   } catch {
     format = new Intl.DateTimeFormat(undefined, options);
   }
-  return (ts) => format.format(new Date(ts));
+  return (ts) => {
+    const date = new Date(ts);
+    return Number.isNaN(date.getTime()) ? '' : format.format(date);
+  };
 }
 
 /** A number with exactly `decimals` decimals in `locale`. */
