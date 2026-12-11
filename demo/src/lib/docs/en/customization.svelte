@@ -6,7 +6,7 @@
 
 <svelte:head>
   <title>Customization — TradeCanvas docs</title>
-  <meta name="description" content="Every way to make TradeCanvas your own: colours, the widget's look, the chart's look by key, 133 switches for the widget's parts, your own buttons, menus and status items, words, plugins and the headless chart." />
+  <meta name="description" content="Every way to make TradeCanvas your own: colours, the widget's look, the chart's look by key, 139 switches for the widget's parts, your own buttons, menus and status items, words, plugins and the headless chart." />
 </svelte:head>
 
 <h1>Customization</h1>
@@ -206,7 +206,7 @@ widget.getSlot('chart')?.append(myOverlay)   // the layer lets the pointer throu
 })`}</code></pre>
 
 <h2 id="css">Your own CSS</h2>
-<p>The widget is part of your page, not a frame, so your CSS reaches it. These hooks stay as they are through 1.x:</p>
+<p>The widget is part of your page, not a frame, so your CSS reaches it. These hooks change only in a major release, and its migration page says how:</p>
 <ul>
   <li><code>--tcw-*</code> variables on <code>.tcw-root</code>: the look's tokens (see <a href={href('/docs/styling')}>Styling</a>).</li>
   <li><code>[data-tcw-part~="toolbar.screenshot"]</code>: every part carries the names of its switches, so a rule finds it by the same name.</li>

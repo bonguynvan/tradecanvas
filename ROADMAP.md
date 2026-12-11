@@ -20,7 +20,7 @@ What the library has today:
   WebSocket or a polled feed of your own, replay, and timeframes built from
   the ones a feed serves.
 - **The widget**: `ChartWidget` with its toolbar, panels and dialogs in 30
-  languages, four looks, and a touch layout for phones.
+  languages, seven looks, and a touch layout for phones.
 - **Wrappers** for React, Vue and Svelte.
 - **For coding agents**: a skill, an MCP server, the docs in one file, and
   evals that measure what an agent needs to get a task right

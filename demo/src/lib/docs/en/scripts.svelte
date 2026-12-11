@@ -395,7 +395,7 @@ try {
   </li>
   <li>
     <code>chart.replaceIndicator</code> puts it in the place of the version drawn before
-    (<a href="/docs/plugins">Plugins</a>), which is drawn till the new one's values are in.
+    (<a href={href('/docs/plugins')}>Plugins</a>), which is drawn till the new one's values are in.
   </li>
   <li>
     <code>{`scriptFromWorkerNow({ id, source, descriptor, spawn })`}</code> is there at once, with the

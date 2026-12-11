@@ -6,7 +6,7 @@
 
 <svelte:head>
   <title>Tuỳ biến — Tài liệu TradeCanvas</title>
-  <meta name="description" content="Mọi cách tuỳ biến TradeCanvas: màu, look của widget, hiển thị của biểu đồ theo key, 133 công tắc cho các phần của widget, nút, menu và mục trạng thái tự thêm, chữ hiển thị, plugin và Chart headless." />
+  <meta name="description" content="Mọi cách tuỳ biến TradeCanvas: màu, look của widget, hiển thị của biểu đồ theo key, 139 công tắc cho các phần của widget, nút, menu và mục trạng thái tự thêm, chữ hiển thị, plugin và Chart headless." />
 </svelte:head>
 
 <h1>Tuỳ biến</h1>

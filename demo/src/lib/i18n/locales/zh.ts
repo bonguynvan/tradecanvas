@@ -5,7 +5,7 @@ const zh: SiteMessages = {
   meta: {
     title: 'TradeCanvas · 面向 Web 的 Canvas 交易图表',
     description:
-      'TradeCanvas 是一个面向 Web 的交易图表库，可用 Canvas 2D 或 WebGL 绘制：18 种图表类型、138 个指标、76 种画线工具、交易所实时行情、图表上直接下单、回放与回测，支持 30 种语言。零依赖，MIT 许可。',
+      'TradeCanvas 是一个面向 Web 的交易图表库，可用 Canvas 2D 或 WebGL 绘制：25 种图表类型、138 个指标、76 种画线工具、交易所实时行情、图表上直接下单、回放与回测，支持 30 种语言。零依赖，MIT 许可。',
   },
 
   nav: {
@@ -393,7 +393,7 @@ const zh: SiteMessages = {
     },
     parts: {
       title: '你的组件，部件由你定',
-      stat: '114 个开关',
+      stat: '139 个开关',
       blurb:
         '组件的每个部分都有开关，默认开启，运行时可随时切换：可以是整项功能（警报、设置、快捷键），也可以是一个位置（工具栏上的某个按钮、某个菜单项、某组绘图工具）。你自己的按钮、菜单和状态项就放在组件的各个栏里。这里关闭了回放、两组绘图工具和数据下载，工具栏上多了一个开关菜单。',
       tryThis: [
@@ -719,7 +719,7 @@ const zh: SiteMessages = {
       chartTypes: [
         { name: '蜡烛图、美国线、折线、面积图、基准线、平均K线、空心蜡烛图', detail: 'candlestick, bar, line, area, baseline, heikinAshi, hollowCandle' },
         { name: 'Renko、新价线、Kagi、点数图、区间K线', detail: '砖块大小或 ATR、突破所需的线数、按百分比或价格的反转幅度、每根K线的区间' },
-        { name: '成交量蜡烛图、等量图、HLC 面积图、阶梯线、带标记的折线、高低图', detail: '共 18 种图表类型' },
+        { name: '成交量蜡烛图、等量图、HLC 面积图、阶梯线、带标记的折线、高低图', detail: '共 25 种图表类型' },
         { name: '隐藏主序列', detail: '只保留指标和画线' },
         { name: '仪表盘图表', detail: '柱状图（分组、堆叠、横向）、环形图和饼图、散点图和气泡图、直方图、日历图、相关矩阵、板块地图、逆时钟曲线、迷你走势图、仪表图、热力图和矩形树图、瀑布图、深度图、权益曲线' },
       ],
@@ -803,10 +803,10 @@ const zh: SiteMessages = {
         { name: '供宿主应用使用的事件', detail: 'symbolChange、timeframeChange、ordersChange、executionFill、styleChange 等' },
       ],
       customization: [
-        { name: '组件的三种外观', detail: 'Studio、Terminal、Capsule；ui 与 setUI；--tcw-* CSS 变量' },
+        { name: '组件的七种外观', detail: 'Graphite、Modern、Print、Studio、Terminal、Capsule、Desk；ui 与 setUI；--tcw-* CSS 变量' },
         { name: '按键定制图表外观', detail: 'applyOverrides 覆盖 122 个带类型的键，分为宿主层和用户层' },
         { name: '覆盖每个键的设置', detail: '当前图表类型的样式选项卡，以及交易选项卡' },
-        { name: '114 个功能开关', detail: 'features、setFeatures、isFeatureOn；运行时可更改' },
+        { name: '139 个功能开关', detail: 'features、setFeatures、isFeatureOn；运行时可更改' },
         { name: '在组件中加入你自己的部件', detail: '工具栏按钮和下拉菜单、侧边栏按钮、状态栏项、插槽、菜单项' },
         { name: '自定义快捷键', detail: 'addHotkey，按键盘布局识别' },
       ],

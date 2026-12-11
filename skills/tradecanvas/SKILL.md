@@ -351,7 +351,9 @@ and call no `onSettingsChange` listener.
 
 ## Events
 
-`chart.on(event, (e) => …)` — the payload is `e.payload`.
+`chart.on(event, (e) => …)` — the payload is `e.payload`. The ones used most are
+below; all of them (trading, alerts, marks, the book, replay…), each with its
+payload and when it comes, are in [references/events.md](references/events.md).
 
 | Event | Payload |
 |---|---|
@@ -420,7 +422,7 @@ opens named, with kind tabs and an exchange filter (recipe in [references/recipe
 `addToolbarDropdown`, `addSidebarButton`, `addStatusBarItem`, `getSlot('chart')`, `addHotkey`, a page in the
 dock with `addDockPage({ id, label, icon, element })` (the `onPanelChange` option says which panel is open), and
 the `chartMenuItems` / `drawingMenuItems` / `indicatorMenuItems` options. Style the widget with your
-own CSS through `--tcw-*` variables and `[data-tcw-part~="name"]` (stable through 1.x).
+own CSS through `--tcw-*` variables and `[data-tcw-part~="name"]` (changed only in a major release, with a migration note).
 
 ## When something looks wrong
 
@@ -439,6 +441,8 @@ own CSS through `--tcw-*` variables and `[data-tcw-part~="name"]` (stable throug
 
 - [references/indicators.md](references/indicators.md) — every built-in indicator: id, default params, lines, levels, source support (generated from the code).
 - [references/style-keys.md](references/style-keys.md) — every style key for `applyOverrides` and its kind (generated from the code).
+- [references/events.md](references/events.md) — every chart event, its payload and when it comes (generated from the code).
+- [references/api.md](references/api.md) — every public method of `Chart`, `ChartWidget` and `ChartWidgetGrid`, with what it does (generated from the code).
 - [references/migrate-from-tradingview.md](references/migrate-from-tradingview.md) — moving an app from TradingView's charting library or Lightweight Charts: the MCP tools that map its names and options, its datafeed kept as it is (`feedFromJsApi`, `udfFeed`), and what differs.
 - [references/recipes.md](references/recipes.md) — worked examples: custom data feeds, frameworks, indicators on indicators, a custom indicator, indicators on a long history computed in a worker (`indicatorWorker`), multi-chart layouts.
 - Docs site: https://tradecanvas.dev/ · API: https://tradecanvas.dev/docs/api

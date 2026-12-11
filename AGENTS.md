@@ -178,7 +178,7 @@ These fail CI, often far from the line that caused them.
   A refresh of the dialog by hand is left only where something other than
   the settings changed: a look, the chart type, a compare's hold.
 - A visible change needs a look in a real browser at a phone width, a laptop
-  width and a wide one, in both themes and the three looks, before the pull
+  width and a wide one, in both themes and the looks, before the pull
   request. Put a screenshot or a short clip in it. Without Playwright on the
   machine, say so: a maintainer labels the pull request `audit`, the `audit`
   workflow then shoots the scenes on it and keeps them as its run's artifact,

@@ -18,7 +18,7 @@
 
 <h2 id="install">Install</h2>
 <p>
-  2.0 is the current release: every package is <code>2.0.0</code> under npm's <code>latest</code> tag. 1.x stays where it was, as <code>@tradecanvas/chart@1</code>, for a page that is not ready to move.
+  This page takes code from 1.x to 2.0; from 2.x to 3.0, the current major, see <a href={href('/docs/migration-3')}>Moving to 3.0</a>. 1.x stays where it was, as <code>@tradecanvas/chart@1</code>, for a page that is not ready to move.
 </p>
 <pre><code>{`npm install @tradecanvas/chart
 

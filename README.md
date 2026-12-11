@@ -45,7 +45,7 @@ It is a charting engine you own: MIT-licensed, installed from npm and served wit
 - **A workspace**: grids of charts, layouts, bar replay, backtesting.
 - **Twenty-two more charts** for the pages around the chart: depth, equity curve, waterfall, heatmap and sector map, bars, donut, scatter, histogram, calendar, correlation matrix, gauge, sparkline, an options payoff, curves (a volatility smile, a term structure), box plot, radar, sunburst, stacked area, a 3D surface you turn by dragging (a volatility surface, depth over time), 3D bars, and a backtest dashboard.
 - **On paper, and with no page**: any chart as a sharp picture, printed on its own or saved as a PDF; the price chart and the charts above also draw in Node or a worker, with no browser page.
-- **Yours to shape**: themes, five looks, 133 switches, plugins; 30 languages; phones and apps.
+- **Yours to shape**: themes, seven looks, 139 switches, plugins; 30 languages; phones and apps.
 
 <table>
   <tr>
@@ -140,7 +140,7 @@ Three small Vite + TypeScript projects to clone and run in a minute, each a GitH
 
 [Getting started](https://tradecanvas.dev/docs/getting-started/) · [From TradingView](https://tradecanvas.dev/docs/from-tradingview/) · [API](https://tradecanvas.dev/docs/api/) · [Indicators](https://tradecanvas.dev/docs/indicators/) · [Drawing tools](https://tradecanvas.dev/docs/drawing-tools/) · [Realtime](https://tradecanvas.dev/docs/realtime/) · [Trading](https://tradecanvas.dev/docs/trading/) · [Styling](https://tradecanvas.dev/docs/styling/) · [Frameworks](https://tradecanvas.dev/docs/frameworks/) · [Plugins](https://tradecanvas.dev/docs/plugins/) · [Phones and apps](https://tradecanvas.dev/docs/embed/#mobile-app) · [Performance](https://tradecanvas.dev/docs/performance/)
 
-The docs are in English, Tiếng Việt, 简体中文, 日本語, 한국어 and Español. Measurements, limits and how it is tested are on the [system audit](https://tradecanvas.dev/audit/).
+The docs are written in English; most pages are also in Tiếng Việt, 简体中文, 日本語, 한국어 and Español, and a page not yet in your language shows in English. Measurements, limits and how it is tested are on the [system audit](https://tradecanvas.dev/audit/).
 
 ## More
 
