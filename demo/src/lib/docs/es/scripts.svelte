@@ -132,8 +132,9 @@ run.output.plots[0].values`}</code></pre>
   <li><code>fill(plotA, plotB, {'{'} color {'}'})</code> sombrea entre dos plots; <code>.set(color)</code> colorea el tramo de una barra.</li>
   <li><code>bgcolor()</code> sombrea el panel detrás de una barra, detrás de las velas y los niveles.</li>
   <li><code>plot(title, {'{'} kind: 'area' {'}'})</code> sombrea el espacio bajo la línea hasta el cero.</li>
-  <li><code>barcolor()</code> pinta la vela de una barra, en un script dibujado sobre los precios, en un gráfico de velas o de barras OHLC.</li>
-  <li><code>hline(70, {'{'} color: '#ef4444', lineStyle: 'solid' {'}'})</code> dibuja un nivel con un color y un trazo propios; sin ellos es tenue y discontinuo.</li>
+  <li><code>shape(title, {'{'} text: 'Buy' {'}'})</code> escribe palabras junto a cada marca; <code>shape: 'labelUp'</code> y <code>'labelDown'</code> son burbujas que las contienen. <code>.set(true, color)</code> da a la marca de una barra su propio color. <code>size: 16</code> dibuja cada marca con 16 px de ancho (de 2 a 40), hasta que el usuario fija un tamaño propio; sin él, una marca es tan ancha como permiten las barras.</li>
+  <li><code>barcolor()</code> pinta la vela de una barra, en un script dibujado sobre los precios, en un gráfico de velas o de barras OHLC. <code>barcolor({'{'} offset: -2 {'}'})</code> pinta la barra que está dos barras antes de la que lo dice (una barra posterior a la última no tiene vela, y no se pinta), y <code>last: 20</code> solo lo que dicen las últimas 20 barras.</li>
+  <li><code>hline(70, {'{'} color: '#ef4444', lineStyle: 'solid', width: 2 {'}'})</code> dibuja un nivel con un color, un trazo y un grosor propios (de 1 a 10 px); sin ellos es tenue, discontinuo y de un píxel de grosor.</li>
 </ul>
 <pre><code>{`setup({ plot, fill, bgcolor, hline }) {
   const rsi = ta.rsi(14)
@@ -176,6 +177,90 @@ run.output.plots[0].values`}</code></pre>
   const crossed = alertCondition('Fast crosses up', { message: 'EMA 9 crossed above EMA 21' })
   return (bar) => { crossed.set(cross(fast(bar.close), slow(bar.close))) }
 }`}</code></pre>
+<p>
+  <code>alert({'{'} title, frequency {'}'})</code> en <code>setup</code> es una alerta que el script envía por sí mismo, cada
+  vez con sus propias palabras: <code>.send(message)</code> en una barra. Se envía una vez por barra, la primera vez que la
+  barra lo pide (<code>frequency: 'bar'</code>, salvo que se fije otra), solo cuando la barra cierra (<code>'close'</code>), o en
+  cada tick que lo pide (<code>'all'</code>). Las barras cargadas no envían ninguna: una alerta es de un tick, o de una barra
+  que llegó o cerró, después de ellas. Una ejecución sin gráfico las da en <code>run.alerts</code>: lo que envió su último
+  <code>tick</code>, <code>next</code> o <code>update</code>, cada una con su barra, su hora, su mensaje y su título.
+</p>
+<p>
+  En un gráfico, cada una se comunica con el evento <code>indicatorAlert</code> una vez ejecutadas las barras que la enviaron,
+  también desde un worker, y <code>ChartWidget</code> la muestra en un aviso (y con su sonido o su notificación de alerta,
+  cuando están activados). El gráfico no comunica ninguna con su interruptor <code>alerts</code> apagado, ni en una repetición,
+  ni en un tipo de gráfico cuyas barras no son las propias del mercado, como Renko. Un script calculado de nuevo (un tema
+  nuevo, otras entradas) no envía dos veces, para la barra en vivo, una alerta de una vez por barra. Cuando llegan muchas barras
+  a la vez (las de una reconexión, las de un relleno de historial), solo las dos últimas comunican las suyas; un tick en el que
+  el gráfico calcula de nuevo el script, como el que llega con barras nuevas de otro símbolo que el script lee, no envía
+  ninguna. De muchas comunicadas a la vez, el aviso muestra la última, y las tres primeras suenan o notifican.
+</p>
+<pre><code>{`chart.on('indicatorAlert', ({ payload }) => {
+  // { instanceId, id, name, time, message, title?, symbol?, timeframe? }
+  notify(payload.name + ': ' + payload.message)
+})`}</code></pre>
+<pre><code>{`// On a server: the script that draws on the chart, following a feed.
+const rsiAlert = defineScript({
+  id: 'rsiAlert',
+  name: 'RSI alert',
+  inputs: { length: { default: 14, kind: 'int', min: 1 } },
+  setup({ inputs, plot, alert }) {
+    const rsi = ta.rsi(inputs.length)
+    const line = plot('RSI')
+    const over = alert({ title: 'Overbought', frequency: 'close' })
+    return (bar) => {
+      const value = line.set(rsi(bar.close))
+      if (value > 70) over.send('RSI closed at ' + value.toFixed(1))
+    }
+  },
+})
+
+const run = new ScriptRun(rsiAlert, { length: 14 }, { interval: '5m' })
+run.load(history)
+feed.on('bar', async (bar) => {
+  run.update(bar)   // a tick of the live bar, or a new bar
+  for (const alert of run.alerts) await post(webhook, alert)
+})`}</code></pre>
+
+<h2>Registros</h2>
+<p>
+  <code>log</code> en <code>setup</code> escribe líneas para quien está escribiendo el script:
+  <code>log.info(message)</code>, <code>log.warning(message)</code> y <code>log.error(message)</code>, en una barra o en
+  el propio setup. Una ejecución guarda las líneas de cada barra tal como las escribió la última vez que se ejecutó: la barra
+  en vivo se ejecuta de nuevo en cada tick, y lo que escribe entonces ocupa el lugar de lo que escribió en el tick anterior, así
+  que una línea no aparece una vez por tick. Las barras cargadas también escriben las suyas, y una barra que lanzó un error
+  conserva lo que escribió hasta ese punto. Una ejecución guarda sus últimas 1.000 líneas, cada una cortada a los 4.096
+  caracteres. De ellas no se dibuja nada.
+</p>
+<p>
+  Léelas en <code>run.logs</code>, cada una <code>{'{'} bar, time, level, message {'}'}</code>, de la más antigua a la más
+  reciente; una línea del setup tiene <code>bar: -1</code> (<code>SETUP_BAR</code>) y no tiene hora. En un gráfico están en
+  la salida del indicador junto a sus errores, <code>meta.logs</code>, también desde un worker: léelas cuando el gráfico
+  haya dibujado, o después de un tick, y muéstralas donde se escribe el script.
+</p>
+<pre><code>{`const crosses = defineScript({
+  id: 'crosses',
+  name: 'Crosses',
+  overlay: true,
+  inputs: { fast: { default: 9, kind: 'int', min: 1 }, slow: { default: 21, kind: 'int', min: 1 } },
+  setup({ inputs, plot, state, log }) {
+    if (inputs.fast >= inputs.slow) log.warning('fast is not shorter than slow')
+    const fast = ta.ema(inputs.fast)
+    const slow = ta.ema(inputs.slow)
+    const line = plot('Fast')
+    const above = state.var(false)
+    return (bar) => {
+      const f = line.set(fast(bar.close))
+      const s = slow(bar.close)
+      if (f > s !== above.value) log.info((f > s ? 'up' : 'down') + ' at ' + bar.close)
+      above.value = f > s
+    }
+  },
+})
+
+const id = chart.addIndicator('crosses')
+const lines = chart.getIndicatorOutput(id)?.meta?.logs ?? []
+// [{ bar: 212, time: 1767262800000, level: 'info', message: 'up at 101.4' }, …]`}</code></pre>
 
 <h2>Intervalos superiores</h2>
 <p>

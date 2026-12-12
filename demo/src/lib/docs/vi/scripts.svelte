@@ -132,8 +132,9 @@ run.output.plots[0].values`}</code></pre>
   <li><code>fill(plotA, plotB, {'{'} color {'}'})</code> tô vùng giữa hai plot; <code>.set(color)</code> tô màu đoạn của một bar.</li>
   <li><code>bgcolor()</code> tô nền pane phía sau một bar, nằm dưới các nến và các level.</li>
   <li><code>plot(title, {'{'} kind: 'area' {'}'})</code> tô vùng từ đường xuống đến mức 0.</li>
-  <li><code>barcolor()</code> tô màu nến của một bar, với script vẽ đè lên giá, trên biểu đồ nến hoặc bar OHLC.</li>
-  <li><code>hline(70, {'{'} color: '#ef4444', lineStyle: 'solid' {'}'})</code> vẽ một level với màu và kiểu nét riêng; nếu không có, nó mờ và nét đứt.</li>
+  <li><code>shape(title, {'{'} text: 'Buy' {'}'})</code> viết chữ cạnh mỗi dấu đánh dấu; <code>shape: 'labelUp'</code> và <code>'labelDown'</code> là các bong bóng chứa chữ đó. <code>.set(true, color)</code> cho dấu đánh dấu của một bar màu riêng. <code>size: 16</code> vẽ mỗi dấu đánh dấu rộng 16 px (2 đến 40), cho đến khi người xem tự đặt kích thước riêng; nếu không có, dấu đánh dấu rộng hết mức các bar cho phép.</li>
+  <li><code>barcolor()</code> tô màu nến của một bar, với script vẽ đè lên giá, trên biểu đồ nến hoặc bar OHLC. <code>barcolor({'{'} offset: -2 {'}'})</code> tô bar đứng trước bar đặt màu hai bar (bar nằm sau bar cuối không có nến, nên không được tô), và <code>last: 20</code> chỉ tô những gì 20 bar cuối đặt.</li>
+  <li><code>hline(70, {'{'} color: '#ef4444', lineStyle: 'solid', width: 2 {'}'})</code> vẽ một level với màu, kiểu nét và độ dày riêng (1 đến 10 px); nếu không có, nó mờ, nét đứt và dày một pixel.</li>
 </ul>
 <pre><code>{`setup({ plot, fill, bgcolor, hline }) {
   const rsi = ta.rsi(14)
@@ -176,6 +177,89 @@ run.output.plots[0].values`}</code></pre>
   const crossed = alertCondition('Fast crosses up', { message: 'EMA 9 crossed above EMA 21' })
   return (bar) => { crossed.set(cross(fast(bar.close), slow(bar.close))) }
 }`}</code></pre>
+<p>
+  <code>alert({'{'} title, frequency {'}'})</code> trong <code>setup</code> là một alert do script tự gửi, mỗi lần
+  bằng lời riêng của nó: <code>.send(message)</code> trên một bar. Nó được gửi một lần mỗi bar, ở lần đầu tiên bar đó
+  yêu cầu (<code>frequency: 'bar'</code>, nếu không đặt), chỉ khi bar đóng (<code>'close'</code>), hoặc ở mỗi tick
+  có yêu cầu (<code>'all'</code>). Các bar đã tải không gửi gì: alert thuộc về một tick, hoặc một bar đến hay đóng
+  sau chúng. Run không có biểu đồ báo chúng trong <code>run.alerts</code>: những gì lần <code>tick</code>,
+  <code>next</code> hoặc <code>update</code> gần nhất của nó đã gửi, mỗi alert kèm bar, thời gian, thông điệp và tiêu đề của nó.
+</p>
+<p>
+  Trên biểu đồ, mỗi alert được báo bằng event <code>indicatorAlert</code> khi các bar gửi nó đã chạy xong, kể cả từ
+  worker, và <code>ChartWidget</code> hiện nó trong một toast (kèm âm thanh alert hoặc thông báo, khi chúng đang
+  bật). Biểu đồ không báo alert nào khi tính năng <code>alerts</code> tắt, trong replay, hay trên loại biểu đồ
+  có các bar không phải bar của chính thị trường, như Renko. Script được tính lại (theme mới, input khác) không
+  gửi hai lần một alert loại một lần mỗi bar cho bar live. Khi nhiều bar đến cùng lúc (sau khi kết nối lại, khi backfill), chỉ hai
+  bar cuối báo alert của chúng; một tick mà biểu đồ tính lại script ở đó, chẳng hạn tick đến cùng các bar mới của một
+  symbol khác mà script đọc, không gửi gì. Khi nhiều alert được báo cùng lúc, toast hiện alert cuối, và ba alert đầu phát âm thanh hoặc
+  gửi thông báo.
+</p>
+<pre><code>{`chart.on('indicatorAlert', ({ payload }) => {
+  // { instanceId, id, name, time, message, title?, symbol?, timeframe? }
+  notify(payload.name + ': ' + payload.message)
+})`}</code></pre>
+<pre><code>{`// On a server: the script that draws on the chart, following a feed.
+const rsiAlert = defineScript({
+  id: 'rsiAlert',
+  name: 'RSI alert',
+  inputs: { length: { default: 14, kind: 'int', min: 1 } },
+  setup({ inputs, plot, alert }) {
+    const rsi = ta.rsi(inputs.length)
+    const line = plot('RSI')
+    const over = alert({ title: 'Overbought', frequency: 'close' })
+    return (bar) => {
+      const value = line.set(rsi(bar.close))
+      if (value > 70) over.send('RSI closed at ' + value.toFixed(1))
+    }
+  },
+})
+
+const run = new ScriptRun(rsiAlert, { length: 14 }, { interval: '5m' })
+run.load(history)
+feed.on('bar', async (bar) => {
+  run.update(bar)   // a tick of the live bar, or a new bar
+  for (const alert of run.alerts) await post(webhook, alert)
+})`}</code></pre>
+
+<h2>Log</h2>
+<p>
+  <code>log</code> trong <code>setup</code> ghi các dòng cho người đang viết script:
+  <code>log.info(message)</code>, <code>log.warning(message)</code> và <code>log.error(message)</code>, trên một bar
+  hoặc ngay trong setup. Run giữ các dòng của mỗi bar như lần chạy cuối của bar đó đã ghi: bar live chạy lại ở mỗi
+  tick, và những gì nó ghi lúc đó thay cho những gì nó ghi ở tick trước, nên một dòng không xuất hiện mỗi tick một
+  lần. Các bar đã tải cũng ghi dòng của chúng, và bar ném lỗi vẫn giữ những gì nó đã ghi trước khi lỗi. Run giữ
+  1.000 dòng mới nhất, mỗi dòng bị cắt ở 4.096 ký tự. Không có gì trong số đó được vẽ lên biểu đồ.
+</p>
+<p>
+  Đọc chúng trong <code>run.logs</code>, mỗi dòng là <code>{'{'} bar, time, level, message {'}'}</code>, cũ nhất trước; dòng
+  của setup có <code>bar: -1</code> (<code>SETUP_BAR</code>) và không có thời gian. Trên biểu đồ, chúng nằm trong
+  output của indicator, bên cạnh các lỗi của nó, <code>meta.logs</code>, kể cả từ worker: đọc chúng khi biểu đồ đã
+  vẽ xong, hoặc sau một tick, và hiển thị chúng ở nơi script được viết.
+</p>
+<pre><code>{`const crosses = defineScript({
+  id: 'crosses',
+  name: 'Crosses',
+  overlay: true,
+  inputs: { fast: { default: 9, kind: 'int', min: 1 }, slow: { default: 21, kind: 'int', min: 1 } },
+  setup({ inputs, plot, state, log }) {
+    if (inputs.fast >= inputs.slow) log.warning('fast is not shorter than slow')
+    const fast = ta.ema(inputs.fast)
+    const slow = ta.ema(inputs.slow)
+    const line = plot('Fast')
+    const above = state.var(false)
+    return (bar) => {
+      const f = line.set(fast(bar.close))
+      const s = slow(bar.close)
+      if (f > s !== above.value) log.info((f > s ? 'up' : 'down') + ' at ' + bar.close)
+      above.value = f > s
+    }
+  },
+})
+
+const id = chart.addIndicator('crosses')
+const lines = chart.getIndicatorOutput(id)?.meta?.logs ?? []
+// [{ bar: 212, time: 1767262800000, level: 'info', message: 'up at 101.4' }, …]`}</code></pre>
 
 <h2>Interval cao hơn</h2>
 <p>
