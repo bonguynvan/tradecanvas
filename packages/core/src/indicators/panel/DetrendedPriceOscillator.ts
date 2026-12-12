@@ -1,5 +1,5 @@
 import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorOutput, IndicatorValue } from '@tradecanvas/commons';
-import { IndicatorBase } from '../IndicatorBase.js';
+import { WindowIndicator } from '../WindowIndicator.js';
 import { IndicatorValueMap } from '../IndicatorValueMap.js';
 import { getIntParam } from '../params.js';
 
@@ -9,7 +9,7 @@ import { getIntParam } from '../params.js';
  *   DPO[i] = close[i − (period/2 + 1)] − SMA(close, period)[i]
  * Not a momentum oscillator — it's a cycle/peak-trough tool. Zero-centered.
  */
-export class DetrendedPriceOscillatorIndicator extends IndicatorBase {
+export class DetrendedPriceOscillatorIndicator extends WindowIndicator {
   descriptor: IndicatorDescriptor = {
     id: 'dpo',
     name: 'Detrended Price Oscillator',
@@ -19,6 +19,12 @@ export class DetrendedPriceOscillatorIndicator extends IndicatorBase {
     inputs: { source: { source: true }, period: { kind: 'int', min: 2 } },
     plots: [{ key: 'value', title: 'DPO', color: 0, kind: 'histogram', tone: 'sign', downColor: 1 }],
   };
+
+  /** The average's bars, or the bar it is taken from where that is further back (a period of 2). */
+  protected reach(config: IndicatorConfig): number {
+    const period = getIntParam(config, 'period', 20, 2);
+    return Math.max(period - 1, Math.floor(period / 2) + 1);
+  }
 
   calculate(data: DataSeries, config: IndicatorConfig): IndicatorOutput {
     const period = getIntParam(config, 'period', 20, 2);

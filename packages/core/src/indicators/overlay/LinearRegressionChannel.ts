@@ -1,5 +1,5 @@
 import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorOutput, IndicatorValue } from '@tradecanvas/commons';
-import { IndicatorBase } from '../IndicatorBase.js';
+import { WindowIndicator } from '../WindowIndicator.js';
 import { IndicatorValueMap } from '../IndicatorValueMap.js';
 import { getIntParam, getNumberParam } from '../params.js';
 
@@ -7,7 +7,7 @@ import { getIntParam, getNumberParam } from '../params.js';
  * Linear Regression Channel — fits a least-squares line over the trailing `period` closes
  * and offsets it by `stdDev` standard deviations of residuals to form upper/lower bands.
  */
-export class LinearRegressionChannelIndicator extends IndicatorBase {
+export class LinearRegressionChannelIndicator extends WindowIndicator {
   descriptor: IndicatorDescriptor = {
     id: 'lrc',
     name: 'Linear Regression Channel',
@@ -22,6 +22,11 @@ export class LinearRegressionChannelIndicator extends IndicatorBase {
       { key: 'lower', title: 'Lower', color: 0 },
     ],
   };
+
+  /** The bar and the `period - 1` before it. */
+  protected reach(config: IndicatorConfig): number {
+    return getIntParam(config, 'period', 100, 2) - 1;
+  }
 
   calculate(data: DataSeries, config: IndicatorConfig): IndicatorOutput {
     const period = getIntParam(config, 'period', 100, 2);

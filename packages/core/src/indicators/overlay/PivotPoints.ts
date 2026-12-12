@@ -1,5 +1,5 @@
 import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorOutput, IndicatorValue } from '@tradecanvas/commons';
-import { IndicatorBase } from '../IndicatorBase.js';
+import { WindowIndicator } from '../WindowIndicator.js';
 import { IndicatorValueMap } from '../IndicatorValueMap.js';
 import { getIntParam } from '../params.js';
 
@@ -11,7 +11,7 @@ type Kind = (typeof KINDS)[number];
  * (and their first open, for DeMark's), by kind: traditional, Fibonacci,
  * Woodie, classic, Camarilla or DeMark (one level either side).
  */
-export class PivotPointsIndicator extends IndicatorBase {
+export class PivotPointsIndicator extends WindowIndicator {
   descriptor: IndicatorDescriptor = {
     id: 'pivots',
     name: 'Pivot Points',
@@ -29,6 +29,11 @@ export class PivotPointsIndicator extends IndicatorBase {
       { key: 's3', title: 'S3', color: 2, width: 1, lineStyle: 'dashed' },
     ],
   };
+
+  /** The `lookback` bars before it. */
+  protected reach(config: IndicatorConfig): number {
+    return getIntParam(config, 'lookback', 24, 1);
+  }
 
   calculate(data: DataSeries, config: IndicatorConfig): IndicatorOutput {
     const lookback = getIntParam(config, 'lookback', 24, 1);

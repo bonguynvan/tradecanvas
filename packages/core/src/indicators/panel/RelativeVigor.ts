@@ -1,5 +1,5 @@
 import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorOutput, IndicatorValue } from '@tradecanvas/commons';
-import { IndicatorBase } from '../IndicatorBase.js';
+import { WindowIndicator } from '../WindowIndicator.js';
 import { IndicatorValueMap } from '../IndicatorValueMap.js';
 import { getIntParam } from '../params.js';
 
@@ -9,7 +9,10 @@ import { getIntParam } from '../params.js';
  * normalised by the bar range and symmetrically (1-2-2-1) smoothed. RVI
  * crossing its signal line flags momentum shifts. Oscillates around zero.
  */
-export class RelativeVigorIndicator extends IndicatorBase {
+/** How many earlier bars the (1, 2, 2, 1) weighting reads. */
+const WEIGHTED_BACK = 3;
+
+export class RelativeVigorIndicator extends WindowIndicator {
   descriptor: IndicatorDescriptor = {
     id: 'rvi',
     name: 'Relative Vigor Index',
@@ -23,6 +26,11 @@ export class RelativeVigorIndicator extends IndicatorBase {
     ],
     levels: [0],
   };
+
+  /** `period` bars each weighted with the three before it, and the same weighting again for the signal. */
+  protected reach(config: IndicatorConfig): number {
+    return getIntParam(config, 'period', 10, 1) + 2 * WEIGHTED_BACK - 1;
+  }
 
   calculate(data: DataSeries, config: IndicatorConfig): IndicatorOutput {
     const period = getIntParam(config, 'period', 10, 1);

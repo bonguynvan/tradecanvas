@@ -1,6 +1,6 @@
 import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorOutput, IndicatorValue, IndicatorPlot } from '@tradecanvas/commons';
 import { TC_SERIES_COLORS } from '@tradecanvas/commons';
-import { IndicatorBase } from '../IndicatorBase.js';
+import { WindowIndicator } from '../WindowIndicator.js';
 import { getIntParam } from '../params.js';
 import { closes, emaOf, outputOf, smaOf } from '../math.js';
 
@@ -14,7 +14,7 @@ export const MAX_RAINBOW_LINES = 20;
  * fan out in order; tangled lines mean no trend. The lines take the palette's
  * colours in turn; `updateIndicatorStyle(id, { colors })` gives each its own.
  */
-export class MARainbowIndicator extends IndicatorBase {
+export class MARainbowIndicator extends WindowIndicator {
   descriptor: IndicatorDescriptor = {
     id: 'rainbow',
     name: 'Moving Average Rainbow',
@@ -28,6 +28,13 @@ export class MARainbowIndicator extends IndicatorBase {
       color: k % TC_SERIES_COLORS.length,
     })),
   };
+
+  /** The longest average's bars; none when exponential, made of every bar before. */
+  protected reach(config: IndicatorConfig): number | undefined {
+    if (getIntParam(config, 'exponential', 0, 0) >= 1) return undefined;
+    const count = Math.min(MAX_RAINBOW_LINES, getIntParam(config, 'count', 10, 1));
+    return getIntParam(config, 'first', 10, 1) + (count - 1) * getIntParam(config, 'step', 10, 1) - 1;
+  }
 
   calculate(data: DataSeries, config: IndicatorConfig): IndicatorOutput {
     const first = getIntParam(config, 'first', 10, 1);

@@ -1,5 +1,5 @@
 import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorOutput, IndicatorValue } from '@tradecanvas/commons';
-import { IndicatorBase } from '../IndicatorBase.js';
+import { WindowIndicator } from '../WindowIndicator.js';
 import { IndicatorValueMap } from '../IndicatorValueMap.js';
 import { getIntParam } from '../params.js';
 
@@ -7,7 +7,7 @@ import { getIntParam } from '../params.js';
  * Hull Moving Average — HMA(n) = WMA( 2*WMA(close, n/2) - WMA(close, n), sqrt(n) )
  * Designed to reduce lag while preserving smoothness.
  */
-export class HullMAIndicator extends IndicatorBase {
+export class HullMAIndicator extends WindowIndicator {
   descriptor: IndicatorDescriptor = {
     id: 'hma',
     name: 'Hull Moving Average',
@@ -17,6 +17,12 @@ export class HullMAIndicator extends IndicatorBase {
     inputs: { source: { source: true }, period: { kind: 'int', min: 2 } },
     plots: [{ key: 'value', title: 'HMA', color: 0 }],
   };
+
+  /** The last average's bars, each made of a weighted average over `period`. */
+  protected reach(config: IndicatorConfig): number {
+    const period = getIntParam(config, 'period', 21, 2);
+    return period - 1 + Math.max(2, Math.floor(Math.sqrt(period))) - 1;
+  }
 
   calculate(data: DataSeries, config: IndicatorConfig): IndicatorOutput {
     const period = getIntParam(config, 'period', 21, 2);

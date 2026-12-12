@@ -1,9 +1,9 @@
 import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorOutput, IndicatorValue } from '@tradecanvas/commons';
-import { IndicatorBase } from '../IndicatorBase.js';
+import { WindowIndicator } from '../WindowIndicator.js';
 import { IndicatorValueMap } from '../IndicatorValueMap.js';
 import { getIntParam } from '../params.js';
 
-export class DonchianChannelIndicator extends IndicatorBase {
+export class DonchianChannelIndicator extends WindowIndicator {
   descriptor: IndicatorDescriptor = {
     id: 'donchian',
     name: 'Donchian Channel',
@@ -18,6 +18,11 @@ export class DonchianChannelIndicator extends IndicatorBase {
       { key: 'lower', title: 'Lower', color: 0 },
     ],
   };
+
+  /** The bar and the `period - 1` before it. */
+  protected reach(config: IndicatorConfig): number {
+    return getIntParam(config, 'period', 20, 1) - 1;
+  }
 
   calculate(data: DataSeries, config: IndicatorConfig): IndicatorOutput {
     const period = getIntParam(config, 'period', 20, 1);

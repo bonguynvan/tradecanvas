@@ -1,10 +1,13 @@
 import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorOutput, IndicatorValue } from '@tradecanvas/commons';
-import { IndicatorBase } from '../IndicatorBase.js';
+import { WindowIndicator } from '../WindowIndicator.js';
 import { getIntParam, getNumberParam } from '../params.js';
 import { closes, emaOf, outputOf, smaOf } from '../math.js';
 
 /** Moving Average Ribbon: four moving averages of the close, simple or (`exponential: 1`) exponential. */
-export class MARibbonIndicator extends IndicatorBase {
+/** The four averages: their parameters, and the lengths they default to. */
+const LINES = [['ma1', 20], ['ma2', 50], ['ma3', 100], ['ma4', 200]] as const;
+
+export class MARibbonIndicator extends WindowIndicator {
   descriptor: IndicatorDescriptor = {
     id: 'maribbon',
     name: 'Moving Average Ribbon',
@@ -20,12 +23,16 @@ export class MARibbonIndicator extends IndicatorBase {
     ],
   };
 
+  /** The longest average's bars; none when exponential, made of every bar before. */
+  protected reach(config: IndicatorConfig): number | undefined {
+    if (getNumberParam(config, 'exponential', 0) >= 1) return undefined;
+    return Math.max(...LINES.map(([key, fallback]) => getIntParam(config, key, fallback, 1))) - 1;
+  }
+
   calculate(data: DataSeries, config: IndicatorConfig): IndicatorOutput {
     const average = getNumberParam(config, 'exponential', 0) >= 1 ? emaOf : smaOf;
     const src = closes(data);
-    const keys = ['ma1', 'ma2', 'ma3', 'ma4'] as const;
-    const defaults = [20, 50, 100, 200];
-    const lines = keys.map((key, k) => [key, average(src, getIntParam(config, key, defaults[k], 1))] as const);
+    const lines = LINES.map(([key, fallback]) => [key, average(src, getIntParam(config, key, fallback, 1))] as const);
     const points: (IndicatorValue | null)[] = data.map((_, i) => {
       const point: IndicatorValue = {};
       let any = false;

@@ -1,5 +1,5 @@
 import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorOutput, IndicatorValue } from '@tradecanvas/commons';
-import { IndicatorBase } from '../IndicatorBase.js';
+import { WindowIndicator } from '../WindowIndicator.js';
 import { IndicatorValueMap } from '../IndicatorValueMap.js';
 import { getIntParam } from '../params.js';
 
@@ -10,7 +10,7 @@ import { getIntParam } from '../params.js';
  *
  * CMO = 100 · (ΣUp − ΣDown) / (ΣUp + ΣDown) over `period`.
  */
-export class ChandeMomentumIndicator extends IndicatorBase {
+export class ChandeMomentumIndicator extends WindowIndicator {
   descriptor: IndicatorDescriptor = {
     id: 'cmo',
     name: 'Chande Momentum',
@@ -22,6 +22,11 @@ export class ChandeMomentumIndicator extends IndicatorBase {
     scale: { min: -100, max: 100 },
     levels: [-50, 0, 50],
   };
+
+  /** `period` changes of the close, the first from the bar before it. */
+  protected reach(config: IndicatorConfig): number {
+    return getIntParam(config, 'period', 9, 1);
+  }
 
   calculate(data: DataSeries, config: IndicatorConfig): IndicatorOutput {
     const period = getIntParam(config, 'period', 9, 1);

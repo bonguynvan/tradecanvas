@@ -1,5 +1,5 @@
 import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorOutput, IndicatorValue } from '@tradecanvas/commons';
-import { IndicatorBase } from '../IndicatorBase.js';
+import { WindowIndicator } from '../WindowIndicator.js';
 import { IndicatorValueMap } from '../IndicatorValueMap.js';
 import { getIntParam } from '../params.js';
 
@@ -10,7 +10,7 @@ import { getIntParam } from '../params.js';
  *
  * CHOP = 100 · log10( Σ TR(n) / (maxHigh(n) − minLow(n)) ) / log10(n)
  */
-export class ChoppinessIndexIndicator extends IndicatorBase {
+export class ChoppinessIndexIndicator extends WindowIndicator {
   descriptor: IndicatorDescriptor = {
     id: 'chop',
     name: 'Choppiness Index',
@@ -22,6 +22,11 @@ export class ChoppinessIndexIndicator extends IndicatorBase {
     scale: { min: 0, max: 100 },
     levels: [38.2, 61.8],
   };
+
+  /** `period` true ranges, the first from the close before it. */
+  protected reach(config: IndicatorConfig): number {
+    return getIntParam(config, 'period', 14, 2);
+  }
 
   calculate(data: DataSeries, config: IndicatorConfig): IndicatorOutput {
     const period = getIntParam(config, 'period', 14, 2);

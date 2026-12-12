@@ -1,5 +1,5 @@
 import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorOutput, IndicatorValue } from '@tradecanvas/commons';
-import { IndicatorBase } from '../IndicatorBase.js';
+import { WindowIndicator } from '../WindowIndicator.js';
 import { IndicatorValueMap } from '../IndicatorValueMap.js';
 import { getIntParam } from '../params.js';
 
@@ -8,7 +8,7 @@ import { getIntParam } from '../params.js';
  * within each bar: (close − open) / (high − low), optionally SMA-smoothed.
  * Above zero = buyers dominate, below = sellers. Bounded roughly to [−1, 1].
  */
-export class BalanceOfPowerIndicator extends IndicatorBase {
+export class BalanceOfPowerIndicator extends WindowIndicator {
   descriptor: IndicatorDescriptor = {
     id: 'bop',
     name: 'Balance of Power',
@@ -20,6 +20,11 @@ export class BalanceOfPowerIndicator extends IndicatorBase {
     scale: { min: -1, max: 1 },
     levels: [0],
   };
+
+  /** The bar and the `smooth - 1` before it. */
+  protected reach(config: IndicatorConfig): number {
+    return getIntParam(config, 'smooth', 14, 1) - 1;
+  }
 
   calculate(data: DataSeries, config: IndicatorConfig): IndicatorOutput {
     const smooth = getIntParam(config, 'smooth', 14, 1);

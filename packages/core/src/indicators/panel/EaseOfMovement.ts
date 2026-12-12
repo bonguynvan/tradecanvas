@@ -1,5 +1,5 @@
 import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorOutput, IndicatorValue } from '@tradecanvas/commons';
-import { IndicatorBase } from '../IndicatorBase.js';
+import { WindowIndicator } from '../WindowIndicator.js';
 import { IndicatorValueMap } from '../IndicatorValueMap.js';
 import { getIntParam } from '../params.js';
 
@@ -12,7 +12,7 @@ import { getIntParam } from '../params.js';
  *
  * EMV = SMA( midpointMove · (high − low) / volume , period ).
  */
-export class EaseOfMovementIndicator extends IndicatorBase {
+export class EaseOfMovementIndicator extends WindowIndicator {
   descriptor: IndicatorDescriptor = {
     id: 'emv',
     name: 'Ease of Movement',
@@ -23,6 +23,11 @@ export class EaseOfMovementIndicator extends IndicatorBase {
     plots: [{ key: 'value', title: 'EOM', color: 0 }],
     levels: [0],
   };
+
+  /** `period` movements, the first from the bar before it. */
+  protected reach(config: IndicatorConfig): number {
+    return getIntParam(config, 'period', 14, 1);
+  }
 
   calculate(data: DataSeries, config: IndicatorConfig): IndicatorOutput {
     const period = getIntParam(config, 'period', 14, 1);

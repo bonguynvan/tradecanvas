@@ -1,9 +1,9 @@
 import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorOutput, IndicatorValue } from '@tradecanvas/commons';
-import { IndicatorBase } from '../IndicatorBase.js';
+import { WindowIndicator } from '../WindowIndicator.js';
 import { IndicatorValueMap } from '../IndicatorValueMap.js';
 import { getIntParam } from '../params.js';
 
-export class StdDevIndicator extends IndicatorBase {
+export class StdDevIndicator extends WindowIndicator {
   descriptor: IndicatorDescriptor = {
     id: 'stddev',
     name: 'Standard Deviation',
@@ -13,6 +13,11 @@ export class StdDevIndicator extends IndicatorBase {
     inputs: { source: { source: true }, period: { kind: 'int', min: 1 } },
     plots: [{ key: 'value', title: 'StdDev', color: 0 }],
   };
+
+  /** The bar and the `period - 1` before it. */
+  protected reach(config: IndicatorConfig): number {
+    return getIntParam(config, 'period', 20, 1) - 1;
+  }
 
   calculate(data: DataSeries, config: IndicatorConfig): IndicatorOutput {
     const period = getIntParam(config, 'period', 20, 1);

@@ -1,9 +1,9 @@
 import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorOutput, IndicatorValue } from '@tradecanvas/commons';
-import { IndicatorBase } from '../IndicatorBase.js';
+import { WindowIndicator } from '../WindowIndicator.js';
 import { IndicatorValueMap } from '../IndicatorValueMap.js';
 import { getIntParam } from '../params.js';
 
-export class WilliamsRIndicator extends IndicatorBase {
+export class WilliamsRIndicator extends WindowIndicator {
   descriptor: IndicatorDescriptor = {
     id: 'williamsR',
     name: 'Williams %R',
@@ -15,6 +15,11 @@ export class WilliamsRIndicator extends IndicatorBase {
     scale: { min: -100, max: 0 },
     levels: [-80, -20],
   };
+
+  /** The bar and the `period - 1` before it. */
+  protected reach(config: IndicatorConfig): number {
+    return getIntParam(config, 'period', 14, 1) - 1;
+  }
 
   calculate(data: DataSeries, config: IndicatorConfig): IndicatorOutput {
     const period = getIntParam(config, 'period', 14, 1);

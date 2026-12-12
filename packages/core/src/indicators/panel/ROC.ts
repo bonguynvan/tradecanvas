@@ -1,9 +1,9 @@
 import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorOutput, IndicatorValue } from '@tradecanvas/commons';
-import { IndicatorBase } from '../IndicatorBase.js';
+import { WindowIndicator } from '../WindowIndicator.js';
 import { IndicatorValueMap } from '../IndicatorValueMap.js';
 import { getIntParam } from '../params.js';
 
-export class ROCIndicator extends IndicatorBase {
+export class ROCIndicator extends WindowIndicator {
   descriptor: IndicatorDescriptor = {
     id: 'roc',
     name: 'Rate of Change',
@@ -14,6 +14,11 @@ export class ROCIndicator extends IndicatorBase {
     plots: [{ key: 'value', title: 'ROC', color: 0 }],
     levels: [0],
   };
+
+  /** The close `period` bars back. */
+  protected reach(config: IndicatorConfig): number {
+    return getIntParam(config, 'period', 12, 1);
+  }
 
   calculate(data: DataSeries, config: IndicatorConfig): IndicatorOutput {
     const period = getIntParam(config, 'period', 12, 1);

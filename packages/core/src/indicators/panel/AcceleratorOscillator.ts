@@ -1,5 +1,5 @@
 import type { IndicatorDescriptor, DataSeries, IndicatorOutput, IndicatorValue } from '@tradecanvas/commons';
-import { IndicatorBase } from '../IndicatorBase.js';
+import { WindowIndicator } from '../WindowIndicator.js';
 import { IndicatorValueMap } from '../IndicatorValueMap.js';
 
 /**
@@ -14,7 +14,14 @@ import { IndicatorValueMap } from '../IndicatorValueMap.js';
  * previous one (accelerating up), the down colour when lower. `up` is 1 on
  * an up bar, 0 otherwise.
  */
-export class AcceleratorOscillatorIndicator extends IndicatorBase {
+/**
+ * The bars before a bar its point is made of: 33 for the slow average of the bar's own Awesome
+ * Oscillator, 4 for the oscillators averaged with it, and 1 for the point before, which says
+ * whether it rose.
+ */
+const REACH = 38;
+
+export class AcceleratorOscillatorIndicator extends WindowIndicator {
   descriptor: IndicatorDescriptor = {
     id: 'ac',
     name: 'Accelerator Oscillator',
@@ -23,6 +30,11 @@ export class AcceleratorOscillatorIndicator extends IndicatorBase {
     shortName: 'AC',
     plots: [{ key: 'value', title: 'AC', color: 0, kind: 'histogram', tone: { field: 'up' }, downColor: 1 }],
   };
+
+  /** See `REACH`. */
+  protected reach(): number {
+    return REACH;
+  }
 
   calculate(data: DataSeries): IndicatorOutput {
     const values = new IndicatorValueMap();

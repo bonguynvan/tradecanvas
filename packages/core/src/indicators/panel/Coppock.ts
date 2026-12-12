@@ -1,5 +1,5 @@
 import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorOutput, IndicatorValue } from '@tradecanvas/commons';
-import { IndicatorBase } from '../IndicatorBase.js';
+import { WindowIndicator } from '../WindowIndicator.js';
 import { IndicatorValueMap } from '../IndicatorValueMap.js';
 import { getIntParam } from '../params.js';
 
@@ -10,7 +10,7 @@ import { getIntParam } from '../params.js';
  *
  * Coppock = WMA(wma, ROC(longRoc) + ROC(shortRoc))
  */
-export class CoppockIndicator extends IndicatorBase {
+export class CoppockIndicator extends WindowIndicator {
   descriptor: IndicatorDescriptor = {
     id: 'coppock',
     name: 'Coppock Curve',
@@ -21,6 +21,14 @@ export class CoppockIndicator extends IndicatorBase {
     plots: [{ key: 'value', title: 'Coppock', color: 0 }],
     levels: [0],
   };
+
+  /**
+   * The weighted average's bars, each a rate of change over the longer of the two lengths; one more,
+   * since `calculate` gives nothing until there is a bar past that.
+   */
+  protected reach(config: IndicatorConfig): number {
+    return Math.max(getIntParam(config, 'longRoc', 14, 1), getIntParam(config, 'shortRoc', 11, 1)) + getIntParam(config, 'wma', 10, 1);
+  }
 
   calculate(data: DataSeries, config: IndicatorConfig): IndicatorOutput {
     const longRoc = getIntParam(config, 'longRoc', 14, 1);
