@@ -1,6 +1,7 @@
 export { defineScript } from './defineScript.js';
 export type {
   BarColorHandle,
+  BarColorOptions,
   AlertConditionHandle,
   AlertConditionOptions,
   BackgroundHandle,

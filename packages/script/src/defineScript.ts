@@ -167,6 +167,13 @@ export interface AlertConditionHandle {
   set(on: boolean): boolean;
 }
 
+/**
+ * Which bars are painted: `offset` bars on (back, when negative) of the bar
+ * that says so, and only what the `last` so many bars say. A bar past the
+ * last has no candle, and is not painted.
+ */
+export type BarColorOptions = ShiftOptions;
+
 export interface BarColorHandle {
   /** The colour of this bar's candle (or OHLC bar); unset: the chart's own. */
   set(color?: string): void;
@@ -238,9 +245,11 @@ export interface ScriptSetup<V> {
   /**
    * The price bars painted in a colour a bar, for a script drawn over the
    * prices (`overlay: true`), on a chart of candles or OHLC bars (another
-   * chart type, Renko or a line, shows them as they are).
+   * chart type, Renko or a line, shows them as they are). `offset` paints
+   * the bar that many bars on or back of the one that says so, and `last`
+   * only what the last so many bars say.
    */
-  barcolor(): BarColorHandle;
+  barcolor(options?: BarColorOptions): BarColorHandle;
   /**
    * A moment the script says, which a viewer can set an alert on: the
    * widget's alert form lists it as "<name>: <title>", and the alert fires

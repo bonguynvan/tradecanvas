@@ -172,6 +172,90 @@ describe('a plot drawn some bars on or back', () => {
   });
 });
 
+/** Bars painted two bars back of the one that says so, the last ten only, and one painted on. */
+const paintedBack = defineScript({
+  id: 'paintedBack',
+  name: 'Painted back',
+  overlay: true,
+  setup({ barcolor }) {
+    const back = barcolor({ offset: -2 });
+    const few = barcolor({ last: 10 });
+    const on = barcolor({ offset: 3 });
+    return (bar) => {
+      back.set(bar.index % 5 === 0 ? '#ff0000' : undefined);
+      few.set('#00ff00');
+      on.set(bar.index % 5 === 0 ? '#0000ff' : undefined);
+    };
+  },
+});
+
+describe('a bar painted some bars on or back', () => {
+  const config: IndicatorConfig = { id: 'paintedBack', instanceId: 'b', params: {} };
+  const out = scriptIndicator(paintedBack).calculate(BARS, config);
+  const series = out.series!;
+  const painted = (key: string) => series.flatMap((point, i) => (point?.[key] !== undefined ? [i] : []));
+
+  it('paints the bar that many bars back of the one that says so', () => {
+    expect(painted('bc0')).toEqual([3, 8, 13, 18, 23, 28, 33]);
+    expect(out.palette?.[series[3]!.bc0c!]).toBe('#ff0000');
+  });
+
+  it('paints the last bars only when it is told how many', () => {
+    expect(painted('bc1')).toEqual([30, 31, 32, 33, 34, 35, 36, 37, 38, 39]);
+  });
+
+  it('paints no bar past the last: there is no candle there', () => {
+    expect(painted('bc2')).toEqual([3, 8, 13, 18, 23, 28, 33, 38]);
+    expect(out).not.toHaveProperty('ahead');
+  });
+
+  it('is the same from ticks and new bars as from all the bars', () => {
+    const plugin = scriptIndicator(paintedBack);
+    let data: OHLCBar[] = BARS.slice(0, 30);
+    let got = plugin.calculate(data, config);
+    for (let i = 30; i < BARS.length; i++) {
+      data = [...data, { ...BARS[i], close: BARS[i].open }];
+      got = plugin.update!(data, config, got, i)!;
+      expect(drawn(got)).toEqual(drawn(scriptIndicator(paintedBack).calculate(data, config)));
+      data = [...data.slice(0, -1), BARS[i]];
+      got = plugin.update!(data, config, got, i)!;
+    }
+    expect(drawn(got)).toEqual(drawn(out));
+  });
+
+  it('is the same from a worker, loaded and fed', () => {
+    const posted: ScriptWorkerResponse[] = [];
+    const handle = createScriptHandler([paintedBack as unknown as Script], (message) => void posted.push(structuredClone(message)));
+    let listener: (event: MessageEvent) => void = () => {};
+    const worker: ScriptWorkerLike = {
+      postMessage: (message) => {
+        handle(structuredClone(message) as ScriptWorkerRequest);
+        const answer = posted.pop();
+        if (answer) listener({ data: answer } as MessageEvent);
+      },
+      addEventListener: (_type, added) => { listener = added; },
+      terminate: () => {},
+    };
+    const plugin = scriptWorkerIndicator(paintedBack as unknown as Script, { spawn: () => worker });
+    const data = BARS.slice(0, 30);
+    let got = plugin.calculate(data, config);
+    for (let i = 30; i < BARS.length; i++) {
+      data.push({ ...BARS[i], close: BARS[i].open });
+      got = plugin.update!(data, config, got, i)!;
+      data[i] = BARS[i];
+      got = plugin.update!(data, config, got, i)!;
+    }
+    expect(drawn(got)).toEqual(drawn(out));
+  });
+
+  it('is a whole number of bars within reach, and so are the last painted', () => {
+    const make = (options: { offset?: number; last?: number }) => () => scriptIndicator(defineScript({ id: 'b', name: 'B', overlay: true, setup: ({ barcolor }) => { const b = barcolor(options); return () => void b.set('#ff0000'); } }));
+    expect(make({ offset: 1.5 })).toThrow(/barcolor: offset/);
+    expect(make({ last: -1 })).toThrow(/barcolor: last/);
+    expect(make({ offset: -500, last: 100_000 })).not.toThrow();
+  });
+});
+
 describe('a mark', () => {
   const marked = defineScript({
     id: 'marked',

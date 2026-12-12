@@ -260,7 +260,7 @@ export class ScriptRun {
       candles: (title, options) => this.outputs.candles(title, options),
       fill: (a, b, options) => this.outputs.fill(a, b, options),
       bgcolor: (options) => this.outputs.bgcolor(options),
-      barcolor: () => this.outputs.barcolor(),
+      barcolor: (options) => this.outputs.barcolor(options),
       alertCondition: (title, options) => this.outputs.alertCondition(title, options),
       alert: (options) => this.sent.declare(options),
       drawings: (limits) => this.outputs.addDrawings(new ScriptDrawings(currentScope('drawings'), limits)),

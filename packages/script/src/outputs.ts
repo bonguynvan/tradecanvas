@@ -4,6 +4,7 @@ import type { ScriptLimit } from './limits.js';
 import { colorColumn, flagColumn, floatColumn, type Column } from './Column.js';
 import type {
   BarColorHandle,
+  BarColorOptions,
   AlertConditionHandle,
   AlertConditionOptions,
   BackgroundHandle,
@@ -85,6 +86,8 @@ export interface ScriptDeclarations {
   readonly backgrounds: readonly BackgroundDeclaration[];
   /** How many `barcolor()` the script asked for. */
   readonly barColors: number;
+  /** Which bars each `barcolor()` paints: its offset and its last bars. */
+  readonly barColorShifts: readonly ShiftDeclaration[];
   readonly alertConditions: readonly AlertConditionDeclaration[];
 }
 
@@ -151,6 +154,8 @@ export interface ScriptOutput {
   readonly backgrounds: readonly BackgroundOutput[];
   /** Each `barcolor()`'s colour a bar: 0 for the chart's own. */
   readonly barColors: readonly BarColors[];
+  /** Which bars each paints: its offset and its last bars. */
+  readonly barColorShifts: readonly ShiftDeclaration[];
   readonly alertConditions: readonly AlertConditionOutput[];
   /** The colours bars were given, each once. */
   readonly palette: readonly string[];
@@ -212,7 +217,7 @@ export class Outputs {
   private readonly fills: ColorSlot<FillDeclaration>[] = [];
   private readonly backgrounds: ColorSlot<BackgroundDeclaration>[] = [];
   private readonly conditions: { declaration: AlertConditionDeclaration; on: Column<Uint8Array> }[] = [];
-  private readonly barColorSlots: Column<Uint16Array>[] = [];
+  private readonly barColorSlots: ColorSlot<ShiftDeclaration>[] = [];
   private readonly levels: LevelDeclaration[] = [];
   private readonly drawingLists: ScriptDrawings[] = [];
   private readonly palette: string[] = [];
@@ -236,7 +241,7 @@ export class Outputs {
       for (const fill of this.fills) fill.colors.set(bar, 0);
       for (const background of this.backgrounds) background.colors.set(bar, 0);
       for (const condition of this.conditions) condition.on.set(bar, 0);
-      for (const colors of this.barColorSlots) colors.set(bar, 0);
+      for (const painted of this.barColorSlots) painted.colors.set(bar, 0);
     });
   }
 
@@ -361,10 +366,10 @@ export class Outputs {
     return list;
   }
 
-  barcolor(): BarColorHandle {
+  barcolor(options: BarColorOptions = {}): BarColorHandle {
     this.declaring('barcolor');
     const colors = colorColumn();
-    this.barColorSlots.push(colors);
+    this.barColorSlots.push({ declaration: shiftOf('barcolor', options), colors });
     return {
       set: (color) => {
         colors.set(this.scope.bar, color === undefined ? 0 : this.colorIndex(color));
@@ -400,6 +405,7 @@ export class Outputs {
       fills: this.fills.map((f) => f.declaration),
       backgrounds: this.backgrounds.map((b) => b.declaration),
       barColors: this.barColorSlots.length,
+      barColorShifts: this.barColorSlots.map((painted) => painted.declaration),
       alertConditions: this.conditions.map((c) => c.declaration),
     };
   }
@@ -415,7 +421,8 @@ export class Outputs {
       levels: [...this.levels],
       fills: this.fills.map((f) => ({ ...f.declaration, colors: f.colors.view(length) })),
       backgrounds: this.backgrounds.map((b) => ({ ...b.declaration, colors: b.colors.view(length) })),
-      barColors: this.barColorSlots.map((colors) => colors.view(length)),
+      barColors: this.barColorSlots.map((painted) => painted.colors.view(length)),
+      barColorShifts: this.barColorSlots.map((painted) => painted.declaration),
       alertConditions: this.conditions.map((c) => ({ ...c.declaration, on: c.on.view(length) })),
       palette: [...this.palette],
       drawings: this.drawingLists.flatMap((list) => list.list()),
