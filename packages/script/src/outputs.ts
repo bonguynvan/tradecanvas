@@ -35,6 +35,9 @@ export interface PlotDeclaration extends ShiftDeclaration {
   readonly kind: ScriptPlotKind;
   readonly color?: string;
   readonly width?: number;
+  readonly base?: number;
+  readonly join?: true;
+  readonly trackPrice?: true;
 }
 
 export interface ShapeDeclaration extends ShiftDeclaration {
@@ -268,8 +271,18 @@ export class Outputs {
 
   plot(title: string, options: PlotOptions = {}): PlotHandle {
     this.declaring('plot');
+    if (options.base !== undefined && !(typeof options.base === 'number' && Number.isFinite(options.base))) throw new RangeError('plot: its base is a number');
     const slot: PlotSlot = {
-      declaration: { title, kind: options.kind ?? 'line', ...(options.color ? { color: options.color } : {}), ...(options.width ? { width: options.width } : {}), ...shiftOf('plot', options) },
+      declaration: {
+        title,
+        kind: options.kind ?? 'line',
+        ...(options.color ? { color: options.color } : {}),
+        ...(options.width ? { width: options.width } : {}),
+        ...(options.base !== undefined ? { base: options.base } : {}),
+        ...(options.join ? { join: true } : {}),
+        ...(options.trackPrice ? { trackPrice: true } : {}),
+        ...shiftOf('plot', options),
+      },
       values: floatColumn(),
       colors: colorColumn(),
     };

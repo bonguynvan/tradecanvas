@@ -113,6 +113,9 @@ function drawingOf(declared: ScriptDeclarations): Pick<IndicatorDescriptor, 'plo
     paletteBy: colorKey(plotKey(i)),
     ...(plot.kind !== 'line' ? { kind: plot.kind } : {}),
     ...(plot.width !== undefined ? { width: plot.width } : {}),
+    ...(plot.base !== undefined ? { base: plot.base } : {}),
+    ...(plot.join ? { join: true } : {}),
+    ...(plot.trackPrice ? { trackPrice: true } : {}),
   }));
   const marks: IndicatorPlot[] = declared.shapes.map((shape, i) => ({
     key: shapeKey(i),
