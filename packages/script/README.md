@@ -69,7 +69,7 @@ ALMA, `linreg`, the stochastic, MFI, OBV and `sar` give the values of the built-
 ## Colours, fills, backgrounds
 
 - `plot.set(value, color)` gives a bar its own colour; the line's stretch to that bar takes it.
-- `fill(plotA, plotB, { color })` shades between two plots; `.set(color)` gives a bar its own colour. A colour with an alpha of its own (`'#22c55e33'`) keeps it.
+- `fill(plotA, plotB, { color })` shades between two plots; `.set(color)` gives a bar its own colour. A colour with an alpha of its own (`'#22c55e33'`) keeps it. `last: 20` shades the last twenty bars only; `acrossGaps: true` shades across the bars where one of the plots has no value, from the last bar that has both to the next.
 - `bgcolor()` returns a background: `.set(color)` shades the pane behind that bar, behind the candles and the levels.
 - `plot(title, { kind: 'area' })` shades the space down to zero under the line.
 - `plot(title, { kind: 'histogram', base: 50 })` grows the columns from 50, up from it and down from it, in place of zero, and the pane keeps 50 in view; an area with a `base` is shaded to it.

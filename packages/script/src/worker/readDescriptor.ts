@@ -62,7 +62,7 @@ function shape<T>(fields: { [K in keyof T]-?: Read<NonNullable<T[K]>> }, needed:
 }
 
 type ScriptPlot = Pick<IndicatorPlot, 'key' | 'title' | 'color' | 'kind' | 'shape' | 'position' | 'width' | 'paletteBy' | 'opacity' | 'text' | 'textColor' | 'size' | 'candle' | 'base' | 'join' | 'trackPrice'>;
-type ScriptFill = Pick<IndicatorFill, 'between' | 'color' | 'opacity' | 'paletteBy'>;
+type ScriptFill = Pick<IndicatorFill, 'between' | 'color' | 'opacity' | 'paletteBy' | 'where' | 'acrossGaps'>;
 type ScriptDescriptor = Pick<
   IndicatorDescriptor,
   'name' | 'placement' | 'defaultConfig' | 'plots' | 'fills' | 'shortName' | 'levels' | 'levelLooks' | 'inputs' | 'alertConditions' | 'readsExchangeTimeZone' | 'readsInterval' | 'readsSymbol' | 'readsChartColors' | 'readsVisibleRange'
@@ -95,7 +95,7 @@ const descriptor = shape<ScriptDescriptor>({
   placement: one(PLACEMENTS),
   defaultConfig: each(param),
   plots: list(plot),
-  fills: list(shape<ScriptFill>({ between, color: place, opacity: number, paletteBy: text }, ['between', 'color'])),
+  fills: list(shape<ScriptFill>({ between, color: place, opacity: number, paletteBy: text, where: text, acrossGaps: flag }, ['between', 'color'])),
   shortName: text,
   levels: list(number),
   levelLooks: list(shape<IndicatorLevelLook>({ price: number, color: text, lineStyle: one(LINE_STYLES), width: number, title: text }, ['price'])),

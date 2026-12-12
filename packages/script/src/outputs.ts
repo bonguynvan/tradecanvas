@@ -67,6 +67,9 @@ export interface FillDeclaration {
   /** The two plots it shades between, by their place among the plots. */
   readonly between: readonly [number, number];
   readonly color?: string;
+  /** Shaded on the last so many bars only. */
+  readonly last?: number;
+  readonly acrossGaps?: true;
 }
 
 export interface BackgroundDeclaration extends ShiftDeclaration {
@@ -351,7 +354,12 @@ export class Outputs {
     const second = this.handles.get(b);
     if (first === undefined || second === undefined) throw new Error('fill is between two plots of the same script');
     const slot: ColorSlot<FillDeclaration> = {
-      declaration: { between: [first, second], ...(options.color ? { color: options.color } : {}) },
+      declaration: {
+        between: [first, second],
+        ...(options.color ? { color: options.color } : {}),
+        ...shiftOf('fill', { last: options.last }),
+        ...(options.acrossGaps ? { acrossGaps: true } : {}),
+      },
       colors: colorColumn(),
     };
     this.fills.push(slot);

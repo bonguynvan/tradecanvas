@@ -189,6 +189,20 @@ export interface IndicatorFill {
   colorBy?: string;
   /** As a plot's `paletteBy`: an index into the output's `palette` at each bar, over `colorBy`. */
   paletteBy?: string;
+  /**
+   * An output field that says where it is shaded: only the stretches that
+   * end on a bar with a number under it (the last bars alone, a session).
+   * Unset: wherever both plots have a value.
+   */
+  where?: string;
+  /**
+   * Shaded across the bars where one of its plots has no value, straight
+   * from the last bar that has both to the next one that does, in that
+   * bar's colour; default false: it breaks there. From a view inside a
+   * gap, the bar it starts on and the one it ends on are looked for
+   * 100,000 bars each way.
+   */
+  acrossGaps?: boolean;
 }
 
 /** The value scale of an indicator's pane. */

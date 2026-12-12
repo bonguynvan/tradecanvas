@@ -140,7 +140,9 @@ run.output.plots[0].values`}</code></pre>
 <h2>Colours, fills and backgrounds</h2>
 <ul>
   <li><code>line.set(value, color)</code> gives a bar its own colour; the line's stretch to that bar takes it.</li>
-  <li><code>fill(plotA, plotB, {'{'} color {'}'})</code> shades between two plots; <code>.set(color)</code> colours one bar's stretch.</li>
+  <li><code>fill(plotA, plotB, {'{'} color {'}'})</code> shades between two plots; <code>.set(color)</code> colours one bar's stretch.
+    <code>last: 20</code> shades the last twenty bars only, and <code>acrossGaps: true</code> goes on across the bars
+    where one of the plots has no value, straight from the last bar that has both to the next, in that bar's colour.</li>
   <li><code>bgcolor()</code> shades the pane behind a bar, behind the candles and the levels.</li>
   <li><code>plot(title, {'{'} kind: 'area' {'}'})</code> shades the space down to zero under the line.</li>
   <li><code>plot(title, {'{'} kind: 'histogram', base: 50 {'}'})</code> grows the columns from 50, up from it and down from it, in place of zero, and the pane keeps 50 in view; an area with a <code>base</code> is shaded to it.</li>
