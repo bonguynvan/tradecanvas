@@ -61,7 +61,7 @@ function shape<T>(fields: { [K in keyof T]-?: Read<NonNullable<T[K]>> }, needed:
   };
 }
 
-type ScriptPlot = Pick<IndicatorPlot, 'key' | 'title' | 'color' | 'kind' | 'shape' | 'position' | 'width' | 'paletteBy' | 'opacity' | 'text' | 'textColor' | 'candle'>;
+type ScriptPlot = Pick<IndicatorPlot, 'key' | 'title' | 'color' | 'kind' | 'shape' | 'position' | 'width' | 'paletteBy' | 'opacity' | 'text' | 'textColor' | 'size' | 'candle'>;
 type ScriptFill = Pick<IndicatorFill, 'between' | 'color' | 'opacity' | 'paletteBy'>;
 type ScriptDescriptor = Pick<
   IndicatorDescriptor,
@@ -69,7 +69,7 @@ type ScriptDescriptor = Pick<
 > & { defaultStyle?: { colors?: string[] } };
 
 const plot = shape<ScriptPlot>({
-  key: text, title: text, color: place, kind: one(PLOT_KINDS), shape: one(MARKER_SHAPES), position: one(MARKER_POSITIONS), width: number, paletteBy: text, opacity: number, text: words, textColor: text,
+  key: text, title: text, color: place, kind: one(PLOT_KINDS), shape: one(MARKER_SHAPES), position: one(MARKER_POSITIONS), width: number, paletteBy: text, opacity: number, text: words, textColor: text, size: number,
   candle: shape<IndicatorCandleFields>({ open: text, high: text, low: text }, ['open', 'high', 'low']),
 }, ['key', 'title', 'color']);
 
@@ -98,7 +98,7 @@ const descriptor = shape<ScriptDescriptor>({
   fills: list(shape<ScriptFill>({ between, color: place, opacity: number, paletteBy: text }, ['between', 'color'])),
   shortName: text,
   levels: list(number),
-  levelLooks: list(shape<IndicatorLevelLook>({ price: number, color: text, lineStyle: one(LINE_STYLES), title: text }, ['price'])),
+  levelLooks: list(shape<IndicatorLevelLook>({ price: number, color: text, lineStyle: one(LINE_STYLES), width: number, title: text }, ['price'])),
   inputs: each(input),
   defaultStyle: shape<{ colors?: string[] }>({ colors: list(text) }, []),
   alertConditions: list(shape<IndicatorAlertCondition>({ key: text, title: text, message: text }, ['key', 'title'])),

@@ -638,12 +638,12 @@ export class FrameRenderer {
       c.save();
       c.strokeStyle = stroke.color;
       c.globalAlpha = stroke.alpha;
-      c.lineWidth = 1;
       c.setLineDash(stroke.dash);
       c.beginPath();
       for (const level of stroke.prices) {
         const y = Math.round(priceToY(level, viewport)) + 0.5;
-        hLine(c, chartRect.x, chartRect.x + chartRect.width, y);
+        // The line sets the pen's width as it is added, and lies on whole pixels at any width.
+        hLine(c, chartRect.x, chartRect.x + chartRect.width, y, stroke.width);
       }
       c.stroke();
       c.restore();

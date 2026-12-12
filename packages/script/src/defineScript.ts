@@ -124,6 +124,12 @@ export interface ShapeOptions extends ShiftOptions {
   text?: string;
   /** Their colour; unset: the chart's text colour, or one that reads on a label. */
   textColor?: string;
+  /**
+   * How large each mark is, in px across (drawn from 2 to 40), until the
+   * viewer sets a size of their own; unset: as wide as the bars allow. A
+   * label with words is as large as its words.
+   */
+  size?: number;
 }
 
 export interface ShapeHandle {
@@ -171,6 +177,8 @@ export interface HlineOptions {
   color?: string;
   /** Default `'dashed'`. Without a colour, in the axis colour, faint. */
   lineStyle?: LineStyle;
+  /** How wide it is drawn, in px (drawn from 1 to 10); default 1. */
+  width?: number;
   /** Its name: not drawn, and not shown in the indicator settings yet. */
   title?: string;
 }

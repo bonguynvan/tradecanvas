@@ -75,7 +75,7 @@ ALMA, `linreg`, the stochastic, MFI, OBV and `sar` give the values of the built-
 - `barcolor()` returns a handle: `.set(color)` paints that bar's candle, in a script drawn over the prices (`overlay: true`), on a chart of candles or OHLC bars.
 - `candles(title, { color })` draws candles of the script's own, in a pane or over the prices: `.set(open, high, low, close, color)` on each bar (Heikin-Ashi in a pane, a spread's candles). A bar where any of the four is not a number has none; the pane is fitted to the highs and the lows, and its value, in the legend and read by alerts, is the close. It takes `offset` and `last` as a plot does.
 - `plot(title, { offset: 26 })` draws a plot 26 bars on of the bars it is set on, past the last bar too (`-26`: 26 bars back; at most 500 either way). Its value at a bar, in the legend and read by alerts and other indicators, is then the one drawn there, and a fill between two plots goes with the first. `{ last: 20 }` draws only what the last 20 bars set. `shape` and `bgcolor` take both.
-- `shape(title, { text: 'Buy', textColor: '#fff' })` writes words by each mark; `shape: 'labelUp'` and `'labelDown'` are bubbles that hold them. `.set(true, color)` gives a bar's mark its own colour.
+- `shape(title, { text: 'Buy', textColor: '#fff' })` writes words by each mark; `shape: 'labelUp'` and `'labelDown'` are bubbles that hold them. `.set(true, color)` gives a bar's mark its own colour. `size: 16` draws each mark 16 px across (2 to 40), until the viewer sets a size of their own; without it a mark is as wide as the bars allow.
 - `shape(title, { position: 'top' })` marks the top or the bottom of the pane; in a pane of its own, `'aboveBar'` and `'belowBar'` are the top and the bottom.
 
 ## Labels, lines, boxes and tables
@@ -121,7 +121,7 @@ feed.on('bar', async (bar) => {
 
 ## Levels
 
-`hline(70, { color: '#ef4444', lineStyle: 'solid', title: 'Overbought' })` in `setup` draws a level across the pane in a colour and dash of its own; without a colour it is faint and dashed, as the chart's levels are. The title is not drawn.
+`hline(70, { color: '#ef4444', lineStyle: 'solid', width: 2, title: 'Overbought' })` in `setup` draws a level across the pane in a colour, a dash and a width of its own (1 to 10 px); without a colour it is faint and dashed, as the chart's levels are. The title is not drawn.
 
 ## Limits
 

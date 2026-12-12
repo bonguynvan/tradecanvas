@@ -81,10 +81,12 @@ interface Place {
 
 const isLabel = (shape: IndicatorMarkerShape): shape is LabelShape => shape === 'labelUp' || shape === 'labelDown';
 
-/** A mark's size: its style's, kept within reason, else as wide as the bars allow. */
-function markerSize(own: IndicatorPlotStyle | undefined, viewport: ViewportState): number {
-  const set = own?.size;
-  if (typeof set === 'number' && Number.isFinite(set)) return Math.min(MARKER_SIZE_RANGE[1], Math.max(MARKER_SIZE_RANGE[0], set));
+const isSize = (size: unknown): size is number => typeof size === 'number' && Number.isFinite(size);
+
+/** A mark's size: its style's, else the one its plot declares, kept within reason; with neither, as wide as the bars allow. */
+function markerSize(plot: IndicatorPlot, own: IndicatorPlotStyle | undefined, viewport: ViewportState): number {
+  const set = isSize(own?.size) ? own.size : plot.size;
+  if (isSize(set)) return Math.min(MARKER_SIZE_RANGE[1], Math.max(MARKER_SIZE_RANGE[0], set));
   return Math.max(MIN_MARKER_SIZE, Math.min(MARKER_SIZE, viewport.barWidth + viewport.barSpacing));
 }
 
@@ -293,7 +295,7 @@ export function drawnAsLabels(plot: IndicatorPlot, own: IndicatorPlotStyle | und
 /** A shape on each bar with a value, all of one colour in one path, and the plot's words by each; labels one at a time. */
 export function drawMarks(d: MarksDraw): void {
   const { ctx, words } = d;
-  const size = markerSize(d.own, d.viewport);
+  const size = markerSize(d.plot, d.own, d.viewport);
   const shape = d.own?.shape ?? d.plot.shape ?? 'dot';
   // Zoomed out, words would be a smear over the marks.
   const rows = d.plot.text && !isDenseSlots(d.viewport) ? d.plot.text.split('\n') : [];
