@@ -91,6 +91,18 @@ ALMA, `linreg`, the stochastic, MFI, OBV and `sar` give the values of the built-
 
 `alertCondition(title, { message })` in `setup` says a moment (`.set(true)` on the bars it holds). The widget's alert form lists it as "<name>: <title>", and an alert set on it fires as it turns true.
 
+`alert({ title, frequency })` in `setup` is an alert the script sends itself, in words of its own each time: `.send('RSI at ' + value.toFixed(1))` on a bar. It is sent once a bar, the first time the bar asks (`frequency: 'bar'`, unless set), only as the bar closes (`'close'`), or on each tick that asks (`'all'`). The bars loaded send none: an alert is of a tick, or of a bar that came or closed, after them, so bars loaded again say nothing twice. A run tells them: `run.alerts` is what the last `tick`, `next` or `update` sent, each `{ bar, time, message, title? }`, to read after each one and send on (a webhook, a chat, a push). A bar the script stops on sends nothing, words past 4,096 characters are cut, and a bar that sends more than 100 stops the script. A chart does not send them on yet: on one, use `alertCondition`.
+
+```ts
+// On a server: the script that draws on the chart, following a feed.
+const run = new ScriptRun(rsiAlert, { length: 14 }, { interval: '5m' })
+run.load(await history())
+feed.on('bar', async (bar) => {
+  run.update(bar)   // a tick of the live bar, or a new bar
+  for (const alert of run.alerts) await post(webhook, alert)
+})
+```
+
 ## Higher intervals
 
 `request.security('1h', () => { const avg = ta.sma(20); return (bar) => avg(bar.close); })` in `setup` gives a function to call on every bar: the value of that interval's bars, made of the chart's own (a resample of them, days cut on the exchange's clock). A bar reads the value of the last bar of the higher interval that closed before its own, which never changes after (`{ atClose: true }`: also on the chart's bar that closes it, once that bar has closed); with `{ live: true }`, the forming bar's as it was then, which repaints. Neither reads a bar after the chart's own. The value may be a number, or anything else a bar returns (a tuple, an object); it is NaN before the first.

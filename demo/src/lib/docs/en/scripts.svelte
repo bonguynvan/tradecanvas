@@ -201,6 +201,37 @@ run.output.plots[0].values`}</code></pre>
   const crossed = alertCondition('Fast crosses up', { message: 'EMA 9 crossed above EMA 21' })
   return (bar) => { crossed.set(cross(fast(bar.close), slow(bar.close))) }
 }`}</code></pre>
+<p>
+  <code>alert({'{'} title, frequency {'}'})</code> in <code>setup</code> is an alert the script sends itself, in
+  words of its own each time: <code>.send(message)</code> on a bar. It is sent once a bar, the first time the bar
+  asks (<code>frequency: 'bar'</code>, unless set), only as the bar closes (<code>'close'</code>), or on each tick
+  that asks (<code>'all'</code>). The bars loaded send none: an alert is of a tick, or of a bar that came or closed,
+  after them. A run without a chart tells them in <code>run.alerts</code>: what its last <code>tick</code>,
+  <code>next</code> or <code>update</code> sent, each with its bar, its time, its message and its title. A chart
+  does not send them on yet: on one, use <code>alertCondition</code>.
+</p>
+<pre><code>{`// On a server: the script that draws on the chart, following a feed.
+const rsiAlert = defineScript({
+  id: 'rsiAlert',
+  name: 'RSI alert',
+  inputs: { length: { default: 14, kind: 'int', min: 1 } },
+  setup({ inputs, plot, alert }) {
+    const rsi = ta.rsi(inputs.length)
+    const line = plot('RSI')
+    const over = alert({ title: 'Overbought', frequency: 'close' })
+    return (bar) => {
+      const value = line.set(rsi(bar.close))
+      if (value > 70) over.send('RSI closed at ' + value.toFixed(1))
+    }
+  },
+})
+
+const run = new ScriptRun(rsiAlert, { length: 14 }, { interval: '5m' })
+run.load(history)
+feed.on('bar', async (bar) => {
+  run.update(bar)   // a tick of the live bar, or a new bar
+  for (const alert of run.alerts) await post(webhook, alert)
+})`}</code></pre>
 
 <h2>Higher intervals and other symbols</h2>
 <p>

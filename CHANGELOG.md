@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- **Alerts a script sends itself** (`@tradecanvas/script`): `alert({ title, frequency })` in `setup` gives a handle whose `.send(message)` on a bar sends an alert in the script's own words: once a bar, the first time the bar asks (`'bar'`, unless set), only as the bar closes (`'close'`), or on each tick that asks (`'all'`). The bars loaded send none, so bars loaded again say nothing twice. `run.alerts` of a `ScriptRun` is what its last `tick`, `next` or `update` sent, each `{ bar, time, message, title? }`: a script that draws on a chart sends from a server too, following a feed. A bar the script stops on sends nothing, words past 4,096 characters are cut, and a bar that sends more than 100 stops the script. A chart does not send them on yet.
+
 ### Fixed
 
 - **Bars stay in time order, and states no longer outlive what they belong to** (`@tradecanvas/chart`, `@tradecanvas/core`, `@tradecanvas/commons`): `appendBar`, `appendBars` and `updateLastBar` place a bar by its time, as a stream's bar is placed: one at the last bar's time is that bar again, an older one is left out, where it broke the series' order. Give `updateLastBar` the forming bar at the time it opened: one stamped with each trade's time is now a new bar each time. `setData` given bars out of order puts them in order, one per time, the last given of a time kept. A stream switched to another symbol takes no bar or trade until the new history is in, where one from the old symbol could land on the new one. `setSymbol` takes back the last symbol's session phase. An alert that fired once stays done when its indicator is replaced. A `pricePrecision` outside 0 to 16, or not whole, is rounded into range, where it threw from every price written. A symbol a script names first on a streamed bar is asked for. An equity curve with a time no date can be no longer throws.

@@ -3,6 +3,7 @@ import type { ScriptArray, ScriptSeries, Var } from './state.js';
 import type { DrawingLimits, ScriptDrawings } from './drawings.js';
 import type { SecurityOptions, SecuritySetup } from './security.js';
 import type { LowerOptions } from './securityLower.js';
+import type { AlertHandle, AlertOptions } from './alerts.js';
 import type { LineStyle, TimeFrame } from '@tradecanvas/commons';
 
 export type ScriptInputValue = number | string | boolean;
@@ -238,6 +239,15 @@ export interface ScriptSetup<V> {
    * as it turns true. `.set(true)` on the bars it holds.
    */
   alertCondition(title: string, options?: AlertConditionOptions): AlertConditionHandle;
+  /**
+   * An alert the script sends itself, in words of its own for each
+   * (`.send('RSI at 71.2')` on a bar): once a bar unless `frequency` says
+   * `'close'` (only as the bar closes) or `'all'` (each tick that asks).
+   * The bars loaded send none: an alert is of a tick, or of a bar that came
+   * or closed, after them. A run tells them in its `alerts`
+   * (`ScriptRun`); a chart does not send them on yet.
+   */
+  alert(options?: AlertOptions): AlertHandle;
   /**
    * Labels, lines and boxes the script draws on its bars (`label()`,
    * `line()`, `box()`, `polyline()` through many points, `fill()` between
