@@ -76,12 +76,13 @@ export function pointAt(output: ScriptOutput, i: number): IndicatorValue | null 
   return null;
 }
 
-/** What is always on the bar itself: its candle's colour and the moments it says. */
+/** What only a bar of the chart has: its candle's colour, as moved on or back, and the moments it says. */
 function withBar(point: IndicatorValue, output: ScriptOutput, i: number): void {
   output.barColors.forEach((colors, k) => {
-    if (colors[i] === 0) return;
+    const from = sourceAt(output.barColorShifts[k], i, output.length);
+    if (from < 0 || colors[from] === 0) return;
     point[barColorKey(k)] = MARKED;
-    withColor(point, colorKey(barColorKey(k)), colors, i);
+    withColor(point, colorKey(barColorKey(k)), colors, from);
   });
   // A condition is 1 or 0 on every bar: an alert sees it turn true.
   output.alertConditions.forEach((condition, k) => {
@@ -89,13 +90,16 @@ function withBar(point: IndicatorValue, output: ScriptOutput, i: number): void {
   });
 }
 
-type Shifted = Pick<ScriptDeclarations, 'plots' | 'shapes' | 'candles' | 'backgrounds'>;
+type Shifted = Pick<ScriptDeclarations, 'plots' | 'shapes' | 'candles' | 'backgrounds' | 'barColorShifts'>;
 
-const shifts = (declared: Shifted): readonly ShiftDeclaration[] => [...declared.plots, ...declared.shapes, ...declared.candles, ...declared.backgrounds];
+/** What may be drawn past the last bar: a painted bar is not, there is no candle there. */
+const drawnOn = (declared: Shifted): readonly ShiftDeclaration[] => [...declared.plots, ...declared.shapes, ...declared.candles, ...declared.backgrounds];
+
+const shifts = (declared: Shifted): readonly ShiftDeclaration[] => [...drawnOn(declared), ...declared.barColorShifts];
 
 /** What is drawn past the last bar, the first a bar after it; undefined when nothing is drawn on. */
 export function aheadOf(output: ScriptOutput): (IndicatorValue | null)[] | undefined {
-  const most = shifts(output).reduce((far, shift) => Math.max(far, shift.offset ?? 0), 0);
+  const most = drawnOn(output).reduce((far, shift) => Math.max(far, shift.offset ?? 0), 0);
   if (most === 0) return undefined;
   return Array.from({ length: most }, (_, k) => pointAt(output, output.length + k));
 }
