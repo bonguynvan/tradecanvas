@@ -109,6 +109,16 @@ feed.on('bar', async (bar) => {
 })
 ```
 
+## Logs
+
+`log` in `setup` writes lines for whoever is writing the script: `log.info(message)`, `log.warning(message)` and `log.error(message)`, on a bar or in the setup itself. A run keeps each bar's lines as its last run wrote them: the live bar runs again on each tick, and what it writes then takes the place of what it wrote the tick before. The bars loaded write theirs too, and a bar that threw keeps what it wrote on the way. A run holds its latest 1,000 lines, each cut at 4,096 characters. Nothing is drawn of them.
+
+Read them in `run.logs`, each `{ bar, time, level, message }`, oldest first (a line of the setup has `bar: -1`, `SETUP_BAR`, and no time), or on a chart beside the errors, in the indicator's output, from a worker too:
+
+```ts
+const lines = chart.getIndicatorOutput(instanceId)?.meta?.logs ?? []
+```
+
 ## Higher intervals
 
 `request.security('1h', () => { const avg = ta.sma(20); return (bar) => avg(bar.close); })` in `setup` gives a function to call on every bar: the value of that interval's bars, made of the chart's own (a resample of them, days cut on the exchange's clock). A bar reads the value of the last bar of the higher interval that closed before its own, which never changes after (`{ atClose: true }`: also on the chart's bar that closes it, once that bar has closed); with `{ live: true }`, the forming bar's as it was then, which repaints. Neither reads a bar after the chart's own. The value may be a number, or anything else a bar returns (a tuple, an object); it is NaN before the first.

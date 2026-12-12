@@ -7,6 +7,7 @@ import { currentScope, inScope, type Scope } from './scope.js';
 import { arrayOf, keep, seriesOf } from './state.js';
 import { ScriptDrawings } from './drawings.js';
 import { ScriptAlerts, type ScriptAlert } from './alerts.js';
+import { ScriptLogs, type ScriptLog } from './logs.js';
 import { securityOf } from './security.js';
 import { symbolSecurityOf } from './securitySymbol.js';
 import { lowerSecurityOf } from './securityLower.js';
@@ -78,6 +79,8 @@ export class ScriptRun {
   private scope!: Scope;
   private outputs!: Outputs;
   private sent!: ScriptAlerts;
+  /** The lines the script wrote. */
+  private logged!: ScriptLogs;
   private onBar!: OnBar;
   private prices!: Record<Price, Column<Float64Array>>;
   private count = 0;
@@ -155,6 +158,15 @@ export class ScriptRun {
    */
   get alertsSentAt(): readonly number[] {
     return this.sent.memory;
+  }
+
+  /**
+   * The lines the script wrote (`log` in its setup), oldest first: each
+   * bar's as its last run said them, the setup's before them, the latest
+   * 1,000 of them. Those of a bar it stopped on are kept.
+   */
+  get logs(): readonly ScriptLog[] {
+    return this.logged.list;
   }
 
   /** Run all of `bars` from the start; the last one stays live. */
@@ -241,6 +253,8 @@ export class ScriptRun {
     // Not there before the first setup, which knows what a run before this one sent; after, a new setup's alerts know when the last one's sent.
     const sentBefore = (this.sent as ScriptAlerts | undefined)?.memory ?? this.options.alertsSentAt;
     this.sent = new ScriptAlerts(scope, (bar) => this.prices.time.get(bar), sentBefore);
+    const logged = new ScriptLogs(scope, (bar) => this.prices.time.get(bar));
+    this.logged = logged;
     this.count = 0;
     this.failures = [];
     this.haltedAt = -1;
@@ -263,6 +277,7 @@ export class ScriptRun {
       barcolor: (options) => this.outputs.barcolor(options),
       alertCondition: (title, options) => this.outputs.alertCondition(title, options),
       alert: (options) => this.sent.declare(options),
+      log: logged.logger,
       drawings: (limits) => this.outputs.addDrawings(new ScriptDrawings(currentScope('drawings'), limits)),
       request: {
         security: (interval, setup, options = {}) => {
@@ -317,6 +332,7 @@ export class ScriptRun {
       hline: (price, options) => this.outputs.hline(price, options),
       state: { var: keep, array: arrayOf, series: seriesOf },
     }));
+    logged.run();
     this.outputs.close();
     if (typeof this.onBar !== 'function') throw new Error(`script '${this.script.id}': setup must return what each bar runs`);
     this.declared = this.outputs.declarations(this.script.overlay === true);

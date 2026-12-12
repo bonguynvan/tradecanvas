@@ -11,6 +11,7 @@ import type { ScriptLimit } from '../limits.js';
 import { isSymbolName, MOST_LOWER_READS, MOST_SYMBOL_TEXT, MOST_SYMBOLS } from '../ScriptRun.js';
 import type { ScriptError } from '../outputs.js';
 import { MOST_ALERT_TIMES, MOST_ALERTS_A_BAR, type ScriptAlert } from '../alerts.js';
+import { LOG_LEVELS, MOST_LOG_TEXT, MOST_LOGS, SETUP_BAR, type LogLevel, type ScriptLog } from '../logs.js';
 import type { FailedResponse, PatchResponse } from './messages.js';
 
 /**
@@ -270,6 +271,21 @@ function scriptAlert(value: unknown, at: string, bars: number): ScriptAlert {
   };
 }
 
+/** The first bar a patch's lines are of: one the run holds, or the setup. */
+function firstLogged(value: unknown, at: string, bars: number): number {
+  return value === SETUP_BAR ? SETUP_BAR : count(value, at, Math.max(0, bars - 1));
+}
+
+/** A line the script wrote: of a bar from `first` on that the run holds, or of its setup when the setup's are sent, its words cut. */
+function scriptLog(value: unknown, at: string, first: number, bars: number): ScriptLog {
+  const from = record(value, at);
+  const ofSetup = first === SETUP_BAR && from.bar === SETUP_BAR;
+  const bar = ofSetup ? SETUP_BAR : count(from.bar, `${at}.bar`, bars - 1);
+  if (bar < first) refuse(`${at}.bar`, `a bar from ${first} on`);
+  const level = LOG_LEVELS.includes(from.level as LogLevel) ? (from.level as LogLevel) : refuse(`${at}.level`, "'info', 'warning' or 'error'");
+  return { bar, time: ofSetup ? Number.NaN : finite(from.time, `${at}.time`), level, message: (textual(from.message) ?? '').slice(0, MOST_LOG_TEXT) };
+}
+
 /** When each alert last sent: a time, or NaN for none; what is no number is none. */
 function alertTimes(value: unknown, at: string): number[] {
   return list(value, at, MOST_ALERT_TIMES).map((time) => (typeof time === 'number' ? time : Number.NaN));
@@ -311,6 +327,11 @@ export function readRunAnswer(value: unknown, awaited: Awaited): PatchResponse |
   if (from.ahead !== undefined) patch.ahead = list(from.ahead, 'it.ahead', MOST_AHEAD).map((p, i) => barPoint(p, `it.ahead[${i}]`));
   if (from.alerts !== undefined) patch.alerts = list(from.alerts, 'it.alerts', MOST_ALERTS).map((a, i) => scriptAlert(a, `it.alerts[${i}]`, awaited.bars));
   if (from.alertsSentAt !== undefined) patch.alertsSentAt = alertTimes(from.alertsSentAt, 'it.alertsSentAt');
+  if (from.logs !== undefined || from.logsFrom !== undefined) {
+    const first = firstLogged(from.logsFrom, 'it.logsFrom', awaited.bars);
+    patch.logsFrom = first;
+    patch.logs = list(from.logs, 'it.logs', MOST_LOGS).map((l, i) => scriptLog(l, `it.logs[${i}]`, first, awaited.bars));
+  }
   if (from.symbols !== undefined) patch.symbols = list(from.symbols, 'it.symbols', MOST_SYMBOLS).map((s, i) => symbolName(s, `it.symbols[${i}]`));
   if (from.intervals !== undefined) patch.intervals = list(from.intervals, 'it.intervals', MOST_LOWER_READS).map((r, i) => intervalRead(r, `it.intervals[${i}]`));
   return patch;
