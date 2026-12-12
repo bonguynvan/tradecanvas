@@ -1043,7 +1043,11 @@ shades the pane behind each bar that has a value. To colour bar by bar,
 return a line of colour indexes and name it in the plot's `colorBy`
 (`{ key: 'avg', title: 'Avg', color: 0, colorBy: 'avgColor' }`): bar `i` is
 drawn in `style.colors[avgColor[i]]`, a bar without one in `color`.
-`kind: 'area'` shades a line down to zero (or to the pane's edge); `kind:
+`kind: 'area'` shades a line down to zero (or to the pane's edge), and a
+histogram's columns grow from zero: `base: 50` on either is the value in its
+place, which a histogram's pane keeps in view. `join: true` draws a line
+through a plot of `kind: 'dots'`, and `trackPrice: true` a dotted line across
+the pane at a plot's last value. `kind:
 'barColor'` paints the candles or OHLC bars it has a value at, in its colour;
 `kind: 'candles'` draws a candle a bar from four fields, `key` the close and
 `candle: { open, high, low }` the rest (`{ key: 'haClose', title: 'HA', color:

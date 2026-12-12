@@ -1,6 +1,6 @@
 import type { IndicatorDescriptor, IndicatorValue, OverlayScale } from '@tradecanvas/commons';
 import { TC_SERIES_COLORS } from '@tradecanvas/commons';
-import { drawnKeys, hasHistogram, paneLogRange, paneValueRange, plotColor, plotShown, valuePlots } from './plots.js';
+import { drawnKeys, paneLogRange, paneValueRange, plotBases, plotColor, plotShown, valuePlots } from './plots.js';
 import type { IndicatorInstance } from './indicatorInstance.js';
 
 // What the engine reads off its instances for drawing: whether one shows,
@@ -64,7 +64,7 @@ export function paneRange(members: readonly IndicatorInstance[], from: number, t
       keys: shownKeys(instance, false),
       scale: descriptor.scale,
       levels: instance.config.levels ?? descriptor.levels,
-      zero: hasHistogram(descriptor.plots),
+      keep: plotBases(descriptor.plots),
     };
     const own = log ? paneLogRange(instance.output, from, to, options) : paneValueRange(instance.output, from, to, options);
     if (own === false) return null; // a value at or below zero: no log scale
