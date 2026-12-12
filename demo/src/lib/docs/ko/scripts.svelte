@@ -130,8 +130,9 @@ run.output.plots[0].values`}</code></pre>
   <li><code>fill(plotA, plotB, {'{'} color {'}'})</code>는 두 플롯 사이를 칠하고, <code>.set(color)</code>는 봉 하나의 구간에 색을 줍니다.</li>
   <li><code>bgcolor()</code>는 봉 뒤의 패널을 캔들과 레벨 뒤에 칠합니다.</li>
   <li><code>plot(title, {'{'} kind: 'area' {'}'})</code>는 선 아래에서 0까지의 공간을 칠합니다.</li>
-  <li><code>barcolor()</code>는 가격 위에 그리는 스크립트에서, 캔들이나 OHLC 봉 차트의 봉을 칠합니다.</li>
-  <li><code>hline(70, {'{'} color: '#ef4444', lineStyle: 'solid' {'}'})</code>는 자체 색과 선 종류로 레벨을 그립니다. 없으면 흐린 점선입니다.</li>
+  <li><code>shape(title, {'{'} text: 'Buy' {'}'})</code>는 각 표시 옆에 글자를 씁니다. <code>shape: 'labelUp'</code>과 <code>'labelDown'</code>은 그 글자를 담는 말풍선입니다. <code>.set(true, color)</code>는 한 봉의 표시에 따로 색을 줍니다. <code>size: 16</code>은 사용자가 직접 크기를 정하기 전까지 각 표시를 16 px 너비로(2에서 40까지) 그립니다. 없으면 표시의 너비는 봉이 허용하는 만큼입니다.</li>
+  <li><code>barcolor()</code>는 가격 위에 그리는 스크립트에서, 캔들이나 OHLC 봉 차트의 봉을 칠합니다. <code>barcolor({'{'} offset: -2 {'}'})</code>는 칠하라고 한 봉에서 두 봉 이전의 봉을 칠하고(마지막 봉 이후의 봉은 캔들이 없으므로 칠하지 않습니다), <code>last: 20</code>은 마지막 20개 봉이 칠하라고 한 것만 칠합니다.</li>
+  <li><code>hline(70, {'{'} color: '#ef4444', lineStyle: 'solid', width: 2 {'}'})</code>는 자체 색, 선 종류, 두께(1에서 10 px까지)로 레벨을 그립니다. 없으면 흐린 점선이고 두께는 1픽셀입니다.</li>
 </ul>
 <pre><code>{`setup({ plot, fill, bgcolor, hline }) {
   const rsi = ta.rsi(14)
@@ -174,6 +175,87 @@ run.output.plots[0].values`}</code></pre>
   const crossed = alertCondition('Fast crosses up', { message: 'EMA 9 crossed above EMA 21' })
   return (bar) => { crossed.set(cross(fast(bar.close), slow(bar.close))) }
 }`}</code></pre>
+<p>
+  <code>setup</code> 안의 <code>alert({'{'} title, frequency {'}'})</code>는 스크립트가 직접 보내는 알림으로, 보낼 때마다
+  스크립트가 정한 문구를 씁니다: 봉에서 <code>.send(message)</code>를 호출합니다. 알림은 봉마다 한 번, 그 봉이 처음 요청할 때
+  보내지거나(따로 정하지 않으면 <code>frequency: 'bar'</code>), 봉이 마감될 때만 보내지거나(<code>'close'</code>), 요청하는
+  틱마다 보내집니다(<code>'all'</code>). 불러온 봉은 알림을 보내지 않습니다: 알림은 그 뒤에 온 틱이나, 그 뒤에 새로 오거나 마감된
+  봉의 것입니다. 차트 없이 실행하면 <code>run.alerts</code>로 알려 줍니다: 마지막 <code>tick</code>,
+  <code>next</code> 또는 <code>update</code>가 보낸 알림이며, 각각 봉, 시간, 메시지, 제목이 들어 있습니다.
+</p>
+<p>
+  차트에서는 알림을 보낸 봉의 실행이 끝나면 각 알림을 <code>indicatorAlert</code> 이벤트로 전하며, 워커에서 실행해도
+  마찬가지입니다. <code>ChartWidget</code>은 이를 토스트로 보여 줍니다(알림 소리나 데스크톱 알림이 켜져 있으면 그것으로도
+  전합니다). <code>alerts</code> 기능이 꺼져 있을 때, 리플레이 중일 때, 그리고 렌코처럼 봉이 시장 자체의 봉이 아닌 차트
+  유형에서는 차트가 알림을 전하지 않습니다. 스크립트를 다시 계산해도(새 테마, 다른 입력) 봉마다 한 번 보내는 알림이 실시간 봉에서
+  두 번 보내지지 않습니다. 여러 봉이 한꺼번에 오면(재연결이나 백필의 봉) 마지막 두 봉만 알림을 전합니다. 차트가 스크립트를 다시
+  계산하는 틱, 예를 들어 스크립트가 읽는 다른 종목의 새 봉과 함께 오는 틱은 알림을 보내지 않습니다. 한꺼번에 여러 알림을 전할 때
+  토스트는 마지막 것을 보여 주고, 처음 세 개가 소리를 내거나 데스크톱 알림을 띄웁니다.
+</p>
+<pre><code>{`chart.on('indicatorAlert', ({ payload }) => {
+  // { instanceId, id, name, time, message, title?, symbol?, timeframe? }
+  notify(payload.name + ': ' + payload.message)
+})`}</code></pre>
+<pre><code>{`// On a server: the script that draws on the chart, following a feed.
+const rsiAlert = defineScript({
+  id: 'rsiAlert',
+  name: 'RSI alert',
+  inputs: { length: { default: 14, kind: 'int', min: 1 } },
+  setup({ inputs, plot, alert }) {
+    const rsi = ta.rsi(inputs.length)
+    const line = plot('RSI')
+    const over = alert({ title: 'Overbought', frequency: 'close' })
+    return (bar) => {
+      const value = line.set(rsi(bar.close))
+      if (value > 70) over.send('RSI closed at ' + value.toFixed(1))
+    }
+  },
+})
+
+const run = new ScriptRun(rsiAlert, { length: 14 }, { interval: '5m' })
+run.load(history)
+feed.on('bar', async (bar) => {
+  run.update(bar)   // a tick of the live bar, or a new bar
+  for (const alert of run.alerts) await post(webhook, alert)
+})`}</code></pre>
+
+<h2>로그</h2>
+<p>
+  <code>setup</code> 안의 <code>log</code>는 스크립트를 작성하는 사람을 위한 줄을 씁니다:
+  <code>log.info(message)</code>, <code>log.warning(message)</code>, <code>log.error(message)</code>를 봉에서나
+  setup 자체에서 호출합니다. 실행은 각 봉의 줄을 그 봉의 마지막 실행이 쓴 대로 유지합니다: 실시간 봉은 틱마다 다시 실행되고,
+  그때 쓴 줄이 직전 틱에서 쓴 줄을 대신하므로, 줄이 틱마다 하나씩 쌓이지 않습니다. 불러온 봉도 줄을 쓰고, 예외를 던진 봉은
+  그때까지 쓴 줄을 유지합니다. 실행은 최근 1,000줄을 보관하며, 각 줄은 4,096자에서 잘립니다. 이 줄들로는 아무것도 그리지 않습니다.
+</p>
+<p>
+  <code>run.logs</code>에서 읽습니다. 각각 <code>{'{'} bar, time, level, message {'}'}</code>이며 오래된 것부터 나옵니다.
+  setup의 줄은 <code>bar: -1</code>(<code>SETUP_BAR</code>)이고 시간이 없습니다. 차트에서는 지표의 출력에 오류와 나란히
+  <code>meta.logs</code>로 들어 있으며, 워커에서 실행해도 마찬가지입니다: 차트가 그려진 뒤나 틱 뒤에 읽어서, 스크립트를 작성하는
+  곳에 보여 주세요.
+</p>
+<pre><code>{`const crosses = defineScript({
+  id: 'crosses',
+  name: 'Crosses',
+  overlay: true,
+  inputs: { fast: { default: 9, kind: 'int', min: 1 }, slow: { default: 21, kind: 'int', min: 1 } },
+  setup({ inputs, plot, state, log }) {
+    if (inputs.fast >= inputs.slow) log.warning('fast is not shorter than slow')
+    const fast = ta.ema(inputs.fast)
+    const slow = ta.ema(inputs.slow)
+    const line = plot('Fast')
+    const above = state.var(false)
+    return (bar) => {
+      const f = line.set(fast(bar.close))
+      const s = slow(bar.close)
+      if (f > s !== above.value) log.info((f > s ? 'up' : 'down') + ' at ' + bar.close)
+      above.value = f > s
+    }
+  },
+})
+
+const id = chart.addIndicator('crosses')
+const lines = chart.getIndicatorOutput(id)?.meta?.logs ?? []
+// [{ bar: 212, time: 1767262800000, level: 'info', message: 'up at 101.4' }, …]`}</code></pre>
 
 <h2>상위 시간 단위</h2>
 <p>

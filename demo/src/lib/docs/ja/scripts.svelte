@@ -130,8 +130,9 @@ run.output.plots[0].values`}</code></pre>
   <li><code>fill(plotA, plotB, {'{'} color {'}'})</code> は 2 本のプロットの間を塗ります。<code>.set(color)</code> は 1 本のバーの区間に色を付けます。</li>
   <li><code>bgcolor()</code> は、ローソク足とレベルの後ろで、バーの背後のペインを塗ります。</li>
   <li><code>plot(title, {'{'} kind: 'area' {'}'})</code> は線の下から 0 までを塗ります。</li>
-  <li><code>barcolor()</code> は、価格の上に描くスクリプトで、ローソク足または OHLC バーのチャートのバーの色を変えます。</li>
-  <li><code>hline(70, {'{'} color: '#ef4444', lineStyle: 'solid' {'}'})</code> は独自の色と線種でレベルを描きます。指定しなければ薄い破線です。</li>
+  <li><code>shape(title, {'{'} text: 'Buy' {'}'})</code> は各印のそばに文字を書きます。<code>shape: 'labelUp'</code> と <code>'labelDown'</code> は文字を中に入れる吹き出しです。<code>.set(true, color)</code> はバーの印に独自の色を付けます。<code>size: 16</code> は各印を幅 16 px（2〜40）で描き、閲覧者が独自のサイズを設定するまでこの値が使われます。指定しなければ、印はバーの間隔に収まる幅になります。</li>
+  <li><code>barcolor()</code> は、価格の上に描くスクリプトで、ローソク足または OHLC バーのチャートのバーの色を変えます。<code>barcolor({'{'} offset: -2 {'}'})</code> は、それを設定したバーの 2 本前のバーの色を変え（最後のバーより先のバーにはローソク足がないので、色は付きません）、<code>last: 20</code> は最後の 20 本のバーが設定した分だけ色を変えます。</li>
+  <li><code>hline(70, {'{'} color: '#ef4444', lineStyle: 'solid', width: 2 {'}'})</code> は独自の色、線種、太さ（1〜10 px）でレベルを描きます。指定しなければ薄い破線で、太さは 1 ピクセルです。</li>
 </ul>
 <pre><code>{`setup({ plot, fill, bgcolor, hline }) {
   const rsi = ta.rsi(14)
@@ -174,6 +175,88 @@ run.output.plots[0].values`}</code></pre>
   const crossed = alertCondition('Fast crosses up', { message: 'EMA 9 crossed above EMA 21' })
   return (bar) => { crossed.set(cross(fast(bar.close), slow(bar.close))) }
 }`}</code></pre>
+<p>
+  <code>setup</code> の中の <code>alert({'{'} title, frequency {'}'})</code> は、スクリプトが自分で送るアラートで、
+  文面は毎回スクリプトが決めます：バーの中で <code>.send(message)</code> を呼びます。送られるのは、1 本のバーにつき 1 回、
+  そのバーが最初に求めたとき（指定しなければ <code>frequency: 'bar'</code>）、バーが確定するときだけ（<code>'close'</code>）、
+  または求めたティックごと（<code>'all'</code>）です。読み込んだバーは何も送りません：アラートは、その後に来たティック、
+  またはその後に来たか確定したバーのものです。チャートなしの実行は <code>run.alerts</code> でそれを伝えます：最後の
+  <code>tick</code>、<code>next</code>、<code>update</code> が送ったもので、それぞれにバー、時刻、メッセージ、タイトルがあります。
+</p>
+<p>
+  チャートでは、それぞれのアラートは、送ったバーの実行が終わると <code>indicatorAlert</code> イベントで伝えられます。
+  ワーカーからでも同じです。<code>ChartWidget</code> はそれをトーストで知らせます（アラートの音や通知が有効なら、それらでも）。
+  <code>alerts</code> 機能がオフのとき、リプレイ中、そして練行足のようにバーが市場そのもののバーではないチャートタイプでは、
+  チャートは何も伝えません。再計算されたスクリプト（新しいテーマ、別の入力）は、ライブのバーについて、1 本のバーにつき 1 回の
+  アラートを 2 度送ることはありません。多くのバーが一度に来たとき（再接続やバックフィルの分）は、最後の 2 本だけが自分の
+  アラートを伝えます。チャートがスクリプトを再計算するティック（スクリプトが読む他のシンボルの新しいバーと一緒に来るものなど）は
+  何も送りません。一度に多くが伝えられたときは、トーストは最後のものを表示し、音や通知は最初の 3 つだけです。
+</p>
+<pre><code>{`chart.on('indicatorAlert', ({ payload }) => {
+  // { instanceId, id, name, time, message, title?, symbol?, timeframe? }
+  notify(payload.name + ': ' + payload.message)
+})`}</code></pre>
+<pre><code>{`// On a server: the script that draws on the chart, following a feed.
+const rsiAlert = defineScript({
+  id: 'rsiAlert',
+  name: 'RSI alert',
+  inputs: { length: { default: 14, kind: 'int', min: 1 } },
+  setup({ inputs, plot, alert }) {
+    const rsi = ta.rsi(inputs.length)
+    const line = plot('RSI')
+    const over = alert({ title: 'Overbought', frequency: 'close' })
+    return (bar) => {
+      const value = line.set(rsi(bar.close))
+      if (value > 70) over.send('RSI closed at ' + value.toFixed(1))
+    }
+  },
+})
+
+const run = new ScriptRun(rsiAlert, { length: 14 }, { interval: '5m' })
+run.load(history)
+feed.on('bar', async (bar) => {
+  run.update(bar)   // a tick of the live bar, or a new bar
+  for (const alert of run.alerts) await post(webhook, alert)
+})`}</code></pre>
+
+<h2>ログ</h2>
+<p>
+  <code>setup</code> の中の <code>log</code> は、スクリプトを書いている人のための行を書き出します：
+  <code>log.info(message)</code>、<code>log.warning(message)</code>、<code>log.error(message)</code> を、バーの中でも
+  setup 自体の中でも呼べます。実行は、各バーの行を、そのバーの最後の実行が書いたとおりに保持します：ライブのバーはティックごとに
+  再実行され、そのとき書いたものが前のティックで書いたものと置き換わるので、同じ行がティックごとに増えることはありません。
+  読み込んだバーも自分の行を書き、例外を投げたバーはそこまでに書いたものを保持します。実行が保持するのは最新の 1,000 行で、
+  各行は 4,096 文字で切られます。ログはチャートには何も描かれません。
+</p>
+<p>
+  行は <code>run.logs</code> で読めます。それぞれ <code>{'{'} bar, time, level, message {'}'}</code> で、古い順に並びます。
+  setup の行は <code>bar: -1</code>（<code>SETUP_BAR</code>）で、時刻はありません。チャートでは、インジケーターの出力の中、
+  エラーの隣の <code>meta.logs</code> にあり、ワーカーからでも同じです：チャートが描画した後、またはティックの後に読み、
+  スクリプトを書く場所に表示してください。
+</p>
+<pre><code>{`const crosses = defineScript({
+  id: 'crosses',
+  name: 'Crosses',
+  overlay: true,
+  inputs: { fast: { default: 9, kind: 'int', min: 1 }, slow: { default: 21, kind: 'int', min: 1 } },
+  setup({ inputs, plot, state, log }) {
+    if (inputs.fast >= inputs.slow) log.warning('fast is not shorter than slow')
+    const fast = ta.ema(inputs.fast)
+    const slow = ta.ema(inputs.slow)
+    const line = plot('Fast')
+    const above = state.var(false)
+    return (bar) => {
+      const f = line.set(fast(bar.close))
+      const s = slow(bar.close)
+      if (f > s !== above.value) log.info((f > s ? 'up' : 'down') + ' at ' + bar.close)
+      above.value = f > s
+    }
+  },
+})
+
+const id = chart.addIndicator('crosses')
+const lines = chart.getIndicatorOutput(id)?.meta?.logs ?? []
+// [{ bar: 212, time: 1767262800000, level: 'info', message: 'up at 101.4' }, …]`}</code></pre>
 
 <h2>上位の時間足</h2>
 <p>
