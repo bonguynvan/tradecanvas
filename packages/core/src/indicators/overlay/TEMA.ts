@@ -1,49 +1,32 @@
-import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorOutput, IndicatorValue } from '@tradecanvas/commons';
-import { IndicatorBase } from '../IndicatorBase.js';
-import { IndicatorValueMap } from '../IndicatorValueMap.js';
+import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorValue } from '@tradecanvas/commons';
+import { RunningIndicator } from '../RunningIndicator.js';
 import { getIntParam } from '../params.js';
 
-/** EMA of a dense (gap-free) value array — null for the first `period - 1` entries. */
-function emaArray(values: number[], period: number): (number | null)[] {
-  const multiplier = 2 / (period + 1);
-  const out: (number | null)[] = new Array(values.length).fill(null);
-  let ema = 0;
-  let sum = 0;
-  for (let i = 0; i < values.length; i++) {
-    if (i < period - 1) {
-      sum += values[i];
-      continue;
-    }
-    if (i === period - 1) {
-      ema = (sum + values[i]) / period;
-    } else {
-      ema = (values[i] - ema) * multiplier + ema;
-    }
-    out[i] = ema;
-  }
-  return out;
+/** One pass of the average: how many values it has taken, their sum till it has `period` of them, then its value. */
+interface Pass {
+  taken: number;
+  sum: number;
+  ema: number;
 }
 
-/** Re-index an EMA pass's compacted output back onto the original bar indices. */
-function expand(compact: (number | null)[], originalIndex: number[], length: number): (number | null)[] {
-  const out: (number | null)[] = new Array(length).fill(null);
-  for (let i = 0; i < compact.length; i++) {
-    if (compact[i] !== null) out[originalIndex[i]] = compact[i];
-  }
-  return out;
+/** The three passes, each the average of the one before. */
+interface Passes {
+  first: Pass;
+  second: Pass;
+  third: Pass;
 }
 
-/** Drop nulls from a value array, keeping a parallel array of their original indices. */
-function compact(values: (number | null)[]): { values: number[]; indices: number[] } {
-  const out: number[] = [];
-  const indices: number[] = [];
-  for (let i = 0; i < values.length; i++) {
-    if (values[i] !== null) {
-      out.push(values[i] as number);
-      indices.push(i);
-    }
+const pass = (): Pass => ({ taken: 0, sum: 0, ema: 0 });
+
+/** `state` moved on by `v`: none for its first `period - 1` values, their average at the next, then an EMA. */
+function next(state: Pass, v: number, period: number): number | null {
+  const at = state.taken++;
+  if (at < period - 1) {
+    state.sum += v;
+    return null;
   }
-  return { values: out, indices };
+  state.ema = at === period - 1 ? (state.sum + v) / period : (v - state.ema) * (2 / (period + 1)) + state.ema;
+  return state.ema;
 }
 
 /**
@@ -52,7 +35,7 @@ function compact(values: (number | null)[]): { values: number[]; indices: number
  * EMA with far less lag than its name suggests (the triple-smoothing formula
  * cancels most of the lag a naive EMA-of-EMA-of-EMA would add).
  */
-export class TEMAIndicator extends IndicatorBase {
+export class TEMAIndicator extends RunningIndicator<Passes, number> {
   descriptor: IndicatorDescriptor = {
     id: 'tema',
     name: 'Triple EMA',
@@ -63,29 +46,19 @@ export class TEMAIndicator extends IndicatorBase {
     plots: [{ key: 'value', title: 'TEMA', color: 0 }],
   };
 
-  calculate(data: DataSeries, config: IndicatorConfig): IndicatorOutput {
-    const period = getIntParam(config, 'period', 20, 1);
-    const values = new IndicatorValueMap();
-    const series: (IndicatorValue | null)[] = new Array(data.length).fill(null);
+  protected settings(config: IndicatorConfig): number {
+    return getIntParam(config, 'period', 20, 1);
+  }
 
-    const closes = data.map((b) => b.close);
-    const ema1 = emaArray(closes, period);
+  protected begin(): Passes {
+    return { first: pass(), second: pass(), third: pass() };
+  }
 
-    const pass2 = compact(ema1);
-    const ema2 = expand(emaArray(pass2.values, period), pass2.indices, data.length);
-
-    const pass3 = compact(ema2);
-    const ema3 = expand(emaArray(pass3.values, period), pass3.indices, data.length);
-
-    for (let i = 0; i < data.length; i++) {
-      const e1 = ema1[i];
-      const e2 = ema2[i];
-      const e3 = ema3[i];
-      if (e1 === null || e2 === null || e3 === null) continue;
-      const val: IndicatorValue = { value: 3 * e1 - 3 * e2 + e3 };
-      values.set(data[i].time, val);
-      series[i] = val;
-    }
-    return { values, series };
+  protected step(state: Passes, data: DataSeries, i: number, period: number): IndicatorValue | null {
+    // Each pass takes the values the one before it has: its first comes `period - 1` bars after that one's.
+    const e1 = next(state.first, data[i].close, period);
+    const e2 = e1 === null ? null : next(state.second, e1, period);
+    const e3 = e2 === null ? null : next(state.third, e2, period);
+    return e1 === null || e2 === null || e3 === null ? null : { value: 3 * e1 - 3 * e2 + e3 };
   }
 }

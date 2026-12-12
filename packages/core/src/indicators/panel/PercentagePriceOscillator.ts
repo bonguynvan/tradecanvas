@@ -1,7 +1,41 @@
 import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorOutput, IndicatorValue } from '@tradecanvas/commons';
-import { IndicatorBase } from '../IndicatorBase.js';
-import { IndicatorValueMap } from '../IndicatorValueMap.js';
+import { RunningIndicator } from '../RunningIndicator.js';
 import { getIntParam } from '../params.js';
+
+/** An average as it starts: the sum and the count of its first values, then its value. */
+interface Average {
+  value: number | undefined;
+  sum: number;
+  count: number;
+}
+
+interface Averages {
+  fast: Average;
+  slow: Average;
+  signal: Average;
+}
+
+interface Settings {
+  fast: number;
+  slow: number;
+  signal: number;
+}
+
+const average = (): Average => ({ value: undefined, sum: 0, count: 0 });
+
+/** `state` moved on by `v`: none till it has `period` values, their average then, an EMA after; a gap leaves it as it is. */
+function next(state: Average, v: number | undefined, period: number): number | undefined {
+  if (v === undefined) return undefined;
+  if (state.value === undefined) {
+    state.sum += v;
+    state.count++;
+    if (state.count === period) state.value = state.sum / period;
+    return state.value;
+  }
+  const k = 2 / (period + 1);
+  state.value = v * k + state.value * (1 - k);
+  return state.value;
+}
 
 /**
  * Percentage Price Oscillator (PPO) — MACD expressed in percentage terms, so it
@@ -10,7 +44,7 @@ import { getIntParam } from '../params.js';
  * PPO = (EMA(fast) − EMA(slow)) / EMA(slow) · 100
  * Signal = EMA(PPO, signal);  Histogram = PPO − Signal.
  */
-export class PercentagePriceOscillatorIndicator extends IndicatorBase {
+export class PercentagePriceOscillatorIndicator extends RunningIndicator<Averages, Settings> {
   descriptor: IndicatorDescriptor = {
     id: 'ppo',
     name: 'Percentage Price Oscillator',
@@ -26,62 +60,27 @@ export class PercentagePriceOscillatorIndicator extends IndicatorBase {
     levels: [0],
   };
 
-  calculate(data: DataSeries, config: IndicatorConfig): IndicatorOutput {
-    const fastP = getIntParam(config, 'fast', 12, 1);
-    const slowP = getIntParam(config, 'slow', 26, 1);
-    const signalP = getIntParam(config, 'signal', 9, 1);
-    const values = new IndicatorValueMap();
-    const series: (IndicatorValue | null)[] = new Array(data.length).fill(null);
-    const n = data.length;
-    if (n <= slowP) return { values, series };
-
-    const closes = data.map((b) => b.close);
-    const emaFast = ema(closes, fastP);
-    const emaSlow = ema(closes, slowP);
-
-    const ppo: (number | undefined)[] = new Array(n).fill(undefined);
-    for (let i = 0; i < n; i++) {
-      if (emaFast[i] === undefined || emaSlow[i] === undefined || emaSlow[i] === 0) continue;
-      ppo[i] = ((emaFast[i]! - emaSlow[i]!) / emaSlow[i]!) * 100;
-    }
-
-    const signal = ema(ppo, signalP);
-
-    for (let i = 0; i < n; i++) {
-      if (ppo[i] === undefined) continue;
-      const val: IndicatorValue = { value: ppo[i] };
-      if (signal[i] !== undefined) {
-        val.signal = signal[i];
-        val.hist = ppo[i]! - signal[i]!;
-      }
-      values.set(data[i].time, val);
-      series[i] = val;
-    }
-    return { values, series };
+  protected settings(config: IndicatorConfig): Settings {
+    return { fast: getIntParam(config, 'fast', 12, 1), slow: getIntParam(config, 'slow', 26, 1), signal: getIntParam(config, 'signal', 9, 1) };
   }
-}
 
-function ema(src: (number | undefined)[], period: number): (number | undefined)[] {
-  const n = src.length;
-  const out: (number | undefined)[] = new Array(n).fill(undefined);
-  const k = 2 / (period + 1);
-  let prev: number | undefined;
-  let seedSum = 0;
-  let seedCount = 0;
-  for (let i = 0; i < n; i++) {
-    const v = src[i];
-    if (v === undefined) continue;
-    if (prev === undefined) {
-      seedSum += v;
-      seedCount++;
-      if (seedCount === period) {
-        prev = seedSum / period;
-        out[i] = prev;
-      }
-    } else {
-      prev = v * k + prev * (1 - k);
-      out[i] = prev;
-    }
+  protected begin(): Averages {
+    return { fast: average(), slow: average(), signal: average() };
   }
-  return out;
+
+  protected step(state: Averages, data: DataSeries, i: number, settings: Settings): IndicatorValue | null {
+    const fast = next(state.fast, data[i].close, settings.fast);
+    const slow = next(state.slow, data[i].close, settings.slow);
+    const ppo = fast === undefined || slow === undefined || slow === 0 ? undefined : ((fast - slow) / slow) * 100;
+    const signal = next(state.signal, ppo, settings.signal);
+    // No point at all till there is a bar past the slow length: the first then comes with the bar before it.
+    if (ppo === undefined || data.length <= settings.slow) return null;
+    return signal === undefined ? { value: ppo } : { value: ppo, signal, hist: ppo - signal };
+  }
+
+  update(data: DataSeries, config: IndicatorConfig, prev: IndicatorOutput, from: number): IndicatorOutput | null {
+    // The bar that takes the series past the slow length gives the bar before it a point too.
+    const had = prev.series?.length ?? 0;
+    return had > this.settings(config).slow ? super.update(data, config, prev, from) : null;
+  }
 }

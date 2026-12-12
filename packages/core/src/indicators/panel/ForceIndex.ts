@@ -1,7 +1,11 @@
-import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorOutput, IndicatorValue } from '@tradecanvas/commons';
-import { IndicatorBase } from '../IndicatorBase.js';
-import { IndicatorValueMap } from '../IndicatorValueMap.js';
+import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorValue } from '@tradecanvas/commons';
+import { RunningIndicator } from '../RunningIndicator.js';
 import { getIntParam } from '../params.js';
+
+/** The average so far; none before the second bar. */
+interface Average {
+  ema: number | undefined;
+}
 
 /**
  * Elder's Force Index — combines price direction, extent, and volume into a
@@ -9,7 +13,7 @@ import { getIntParam } from '../params.js';
  * then EMA-smoothed (default 13). Above zero = bulls in control, below = bears;
  * the magnitude reflects conviction. Zero-line reference, auto-scaled.
  */
-export class ForceIndexIndicator extends IndicatorBase {
+export class ForceIndexIndicator extends RunningIndicator<Average, number> {
   descriptor: IndicatorDescriptor = {
     id: 'fi',
     name: 'Force Index',
@@ -21,24 +25,20 @@ export class ForceIndexIndicator extends IndicatorBase {
     levels: [0],
   };
 
-  calculate(data: DataSeries, config: IndicatorConfig): IndicatorOutput {
-    const period = getIntParam(config, 'period', 13, 1);
-    const values = new IndicatorValueMap();
-    const series: (IndicatorValue | null)[] = new Array(data.length).fill(null);
-    if (data.length < 2) return { values, series };
+  protected settings(config: IndicatorConfig): number {
+    return getIntParam(config, 'period', 13, 1);
+  }
 
+  protected begin(): Average {
+    return { ema: undefined };
+  }
+
+  protected step(state: Average, data: DataSeries, i: number, period: number): IndicatorValue | null {
+    if (i === 0) return null;
     const k = 2 / (period + 1);
-    let ema: number | undefined;
-    for (let i = 1; i < data.length; i++) {
-      const raw = (data[i].close - data[i - 1].close) * data[i].volume;
-      ema = ema === undefined ? raw : raw * k + ema * (1 - k);
-      // Let the EMA seed over `period` bars before emitting.
-      if (i >= period) {
-        const val: IndicatorValue = { value: ema };
-        values.set(data[i].time, val);
-        series[i] = val;
-      }
-    }
-    return { values, series };
+    const raw = (data[i].close - data[i - 1].close) * data[i].volume;
+    state.ema = state.ema === undefined ? raw : raw * k + state.ema * (1 - k);
+    // Let the EMA seed over `period` bars before emitting.
+    return i >= period ? { value: state.ema } : null;
   }
 }

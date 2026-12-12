@@ -142,6 +142,13 @@ export function isDateOnly(parts: Pick<TimeParts, 'hours' | 'minutes'>): boolean
 const DAILY_GAP_MS = 20 * 3_600_000;
 
 /**
+ * How many of a series' first bars `barsAreDaily` reads. A series still
+ * shorter may be read otherwise once a bar closer to the one before comes;
+ * one with as many is read the same whatever comes after.
+ */
+export const DAILY_SPACING_BARS = 64;
+
+/**
  * Whether bars are a day apart or more (daily, weekly, monthly): their labels
  * then carry a date and no time of day, while an hourly bar at midnight keeps
  * its time. Read from the smallest gap among the first bars, so a weekend or
@@ -149,7 +156,7 @@ const DAILY_GAP_MS = 20 * 3_600_000;
  * fewer than two bars.
  */
 export function barsAreDaily(data: ArrayLike<{ time: number }>): boolean | undefined {
-  const n = Math.min(data.length, 64);
+  const n = Math.min(data.length, DAILY_SPACING_BARS);
   if (n < 2) return undefined;
   const unit = barTimeUnit(data);
   let gap = Infinity;

@@ -1,5 +1,6 @@
 import type { BucketOptions, IndicatorValue, TimeFrame } from '@tradecanvas/commons';
 import {
+  DAILY_SPACING_BARS,
   barTimeUnit,
   barsAreDaily,
   isUtcTimeZone,
@@ -33,6 +34,17 @@ const UTC_BUCKETS: BucketOptions = {};
  * to 31 days, counted as 30, still lands there.
  */
 const NEXT_BUCKET_REACH = 1.5;
+
+/**
+ * Whether the periods of a series that had `bars` bars when last computed
+ * are read as they will be whatever bars come after. A series still shorter
+ * than its spacing is read off may be read as days, then as hours once a
+ * closer bar comes: every period changes then, which only all the bars
+ * computed again give.
+ */
+export function periodsAreSettled(bars: number): boolean {
+  return bars >= DAILY_SPACING_BARS;
+}
 
 function isAnchor(period: string): period is PeriodAnchor {
   return period === 'session' || period === 'week' || period === 'month';

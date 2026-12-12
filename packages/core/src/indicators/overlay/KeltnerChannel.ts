@@ -1,9 +1,20 @@
-import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorOutput, IndicatorValue } from '@tradecanvas/commons';
-import { IndicatorBase } from '../IndicatorBase.js';
-import { IndicatorValueMap } from '../IndicatorValueMap.js';
+import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorValue } from '@tradecanvas/commons';
+import { RunningIndicator } from '../RunningIndicator.js';
 import { getIntParam, getNumberParam } from '../params.js';
 
-export class KeltnerChannelIndicator extends IndicatorBase {
+/** The average of the closes so far, and the average range: its first `atrPeriod` ranges summed, then smoothed. */
+interface Channel {
+  ema: number;
+  atr: number;
+}
+
+interface Settings {
+  emaPeriod: number;
+  atrPeriod: number;
+  mult: number;
+}
+
+export class KeltnerChannelIndicator extends RunningIndicator<Channel, Settings> {
   descriptor: IndicatorDescriptor = {
     id: 'keltner',
     name: 'Keltner Channel',
@@ -19,50 +30,33 @@ export class KeltnerChannelIndicator extends IndicatorBase {
     ],
   };
 
-  calculate(data: DataSeries, config: IndicatorConfig): IndicatorOutput {
-    const emaPeriod = getIntParam(config, 'emaPeriod', 20, 1);
-    const atrPeriod = getIntParam(config, 'atrPeriod', 10, 1);
-    const mult = getNumberParam(config, 'multiplier', 1.5);
-    const values = new IndicatorValueMap();
-    if (data.length < Math.max(emaPeriod, atrPeriod)) return { values };
+  protected settings(config: IndicatorConfig): Settings {
+    return {
+      emaPeriod: getIntParam(config, 'emaPeriod', 20, 1),
+      atrPeriod: getIntParam(config, 'atrPeriod', 10, 1),
+      mult: getNumberParam(config, 'multiplier', 1.5),
+    };
+  }
 
-    // EMA of close
-    const emaMult = 2 / (emaPeriod + 1);
-    let ema = data[0].close;
-    const emaArr: number[] = [ema];
-    for (let i = 1; i < data.length; i++) {
-      ema = (data[i].close - ema) * emaMult + ema;
-      emaArr.push(ema);
-    }
+  protected begin(): Channel {
+    return { ema: 0, atr: 0 };
+  }
 
-    // ATR
-    const trArr: number[] = [data[0].high - data[0].low];
-    for (let i = 1; i < data.length; i++) {
-      trArr.push(Math.max(
-        data[i].high - data[i].low,
-        Math.abs(data[i].high - data[i - 1].close),
-        Math.abs(data[i].low - data[i - 1].close),
-      ));
-    }
+  protected step(state: Channel, data: DataSeries, i: number, { emaPeriod, atrPeriod, mult }: Settings): IndicatorValue | null {
+    state.ema = i === 0 ? data[0].close : (data[i].close - state.ema) * (2 / (emaPeriod + 1)) + state.ema;
+    const range = i === 0
+      ? data[0].high - data[0].low
+      : Math.max(data[i].high - data[i].low, Math.abs(data[i].high - data[i - 1].close), Math.abs(data[i].low - data[i - 1].close));
 
-    let atr = 0;
-    for (let i = 0; i < atrPeriod; i++) atr += trArr[i];
-    atr /= atrPeriod;
-
-    const series: (IndicatorValue | null)[] = new Array(data.length).fill(null);
+    // The first point is at the longer of the two lengths, and the range is smoothed from the bar after it.
     const start = Math.max(emaPeriod, atrPeriod) - 1;
-    for (let i = start; i < data.length; i++) {
-      if (i > start) {
-        atr = (atr * (atrPeriod - 1) + trArr[i]) / atrPeriod;
-      }
-      const val: IndicatorValue = {
-        middle: emaArr[i],
-        upper: emaArr[i] + mult * atr,
-        lower: emaArr[i] - mult * atr,
-      };
-      values.set(data[i].time, val);
-      series[i] = val;
+    if (i < atrPeriod) {
+      state.atr += range;
+      if (i === atrPeriod - 1) state.atr /= atrPeriod;
+    } else if (i > start) {
+      state.atr = (state.atr * (atrPeriod - 1) + range) / atrPeriod;
     }
-    return { values, series };
+    if (i < start) return null;
+    return { middle: state.ema, upper: state.ema + mult * state.atr, lower: state.ema - mult * state.atr };
   }
 }
