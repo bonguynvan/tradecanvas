@@ -52,6 +52,8 @@ export type {
   ShapeOutput,
   ShiftDeclaration,
 } from './outputs.js';
+export type { AlertFrequency, AlertHandle, AlertOptions, ScriptAlert } from './alerts.js';
+export { MOST_ALERT_TEXT, MOST_ALERTS_A_BAR } from './alerts.js';
 export type { ScriptArray, ScriptSeries, Var } from './state.js';
 export type {
   BoxProps,

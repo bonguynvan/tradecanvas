@@ -2072,6 +2072,44 @@ async function runSource(source: string): Promise<string | null> {
 }
 ```
 
+A script sends alerts of its own with `alert()` in its setup: `.send(message)`
+on a bar, once a bar unless `frequency` is `'close'` (as the bar closes) or
+`'all'` (each tick that asks). The bars loaded send none. A run without a chart
+tells them in `run.alerts` after each `tick`, `next` or `update`, so one script
+draws on the chart and sends from a server; the chart does not send them on
+yet (there, `alertCondition` names a moment a viewer sets an alert on).
+
+```ts
+import type { OHLCBar } from '@tradecanvas/commons';
+import { defineScript, ScriptRun, ta, type ScriptAlert } from '@tradecanvas/script';
+
+declare const history: OHLCBar[];
+declare function onBar(listener: (bar: OHLCBar) => void): void;
+declare function post(alert: ScriptAlert): Promise<void>;
+
+const rsiAlert = defineScript({
+  id: 'rsiAlert',
+  name: 'RSI alert',
+  inputs: { length: { default: 14, kind: 'int', min: 1 } },
+  setup({ inputs, plot, alert }) {
+    const rsi = ta.rsi(inputs.length);
+    const line = plot('RSI');
+    const over = alert({ title: 'Overbought', frequency: 'close' });
+    return (bar) => {
+      const value = line.set(rsi(bar.close));
+      if (value > 70) over.send(`RSI closed at ${value.toFixed(1)}`);
+    };
+  },
+});
+
+const run = new ScriptRun(rsiAlert, { length: 14 }, { interval: '5m' });
+run.load(history);
+onBar((bar) => {
+  run.update(bar); // a tick of the live bar, or a new bar
+  for (const alert of run.alerts) void post(alert);
+});
+```
+
 ## An overlay of your own, on the price grid
 
 An overlay plugin draws on a layer each frame. `overlayScale(context)` places
