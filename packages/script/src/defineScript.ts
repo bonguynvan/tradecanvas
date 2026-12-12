@@ -65,7 +65,7 @@ export interface ScriptPrices {
   readonly volume: PriceSeries;
 }
 
-/** How a plot is drawn: `'area'` a line with the space down to zero shaded under it. */
+/** How a plot is drawn: `'area'` a line with the space down to zero (or its `base`) shaded under it. */
 export type ScriptPlotKind = 'line' | 'histogram' | 'dots' | 'step' | 'area';
 
 /** Where what a bar sets is drawn. */
@@ -88,6 +88,16 @@ export interface PlotOptions extends ShiftOptions {
   kind?: ScriptPlotKind;
   /** Its line width in px. */
   width?: number;
+  /**
+   * For a `'histogram'` and an `'area'`: the value its columns grow from, up
+   * or down, or its shade is drawn to; unset: zero. A histogram's pane keeps
+   * it in view.
+   */
+  base?: number;
+  /** For `'dots'`: a line through the dots too, broken where a bar has no value. */
+  join?: boolean;
+  /** A dotted line across the pane at its last value, in the colour it has there. */
+  trackPrice?: boolean;
 }
 
 export interface PlotHandle {
@@ -141,6 +151,21 @@ export interface ShapeHandle {
 export interface FillOptions {
   /** Its colour, for the bars given none; a colour with an alpha of its own (`'#3b82f633'`) is shaded at that alpha. Unset: the first plot's, faint. */
   color?: string;
+  /**
+   * Only the last so many bars are shaded, the stretch to each from the bar
+   * before it (across gaps, from the last bar that has both plots): a whole
+   * number, 0 for none. They are the bars its first plot is drawn on, when
+   * that is moved on or back. Unset: every bar.
+   */
+  last?: number;
+  /**
+   * Shaded across the bars where one of its plots has no value, straight
+   * from the last bar that has both to the next one that does, in that
+   * bar's colour. Unset: it breaks there. From a view inside a gap, the
+   * bar it starts on and the one it ends on are looked for 100,000 bars
+   * each way.
+   */
+  acrossGaps?: boolean;
 }
 
 export interface FillHandle {

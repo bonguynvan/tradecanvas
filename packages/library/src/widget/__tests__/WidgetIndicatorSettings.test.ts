@@ -218,6 +218,19 @@ describe('WidgetIndicatorSettings marks', () => {
     };
   };
 
+  it('offers a dash for the line through joined dots, and none for dots alone', () => {
+    dialog.open({
+      instanceId: 'd1', indicatorId: 'dots', name: 'Dots', defaults: {}, params: {},
+      plots: [{ key: 'joined', title: 'Joined', color: 0, kind: 'dots', join: true }, { key: 'alone', title: 'Alone', color: 1, kind: 'dots' }],
+      colors: ['#4c8dff', '#ff9f43'], lineWidth: 1.5, levels: [], defaultLevels: [],
+    });
+    tab('style');
+    const dash = host.querySelector<HTMLSelectElement>('[data-plot="joined"] select')!;
+    expect(host.querySelector('[data-plot="alone"] select')).toBeNull();
+    change(dash, 'dashed');
+    expect(onStyle).toHaveBeenLastCalledWith('d1', { plots: { joined: { lineStyle: 'dashed' } } });
+  });
+
   it('picks each mark’s shape and size, and offers marks no dash or line width', () => {
     dialog.open(fractalsTarget());
     tab('style');

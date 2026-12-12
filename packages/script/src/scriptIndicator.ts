@@ -21,7 +21,7 @@ import type { LevelDeclaration, ScriptDeclarations } from './outputs.js';
 import { limitsOf, type ScriptLimits } from './limits.js';
 import { ScriptRun, type ScriptRunOptions } from './ScriptRun.js';
 import { alertsToTell, marketKey, type ScriptAlert } from './alerts.js';
-import { aheadOf, backgroundKey, barColorKey, candleFields, candleKey, colorKey, conditionKey, fillColorKey, firstChanged, plotKey, pointAt, reachBack, shapeKey } from './points.js';
+import { aheadOf, backgroundKey, barColorKey, candleFields, candleKey, colorKey, conditionKey, fillColorKey, fillKey, firstChanged, plotKey, pointAt, reachBack, shapeKey } from './points.js';
 
 /** The colours of plots that name none, in order. */
 const FALLBACK_COLORS = ['#2962ff', '#ff6d00', '#00bfa5', '#d500f9', '#ffd600', '#ef5350', '#26a69a', '#8d6e63'];
@@ -113,6 +113,9 @@ function drawingOf(declared: ScriptDeclarations): Pick<IndicatorDescriptor, 'plo
     paletteBy: colorKey(plotKey(i)),
     ...(plot.kind !== 'line' ? { kind: plot.kind } : {}),
     ...(plot.width !== undefined ? { width: plot.width } : {}),
+    ...(plot.base !== undefined ? { base: plot.base } : {}),
+    ...(plot.join ? { join: true } : {}),
+    ...(plot.trackPrice ? { trackPrice: true } : {}),
   }));
   const marks: IndicatorPlot[] = declared.shapes.map((shape, i) => ({
     key: shapeKey(i),
@@ -152,6 +155,8 @@ function drawingOf(declared: ScriptDeclarations): Pick<IndicatorDescriptor, 'plo
       paletteBy: fillColorKey(i),
       // Its colours carry their own strength.
       opacity: 1,
+      ...(fill.last !== undefined ? { where: fillKey(i) } : {}),
+      ...(fill.acrossGaps ? { acrossGaps: true } : {}),
     };
   });
   // Bars painted: a bar without a colour keeps the chart's own.
