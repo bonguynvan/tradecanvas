@@ -370,7 +370,8 @@ class ScriptIndicator extends IndicatorBase {
     const ahead = aheadOf(output);
     if (ahead) out.ahead = ahead;
     // Where it stopped and why: its lines end there, and an app can show it.
-    out.meta = { ...out.meta, errors: output.errors };
+    // What it wrote for whoever is writing it (`log`): an editor shows the lines; the chart draws none.
+    out.meta = { ...out.meta, errors: output.errors, logs: run.logs };
     for (let i = from; i < data.length; i++) this.writePoint(out, data, i, pointAt(output, i));
   }
 }

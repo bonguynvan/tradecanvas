@@ -1,6 +1,7 @@
 import type { IndicatorDescriptor, IndicatorDrawing, IndicatorIntervalRead, IndicatorValue, OHLCBar } from '@tradecanvas/commons';
 import type { ScriptError } from '../outputs.js';
 import type { ScriptAlert } from '../alerts.js';
+import type { ScriptLog } from '../logs.js';
 import type { ScriptRunOptions } from '../ScriptRun.js';
 import type { LowerTail } from '../securityLower.js';
 
@@ -66,6 +67,14 @@ export interface PatchResponse {
   alerts?: ScriptAlert[];
   /** With `alerts`: when each alert of the run last sent, which a run loaded in its place is told. */
   alertsSentAt?: number[];
+  /**
+   * The lines the script wrote (`log`) on the bars from `logsFrom` on, which
+   * take the place of what the page held for those bars: a tick sends its
+   * bar's, not every line again. Left out by a run that holds no line.
+   */
+  logs?: ScriptLog[];
+  /** With `logs`: the first bar they are of; `SETUP_BAR` when the setup's are among them, as in a load's answer. */
+  logsFrom?: number;
   /** A load's answer: the other symbols the run reads (`request.security(…, { symbol })`), whose bars the chart is to give. */
   symbols?: string[];
   /** A load's answer: the lower intervals the run reads (`request.lower`), whose bars the chart is to give. */

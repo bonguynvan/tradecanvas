@@ -1,6 +1,7 @@
 import type { IndicatorValue, OHLCBar } from '@tradecanvas/commons';
 import type { Script, ScriptInputs } from '../defineScript.js';
 import { MOST_ALERT_TIMES } from '../alerts.js';
+import { SETUP_BAR } from '../logs.js';
 import { lineOf } from '../errorLine.js';
 import { describeScript } from '../scriptIndicator.js';
 import { aheadOf, firstChanged, pointAt } from '../points.js';
@@ -48,6 +49,9 @@ function patchOf(id: number, seq: number, run: ScriptRun, ranFrom: number, befor
   const ahead = aheadOf(output);
   const points: (IndicatorValue | null)[] = [];
   for (let i = from; i < output.length; i++) points.push(pointAt(output, i));
+  const logs = run.logs;
+  // The bars before the first one run said what they said: a run from its first bar is sent its setup's lines too.
+  const logsFrom = ranFrom > 0 ? ranFrom : SETUP_BAR;
   return {
     type: 'patch',
     run: id,
@@ -58,6 +62,7 @@ function patchOf(id: number, seq: number, run: ScriptRun, ranFrom: number, befor
     palette: [...output.palette],
     drawings: [...output.drawings],
     errors: [...output.errors],
+    ...(logs.length > 0 ? { logs: logs.filter((line) => line.bar >= logsFrom).map((line) => ({ ...line })), logsFrom } : {}),
     // None after a load, which sends none.
     ...(run.alerts.length > 0 ? { alerts: run.alerts.map((alert) => ({ ...alert })), alertsSentAt: run.alertsSentAt.slice(0, MOST_ALERT_TIMES) } : {}),
   };

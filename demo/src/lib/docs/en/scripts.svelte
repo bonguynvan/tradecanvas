@@ -246,6 +246,45 @@ feed.on('bar', async (bar) => {
   for (const alert of run.alerts) await post(webhook, alert)
 })`}</code></pre>
 
+<h2>Logs</h2>
+<p>
+  <code>log</code> in <code>setup</code> writes lines for whoever is writing the script:
+  <code>log.info(message)</code>, <code>log.warning(message)</code> and <code>log.error(message)</code>, on a bar
+  or in the setup itself. A run keeps each bar's lines as its last run wrote them: the live bar runs again on each
+  tick, and what it writes then takes the place of what it wrote the tick before, so a line is not there once a
+  tick. The bars loaded write theirs too, and a bar that threw keeps what it wrote on the way. A run holds its
+  latest 1,000 lines, each cut at 4,096 characters. Nothing is drawn of them.
+</p>
+<p>
+  Read them in <code>run.logs</code>, each <code>{'{'} bar, time, level, message {'}'}</code>, oldest first; a line
+  of the setup has <code>bar: -1</code> (<code>SETUP_BAR</code>) and no time. On a chart they are in the
+  indicator's output beside its errors, <code>meta.logs</code>, from a worker too: read them when the chart has
+  drawn, or after a tick, and show them where the script is written.
+</p>
+<pre><code>{`const crosses = defineScript({
+  id: 'crosses',
+  name: 'Crosses',
+  overlay: true,
+  inputs: { fast: { default: 9, kind: 'int', min: 1 }, slow: { default: 21, kind: 'int', min: 1 } },
+  setup({ inputs, plot, state, log }) {
+    if (inputs.fast >= inputs.slow) log.warning('fast is not shorter than slow')
+    const fast = ta.ema(inputs.fast)
+    const slow = ta.ema(inputs.slow)
+    const line = plot('Fast')
+    const above = state.var(false)
+    return (bar) => {
+      const f = line.set(fast(bar.close))
+      const s = slow(bar.close)
+      if (f > s !== above.value) log.info((f > s ? 'up' : 'down') + ' at ' + bar.close)
+      above.value = f > s
+    }
+  },
+})
+
+const id = chart.addIndicator('crosses')
+const lines = chart.getIndicatorOutput(id)?.meta?.logs ?? []
+// [{ bar: 212, time: 1767262800000, level: 'info', message: 'up at 101.4' }, …]`}</code></pre>
+
 <h2>Higher intervals and other symbols</h2>
 <p>
   <code>request.security(interval, setup)</code> reads a higher interval of the same symbol, made of the

@@ -1611,6 +1611,46 @@ onBar((bar) => {
 });
 ```
 
+A script writes lines for whoever is writing it with `log` in its setup:
+`log.info(message)`, `log.warning(message)`, `log.error(message)`, on a bar or
+in the setup. A run keeps each bar's lines as its last run wrote them (the live
+bar's are replaced on each tick, not added to), those of a bar that threw too,
+and its latest 1,000 in all. Read them in `run.logs`, or on a chart in the
+indicator's output, `meta.logs`, beside `meta.errors`; a line of the setup has
+`bar: -1`. Nothing is drawn of them.
+
+```ts
+import { Chart } from '@tradecanvas/chart';
+import { defineScript, scriptIndicator, ta, type ScriptLog } from '@tradecanvas/script';
+
+const crosses = defineScript({
+  id: 'crosses',
+  name: 'Crosses',
+  overlay: true,
+  inputs: { fast: { default: 9, kind: 'int', min: 1 }, slow: { default: 21, kind: 'int', min: 1 } },
+  setup({ inputs, plot, state, log }) {
+    if (inputs.fast >= inputs.slow) log.warning('fast is not shorter than slow');
+    const fast = ta.ema(inputs.fast);
+    const slow = ta.ema(inputs.slow);
+    const line = plot('Fast');
+    const above = state.var(false);
+    return (bar) => {
+      const f = line.set(fast(bar.close));
+      const s = slow(bar.close);
+      if (f > s !== above.value) log.info(`${f > s ? 'up' : 'down'} at ${bar.close}`);
+      above.value = f > s;
+    };
+  },
+});
+
+const chart = new Chart(document.getElementById('chart')!, {});
+chart.registerIndicator(scriptIndicator(crosses));
+const id = chart.addIndicator('crosses');
+// Read when the chart has computed it, and again after a tick: the live bar's lines are its last run's.
+const lines = ((id ? chart.getIndicatorOutput(id)?.meta?.logs : undefined) ?? []) as ScriptLog[];
+for (const line of lines) console.log(line.bar, line.level, line.message);
+```
+
 ## An overlay of your own, on the price grid
 
 An overlay plugin draws on a layer each frame. `overlayScale(context)` places

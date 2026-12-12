@@ -4,6 +4,7 @@ import type { DrawingLimits, ScriptDrawings } from './drawings.js';
 import type { SecurityOptions, SecuritySetup } from './security.js';
 import type { LowerOptions } from './securityLower.js';
 import type { AlertHandle, AlertOptions } from './alerts.js';
+import type { ScriptLogger } from './logs.js';
 import type { LineStyle, TimeFrame } from '@tradecanvas/commons';
 
 export type ScriptInputValue = number | string | boolean;
@@ -266,6 +267,15 @@ export interface ScriptSetup<V> {
    * `ChartWidget` says in a toast.
    */
   alert(options?: AlertOptions): AlertHandle;
+  /**
+   * Lines for whoever writes the script: `log.info('rsi ' + value)`,
+   * `log.warning(…)`, `log.error(…)`, on a bar or in the setup. A run keeps
+   * each bar's lines as its last run said them (the live bar's are not
+   * added to on each tick), those of a bar that threw too, and the latest
+   * 1,000 in all: read them in its `logs` (`ScriptRun`), or on a chart in
+   * the indicator's output, `meta.logs`. Nothing is drawn of them.
+   */
+  log: ScriptLogger;
   /**
    * Labels, lines and boxes the script draws on its bars (`label()`,
    * `line()`, `box()`, `polyline()` through many points, `fill()` between
