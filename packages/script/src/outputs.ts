@@ -43,6 +43,7 @@ export interface ShapeDeclaration extends ShiftDeclaration {
   readonly color?: string;
   readonly text?: string;
   readonly textColor?: string;
+  readonly size?: number;
 }
 
 export interface CandleDeclaration extends ShiftDeclaration {
@@ -54,6 +55,7 @@ export interface LevelDeclaration {
   readonly price: number;
   readonly color?: string;
   readonly lineStyle?: LineStyle;
+  readonly width?: number;
   readonly title?: string;
 }
 
@@ -165,6 +167,9 @@ const MAX_OFFSET = 500;
 
 /** The longest a mark's words may be: drawn by each mark, every frame. */
 export const MAX_MARK_TEXT = 1000;
+
+/** A length in pixels a script may ask for: a number above 0. How far it is drawn is the chart's to say. */
+const isLength = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value > 0;
 
 /** A declaration's offset and last bars, checked; those that say nothing are left out. */
 function shiftOf(what: string, { offset, last }: ShiftOptions): ShiftDeclaration {
@@ -278,6 +283,7 @@ export class Outputs {
   shape(title: string, options: ShapeOptions = {}): ShapeHandle {
     this.declaring('shape');
     if (options.text && options.text.length > MAX_MARK_TEXT) throw new RangeError(`shape: its text is at most ${MAX_MARK_TEXT} characters`);
+    if (options.size !== undefined && !isLength(options.size)) throw new RangeError('shape: its size is a number of pixels above 0');
     const slot: ShapeSlot = {
       declaration: {
         title,
@@ -286,6 +292,7 @@ export class Outputs {
         ...(options.color ? { color: options.color } : {}),
         ...(options.text ? { text: options.text } : {}),
         ...(options.textColor ? { textColor: options.textColor } : {}),
+        ...(options.size !== undefined ? { size: options.size } : {}),
         ...shiftOf('shape', options),
       },
       on: flagColumn(),
@@ -379,6 +386,7 @@ export class Outputs {
 
   hline(price: number, options: HlineOptions = {}): void {
     this.declaring('hline');
+    if (options.width !== undefined && !isLength(options.width)) throw new RangeError('hline: its width is a number of pixels above 0');
     this.levels.push({ price, ...options });
   }
 

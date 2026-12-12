@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { IndicatorConfig } from '@tradecanvas/commons';
 import { defineScript, scriptIndicator, ta } from '../index.js';
+import { readDescriptor } from '../worker/readDescriptor.js';
 import { seededBars } from './bars.js';
 
 const BARS = seededBars(300);
@@ -280,6 +281,52 @@ describe('scriptIndicator: hline looks', () => {
       { price: 70, color: '#ef4444', lineStyle: 'solid', title: 'Overbought' },
       { price: 30, color: '#22c55e' },
     ]);
+  });
+
+  it('declares how wide a level is drawn, and how large a shape\'s marks', () => {
+    const sized = defineScript({
+      id: 'sized',
+      name: 'Sized',
+      setup({ shape, hline }) {
+        hline(70, { width: 3 });
+        hline(30);
+        const big = shape('Big', { size: 24 });
+        const plain = shape('Plain');
+        return (bar) => {
+          big.set(bar.close > bar.open);
+          plain.set(bar.close < bar.open);
+        };
+      },
+    });
+
+    const { levelLooks, plots } = scriptIndicator(sized).descriptor;
+
+    expect(levelLooks).toEqual([{ price: 70, width: 3 }]);
+    expect(plots!.find((plot) => plot.title === 'Big')).toMatchObject({ kind: 'markers', size: 24 });
+    expect(plots!.find((plot) => plot.title === 'Plain')).not.toHaveProperty('size');
+    // A script from a worker is described to the page the same.
+    const fromWorker = readDescriptor(structuredClone(scriptIndicator(sized).descriptor), 'sized');
+    expect(fromWorker.levelLooks).toEqual(levelLooks);
+    expect(fromWorker.plots!.find((plot) => plot.title === 'Big')).toMatchObject({ size: 24 });
+  });
+
+  it.each([
+    ['a shape of no size', (api: { shape: (title: string, options: object) => unknown }) => api.shape('X', { size: 0 }), /shape: its size/],
+    ['a shape whose size is no number', (api: { shape: (title: string, options: object) => unknown }) => api.shape('X', { size: Number.NaN }), /shape: its size/],
+    ['a level of no width', (api: { hline: (price: number, options: object) => unknown }) => api.hline(70, { width: -1 }), /hline: its width/],
+    ['a level whose width is no number', (api: { hline: (price: number, options: object) => unknown }) => api.hline(70, { width: Number.POSITIVE_INFINITY }), /hline: its width/],
+  ])('refuses %s', (_what, declare, message) => {
+    const wrong = defineScript({
+      id: 'wrong',
+      name: 'Wrong',
+      setup(api) {
+        declare(api as never);
+        const line = api.plot('x');
+        return (bar) => { line.set(bar.close); };
+      },
+    });
+
+    expect(() => scriptIndicator(wrong)).toThrow(message);
   });
 });
 

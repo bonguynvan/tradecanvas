@@ -203,6 +203,28 @@ describe('a markers plot styled on its own', () => {
     expect(bounds(draw({ size: 'auto' })).width).toBeCloseTo(bounds(draw({})).width);
   });
 
+  it('takes the size its indicator declares, and the viewer\'s own over it', () => {
+    const sized = (own: { size?: number | 'auto' }) => {
+      const { ctx, shapes } = recorder();
+      renderPlots(ctx, out([null, { v: 50 }, null]), viewport, { ...style, plots: { v: own } }, [{ ...plot, size: 24 }]);
+      return bounds(shapes[0].points).width;
+    };
+    expect(sized({})).toBeCloseTo(24);
+    expect(sized({ size: 'auto' })).toBeCloseTo(24);
+    expect(sized({ size: 12 })).toBeCloseTo(12);
+  });
+
+  it('keeps a size its indicator declares within reason', () => {
+    const sized = (size: number) => {
+      const { ctx, shapes } = recorder();
+      renderPlots(ctx, out([null, { v: 50 }, null]), viewport, style, [{ ...plot, size }]);
+      return bounds(shapes[0].points).width;
+    };
+    expect(sized(500)).toBeLessThanOrEqual(40);
+    expect(sized(0.5)).toBeGreaterThanOrEqual(2);
+    expect(sized(Number.NaN)).toBeCloseTo(bounds(draw({})).width);
+  });
+
   it('keeps a size it is given within reason', () => {
     expect(bounds(draw({ size: 500 })).width).toBeLessThanOrEqual(40);
     expect(bounds(draw({ size: 0.5 })).width).toBeGreaterThanOrEqual(2);

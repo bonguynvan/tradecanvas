@@ -108,6 +108,12 @@ export interface IndicatorPlot {
   /** Their colour; unset: the chart's text colour, or one that reads on a label's bubble. */
   textColor?: string;
   /**
+   * For `kind: 'markers'`: its marks, in CSS pixels across (2 to 40), until
+   * the viewer sets a size of their own; unset: as wide as the bars allow,
+   * 4 to 8 px. A label with words is as large as its words.
+   */
+  size?: number;
+  /**
    * Two-tone: drawn bar by bar in `color` or `downColor`, by the value's
    * sign (`'sign'`, zero counts as up) or by another output field that is
    * 1 for up (`{ field }`).
@@ -317,6 +323,8 @@ export interface IndicatorLevelLook {
   color?: string;
   /** Default `'dashed'`. Without a colour, in the axis colour, faint. */
   lineStyle?: LineStyle;
+  /** How wide it is drawn, in CSS pixels (1 to 10); default 1. */
+  width?: number;
   /** Its name ("Overbought"): not drawn, and not shown in the indicator settings yet. */
   title?: string;
 }
@@ -470,7 +478,8 @@ export interface IndicatorPlotStyle {
   shape?: IndicatorMarkerShape;
   /**
    * A markers plot's marks, in CSS pixels across (2 to 40). `'auto'` or
-   * unset: as wide as the bars allow, 4 to 8 px.
+   * unset: the size its descriptor declares, else as wide as the bars
+   * allow, 4 to 8 px.
    */
   size?: number | 'auto';
 }

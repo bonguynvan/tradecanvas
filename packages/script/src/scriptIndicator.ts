@@ -124,6 +124,7 @@ function drawingOf(declared: ScriptDeclarations): Pick<IndicatorDescriptor, 'plo
     paletteBy: colorKey(shapeKey(i)),
     ...(shape.text !== undefined ? { text: shape.text } : {}),
     ...(shape.textColor !== undefined ? { textColor: shape.textColor } : {}),
+    ...(shape.size !== undefined ? { size: shape.size } : {}),
   }));
   const candles: IndicatorPlot[] = declared.candles.map((candle, i) => ({
     key: candleKey(i),
@@ -374,14 +375,15 @@ class ScriptIndicator extends IndicatorBase {
   }
 }
 
-/** The hlines given a colour, a dash or a name, as the pane's level looks. */
+/** The hlines given a colour, a dash, a width or a name, as the pane's level looks. */
 function levelLooksOf(levels: readonly LevelDeclaration[]): { levelLooks?: IndicatorLevelLook[] } {
   const looks = levels
-    .filter((level) => level.color !== undefined || level.lineStyle !== undefined || level.title !== undefined)
-    .map(({ price, color, lineStyle, title }) => ({
+    .filter((level) => level.color !== undefined || level.lineStyle !== undefined || level.width !== undefined || level.title !== undefined)
+    .map(({ price, color, lineStyle, width, title }) => ({
       price,
       ...(color !== undefined ? { color } : {}),
       ...(lineStyle !== undefined ? { lineStyle } : {}),
+      ...(width !== undefined ? { width } : {}),
       ...(title !== undefined ? { title } : {}),
     }));
   return looks.length > 0 ? { levelLooks: looks } : {};

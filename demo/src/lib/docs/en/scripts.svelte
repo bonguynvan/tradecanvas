@@ -144,10 +144,10 @@ run.output.plots[0].values`}</code></pre>
   <li><code>bgcolor()</code> shades the pane behind a bar, behind the candles and the levels.</li>
   <li><code>plot(title, {'{'} kind: 'area' {'}'})</code> shades the space down to zero under the line.</li>
   <li><code>plot(title, {'{'} offset: 26 {'}'})</code> draws a plot 26 bars on of the bars it is set on, past the last bar too (<code>-26</code>: back; at most 500 either way). Its value at a bar is then the one drawn there. <code>last: 20</code> draws only what the last 20 bars set. <code>shape</code> and <code>bgcolor</code> take both.</li>
-  <li><code>shape(title, {'{'} text: 'Buy' {'}'})</code> writes words by each mark; <code>shape: 'labelUp'</code> and <code>'labelDown'</code> are bubbles that hold them. <code>.set(true, color)</code> gives a bar's mark its own colour.</li>
+  <li><code>shape(title, {'{'} text: 'Buy' {'}'})</code> writes words by each mark; <code>shape: 'labelUp'</code> and <code>'labelDown'</code> are bubbles that hold them. <code>.set(true, color)</code> gives a bar's mark its own colour. <code>size: 16</code> draws each mark 16 px across (2 to 40), until the viewer sets a size of their own; without it a mark is as wide as the bars allow.</li>
   <li><code>barcolor()</code> paints a bar's candle, in a script drawn over the prices, on a chart of candles or OHLC bars.</li>
   <li><code>candles(title)</code> draws candles of the script's own: <code>.set(open, high, low, close, color)</code> on each bar (Heikin-Ashi in a pane, a spread's candles). A bar where any of the four is not a number has none. Its pane is fitted to the highs and the lows, and its value is the close. It takes <code>offset</code> and <code>last</code> as a plot does.</li>
-  <li><code>hline(70, {'{'} color: '#ef4444', lineStyle: 'solid' {'}'})</code> draws a level in a colour and dash of its own; without them it is faint and dashed.</li>
+  <li><code>hline(70, {'{'} color: '#ef4444', lineStyle: 'solid', width: 2 {'}'})</code> draws a level in a colour, a dash and a width of its own (1 to 10 px); without them it is faint, dashed and a pixel wide.</li>
 </ul>
 <pre><code>{`setup({ plot, fill, bgcolor, hline }) {
   const rsi = ta.rsi(14)

@@ -498,6 +498,29 @@ describe('RenderEngine — a GPU layer under the scene', () => {
     ]);
   });
 
+  it('draws a level as wide as its look says, a pixel for the others', () => {
+    const { ctx } = makeContext();
+    ctx.indicatorEngine = {
+      ...fakeIndicators([], { rsi: () => {} }),
+      getLevels: () => [30, 70],
+      getLevelLooks: () => [{ price: 70, color: '#ef4444', lineStyle: 'solid', width: 3 }],
+    } as unknown as RenderContext['indicatorEngine'];
+    ctx.panels = [{ instanceId: 'rsi', rect: { x: 0, y: 200, width: 300, height: 100 }, viewport: ctx.viewport }];
+    engine.setRenderContext(ctx);
+    const scene = engine.layerManager.getLayer(LayerType.Main)!.ctx;
+    const widths: [unknown, number][] = [];
+    const stroke = scene.stroke.bind(scene);
+    // Read as the path is stroked: what adds a line to it may set the pen's width again.
+    scene.stroke = ((...args: []) => {
+      widths.push([scene.strokeStyle, scene.lineWidth]);
+      stroke(...args);
+    }) as typeof scene.stroke;
+    engine.start();
+    runFrame();
+    expect(widths).toContainEqual([ctx.theme.axisLabel, 1]);
+    expect(widths).toContainEqual(['#ef4444', 3]);
+  });
+
   it('draws no levels in the pane of an indicator not shown on this interval', () => {
     const { ctx } = makeContext();
     const getLevels = vi.fn(() => [30, 70]);

@@ -236,7 +236,7 @@ calculate(data, config, context) {
     (<code>shape</code>: <code>'dot'</code>, <code>'triangleUp'</code>, <code>'arrowUp'</code>, <code>'cross'</code>,
     <code>'labelUp'</code>…) on the bars where the field
     has a value, at it, at the top or the bottom of the pane, or, on the price pane, above or below the bar
-    (<code>position</code>), with its <code>text</code> by it or, in a label, in it (<code>textColor</code>), or <code>'background'</code>, the pane's whole height behind each bar with a value, drawn
+    (<code>position</code>), with its <code>text</code> by it or, in a label, in it (<code>textColor</code>), each <code>size</code> px across (2 to 40) until the viewer sets a size of their own, or <code>'background'</code>, the pane's whole height behind each bar with a value, drawn
     behind the bars and the levels, at the plot's <code>opacity</code> (0.1 unless set), <code>'area'</code>, a line with
     the space down to zero shaded under it, or <code>'barColor'</code>, the price bars painted in its colour on the bars
     it has a value at, over candles and OHLC bars and under every line (another chart type, the left scale, a pane of
