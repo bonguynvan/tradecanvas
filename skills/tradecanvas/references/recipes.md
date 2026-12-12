@@ -1574,8 +1574,11 @@ A script sends alerts of its own with `alert()` in its setup: `.send(message)`
 on a bar, once a bar unless `frequency` is `'close'` (as the bar closes) or
 `'all'` (each tick that asks). The bars loaded send none. A run without a chart
 tells them in `run.alerts` after each `tick`, `next` or `update`, so one script
-draws on the chart and sends from a server; the chart does not send them on
-yet (there, `alertCondition` names a moment a viewer sets an alert on).
+draws on the chart and sends from a server. On a chart each comes with the
+`indicatorAlert` event (`chart.on('indicatorAlert', (e) => e.payload.message)`),
+which `ChartWidget` says in a toast; none comes with the `alerts` feature off or
+in a replay. `alertCondition` is the other kind: a moment a viewer sets an
+alert on.
 
 ```ts
 import type { OHLCBar } from '@tradecanvas/commons';

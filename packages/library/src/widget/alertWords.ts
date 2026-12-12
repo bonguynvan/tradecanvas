@@ -1,5 +1,6 @@
 import type { AlertCondition } from '@tradecanvas/core';
 import { smallValueDecimals } from '@tradecanvas/commons';
+import type { IndicatorAlertPayload } from '@tradecanvas/commons';
 import { fill, type MessageKey, type Translator } from './i18n.js';
 
 // What an alert is, in words: read by the toasts and notices as well as the alerts panel, whose
@@ -57,6 +58,15 @@ export function describeAlert(alert: AlertListItem, t: Translator, formatPrice: 
     : isIndicator && !alert.onPriceScale ? formatPlain(alert.price) : formatPrice(alert.price);
   const prefix = (isIndicator || alert.drawingId) && alert.label ? `${alert.label} ` : named ? `${source} ` : '';
   return `${prefix}${condition} ${valueStr}`;
+}
+
+/**
+ * An alert an indicator sent itself, in words for a toast or a notification:
+ * who sent it, the name it gives the alert when it gives one, and its own
+ * words ("RSI alert: Overbought — RSI closed at 71.2").
+ */
+export function indicatorAlertText({ name, title, message }: Pick<IndicatorAlertPayload, 'name' | 'title' | 'message'>): string {
+  return `${title ? `${name}: ${title}` : name} — ${message}`;
 }
 
 export const CONDITION_OPTIONS: { value: AlertCondition; key: MessageKey }[] = [

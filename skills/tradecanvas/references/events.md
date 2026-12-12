@@ -2,7 +2,7 @@
 
 # Chart events
 
-81 events. `chart.on(name, (e) => …)` gives `e.payload`, typed by `ChartEventMap`; `chart.off(name, listener)`
+82 events. `chart.on(name, (e) => …)` gives `e.payload`, typed by `ChartEventMap`; `chart.off(name, listener)`
 takes one away. The payload is shown by its fields (`?`: not always there); the note says when the event comes.
 The published types say more about each field.
 
@@ -35,6 +35,7 @@ The published types say more about each field.
 | `paneChange` | `{ instanceId, change }` | A pane was folded or opened, maximised or put back, or moved up or down. |
 | `indicatorUpdate` | `{ from }` | Indicator values were recomputed from bar index `from` on: new bars, a live tick, a replay step. |
 | `indicatorChange` | `{ instanceId, change, lostLines? }` | One indicator's settings changed: shown or hidden, restyled, new levels or inputs, moved to another pane. |
+| `indicatorAlert` | `{ instanceId, id, name, time, message, title?, symbol?, timeframe? }` | An indicator sent an alert of its own, in its own words (a script's `alert()`), on a live bar: one event each, after the computation that sent it. None with the `alerts` feature off, nor in a replay. |
 | `themeChange` | `{ theme }` | The theme changed (`setTheme`): its name, or the theme itself when one was given. |
 | `styleChange` | `{ layer }` | Which layer of overrides changed: the host's or the user's. |
 | `resize` | `{ width, height }` | The chart's size changed: its element was resized (a window, a rotation, a panel beside it) or `resize()` was called. |

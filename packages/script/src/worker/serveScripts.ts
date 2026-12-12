@@ -1,5 +1,6 @@
 import type { IndicatorValue, OHLCBar } from '@tradecanvas/commons';
 import type { Script, ScriptInputs } from '../defineScript.js';
+import { MOST_ALERT_TIMES } from '../alerts.js';
 import { lineOf } from '../errorLine.js';
 import { describeScript } from '../scriptIndicator.js';
 import { aheadOf, firstChanged, pointAt } from '../points.js';
@@ -57,6 +58,8 @@ function patchOf(id: number, seq: number, run: ScriptRun, ranFrom: number, befor
     palette: [...output.palette],
     drawings: [...output.drawings],
     errors: [...output.errors],
+    // None after a load, which sends none.
+    ...(run.alerts.length > 0 ? { alerts: run.alerts.map((alert) => ({ ...alert })), alertsSentAt: run.alertsSentAt.slice(0, MOST_ALERT_TIMES) } : {}),
   };
 }
 

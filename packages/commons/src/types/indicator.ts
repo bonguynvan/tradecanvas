@@ -811,6 +811,25 @@ export interface IndicatorPluginHost {
    * instance with (another chart's, one removed) is passed over.
    */
   recompute(config: IndicatorConfig): void;
+  /**
+   * Alerts the instance `config` is the config of sends itself, in words of
+   * its own (a script's `alert()`): the chart tells them with its
+   * `indicatorAlert` event, one each. Only what live bars send: none for
+   * the bars a chart loads. A config this chart holds no instance with is
+   * passed over. Not there on a chart older than the plugin: call it as
+   * `host.alert?.(…)`.
+   */
+  alert?(config: IndicatorConfig, alerts: readonly IndicatorAlert[]): void;
+}
+
+/** An alert an indicator sends itself (`IndicatorPluginHost.alert`). */
+export interface IndicatorAlert {
+  /** The time of the bar it is of, ms since the epoch. */
+  time: number;
+  /** Its words. */
+  message: string;
+  /** The name the indicator gives this alert among its own. */
+  title?: string;
 }
 
 /** What an indicator's `render` is given besides its values: the chart's theme. */

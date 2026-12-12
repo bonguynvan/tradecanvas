@@ -207,9 +207,22 @@ run.output.plots[0].values`}</code></pre>
   asks (<code>frequency: 'bar'</code>, unless set), only as the bar closes (<code>'close'</code>), or on each tick
   that asks (<code>'all'</code>). The bars loaded send none: an alert is of a tick, or of a bar that came or closed,
   after them. A run without a chart tells them in <code>run.alerts</code>: what its last <code>tick</code>,
-  <code>next</code> or <code>update</code> sent, each with its bar, its time, its message and its title. A chart
-  does not send them on yet: on one, use <code>alertCondition</code>.
+  <code>next</code> or <code>update</code> sent, each with its bar, its time, its message and its title.
 </p>
+<p>
+  On a chart, each is told with the <code>indicatorAlert</code> event once the bars that sent it have run, from a
+  worker too, and <code>ChartWidget</code> says it in a toast (and with its alert sound or notification, when those
+  are on). The chart tells none with its <code>alerts</code> feature off, nor in a replay, nor on a chart type
+  whose bars are not the market's own, such as Renko. A script calculated again (a new theme, other inputs) does not
+  send once a bar twice for the live bar. When many bars come at once (a reconnect's, a backfill's), only the last
+  two tell theirs; a tick the chart calculates the script again on, such as one that comes with new bars of another
+  symbol the script reads, sends none. Of many told at once, the toast shows the last and the first three sound or
+  notify.
+</p>
+<pre><code>{`chart.on('indicatorAlert', ({ payload }) => {
+  // { instanceId, id, name, time, message, title?, symbol?, timeframe? }
+  notify(payload.name + ': ' + payload.message)
+})`}</code></pre>
 <pre><code>{`// On a server: the script that draws on the chart, following a feed.
 const rsiAlert = defineScript({
   id: 'rsiAlert',

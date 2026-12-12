@@ -40,6 +40,8 @@ export type ChartEventType =
   | 'paneChange'
   | 'indicatorUpdate'
   | 'indicatorChange'
+  /** An indicator sent an alert of its own, in its own words (a script's `alert()`). */
+  | 'indicatorAlert'
   | 'themeChange'
   /** Style overrides changed (`applyOverrides`, `resetOverrides`, a layout loaded). */
   | 'styleChange'
@@ -289,6 +291,25 @@ export interface IndicatorChangePayload {
   id: string;
 }
 
+/** An alert an indicator sent itself (`indicatorAlert`): a script's `alert()`. */
+export interface IndicatorAlertPayload {
+  /** The instance that sent it. */
+  instanceId: string;
+  /** Its indicator's id. */
+  id: string;
+  /** Its indicator's name. */
+  name: string;
+  /** The time of the bar it is of, ms since the epoch. */
+  time: number;
+  /** Its words, as the indicator wrote them. */
+  message: string;
+  /** The name the indicator gives this alert among its own. */
+  title?: string;
+  /** The chart's symbol and interval, as far as they are known. */
+  symbol?: string;
+  timeframe?: string;
+}
+
 export interface ThemeChangePayload {
   theme: string;
 }
@@ -516,6 +537,12 @@ export interface ChartEventMap {
   indicatorUpdate: { from: number };
   /** One indicator's settings changed: shown or hidden, restyled, new levels or inputs, moved to another pane. */
   indicatorChange: IndicatorSettingsChangePayload;
+  /**
+   * An indicator sent an alert of its own, in its own words (a script's
+   * `alert()`), on a live bar: one event each, after the computation that
+   * sent it. None with the `alerts` feature off, nor in a replay.
+   */
+  indicatorAlert: IndicatorAlertPayload;
   /** The theme changed (`setTheme`): its name, or the theme itself when one was given. */
   themeChange: ThemeChangePayload;
   styleChange: StyleChangePayload;
