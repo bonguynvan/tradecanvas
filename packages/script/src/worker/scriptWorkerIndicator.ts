@@ -13,6 +13,7 @@ import { IndicatorBase, IndicatorValueMap } from '@tradecanvas/core';
 import type { Script, ScriptInputs } from '../defineScript.js';
 import { limitsOf, type ScriptLimits } from '../limits.js';
 import type { ScriptError } from '../outputs.js';
+import { alertsToTell, marketKey } from '../alerts.js';
 import { chartKey, describeScript, intervalSeriesOf, paramsKey, runOptionsOf, sameSymbolSeries, symbolSeriesOf, type SeriesByName } from '../scriptIndicator.js';
 import type { PatchResponse, ScriptWorkerRequest } from './messages.js';
 import { readRunAnswer, type Awaited } from './readResponse.js';
@@ -79,6 +80,10 @@ interface Entry {
    * on every tick.
    */
   held: boolean;
+  /** When each of its alerts last sent, as the worker last said: a run loaded in its place is told, and sends none of them twice for the live bar. */
+  alertsSentAt?: readonly number[];
+  /** The symbol and interval `alertsSentAt` is of: a run on another is told nothing of it. */
+  market: string;
 }
 
 /** How the bars stand for what was sent: how many, and the last one. */
@@ -280,6 +285,8 @@ class ScriptWorkerIndicator extends IndicatorBase {
       loading: true,
       stopped: false,
       held: false,
+      market: marketKey(config),
+      ...(before?.alertsSentAt && before.market === marketKey(config) ? { alertsSentAt: before.alertsSentAt } : {}),
     };
     this.entries.set(config, entry);
     this.runs.set(entry.run, entry);
@@ -290,7 +297,10 @@ class ScriptWorkerIndicator extends IndicatorBase {
       script: this.script.id,
       ...(this.script.source !== undefined ? { source: this.script.source } : {}),
       params: { ...config.params },
-      options: runOptionsOf(config, this.options.limits, copiedSeries(others), copiedSeries(lower)),
+      options: {
+        ...runOptionsOf(config, this.options.limits, copiedSeries(others), copiedSeries(lower)),
+        ...(entry.alertsSentAt ? { alertsSentAt: [...entry.alertsSentAt] } : {}),
+      },
       bars: data.map((bar) => ({ ...bar })),
     }, data.length);
     return entry;
@@ -358,8 +368,14 @@ class ScriptWorkerIndicator extends IndicatorBase {
     this.recompute(entry);
   }
 
-  private apply(entry: Entry, { from, points, ahead, palette, drawings, errors, symbols, intervals }: PatchResponse): void {
+  private apply(entry: Entry, { from, points, ahead, palette, drawings, errors, symbols, intervals, alerts, alertsSentAt }: PatchResponse): void {
     entry.loading = false;
+    if (alertsSentAt) entry.alertsSentAt = alertsSentAt;
+    // An answer that comes once the chart is bars further on is of bars no longer live.
+    const told = alerts ? alertsToTell(alerts, entry.bars.length) : [];
+    if (told.length > 0) {
+      for (const host of this.hosts) host.alert?.(entry.config, told);
+    }
     if (symbols) entry.symbols = symbols;
     if (intervals) entry.intervals = intervals;
     const out = entry.output;

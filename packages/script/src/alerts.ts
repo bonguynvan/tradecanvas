@@ -7,6 +7,7 @@
  * loaded again (another input, the bars again) says nothing twice.
  */
 
+import type { IndicatorAlert, IndicatorConfig } from '@tradecanvas/commons';
 import { currentScope, type Scope } from './scope.js';
 
 /**
@@ -43,10 +44,38 @@ export interface ScriptAlert {
   readonly title?: string;
 }
 
+/**
+ * The bars whose alerts a chart is told: its last two, the live one and the
+ * one that just closed. Bars that come many at once (a reconnect's, a
+ * backfill's) were never live on this chart, and theirs are passed over.
+ */
+const LIVE_BARS = 2;
+
+/** Of `sent`, the alerts a chart of `bars` bars is told: those of its live bars, as it is told them. */
+export function alertsToTell(sent: readonly ScriptAlert[], bars: number): IndicatorAlert[] {
+  return sent.filter((alert) => alert.bar >= bars - LIVE_BARS).map(alertOf);
+}
+
+/**
+ * What an instance's memory of when its alerts sent is of: its symbol and
+ * its interval, as far as the chart knows them. Another symbol's bar at the
+ * same time is another bar, and sends its own.
+ */
+export function marketKey(config: Pick<IndicatorConfig, 'symbol' | 'interval'>): string {
+  return `${config.symbol?.symbol ?? ''}|${config.interval ?? ''}`;
+}
+
+/** An alert as a chart is told it: of a time, not of a place among a run's bars. */
+export function alertOf({ time, message, title }: ScriptAlert): IndicatorAlert {
+  return { time, message, ...(title === undefined ? {} : { title }) };
+}
+
 /** The longest an alert's words may be: sent on to a page, a hook, a chat. */
 export const MOST_ALERT_TEXT = 4096;
 /** The most alerts one run of a bar sends: past it the script stops there. */
 export const MOST_ALERTS_A_BAR = 100;
+/** The alerts a script declares whose last sending a worker tells the page: one past them may send once a bar again when its run is loaded again. */
+export const MOST_ALERT_TIMES = 1000;
 
 const FREQUENCIES: readonly AlertFrequency[] = ['bar', 'close', 'all'];
 

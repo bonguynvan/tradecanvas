@@ -20,6 +20,9 @@ export interface AlertsHost {
   readonly t: ChartWidget['t'];
 }
 
+/** The most of an indicator's own alerts that sound or notify in one task: the toast says the last of them all. */
+const MOST_INDICATOR_NOTICES = 3;
+
 /**
  * Price alerts in the widget: the alerts panel and its list, the sources an alert can follow
  * (the price, an indicator's line), a drawing's alert, and the notices when one fires.
@@ -36,6 +39,22 @@ export class WidgetAlerts {
   }
 
   alertNotifier: AlertNotifier | null = null;
+  /** The alerts indicators sent themselves that sounded or notified in the task running. */
+  private indicatorAlertsNoted = 0;
+
+  /**
+   * An indicator's own alert came: whether it sounds or notifies. A script
+   * may send many in one go, and only the first few of a task do.
+   */
+  noteIndicatorAlert(): boolean {
+    if (this.indicatorAlertsNoted === 0) {
+      queueMicrotask(() => {
+        this.indicatorAlertsNoted = 0;
+      });
+    }
+    this.indicatorAlertsNoted += 1;
+    return this.indicatorAlertsNoted <= MOST_INDICATOR_NOTICES;
+  }
 
   /** Whether the form can be opened: alerts on, with a panel and a dock to show it. */
   get canOpenForm(): boolean {

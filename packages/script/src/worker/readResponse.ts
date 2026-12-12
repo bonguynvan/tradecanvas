@@ -10,6 +10,7 @@ import { timeframeToMs } from '@tradecanvas/commons';
 import type { ScriptLimit } from '../limits.js';
 import { isSymbolName, MOST_LOWER_READS, MOST_SYMBOL_TEXT, MOST_SYMBOLS } from '../ScriptRun.js';
 import type { ScriptError } from '../outputs.js';
+import { MOST_ALERT_TIMES, MOST_ALERTS_A_BAR, type ScriptAlert } from '../alerts.js';
 import type { FailedResponse, PatchResponse } from './messages.js';
 
 /**
@@ -37,6 +38,8 @@ const MOST_TRACKS = 100;
 const MOST_CELLS = 2000;
 const MOST_ALL_CELLS = 100_000;
 const MOST_ERRORS = 1000;
+/** A new bar's answer holds the alerts of two bars: the one that closed and the new one. */
+const MOST_ALERTS = 2 * MOST_ALERTS_A_BAR;
 /** The longest interval a worker may name (`'1m'`, `'240m'`). */
 const MOST_INTERVAL_TEXT = 12;
 /** Free text past this many characters is cut: a label's, a cell's, an error's. */
@@ -255,6 +258,23 @@ function scriptError(value: unknown, at: string): ScriptError {
   return out as unknown as ScriptError;
 }
 
+/** An alert the script sent: of a bar the run holds, its words cut. */
+function scriptAlert(value: unknown, at: string, bars: number): ScriptAlert {
+  const from = record(value, at);
+  const title = textual(from.title);
+  return {
+    bar: count(from.bar, `${at}.bar`, bars - 1),
+    time: finite(from.time, `${at}.time`),
+    message: textual(from.message) ?? '',
+    ...(title === undefined ? {} : { title }),
+  };
+}
+
+/** When each alert last sent: a time, or NaN for none; what is no number is none. */
+function alertTimes(value: unknown, at: string): number[] {
+  return list(value, at, MOST_ALERT_TIMES).map((time) => (typeof time === 'number' ? time : Number.NaN));
+}
+
 /** What the page waits for: the request answered next. */
 export interface Awaited {
   run: number;
@@ -289,6 +309,8 @@ export function readRunAnswer(value: unknown, awaited: Awaited): PatchResponse |
     errors: list(from.errors, 'it.errors', MOST_ERRORS).map((e, i) => scriptError(e, `it.errors[${i}]`)),
   };
   if (from.ahead !== undefined) patch.ahead = list(from.ahead, 'it.ahead', MOST_AHEAD).map((p, i) => barPoint(p, `it.ahead[${i}]`));
+  if (from.alerts !== undefined) patch.alerts = list(from.alerts, 'it.alerts', MOST_ALERTS).map((a, i) => scriptAlert(a, `it.alerts[${i}]`, awaited.bars));
+  if (from.alertsSentAt !== undefined) patch.alertsSentAt = alertTimes(from.alertsSentAt, 'it.alertsSentAt');
   if (from.symbols !== undefined) patch.symbols = list(from.symbols, 'it.symbols', MOST_SYMBOLS).map((s, i) => symbolName(s, `it.symbols[${i}]`));
   if (from.intervals !== undefined) patch.intervals = list(from.intervals, 'it.intervals', MOST_LOWER_READS).map((r, i) => intervalRead(r, `it.intervals[${i}]`));
   return patch;

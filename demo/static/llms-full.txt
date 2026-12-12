@@ -257,6 +257,7 @@ const line = chart.addDrawing({
 if (line && chart.canAddDrawingAlert(line)) chart.createAlert({ with: { drawing: line }, condition: 'crossingDown', trigger: 'oncePerBarClose' });
 chart.createAlert({ value: 65_000, condition: 'crossingUp', message: 'BTC above 65k' }); // checked on each live price: a stream's, updateLastBar, appendBar, setCurrentPrice
 chart.on('alertTriggered', (e) => console.log(e.payload.message));
+chart.on('indicatorAlert', (e) => console.log(e.payload.name, e.payload.message)); // one a script sends itself with alert(): no alert is set for it
 chart.setPositions([{ id: 'p1', side: 'buy', entryPrice: 62_500, quantity: 0.5, stopLoss: 61_000, takeProfit: 66_000 }]);
 chart.on('positionModify', (e) => console.log('stop or target dragged', e.payload));
 chart.modifyPositionIntent({ positionId: 'p1', trailingStop: 400 }); // the stop trails the price by 400 (tag: TSL); null ends it. The paper account moves it; an order takes trailingStop too
@@ -2076,8 +2077,11 @@ A script sends alerts of its own with `alert()` in its setup: `.send(message)`
 on a bar, once a bar unless `frequency` is `'close'` (as the bar closes) or
 `'all'` (each tick that asks). The bars loaded send none. A run without a chart
 tells them in `run.alerts` after each `tick`, `next` or `update`, so one script
-draws on the chart and sends from a server; the chart does not send them on
-yet (there, `alertCondition` names a moment a viewer sets an alert on).
+draws on the chart and sends from a server. On a chart each comes with the
+`indicatorAlert` event (`chart.on('indicatorAlert', (e) => e.payload.message)`),
+which `ChartWidget` says in a toast; none comes with the `alerts` feature off or
+in a replay. `alertCondition` is the other kind: a moment a viewer sets an
+alert on.
 
 ```ts
 import type { OHLCBar } from '@tradecanvas/commons';
@@ -2759,7 +2763,7 @@ skills/tradecanvas/references/events.md
 
 # Chart events
 
-81 events. `chart.on(name, (e) => …)` gives `e.payload`, typed by `ChartEventMap`; `chart.off(name, listener)`
+82 events. `chart.on(name, (e) => …)` gives `e.payload`, typed by `ChartEventMap`; `chart.off(name, listener)`
 takes one away. The payload is shown by its fields (`?`: not always there); the note says when the event comes.
 The published types say more about each field.
 
@@ -2792,6 +2796,7 @@ The published types say more about each field.
 | `paneChange` | `{ instanceId, change }` | A pane was folded or opened, maximised or put back, or moved up or down. |
 | `indicatorUpdate` | `{ from }` | Indicator values were recomputed from bar index `from` on: new bars, a live tick, a replay step. |
 | `indicatorChange` | `{ instanceId, change, lostLines? }` | One indicator's settings changed: shown or hidden, restyled, new levels or inputs, moved to another pane. |
+| `indicatorAlert` | `{ instanceId, id, name, time, message, title?, symbol?, timeframe? }` | An indicator sent an alert of its own, in its own words (a script's `alert()`), on a live bar: one event each, after the computation that sent it. None with the `alerts` feature off, nor in a replay. |
 | `themeChange` | `{ theme }` | The theme changed (`setTheme`): its name, or the theme itself when one was given. |
 | `styleChange` | `{ layer }` | Which layer of overrides changed: the host's or the user's. |
 | `resize` | `{ width, height }` | The chart's size changed: its element was resized (a window, a rotation, a panel beside it) or `resize()` was called. |

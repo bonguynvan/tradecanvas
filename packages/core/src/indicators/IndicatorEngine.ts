@@ -6,6 +6,7 @@ import type {
   IndicatorLayer,
   IndicatorRenderContext,
   IndicatorPlugin,
+  IndicatorAlert,
   IndicatorConfig,
   IndicatorOutput,
   IndicatorSymbol,
@@ -121,6 +122,7 @@ export class IndicatorEngine {
   private replacedIds = new Set<string>();
   /** Who computes an instance again when its output comes in later. */
   private recomputeHandler: ((instanceId: string) => void) | null = null;
+  private alertHandler: ((instanceId: string, alerts: readonly IndicatorAlert[]) => void) | null = null;
   /** The full recomputes sent to the indicator worker (`useWorker`), and their replies. */
   private worker = new IndicatorWorkerBridge({
     instance: (id) => this.instances.get(id),
@@ -149,7 +151,10 @@ export class IndicatorEngine {
     // The plugin it takes the place of is let go, once no instance draws it.
     if (before) this.letGo(before);
     if (!plugin.connect || this.connected.has(plugin)) return;
-    const disconnect = plugin.connect({ recompute: (config) => this.recomputeAsked(config) });
+    const disconnect = plugin.connect({
+      recompute: (config) => this.recomputeAsked(config),
+      alert: (config, alerts) => this.alertsSent(config, alerts),
+    });
     this.connected.set(plugin, typeof disconnect === 'function' ? disconnect : null);
   }
 
@@ -314,6 +319,14 @@ export class IndicatorEngine {
     this.recomputeHandler = handler;
   }
 
+  /**
+   * Who is told the alerts an instance's plugin sends itself
+   * (`IndicatorPluginHost.alert`): the chart, which tells its listeners.
+   */
+  onAlert(handler: ((instanceId: string, alerts: readonly IndicatorAlert[]) => void) | null): void {
+    this.alertHandler = handler;
+  }
+
   /** Let every instance and every plugin connected go: the chart is going. */
   disconnectPlugins(): void {
     for (const { plugin, config, incoming } of this.instances.values()) {
@@ -400,6 +413,12 @@ export class IndicatorEngine {
   private recomputeAsked(config: IndicatorConfig): void {
     const instance = this.instances.get(config.instanceId);
     if (instance && (instance.config === config || instance.incoming?.config === config)) this.recomputeHandler?.(config.instanceId);
+  }
+
+  /** A plugin's alerts for `config`: told for the instance that holds that very config, not one still waiting to take its place. */
+  private alertsSent(config: IndicatorConfig, alerts: readonly IndicatorAlert[]): void {
+    if (alerts.length === 0) return;
+    if (this.instances.get(config.instanceId)?.config === config) this.alertHandler?.(config.instanceId, alerts);
   }
 
   getAvailableIndicators(): IndicatorDescriptor[] {

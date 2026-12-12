@@ -103,6 +103,7 @@ import { CHART_STYLE_KEYS, type ChartStyleKey } from '@tradecanvas/commons';
 import { WidgetCompares, type ComparesHost } from './WidgetCompares.js';
 import { WidgetWatchlists, type WatchlistsHost } from './WidgetWatchlists.js';
 import { WidgetAlerts, type AlertsHost } from './WidgetAlerts.js';
+import { indicatorAlertText } from './alertWords.js';
 import { WidgetTrading, refusalReason, type TradingHost } from './WidgetTrading.js';
 import { WidgetMenus, type MenusHost } from './WidgetMenus.js';
 import { WidgetLegendView, type LegendHost, legendRowInset, STACK_GAP } from './WidgetLegendView.js';
@@ -1650,6 +1651,14 @@ export class ChartWidget {
       const text = `${this.alerting.alertText(p)}${p.message ? ` — ${p.message}` : ''}`;
       this.say(fill(this.t('alerts.fired'), { text }), 'info', 'bell');
       this.alerting.alertNotifier?.notify(text);
+    });
+    // An alert an indicator sends itself (a script's `alert()`): said as an alert that went off is.
+    this.chart.on('indicatorAlert', (e) => {
+      if (!this.featureState.alerts) return;
+      const text = indicatorAlertText(e.payload);
+      this.say(fill(this.t('alerts.fired'), { text }), 'info', 'bell');
+      // A script may send many at once: the toast shows the last, and only the first few sound or notify.
+      if (this.alerting.noteIndicatorAlert()) this.alerting.alertNotifier?.notify(text);
     });
 
     // The indicators dialog, from the toolbar's Indicators button.

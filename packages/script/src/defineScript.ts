@@ -245,7 +245,8 @@ export interface ScriptSetup<V> {
    * `'close'` (only as the bar closes) or `'all'` (each tick that asks).
    * The bars loaded send none: an alert is of a tick, or of a bar that came
    * or closed, after them. A run tells them in its `alerts`
-   * (`ScriptRun`); a chart does not send them on yet.
+   * (`ScriptRun`), and a chart with its `indicatorAlert` event, which a
+   * `ChartWidget` says in a toast.
    */
   alert(options?: AlertOptions): AlertHandle;
   /**

@@ -44,6 +44,12 @@ export interface ScriptRunOptions {
    * reads (`intervals`). One not given reads none.
    */
   intervalSeries?: Readonly<Record<string, readonly OHLCBar[]>>;
+  /**
+   * When each alert of a run before this one last sent (its
+   * `alertsSentAt`): a run made again of the same script, for the bars
+   * again, does not send once a bar twice for the live bar.
+   */
+  alertsSentAt?: readonly number[];
 }
 
 /** How many other symbols a script may read. */
@@ -142,6 +148,15 @@ export class ScriptRun {
     return this.sent.list;
   }
 
+  /**
+   * The time of the bar each alert last sent on, in the order the setup
+   * declares them (NaN: not yet): what a run made in this one's place is
+   * given as `alertsSentAt`.
+   */
+  get alertsSentAt(): readonly number[] {
+    return this.sent.memory;
+  }
+
   /** Run all of `bars` from the start; the last one stays live. */
   load(bars: readonly OHLCBar[]): void {
     this.loaded = bars;
@@ -223,8 +238,8 @@ export class ScriptRun {
     this.scope = scope;
     this.prices = Object.fromEntries(PRICES.map((p) => [p, floatColumn()])) as Record<Price, Column<Float64Array>>;
     this.outputs = new Outputs(scope);
-    // Not there before the first setup; after, a new setup's alerts know when the last one's sent.
-    const sentBefore = (this.sent as ScriptAlerts | undefined)?.memory;
+    // Not there before the first setup, which knows what a run before this one sent; after, a new setup's alerts know when the last one's sent.
+    const sentBefore = (this.sent as ScriptAlerts | undefined)?.memory ?? this.options.alertsSentAt;
     this.sent = new ScriptAlerts(scope, (bar) => this.prices.time.get(bar), sentBefore);
     this.count = 0;
     this.failures = [];

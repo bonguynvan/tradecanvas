@@ -148,6 +148,8 @@ import { AutoSaveScheduler } from './state/AutoSaveScheduler.js';
 import { isValidBar } from './DataManager.js';
 import { SeriesStore, isWholeBar, type LiveChange } from './SeriesStore.js';
 import { PriceFit, hasVolume } from './model/PriceFit.js';
+import { indicatorAlertPayload, MOST_INDICATOR_ALERTS } from './model/indicatorAlerts.js';
+import type { IndicatorAlert, IndicatorAlertPayload } from '@tradecanvas/commons';
 import { FootprintFeed, barOfTrade, barSpanOf, footprintRowSize } from './model/FootprintFeed.js';
 import { TradeStream } from './model/TradeStream.js';
 import { chartColorsOf, rangeKey, VISIBLE_RANGE_MAX_WAIT_MS, VISIBLE_RANGE_SETTLE_MS, visibleTimesOf } from './model/chartContext.js';
@@ -311,6 +313,9 @@ export class Chart {
   private readonly display: DisplaySeries;
   /** Earliest bar of an `indicatorUpdate` waiting to be emitted; null = none pending. */
   private indicatorUpdateFrom: number | null = null;
+  /** The alerts indicators sent themselves, waiting to be told once the computation that sent them is over. */
+  private indicatorAlertsWaiting: IndicatorAlertPayload[] = [];
+  private indicatorAlertsDue = false;
   /** The indicator panes as drawn: their layout, scales and own styles. */
   private readonly panes: PaneLayout;
   /** Which pane each indicator is drawn in, and who takes a pane over. */
@@ -650,6 +655,8 @@ export class Chart {
     this.indicatorEngine.setBarShape(barShapeOf(options.chartType));
     // A plugin's output that comes later (a worker's, a server's): computed again with the chart's bars, and drawn.
     this.indicatorEngine.onRecompute((instanceId) => this.recomputeIndicator(instanceId));
+    // Alerts an indicator sends itself (a script's `alert()`): told to the chart's listeners.
+    this.indicatorEngine.onAlert((instanceId, alerts) => this.takeIndicatorAlerts(instanceId, alerts));
     this.panes = new PaneLayout(this.layoutManager, this.indicatorEngine, (bounds) => this.crosshairHandler.setReportBounds(bounds));
     this.indicatorPanes = new IndicatorPanes(this.indicatorEngine, this.layoutManager, {
       passStyle: (from, heir) => this.panes.passStyle(from, heir),
@@ -2133,6 +2140,41 @@ export class Chart {
     this.symbolSeries.set(symbol, bars);
     this.symbolRequests.given(symbol);
     this.computeReaders(this.symbolRequests.readersOf(symbol));
+  }
+
+  /**
+   * Alerts an indicator sent itself: told with `indicatorAlert`, one each,
+   * once the computation that sent them is over (it may run in a frame).
+   * Those of a replay's bars are not of the market, and are not told.
+   */
+  private takeIndicatorAlerts(instanceId: string, alerts: readonly IndicatorAlert[]): void {
+    if (this.disposed || !this.features.alerts || this.replaySession) return;
+    const found = this.getActiveIndicators().find((indicator) => indicator.instanceId === instanceId);
+    if (!found) return;
+    const { id, descriptor } = found;
+    // Past the most taken at once, the latest are the ones kept.
+    for (const alert of alerts.slice(-MOST_INDICATOR_ALERTS)) {
+      const payload = indicatorAlertPayload(alert, { instanceId, id, name: descriptor.name });
+      if (payload) this.indicatorAlertsWaiting.push(payload);
+    }
+    if (this.indicatorAlertsWaiting.length === 0 || this.indicatorAlertsDue) return;
+    this.indicatorAlertsDue = true;
+    queueMicrotask(() => this.tellIndicatorAlerts());
+  }
+
+  private tellIndicatorAlerts(): void {
+    this.indicatorAlertsDue = false;
+    const waiting = this.indicatorAlertsWaiting;
+    this.indicatorAlertsWaiting = [];
+    // What changed since they were sent holds for them too: the chart gone, its alerts off, a replay begun.
+    if (this.disposed || !this.features.alerts || this.replaySession) return;
+    const symbol = this.tradedSymbol || undefined;
+    const timeframe = this.announcedTimeframe ?? undefined;
+    for (const alert of waiting) {
+      // One of an indicator taken off meanwhile is of nothing on the chart.
+      if (!this.indicatorEngine.getIndicatorConfig(alert.instanceId)) continue;
+      this.eventBus.emit('indicatorAlert', { ...alert, ...(symbol ? { symbol } : {}), ...(timeframe ? { timeframe } : {}) });
+    }
   }
 
   /** An indicator whose plugin's output came in later: computed again, with those that read it, and drawn. */
