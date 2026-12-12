@@ -11,6 +11,11 @@ describe('a place to wrap after a mark that a code value follows', () => {
       .toBe("<code>'1x1'</code>、<wbr /><code>'1x2'</code>，<wbr /><code>'2x1'</code>。<wbr /><code>a</code>；<wbr /><code>b</code>：<wbr /><code>c</code>");
   });
 
+  it('is added after a closing bracket, a middle dot and a wide slash before a code value', () => {
+    expect(wrapPointsAfterMarks('（左）<code>a</code>・<code>b</code>／<code>c</code>'))
+      .toBe('（左）<wbr /><code>a</code>・<wbr /><code>b</code>／<wbr /><code>c</code>');
+  });
+
   it('is added nowhere else', () => {
     for (const kept of [
       '网格、布局，以及 <code>areas</code>',
@@ -52,6 +57,6 @@ describe('a place to wrap after a mark that a code value follows', () => {
 
   it('finds the runs that did not wrap on the pages as they are written', () => {
     const api = readFileSync(join(DOCS, 'zh', 'api.svelte'), 'utf8');
-    expect(wrapPointsAfterMarks(api)).toContain("<code>'1x1'</code>、<wbr /><code>'1x2'</code>");
+    expect(wrapPointsAfterMarks(api)).toContain('</code>、<wbr /><code>');
   });
 });

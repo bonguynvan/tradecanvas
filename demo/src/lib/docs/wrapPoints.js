@@ -7,8 +7,8 @@
 // mark is a place to wrap, where a reader of those languages expects one: no
 // mark starts a line for it.
 
-/** A closing mark right before a code value. */
-const MARK_BEFORE_CODE = /([、，；：。])(<code>)/g;
+/** A mark a line may end on, right before a code value. */
+const MARK_BEFORE_CODE = /([、，；：。）・／])(<code>)/g;
 /** The docs pages of the languages written so, by their path on any system. */
 const UNSPACED_DOCS = /[\\/]src[\\/]lib[\\/]docs[\\/](?:zh|ja)[\\/][^\\/]+\.svelte$/;
 
