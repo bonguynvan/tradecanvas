@@ -38,6 +38,36 @@ export class IchimokuIndicator extends IndicatorBase {
     ],
   };
 
+  /** A bar's lagging span is the close the displacement after it: a tick moves that of the bar the displacement back. */
+  revisesBefore(config: IndicatorConfig): number {
+    return getIntParam(config, 'displacement', 26, 0);
+  }
+
+  /**
+   * A tick computes the end of the series alone. Nothing here runs on from
+   * the first bar: a bar's lines are of the windows ending at it, its cloud of
+   * those ending the displacement before, its lagging span of the close the
+   * displacement after. So the bars from the displacement before the first
+   * one changed are computed again, from bars enough before them.
+   */
+  update(data: DataSeries, config: IndicatorConfig, prev: IndicatorOutput, from: number): IndicatorOutput | null {
+    if (!this.canResume(data, prev, from)) return null;
+    const displacement = this.revisesBefore(config);
+    const longest = Math.max(getIntParam(config, 'tenkan', 9, 1), getIntParam(config, 'kijun', 26, 1), getIntParam(config, 'senkou', 52, 1));
+    const first = from - displacement;
+    const start = first - displacement - (longest - 1);
+    // Near the first bars the end is the whole: nothing is saved by taking it apart.
+    if (start <= 0) return null;
+    const end = this.calculate(data.slice(start), config);
+    const ahead = end.meta?.ahead;
+    const aheadFrom = end.meta?.aheadFrom;
+    if (!end.series || !end.ahead || !Array.isArray(ahead) || typeof aheadFrom !== 'number') return null;
+    for (let i = first; i < data.length; i++) this.writePoint(prev, data, i, end.series[i - start] ?? null);
+    prev.ahead = end.ahead;
+    prev.meta = { ahead, aheadFrom: aheadFrom + start };
+    return prev;
+  }
+
   calculate(data: DataSeries, config: IndicatorConfig): IndicatorOutput {
     const tenkanPeriod = getIntParam(config, 'tenkan', 9, 1);
     const kijunPeriod = getIntParam(config, 'kijun', 26, 1);

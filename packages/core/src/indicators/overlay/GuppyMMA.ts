@@ -1,15 +1,18 @@
-import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorOutput, IndicatorValue, IndicatorPlot } from '@tradecanvas/commons';
-import { IndicatorBase } from '../IndicatorBase.js';
-import { closes, emaOf, outputOf } from '../math.js';
+import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorValue, IndicatorPlot } from '@tradecanvas/commons';
+import { RunningIndicator } from '../RunningIndicator.js';
+import { emaNext, smoothing, type Smoothing } from '../math.js';
 
 const SHORT = [3, 5, 8, 10, 12, 15];
 const LONG = [30, 35, 40, 45, 50, 60];
+
+/** Each average's length and the key of its line, the short ones first: made once, not at every bar. */
+const LINES = [...SHORT.map((length) => ({ length, key: `s${length}` })), ...LONG.map((length) => ({ length, key: `l${length}` }))];
 
 /**
  * Guppy Multiple Moving Average: six short EMAs (traders) and six long ones
  * (investors). A trend shows as the two groups apart, each fanned out.
  */
-export class GuppyMMAIndicator extends IndicatorBase {
+export class GuppyMMAIndicator extends RunningIndicator<Smoothing[]> {
   descriptor: IndicatorDescriptor = {
     id: 'gmma',
     name: 'Guppy Multiple Moving Average',
@@ -22,20 +25,24 @@ export class GuppyMMAIndicator extends IndicatorBase {
     ],
   };
 
-  calculate(data: DataSeries, _config: IndicatorConfig): IndicatorOutput {
-    const src = closes(data);
-    const lines = [...SHORT.map((p) => [`s${p}`, emaOf(src, p)] as const), ...LONG.map((p) => [`l${p}`, emaOf(src, p)] as const)];
-    const points: (IndicatorValue | null)[] = data.map((_, i) => {
-      const point: IndicatorValue = {};
-      let any = false;
-      for (const [key, values] of lines) {
-        if (values[i] !== undefined) {
-          point[key] = values[i];
-          any = true;
-        }
+  protected settings(config: IndicatorConfig): IndicatorConfig {
+    return config;
+  }
+
+  protected begin(): Smoothing[] {
+    return LINES.map(smoothing);
+  }
+
+  protected step(state: Smoothing[], data: DataSeries, i: number): IndicatorValue | null {
+    const point: IndicatorValue = {};
+    let any = false;
+    for (let k = 0; k < LINES.length; k++) {
+      const value = emaNext(state[k], data[i].close, LINES[k].length);
+      if (value !== undefined) {
+        point[LINES[k].key] = value;
+        any = true;
       }
-      return any ? point : null;
-    });
-    return outputOf(data, points);
+    }
+    return any ? point : null;
   }
 }

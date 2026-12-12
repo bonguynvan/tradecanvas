@@ -39,9 +39,30 @@ const CASES: [string, Params][] = [
   ['sroc', {}], ['sroc', { ema: 30, roc: 5 }], ['sroc', { ema: 2, roc: 60 }],
   ['nvi', {}], ['nvi', { signal: 20 }],
   ['pvi', {}], ['pvi', { signal: 1 }],
+  ['adx', {}], ['adx', { period: 1 }], ['adx', { period: 30 }],
+  ['rmi', {}], ['rmi', { period: 3, momentum: 1 }], ['rmi', { period: 30, momentum: 12 }],
+  ['pgo', {}], ['pgo', { period: 1 }], ['pgo', { period: 40 }],
+  ['kvo', {}], ['kvo', { fast: 5, slow: 3, signal: 1 }],
+  ['massindex', {}], ['massindex', { ema: 1, sum: 1 }], ['massindex', { ema: 20, sum: 40 }],
+  ['chaikinvol', {}], ['chaikinvol', { ema: 1, roc: 1 }], ['chaikinvol', { ema: 25, roc: 30 }],
+  ['smi', {}], ['smi', { period: 1, smooth: 1, signal: 1 }], ['smi', { period: 30, smooth: 8, signal: 12 }],
+  ['smiergodic', {}], ['smiergodic', { short: 1, long: 1, signal: 1 }], ['smiergodic', { short: 12, long: 30, signal: 9 }],
+  ['fisher', {}], ['fisher', { period: 1 }], ['fisher', { period: 40 }],
+  ['rvix', {}], ['rvix', { period: 2, smooth: 1 }], ['rvix', { period: 30, smooth: 5 }],
+  ['chandelier', {}], ['chandelier', { period: 1 }], ['chandelier', { period: 40, multiplier: 1.5 }],
+  ['volindex', {}], ['volindex', { period: 1, mult: 0.5 }], ['volindex', { period: 30, mult: 5 }],
+  ['stochrsi', {}], ['stochrsi', { rsiPeriod: 1, stochPeriod: 1, k: 1, d: 1 }], ['stochrsi', { rsiPeriod: 20, stochPeriod: 30, k: 5, d: 7 }],
+  ['crsi', {}], ['crsi', { rsiPeriod: 1, streakPeriod: 1, rankPeriod: 1 }], ['crsi', { rsiPeriod: 10, streakPeriod: 5, rankPeriod: 30 }],
+  ['stc', {}], ['stc', { fast: 5, slow: 12, cycle: 1 }], ['stc', { fast: 50, slow: 23, cycle: 25 }],
+  ['sonar', {}], ['sonar', { period: 1, lookback: 1, signal: 1 }], ['sonar', { period: 30, lookback: 25, signal: 4 }],
+  ['chopzone', {}],
+  ['alligator', {}], ['alligator', { jaw: 1, teeth: 1, lips: 1, jawShift: 0, teethShift: 0, lipsShift: 0 }], ['alligator', { jaw: 30, teeth: 4, lips: 9, jawShift: 2, teethShift: 20, lipsShift: 0 }],
+  ['gmma', {}],
+  ['binarywave', {}], ['binarywave', { ma: 1, fast: 1, slow: 1, signal: 1, roc: 1, stoch: 1 }], ['binarywave', { ma: 40, fast: 30, slow: 8, signal: 5, roc: 25, stoch: 30 }],
+  ['mtfma', { timeframe: '5m', period: 3 }], ['mtfma', { timeframe: '15m', period: 1 }], ['mtfma', { timeframe: '1h', period: 2 }],
 ];
 
-/** More bars than any guard here waits for: the spacing's 64, a slow length of 26, a stop's first two. */
+/** More bars than any guard here waits for: the spacing's 64, a slow length of 26, a stop's first two, twice a length of 30. */
 const SETTLED = 70;
 
 const PLUGINS = workerPlugins();
@@ -145,6 +166,17 @@ describe.each(CASES)('%s %j on a tick', (id, params) => {
     }
   });
 
+  it('grows a bar at a time when the new bar alone is asked for, as all the bars give', () => {
+    // The bar that makes a series long enough for its first points may give them to the bars before it too.
+    const all = makeBars(140);
+    let out = whole(all.slice(0, 1));
+    for (let n = 2; n <= all.length; n++) {
+      const bars = all.slice(0, n);
+      out = plugin.update!(bars, config, out, n - 1) ?? whole(bars);
+      expectTheSame(out, whole(bars));
+    }
+  });
+
   it.each([250, 120, 3])('declines a bar corrected at %i, before the one its state is of', (k) => {
     const bars = makeBars(300);
     const prev = whole(bars);
@@ -207,6 +239,8 @@ describe('a running indicator whose periods are read off the bars', () => {
     ['svwap', { bands: 2 }],
     ['voldelta', { mode: 1, anchor: 'session' }],
     ['voldelta', { mode: 1, anchor: 'week' }],
+    ['mtfma', { timeframe: '1w', period: 2 }],
+    ['mtfma', { timeframe: '1d', period: 3 }],
   ] as [string, Params][])('%s %j computes all the bars again while a bar to come may still change how they are read', (id, params) => {
     const plugin = pluginOf(id);
     const config = { ...indicatorConfig(id, params), exchangeTimeZone: 'America/New_York' };

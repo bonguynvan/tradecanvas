@@ -1,7 +1,26 @@
-import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorOutput } from '@tradecanvas/commons';
-import { IndicatorBase } from '../IndicatorBase.js';
+import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorValue } from '@tradecanvas/commons';
+import { RunningIndicator } from '../RunningIndicator.js';
 import { getIntParam } from '../params.js';
-import { closes, emaOf, highAt, lowAt, outputOf, pointsOf, smaOf, type Num } from '../math.js';
+import { emaNext, highAt, lowAt, smoothing, type Smoothing } from '../math.js';
+
+/** The closes of the last `ma` bars summed, the two averages of the close, and the average of their difference. */
+interface Votes {
+  sum: number;
+  fast: Smoothing;
+  slow: Smoothing;
+  signal: Smoothing;
+}
+
+interface Settings {
+  ma: number;
+  fast: number;
+  slow: number;
+  signal: number;
+  roc: number;
+  stoch: number;
+}
+
+const vote = (yes: boolean): number => (yes ? 1 : -1);
 
 /**
  * Binary Wave: four trend tests, +1 when each says up and −1 when it says
@@ -13,7 +32,7 @@ import { closes, emaOf, highAt, lowAt, outputOf, pointsOf, smaOf, type Num } fro
  * A tie (the close on its average, %K at 50) votes down. All four agreeing
  * marks a strong trend; the swings between show it waning.
  */
-export class BinaryWaveIndicator extends IndicatorBase {
+export class BinaryWaveIndicator extends RunningIndicator<Votes, Settings> {
   descriptor: IndicatorDescriptor = {
     id: 'binarywave',
     name: 'Binary Wave',
@@ -26,24 +45,34 @@ export class BinaryWaveIndicator extends IndicatorBase {
     levels: [0],
   };
 
-  calculate(data: DataSeries, config: IndicatorConfig): IndicatorOutput {
-    const src = closes(data);
-    const ma = smaOf(src, getIntParam(config, 'ma', 20, 1));
-    const fast = emaOf(src, getIntParam(config, 'fast', 12, 1));
-    const slow = emaOf(src, getIntParam(config, 'slow', 26, 1));
-    const macd: Num[] = fast.map((f, i) => (f !== undefined && slow[i] !== undefined ? f - slow[i]! : undefined));
-    const signal = emaOf(macd, getIntParam(config, 'signal', 9, 1));
-    const roc = getIntParam(config, 'roc', 12, 1);
-    const stoch = getIntParam(config, 'stoch', 14, 1);
-    const vote = (yes: boolean) => (yes ? 1 : -1);
+  protected settings(config: IndicatorConfig): Settings {
+    return {
+      ma: getIntParam(config, 'ma', 20, 1),
+      fast: getIntParam(config, 'fast', 12, 1),
+      slow: getIntParam(config, 'slow', 26, 1),
+      signal: getIntParam(config, 'signal', 9, 1),
+      roc: getIntParam(config, 'roc', 12, 1),
+      stoch: getIntParam(config, 'stoch', 14, 1),
+    };
+  }
 
-    const out: Num[] = data.map((bar, i) => {
-      const hi = highAt(data, i, stoch);
-      const lo = lowAt(data, i, stoch);
-      if (ma[i] === undefined || macd[i] === undefined || signal[i] === undefined || i < roc || hi === undefined || lo === undefined) return undefined;
-      const k = hi > lo ? ((bar.close - lo) / (hi - lo)) * 100 : 50;
-      return vote(bar.close > ma[i]!) + vote(macd[i]! > signal[i]!) + vote(bar.close > src[i - roc]) + vote(k > 50);
-    });
-    return outputOf(data, pointsOf(out));
+  protected begin(): Votes {
+    return { sum: 0, fast: smoothing(), slow: smoothing(), signal: smoothing() };
+  }
+
+  protected step(state: Votes, data: DataSeries, i: number, settings: Settings): IndicatorValue | null {
+    const close = data[i].close;
+    state.sum += close;
+    if (i >= settings.ma) state.sum -= data[i - settings.ma].close;
+    const ma = i >= settings.ma - 1 ? state.sum / settings.ma : undefined;
+    const fast = emaNext(state.fast, close, settings.fast);
+    const slow = emaNext(state.slow, close, settings.slow);
+    const macd = fast !== undefined && slow !== undefined ? fast - slow : undefined;
+    const signal = emaNext(state.signal, macd, settings.signal);
+    const hi = highAt(data, i, settings.stoch);
+    const lo = lowAt(data, i, settings.stoch);
+    if (ma === undefined || macd === undefined || signal === undefined || i < settings.roc || hi === undefined || lo === undefined) return null;
+    const k = hi > lo ? ((close - lo) / (hi - lo)) * 100 : 50;
+    return { value: vote(close > ma) + vote(macd > signal) + vote(close > data[i - settings.roc].close) + vote(k > 50) };
   }
 }

@@ -1,7 +1,18 @@
-import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorOutput, IndicatorValue } from '@tradecanvas/commons';
-import { IndicatorBase } from '../IndicatorBase.js';
-import { IndicatorValueMap } from '../IndicatorValueMap.js';
+import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorValue } from '@tradecanvas/commons';
+import { RunningIndicator } from '../RunningIndicator.js';
 import { getIntParam } from '../params.js';
+import { keepRecent, recent, type Recent } from '../math.js';
+
+/** The range's average, and its values at the last `roc` bars. */
+interface Ranges {
+  ema: number;
+  past: Recent<number>;
+}
+
+interface Settings {
+  ema: number;
+  roc: number;
+}
 
 /**
  * Chaikin Volatility — the percent rate of change of an EMA of the high-low
@@ -10,7 +21,7 @@ import { getIntParam } from '../params.js';
  *
  * CV = (EMA(range, n) − EMA(range, n)[i − roc]) / EMA(range, n)[i − roc] · 100
  */
-export class ChaikinVolatilityIndicator extends IndicatorBase {
+export class ChaikinVolatilityIndicator extends RunningIndicator<Ranges, Settings> {
   descriptor: IndicatorDescriptor = {
     id: 'chaikinvol',
     name: 'Chaikin Volatility',
@@ -22,31 +33,21 @@ export class ChaikinVolatilityIndicator extends IndicatorBase {
     levels: [0],
   };
 
-  calculate(data: DataSeries, config: IndicatorConfig): IndicatorOutput {
-    const emaP = getIntParam(config, 'ema', 10, 1);
-    const rocP = getIntParam(config, 'roc', 10, 1);
-    const values = new IndicatorValueMap();
-    const series: (IndicatorValue | null)[] = new Array(data.length).fill(null);
-    const n = data.length;
-    if (n <= rocP) return { values, series };
+  protected settings(config: IndicatorConfig): Settings {
+    return { ema: getIntParam(config, 'ema', 10, 1), roc: getIntParam(config, 'roc', 10, 1) };
+  }
 
-    const k = 2 / (emaP + 1);
-    const ema = new Array(n);
-    let prev = data[0].high - data[0].low;
-    ema[0] = prev;
-    for (let i = 1; i < n; i++) {
-      const range = data[i].high - data[i].low;
-      prev = range * k + prev * (1 - k);
-      ema[i] = prev;
-    }
+  protected begin(): Ranges {
+    return { ema: 0, past: recent() };
+  }
 
-    for (let i = emaP + rocP; i < n; i++) {
-      const base = ema[i - rocP];
-      const cv = base !== 0 ? ((ema[i] - base) / base) * 100 : 0;
-      const val: IndicatorValue = { value: cv };
-      values.set(data[i].time, val);
-      series[i] = val;
-    }
-    return { values, series };
+  protected step(state: Ranges, data: DataSeries, i: number, { ema, roc }: Settings): IndicatorValue | null {
+    const k = 2 / (ema + 1);
+    const range = data[i].high - data[i].low;
+    state.ema = i === 0 ? range : range * k + state.ema * (1 - k);
+    // The average `roc` bars back, once there is one.
+    const base = keepRecent(state.past, state.ema, roc);
+    if (i < ema + roc || base === undefined) return null;
+    return { value: base !== 0 ? ((state.ema - base) / base) * 100 : 0 };
   }
 }

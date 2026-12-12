@@ -1,14 +1,27 @@
-import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorOutput, IndicatorValue } from '@tradecanvas/commons';
-import { IndicatorBase } from '../IndicatorBase.js';
-import { IndicatorValueMap } from '../IndicatorValueMap.js';
+import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorValue } from '@tradecanvas/commons';
+import { RunningIndicator } from '../RunningIndicator.js';
 import { getIntParam } from '../params.js';
+import { keepRecent, recent, type Recent } from '../math.js';
+
+/** The range's two averages, the ratios of the last `sum` bars and their total; no average before the first bar. */
+interface Ranges {
+  ema1: number | undefined;
+  ema2: number | undefined;
+  past: Recent<number>;
+  total: number;
+}
+
+interface Settings {
+  ema: number;
+  sum: number;
+}
 
 /**
  * Mass Index (Donald Dorsey) — flags reversals by watching the high-low range
  * widen and contract. A "reversal bulge" forms when the index rises above 27
  * then falls back below 26.5. MI = Σ(EMA(range) / EMA(EMA(range))) over 25 bars.
  */
-export class MassIndexIndicator extends IndicatorBase {
+export class MassIndexIndicator extends RunningIndicator<Ranges, Settings> {
   descriptor: IndicatorDescriptor = {
     id: 'massindex',
     name: 'Mass Index',
@@ -20,35 +33,27 @@ export class MassIndexIndicator extends IndicatorBase {
     levels: [26.5, 27],
   };
 
-  calculate(data: DataSeries, config: IndicatorConfig): IndicatorOutput {
-    const emaP = getIntParam(config, 'ema', 9, 1);
-    const sumP = getIntParam(config, 'sum', 25, 1);
-    const values = new IndicatorValueMap();
-    const series: (IndicatorValue | null)[] = new Array(data.length).fill(null);
-    const n = data.length;
-    if (n < sumP) return { values, series };
+  protected settings(config: IndicatorConfig): Settings {
+    return { ema: getIntParam(config, 'ema', 9, 1), sum: getIntParam(config, 'sum', 25, 1) };
+  }
 
-    const k = 2 / (emaP + 1);
-    let ema1: number | undefined;
-    let ema2: number | undefined;
-    const ratio = new Array(n).fill(0);
-    for (let i = 0; i < n; i++) {
-      const range = data[i].high - data[i].low;
-      ema1 = ema1 === undefined ? range : range * k + ema1 * (1 - k);
-      ema2 = ema2 === undefined ? ema1 : ema1 * k + ema2 * (1 - k);
-      ratio[i] = ema2 !== 0 ? ema1 / ema2 : 1;
-    }
+  protected begin(): Ranges {
+    return { ema1: undefined, ema2: undefined, past: recent(), total: 0 };
+  }
 
-    let sum = 0;
-    for (let i = 0; i < n; i++) {
-      sum += ratio[i];
-      if (i >= sumP) sum -= ratio[i - sumP];
-      if (i >= emaP + sumP) {
-        const val: IndicatorValue = { value: sum };
-        values.set(data[i].time, val);
-        series[i] = val;
-      }
-    }
-    return { values, series };
+  protected step(state: Ranges, data: DataSeries, i: number, { ema, sum }: Settings): IndicatorValue | null {
+    const k = 2 / (ema + 1);
+    const range = data[i].high - data[i].low;
+    const ema1 = state.ema1 === undefined ? range : range * k + state.ema1 * (1 - k);
+    const ema2 = state.ema2 === undefined ? ema1 : ema1 * k + state.ema2 * (1 - k);
+    state.ema1 = ema1;
+    state.ema2 = ema2;
+    const ratio = ema2 !== 0 ? ema1 / ema2 : 1;
+
+    state.total += ratio;
+    // The ratio `sum` bars back leaves the total as this one comes in.
+    const left = keepRecent(state.past, ratio, sum);
+    if (left !== undefined) state.total -= left;
+    return i >= ema + sum ? { value: state.total } : null;
   }
 }

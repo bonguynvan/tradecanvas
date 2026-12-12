@@ -1,14 +1,39 @@
-import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorOutput } from '@tradecanvas/commons';
-import { IndicatorBase } from '../IndicatorBase.js';
+import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorValue } from '@tradecanvas/commons';
+import { RunningIndicator } from '../RunningIndicator.js';
 import { getIntParam } from '../params.js';
-import { closes, emaOf, outputOf, pointsOf, stdevOf, type Num } from '../math.js';
+import { emaNext, smoothing, type Num, type Smoothing } from '../math.js';
+
+/** The deviation on the bars that rose and on those that fell, each averaged. */
+interface Averages {
+  up: Smoothing;
+  down: Smoothing;
+}
+
+interface Settings {
+  period: number;
+  smooth: number;
+}
+
+/** The closes' standard deviation over the `period` bars ending at `i`, as `stdevOf` gives it; none before there are as many. */
+function deviationAt(data: DataSeries, i: number, period: number): Num {
+  if (i < period - 1) return undefined;
+  let sum = 0;
+  let sumSq = 0;
+  for (let j = i - period + 1; j <= i; j++) {
+    const v = data[j].close;
+    sum += v;
+    sumSq += v * v;
+  }
+  const mean = sum / period;
+  return Math.sqrt(Math.max(0, sumSq / period - mean * mean));
+}
 
 /**
  * Relative Volatility Index (Dorsey): an RSI of volatility. The standard
  * deviation of the closes counts up on a rising close and down on a falling
  * one; the share that came on rises, smoothed, in percent.
  */
-export class RelativeVolatilityIndexIndicator extends IndicatorBase {
+export class RelativeVolatilityIndexIndicator extends RunningIndicator<Averages, Settings> {
   descriptor: IndicatorDescriptor = {
     id: 'rvix',
     name: 'Relative Volatility Index',
@@ -21,19 +46,19 @@ export class RelativeVolatilityIndexIndicator extends IndicatorBase {
     scale: { min: 0, max: 100 },
   };
 
-  calculate(data: DataSeries, config: IndicatorConfig): IndicatorOutput {
-    const period = getIntParam(config, 'period', 10, 2);
-    const smooth = getIntParam(config, 'smooth', 14, 1);
-    const sd = stdevOf(closes(data), period);
-    const up: Num[] = sd.map((v, i) => (v === undefined || i === 0 ? undefined : data[i].close > data[i - 1].close ? v : 0));
-    const down: Num[] = sd.map((v, i) => (v === undefined || i === 0 ? undefined : data[i].close < data[i - 1].close ? v : 0));
-    const avgUp = emaOf(up, smooth);
-    const avgDown = emaOf(down, smooth);
-    const rvi: Num[] = avgUp.map((u, i) => {
-      const dn = avgDown[i];
-      if (u === undefined || dn === undefined) return undefined;
-      return u + dn === 0 ? 50 : (100 * u) / (u + dn);
-    });
-    return outputOf(data, pointsOf(rvi));
+  protected settings(config: IndicatorConfig): Settings {
+    return { period: getIntParam(config, 'period', 10, 2), smooth: getIntParam(config, 'smooth', 14, 1) };
+  }
+
+  protected begin(): Averages {
+    return { up: smoothing(), down: smoothing() };
+  }
+
+  protected step(state: Averages, data: DataSeries, i: number, { period, smooth }: Settings): IndicatorValue | null {
+    const sd = i === 0 ? undefined : deviationAt(data, i, period);
+    const up = emaNext(state.up, sd === undefined ? undefined : data[i].close > data[i - 1].close ? sd : 0, smooth);
+    const down = emaNext(state.down, sd === undefined ? undefined : data[i].close < data[i - 1].close ? sd : 0, smooth);
+    if (up === undefined || down === undefined) return null;
+    return { value: up + down === 0 ? 50 : (100 * up) / (up + down) };
   }
 }

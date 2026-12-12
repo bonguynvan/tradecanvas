@@ -1,14 +1,29 @@
-import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorOutput, IndicatorValue } from '@tradecanvas/commons';
-import { IndicatorBase } from '../IndicatorBase.js';
+import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorValue } from '@tradecanvas/commons';
+import { RunningIndicator } from '../RunningIndicator.js';
 import { getIntParam } from '../params.js';
-import { emaOf, outputOf, type Num } from '../math.js';
+import { emaNext, smoothing, type Smoothing } from '../math.js';
+
+/** The change and its size, each averaged twice, and the signal's average. */
+interface Averages {
+  change: Smoothing;
+  changeTwice: Smoothing;
+  size: Smoothing;
+  sizeTwice: Smoothing;
+  signal: Smoothing;
+}
+
+interface Settings {
+  short: number;
+  long: number;
+  signal: number;
+}
 
 /**
  * SMI Ergodic (Blau): the bar-to-bar change of the close, smoothed twice by
  * EMAs (`long`, then `short`), over its absolute value smoothed the same way:
  * between −1 and 1. A `signal` EMA of it, and their gap as the oscillator.
  */
-export class SMIErgodicIndicator extends IndicatorBase {
+export class SMIErgodicIndicator extends RunningIndicator<Averages, Settings> {
   descriptor: IndicatorDescriptor = {
     id: 'smiergodic',
     name: 'SMI Ergodic',
@@ -24,19 +39,21 @@ export class SMIErgodicIndicator extends IndicatorBase {
     scale: { zero: true },
   };
 
-  calculate(data: DataSeries, config: IndicatorConfig): IndicatorOutput {
-    const short = getIntParam(config, 'short', 5, 1);
-    const long = getIntParam(config, 'long', 20, 1);
-    const change: Num[] = data.map((b, i) => (i === 0 ? undefined : b.close - data[i - 1].close));
-    const num = emaOf(emaOf(change, long), short);
-    const den = emaOf(emaOf(change.map((v) => (v === undefined ? undefined : Math.abs(v))), long), short);
-    const indicator: Num[] = num.map((n, i) => (n === undefined || !den[i] ? undefined : n / den[i]!));
-    const signal = emaOf(indicator, getIntParam(config, 'signal', 5, 1));
-    const points = indicator.map((v, i): IndicatorValue | null => {
-      if (v === undefined) return null;
-      const s = signal[i];
-      return s === undefined ? { indicator: v } : { indicator: v, signal: s, oscillator: v - s };
-    });
-    return outputOf(data, points);
+  protected settings(config: IndicatorConfig): Settings {
+    return { short: getIntParam(config, 'short', 5, 1), long: getIntParam(config, 'long', 20, 1), signal: getIntParam(config, 'signal', 5, 1) };
+  }
+
+  protected begin(): Averages {
+    return { change: smoothing(), changeTwice: smoothing(), size: smoothing(), sizeTwice: smoothing(), signal: smoothing() };
+  }
+
+  protected step(state: Averages, data: DataSeries, i: number, { short, long, signal }: Settings): IndicatorValue | null {
+    const change = i === 0 ? undefined : data[i].close - data[i - 1].close;
+    const num = emaNext(state.changeTwice, emaNext(state.change, change, long), short);
+    const den = emaNext(state.sizeTwice, emaNext(state.size, change === undefined ? undefined : Math.abs(change), long), short);
+    const indicator = num === undefined || !den ? undefined : num / den;
+    const line = emaNext(state.signal, indicator, signal);
+    if (indicator === undefined) return null;
+    return line === undefined ? { indicator } : { indicator, signal: line, oscillator: indicator - line };
   }
 }

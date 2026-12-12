@@ -1,9 +1,21 @@
 import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorOutput, IndicatorValue } from '@tradecanvas/commons';
-import { IndicatorBase } from '../IndicatorBase.js';
-import { IndicatorValueMap } from '../IndicatorValueMap.js';
+import { RunningIndicator } from '../RunningIndicator.js';
 import { getIntParam } from '../params.js';
 
-export class ADXIndicator extends IndicatorBase {
+/**
+ * The range and the two moves, summed over their first `period` bars and
+ * smoothed after; the DX values summed till there are `period` of them, and
+ * their average after.
+ */
+interface Movement {
+  range: number;
+  plus: number;
+  minus: number;
+  dxSum: number;
+  adx: number;
+}
+
+export class ADXIndicator extends RunningIndicator<Movement, number> {
   descriptor: IndicatorDescriptor = {
     id: 'adx',
     name: 'Average Directional Index',
@@ -19,87 +31,54 @@ export class ADXIndicator extends IndicatorBase {
     scale: { min: 0 },
   };
 
-  calculate(data: DataSeries, config: IndicatorConfig): IndicatorOutput {
-    const period = getIntParam(config, 'period', 14, 1);
-    const values = new IndicatorValueMap();
+  protected settings(config: IndicatorConfig): number {
+    return getIntParam(config, 'period', 14, 1);
+  }
 
-    const series: (IndicatorValue | null)[] = new Array(data.length).fill(null);
+  protected begin(): Movement {
+    return { range: 0, plus: 0, minus: 0, dxSum: 0, adx: 0 };
+  }
 
-    if (data.length < period * 2) return { values, series };
+  protected step(state: Movement, data: DataSeries, i: number, period: number): IndicatorValue | null {
+    if (i === 0) return null;
+    const range = Math.max(data[i].high - data[i].low, Math.abs(data[i].high - data[i - 1].close), Math.abs(data[i].low - data[i - 1].close));
+    const upMove = data[i].high - data[i - 1].high;
+    const downMove = data[i - 1].low - data[i].low;
+    const plus = upMove > downMove && upMove > 0 ? upMove : 0;
+    const minus = downMove > upMove && downMove > 0 ? downMove : 0;
 
-    const trArr: number[] = [];
-    const plusDM: number[] = [];
-    const minusDM: number[] = [];
-
-    for (let i = 1; i < data.length; i++) {
-      const tr = Math.max(
-        data[i].high - data[i].low,
-        Math.abs(data[i].high - data[i - 1].close),
-        Math.abs(data[i].low - data[i - 1].close),
-      );
-      trArr.push(tr);
-
-      const upMove = data[i].high - data[i - 1].high;
-      const downMove = data[i - 1].low - data[i].low;
-      plusDM.push(upMove > downMove && upMove > 0 ? upMove : 0);
-      minusDM.push(downMove > upMove && downMove > 0 ? downMove : 0);
+    if (i <= period) {
+      state.range += range;
+      state.plus += plus;
+      state.minus += minus;
+      return null;
+    }
+    // The first point is made of the sums as they are: smoothing starts with the bar after it.
+    if (i > period + 1) {
+      state.range = state.range - state.range / period + range;
+      state.plus = state.plus - state.plus / period + plus;
+      state.minus = state.minus - state.minus / period + minus;
     }
 
-    // Smoothed values
-    let smoothTR = 0;
-    let smoothPlusDM = 0;
-    let smoothMinusDM = 0;
-    for (let i = 0; i < period; i++) {
-      smoothTR += trArr[i];
-      smoothPlusDM += plusDM[i];
-      smoothMinusDM += minusDM[i];
-    }
+    const plusDI = state.range !== 0 ? (state.plus / state.range) * 100 : 0;
+    const minusDI = state.range !== 0 ? (state.minus / state.range) * 100 : 0;
+    const diSum = plusDI + minusDI;
+    const dx = diSum !== 0 ? Math.abs(plusDI - minusDI) / diSum * 100 : 0;
 
-    const dxValues: number[] = [];
+    // ADX = smoothed DX: the average of its first `period` values, at the bar of the last of them.
+    const first = 2 * period;
+    if (i < first) state.dxSum += dx;
+    else if (i === first) state.adx = (state.dxSum + dx) / period;
+    else state.adx = (state.adx * (period - 1) + dx) / period;
 
-    for (let i = period; i < trArr.length; i++) {
-      if (i > period) {
-        smoothTR = smoothTR - smoothTR / period + trArr[i];
-        smoothPlusDM = smoothPlusDM - smoothPlusDM / period + plusDM[i];
-        smoothMinusDM = smoothMinusDM - smoothMinusDM / period + minusDM[i];
-      }
+    // Nothing is drawn of a series too short for the ADX itself.
+    if (data.length < first) return null;
+    return i < first ? { plusDI, minusDI, dx } : { plusDI, minusDI, dx, adx: state.adx };
+  }
 
-      const plusDI = smoothTR !== 0 ? (smoothPlusDM / smoothTR) * 100 : 0;
-      const minusDI = smoothTR !== 0 ? (smoothMinusDM / smoothTR) * 100 : 0;
-      const diSum = plusDI + minusDI;
-      const dx = diSum !== 0 ? Math.abs(plusDI - minusDI) / diSum * 100 : 0;
-      dxValues.push(dx);
-
-      const dataIdx = i + 1;
-      const val: IndicatorValue = { plusDI, minusDI, dx };
-      values.set(data[dataIdx].time, val);
-      series[dataIdx] = val;
-    }
-
-    // ADX = smoothed DX
-    if (dxValues.length >= period) {
-      let adx = 0;
-      for (let i = 0; i < period; i++) adx += dxValues[i];
-      adx /= period;
-
-      const startDataIdx = period * 2;
-      if (startDataIdx < data.length) {
-        const existing = values.get(data[startDataIdx].time);
-        if (existing) existing.adx = adx;
-        if (series[startDataIdx]) series[startDataIdx]!.adx = adx;
-      }
-
-      for (let i = period; i < dxValues.length; i++) {
-        adx = (adx * (period - 1) + dxValues[i]) / period;
-        const dataIdx = i + period + 1;
-        if (dataIdx < data.length) {
-          const existing = values.get(data[dataIdx].time);
-          if (existing) existing.adx = adx;
-          if (series[dataIdx]) series[dataIdx]!.adx = adx;
-        }
-      }
-    }
-
-    return { values, series };
+  update(data: DataSeries, config: IndicatorConfig, prev: IndicatorOutput, from: number): IndicatorOutput | null {
+    // The bar that makes the series long enough gives the bars before it their points too.
+    const had = prev.series?.length ?? 0;
+    return had >= 2 * this.settings(config) ? super.update(data, config, prev, from) : null;
   }
 }

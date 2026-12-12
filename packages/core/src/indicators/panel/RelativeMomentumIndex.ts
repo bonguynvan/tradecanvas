@@ -1,7 +1,17 @@
-import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorOutput, IndicatorValue } from '@tradecanvas/commons';
-import { IndicatorBase } from '../IndicatorBase.js';
-import { IndicatorValueMap } from '../IndicatorValueMap.js';
+import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorValue } from '@tradecanvas/commons';
+import { RunningIndicator } from '../RunningIndicator.js';
 import { getIntParam } from '../params.js';
+
+/** The rises and the falls: summed over their first `period` bars, then averaged and smoothed. */
+interface Averages {
+  up: number;
+  down: number;
+}
+
+interface Settings {
+  period: number;
+  momentum: number;
+}
 
 /**
  * Relative Momentum Index (Roger Altman) — a generalisation of RSI that
@@ -9,7 +19,7 @@ import { getIntParam } from '../params.js';
  * then Wilder-smooths the up/down moves over `period`. Larger momentum lookback
  * yields a smoother, less twitchy 0–100 oscillator. 30 / 70 reference bands.
  */
-export class RelativeMomentumIndexIndicator extends IndicatorBase {
+export class RelativeMomentumIndexIndicator extends RunningIndicator<Averages, Settings> {
   descriptor: IndicatorDescriptor = {
     id: 'rmi',
     name: 'Relative Momentum Index',
@@ -22,45 +32,31 @@ export class RelativeMomentumIndexIndicator extends IndicatorBase {
     levels: [30, 70],
   };
 
-  calculate(data: DataSeries, config: IndicatorConfig): IndicatorOutput {
-    const period = getIntParam(config, 'period', 20, 1);
-    const mom = getIntParam(config, 'momentum', 5, 1);
-    const values = new IndicatorValueMap();
-    const series: (IndicatorValue | null)[] = new Array(data.length).fill(null);
-    const n = data.length;
-    if (n <= period + mom) return { values, series };
+  protected settings(config: IndicatorConfig): Settings {
+    return { period: getIntParam(config, 'period', 20, 1), momentum: getIntParam(config, 'momentum', 5, 1) };
+  }
 
-    const closes = data.map((b) => b.close);
-    const up: number[] = new Array(n).fill(0);
-    const down: number[] = new Array(n).fill(0);
-    for (let i = mom; i < n; i++) {
-      const ch = closes[i] - closes[i - mom];
-      up[i] = ch > 0 ? ch : 0;
-      down[i] = ch < 0 ? -ch : 0;
-    }
+  protected begin(): Averages {
+    return { up: 0, down: 0 };
+  }
 
-    // Wilder seed over the first `period` momentum-changes (indices mom..mom+period-1).
-    let avgUp = 0;
-    let avgDown = 0;
-    const seedEnd = mom + period;
-    for (let i = mom + 1; i <= seedEnd; i++) {
-      avgUp += up[i];
-      avgDown += down[i];
+  protected step(state: Averages, data: DataSeries, i: number, { period, momentum }: Settings): IndicatorValue | null {
+    // Wilder seed over the first `period` momentum-changes after the first, the bars momentum + 1 to momentum + period.
+    if (i <= momentum) return null;
+    const change = data[i].close - data[i - momentum].close;
+    const up = change > 0 ? change : 0;
+    const down = change < 0 ? -change : 0;
+    const seedEnd = momentum + period;
+    if (i <= seedEnd) {
+      state.up += up;
+      state.down += down;
+      if (i < seedEnd) return null;
+      state.up /= period;
+      state.down /= period;
+    } else {
+      state.up = (state.up * (period - 1) + up) / period;
+      state.down = (state.down * (period - 1) + down) / period;
     }
-    avgUp /= period;
-    avgDown /= period;
-    const emit = (i: number) => {
-      const rmi = avgDown === 0 ? 100 : 100 - 100 / (1 + avgUp / avgDown);
-      const val: IndicatorValue = { value: rmi };
-      values.set(data[i].time, val);
-      series[i] = val;
-    };
-    emit(seedEnd);
-    for (let i = seedEnd + 1; i < n; i++) {
-      avgUp = (avgUp * (period - 1) + up[i]) / period;
-      avgDown = (avgDown * (period - 1) + down[i]) / period;
-      emit(i);
-    }
-    return { values, series };
+    return { value: state.down === 0 ? 100 : 100 - 100 / (1 + state.up / state.down) };
   }
 }
