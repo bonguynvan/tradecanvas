@@ -60,6 +60,36 @@ function smoothOf(src: readonly Num[], period: number, alpha: number): Num[] {
   return out;
 }
 
+/** A smoothing as `smoothOf` runs it, taken a value at a time: the sum and the count of its first values, then its value. */
+export interface Smoothing {
+  value: number | undefined;
+  seed: number;
+  count: number;
+}
+
+/** A smoothing that has taken no value yet. */
+export function smoothing(): Smoothing {
+  return { value: undefined, seed: 0, count: 0 };
+}
+
+/** `state` moved on by `v`: the point `smoothOf` gives there, to the last digit. */
+function smoothNext(state: Smoothing, v: Num, period: number, alpha: number): Num {
+  if (v === undefined) return undefined;
+  if (state.value === undefined) {
+    state.seed += v;
+    state.count++;
+    if (state.count === period) state.value = state.seed / period;
+    return state.value;
+  }
+  state.value += alpha * (v - state.value);
+  return state.value;
+}
+
+/** The next point of `emaOf`, from the state its values so far left. */
+export function emaNext(state: Smoothing, v: Num, period: number): Num {
+  return smoothNext(state, v, period, 2 / (period + 1));
+}
+
 /** Exponential moving average, seeded with the simple average of its first `period` values. */
 export function emaOf(src: readonly Num[], period: number): Num[] {
   return smoothOf(src, period, 2 / (period + 1));

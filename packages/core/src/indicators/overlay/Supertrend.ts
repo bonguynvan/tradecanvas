@@ -1,9 +1,21 @@
-import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorOutput, IndicatorValue } from '@tradecanvas/commons';
-import { IndicatorBase } from '../IndicatorBase.js';
-import { IndicatorValueMap } from '../IndicatorValueMap.js';
+import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorValue } from '@tradecanvas/commons';
+import { RunningIndicator } from '../RunningIndicator.js';
 import { getIntParam, getNumberParam } from '../params.js';
 
-export class SupertrendIndicator extends IndicatorBase {
+/** The average range so far (its first `period` ranges summed, then smoothed), and the bar before's bands and line. */
+interface Bands {
+  atr: number;
+  upper: number;
+  lower: number;
+  line: number;
+}
+
+interface Settings {
+  period: number;
+  multiplier: number;
+}
+
+export class SupertrendIndicator extends RunningIndicator<Bands, Settings> {
   descriptor: IndicatorDescriptor = {
     id: 'supertrend',
     name: 'Supertrend',
@@ -14,63 +26,42 @@ export class SupertrendIndicator extends IndicatorBase {
     plots: [{ key: 'value', title: 'Supertrend', color: 0, tone: { field: 'trend' }, downColor: 1 }],
   };
 
-  calculate(data: DataSeries, config: IndicatorConfig): IndicatorOutput {
-    const period = getIntParam(config, 'period', 10, 1);
-    const multiplier = getNumberParam(config, 'multiplier', 3);
-    const values = new IndicatorValueMap();
-    const series: (IndicatorValue | null)[] = new Array(data.length).fill(null);
-    if (data.length < period) return { values, series };
+  protected settings(config: IndicatorConfig): Settings {
+    return { period: getIntParam(config, 'period', 10, 1), multiplier: getNumberParam(config, 'multiplier', 3) };
+  }
 
-    // ATR
-    const trueRanges: number[] = [data[0].high - data[0].low];
-    for (let i = 1; i < data.length; i++) {
-      trueRanges.push(Math.max(
-        data[i].high - data[i].low,
-        Math.abs(data[i].high - data[i - 1].close),
-        Math.abs(data[i].low - data[i - 1].close),
-      ));
+  protected begin(): Bands {
+    return { atr: 0, upper: 0, lower: 0, line: 0 };
+  }
+
+  protected step(state: Bands, data: DataSeries, i: number, { period, multiplier }: Settings): IndicatorValue | null {
+    const range = i === 0
+      ? data[0].high - data[0].low
+      : Math.max(data[i].high - data[i].low, Math.abs(data[i].high - data[i - 1].close), Math.abs(data[i].low - data[i - 1].close));
+    if (i < period) {
+      state.atr += range;
+      if (i < period - 1) return null;
+      state.atr /= period;
+    } else {
+      state.atr = (state.atr * (period - 1) + range) / period;
     }
 
-    let atr = 0;
-    for (let i = 0; i < period; i++) atr += trueRanges[i];
-    atr /= period;
+    const hl2 = (data[i].high + data[i].low) / 2;
+    const basicUpper = hl2 + multiplier * state.atr;
+    const basicLower = hl2 - multiplier * state.atr;
 
-    let upperBand = 0, lowerBand = 0;
-    let prevUpperBand = 0, prevLowerBand = 0;
-    let supertrend = 0;
-    let prevSupertrend = 0;
-    let direction = 1;
+    // The first bar has none before it (a period of 1): its own close stands in.
+    const prevClose = data[Math.max(0, i - 1)].close;
+    const upper = (basicUpper < state.upper || prevClose > state.upper) ? basicUpper : state.upper;
+    const lower = (basicLower > state.lower || prevClose < state.lower) ? basicLower : state.lower;
 
-    for (let i = period - 1; i < data.length; i++) {
-      if (i > period - 1) {
-        atr = (atr * (period - 1) + trueRanges[i]) / period;
-      }
+    const line = state.line === state.upper
+      ? (data[i].close <= upper ? upper : lower)
+      : (data[i].close >= lower ? lower : upper);
 
-      const hl2 = (data[i].high + data[i].low) / 2;
-      const basicUpper = hl2 + multiplier * atr;
-      const basicLower = hl2 - multiplier * atr;
-
-      // The first bar has none before it (a period of 1): its own close stands in.
-      const prevClose = data[Math.max(0, i - 1)].close;
-      upperBand = (basicUpper < prevUpperBand || prevClose > prevUpperBand) ? basicUpper : prevUpperBand;
-      lowerBand = (basicLower > prevLowerBand || prevClose < prevLowerBand) ? basicLower : prevLowerBand;
-
-      if (prevSupertrend === prevUpperBand) {
-        supertrend = data[i].close <= upperBand ? upperBand : lowerBand;
-      } else {
-        supertrend = data[i].close >= lowerBand ? lowerBand : upperBand;
-      }
-
-      direction = supertrend === lowerBand ? 1 : -1;
-
-      const val: IndicatorValue = { value: supertrend, trend: direction };
-      values.set(data[i].time, val);
-      series[i] = val;
-
-      prevUpperBand = upperBand;
-      prevLowerBand = lowerBand;
-      prevSupertrend = supertrend;
-    }
-    return { values, series };
+    state.upper = upper;
+    state.lower = lower;
+    state.line = line;
+    return { value: line, trend: line === lower ? 1 : -1 };
   }
 }

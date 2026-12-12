@@ -1,7 +1,11 @@
-import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorOutput, IndicatorValue, OHLCBar } from '@tradecanvas/commons';
-import { IndicatorBase } from '../IndicatorBase.js';
+import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorValue, OHLCBar } from '@tradecanvas/commons';
+import { RunningIndicator } from '../RunningIndicator.js';
 import { getNumberParam } from '../params.js';
-import { outputOf } from '../math.js';
+
+/** The total so far. */
+interface Total {
+  asi: number;
+}
 
 /**
  * Accumulative Swing Index (Wilder): the running sum of each bar's swing
@@ -9,7 +13,7 @@ import { outputOf } from '../math.js';
  * body, and the previous bar's) against the bar's true range, scaled by the
  * limit move: the most a price may move in a bar. It runs with the trend.
  */
-export class AccumulativeSwingIndexIndicator extends IndicatorBase {
+export class AccumulativeSwingIndexIndicator extends RunningIndicator<Total, number> {
   descriptor: IndicatorDescriptor = {
     id: 'asi',
     name: 'Accumulative Swing Index',
@@ -21,15 +25,18 @@ export class AccumulativeSwingIndexIndicator extends IndicatorBase {
     scale: { zero: true },
   };
 
-  calculate(data: DataSeries, config: IndicatorConfig): IndicatorOutput {
-    const limit = Math.max(1e-9, getNumberParam(config, 'limit', 10));
-    const points: (IndicatorValue | null)[] = new Array(data.length).fill(null);
-    let asi = 0;
-    for (let i = 1; i < data.length; i++) {
-      asi += swingIndex(data[i - 1], data[i], limit);
-      points[i] = { value: asi };
-    }
-    return outputOf(data, points);
+  protected settings(config: IndicatorConfig): number {
+    return Math.max(1e-9, getNumberParam(config, 'limit', 10));
+  }
+
+  protected begin(): Total {
+    return { asi: 0 };
+  }
+
+  protected step(state: Total, data: DataSeries, i: number, limit: number): IndicatorValue | null {
+    if (i === 0) return null;
+    state.asi += swingIndex(data[i - 1], data[i], limit);
+    return { value: state.asi };
   }
 }
 

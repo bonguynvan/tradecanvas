@@ -1,9 +1,28 @@
-import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorOutput, IndicatorValue } from '@tradecanvas/commons';
-import { IndicatorBase } from '../IndicatorBase.js';
-import { IndicatorValueMap } from '../IndicatorValueMap.js';
+import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorValue } from '@tradecanvas/commons';
+import { RunningIndicator } from '../RunningIndicator.js';
 import { getIntParam } from '../params.js';
 
-export class TSIIndicator extends IndicatorBase {
+/** The change and its size, each smoothed twice, and the signal's average. */
+interface Averages {
+  move: number;
+  moveTwice: number;
+  size: number;
+  sizeTwice: number;
+  signal: number;
+}
+
+interface Settings {
+  long: number;
+  short: number;
+  signal: number;
+}
+
+/** An EMA's next value: `value` moved to `v`. */
+function toward(value: number, v: number, period: number): number {
+  return (v - value) * (2 / (period + 1)) + value;
+}
+
+export class TSIIndicator extends RunningIndicator<Averages, Settings> {
   descriptor: IndicatorDescriptor = {
     id: 'tsi',
     name: 'True Strength Index',
@@ -18,52 +37,30 @@ export class TSIIndicator extends IndicatorBase {
     levels: [0],
   };
 
-  private emaSmooth(values: number[], period: number): number[] {
-    const mult = 2 / (period + 1);
-    const result: number[] = [values[0]];
-    for (let i = 1; i < values.length; i++) {
-      result.push((values[i] - result[i - 1]) * mult + result[i - 1]);
-    }
-    return result;
+  protected settings(config: IndicatorConfig): Settings {
+    return {
+      long: getIntParam(config, 'longPeriod', 25, 1),
+      short: getIntParam(config, 'shortPeriod', 13, 1),
+      signal: getIntParam(config, 'signalPeriod', 7, 1),
+    };
   }
 
-  calculate(data: DataSeries, config: IndicatorConfig): IndicatorOutput {
-    const longP = getIntParam(config, 'longPeriod', 25, 1);
-    const shortP = getIntParam(config, 'shortPeriod', 13, 1);
-    const sigP = getIntParam(config, 'signalPeriod', 7, 1);
-    const values = new IndicatorValueMap();
-    const series: (IndicatorValue | null)[] = new Array(data.length).fill(null);
-    if (data.length < 2) return { values, series };
+  protected begin(): Averages {
+    return { move: 0, moveTwice: 0, size: 0, sizeTwice: 0, signal: 0 };
+  }
 
-    const momentum: number[] = [];
-    const absMomentum: number[] = [];
-    for (let i = 1; i < data.length; i++) {
-      const m = data[i].close - data[i - 1].close;
-      momentum.push(m);
-      absMomentum.push(Math.abs(m));
-    }
-
-    const smoothMom = this.emaSmooth(this.emaSmooth(momentum, longP), shortP);
-    const smoothAbsMom = this.emaSmooth(this.emaSmooth(absMomentum, longP), shortP);
-
-    const tsiValues: number[] = [];
-    for (let i = 0; i < smoothMom.length; i++) {
-      tsiValues.push(smoothAbsMom[i] === 0 ? 0 : (smoothMom[i] / smoothAbsMom[i]) * 100);
-    }
-
-    const signalLine = this.emaSmooth(tsiValues, sigP);
-
-    for (let i = 0; i < tsiValues.length; i++) {
-      const dataIdx = i + 1;
-      if (dataIdx < data.length) {
-        const val: IndicatorValue = {
-          tsi: tsiValues[i],
-          signal: signalLine[i],
-        };
-        values.set(data[dataIdx].time, val);
-        series[dataIdx] = val;
-      }
-    }
-    return { values, series };
+  protected step(state: Averages, data: DataSeries, i: number, { long, short, signal }: Settings): IndicatorValue | null {
+    if (i === 0) return null;
+    const move = data[i].close - data[i - 1].close;
+    const size = Math.abs(move);
+    // Each average starts at its first value, the second bar's.
+    const first = i === 1;
+    state.move = first ? move : toward(state.move, move, long);
+    state.moveTwice = first ? state.move : toward(state.moveTwice, state.move, short);
+    state.size = first ? size : toward(state.size, size, long);
+    state.sizeTwice = first ? state.size : toward(state.sizeTwice, state.size, short);
+    const tsi = state.sizeTwice === 0 ? 0 : (state.moveTwice / state.sizeTwice) * 100;
+    state.signal = first ? tsi : toward(state.signal, tsi, signal);
+    return { tsi, signal: state.signal };
   }
 }

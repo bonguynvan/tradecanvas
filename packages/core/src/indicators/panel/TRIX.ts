@@ -1,7 +1,19 @@
-import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorOutput, IndicatorValue } from '@tradecanvas/commons';
-import { IndicatorBase } from '../IndicatorBase.js';
-import { IndicatorValueMap } from '../IndicatorValueMap.js';
+import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorValue } from '@tradecanvas/commons';
+import { RunningIndicator } from '../RunningIndicator.js';
 import { getIntParam } from '../params.js';
+
+/** The three averages, each of the one before, and the signal's. */
+interface Averages {
+  e1: number;
+  e2: number;
+  e3: number;
+  signal: number;
+}
+
+interface Settings {
+  period: number;
+  signal: number;
+}
 
 /**
  * TRIX (Jack Hutson) — the percent rate of change of a triple-smoothed EMA of
@@ -9,7 +21,7 @@ import { getIntParam } from '../params.js';
  * clean momentum line that oscillates around zero; a signal EMA of TRIX gives
  * crossover entries.
  */
-export class TRIXIndicator extends IndicatorBase {
+export class TRIXIndicator extends RunningIndicator<Averages, Settings> {
   descriptor: IndicatorDescriptor = {
     id: 'trix',
     name: 'TRIX',
@@ -24,44 +36,30 @@ export class TRIXIndicator extends IndicatorBase {
     levels: [0],
   };
 
-  calculate(data: DataSeries, config: IndicatorConfig): IndicatorOutput {
-    const period = getIntParam(config, 'period', 15, 1);
-    const signalP = getIntParam(config, 'signal', 9, 1);
-    const values = new IndicatorValueMap();
-    const series: (IndicatorValue | null)[] = new Array(data.length).fill(null);
-    const n = data.length;
-    if (n < 2) return { values, series };
+  protected settings(config: IndicatorConfig): Settings {
+    return { period: getIntParam(config, 'period', 15, 1), signal: getIntParam(config, 'signal', 9, 1) };
+  }
 
-    const close = data.map((b) => b.close);
-    const e1 = ema(close, period);
-    const e2 = ema(e1, period);
-    const e3 = ema(e2, period);
+  protected begin(): Averages {
+    return { e1: 0, e2: 0, e3: 0, signal: 0 };
+  }
 
-    const trix = new Array(n).fill(0);
-    for (let i = 1; i < n; i++) {
-      trix[i] = e3[i - 1] !== 0 ? ((e3[i] - e3[i - 1]) / e3[i - 1]) * 100 : 0;
+  protected step(state: Averages, data: DataSeries, i: number, { period, signal }: Settings): IndicatorValue | null {
+    const close = data[i].close;
+    if (i === 0) {
+      // Each average starts at its first value; the rate of change at 0, and so its signal.
+      state.e1 = state.e2 = state.e3 = close;
+      return null;
     }
-    const sig = ema(trix, signalP);
-
+    const k = 2 / (period + 1);
+    const before = state.e3;
+    state.e1 = close * k + state.e1 * (1 - k);
+    state.e2 = state.e1 * k + state.e2 * (1 - k);
+    state.e3 = state.e2 * k + state.e3 * (1 - k);
+    const trix = before !== 0 ? ((state.e3 - before) / before) * 100 : 0;
+    const ks = 2 / (signal + 1);
+    state.signal = trix * ks + state.signal * (1 - ks);
     // Skip the first 3·period bars where the triple EMA hasn't settled.
-    const warm = 3 * period;
-    for (let i = warm; i < n; i++) {
-      const val: IndicatorValue = { value: trix[i], signal: sig[i] };
-      values.set(data[i].time, val);
-      series[i] = val;
-    }
-    return { values, series };
+    return i >= 3 * period ? { value: trix, signal: state.signal } : null;
   }
-}
-
-function ema(src: number[], period: number): number[] {
-  const k = 2 / (period + 1);
-  const out = new Array(src.length).fill(0);
-  let prev = src[0] ?? 0;
-  out[0] = prev;
-  for (let i = 1; i < src.length; i++) {
-    prev = src[i] * k + prev * (1 - k);
-    out[i] = prev;
-  }
-  return out;
 }

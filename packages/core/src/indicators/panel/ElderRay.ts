@@ -1,8 +1,12 @@
 import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorOutput, IndicatorValue, ResolvedIndicatorStyle, ViewportState } from '@tradecanvas/commons';
-import { IndicatorBase } from '../IndicatorBase.js';
-import { IndicatorValueMap } from '../IndicatorValueMap.js';
+import { RunningIndicator } from '../RunningIndicator.js';
 import { getIntParam } from '../params.js';
 import { barIndexToX, priceToYMapper } from '../../viewport/ScaleMapping.js';
+
+/** The average of the closes so far; none before the first bar. */
+interface Average {
+  ema: number | undefined;
+}
 
 /**
  * Elder Ray Index (Alexander Elder) — Bull Power and Bear Power measure how far
@@ -11,7 +15,7 @@ import { barIndexToX, priceToYMapper } from '../../viewport/ScaleMapping.js';
  * Bull Power above zero with rising bears (toward zero) favours longs in an
  * uptrend, and vice-versa. Drawn as two zero-centered histograms.
  */
-export class ElderRayIndicator extends IndicatorBase {
+export class ElderRayIndicator extends RunningIndicator<Average, number> {
   descriptor: IndicatorDescriptor = {
     id: 'elderray',
     name: 'Elder Ray',
@@ -25,24 +29,19 @@ export class ElderRayIndicator extends IndicatorBase {
     ],
   };
 
-  calculate(data: DataSeries, config: IndicatorConfig): IndicatorOutput {
-    const period = getIntParam(config, 'period', 13, 1);
-    const values = new IndicatorValueMap();
-    const series: (IndicatorValue | null)[] = new Array(data.length).fill(null);
-    const n = data.length;
-    if (n === 0) return { values, series };
+  protected settings(config: IndicatorConfig): number {
+    return getIntParam(config, 'period', 13, 1);
+  }
 
+  protected begin(): Average {
+    return { ema: undefined };
+  }
+
+  protected step(state: Average, data: DataSeries, i: number, period: number): IndicatorValue | null {
     const k = 2 / (period + 1);
-    let ema: number | undefined;
-    for (let i = 0; i < n; i++) {
-      ema = ema === undefined ? data[i].close : data[i].close * k + ema * (1 - k);
-      if (i >= period - 1) {
-        const val: IndicatorValue = { bull: data[i].high - ema, bear: data[i].low - ema };
-        values.set(data[i].time, val);
-        series[i] = val;
-      }
-    }
-    return { values, series };
+    const ema = state.ema === undefined ? data[i].close : data[i].close * k + state.ema * (1 - k);
+    state.ema = ema;
+    return i >= period - 1 ? { bull: data[i].high - ema, bear: data[i].low - ema } : null;
   }
 
   /** Bull and bear power side by side in each bar's slot, from zero, on the pane's scale. */

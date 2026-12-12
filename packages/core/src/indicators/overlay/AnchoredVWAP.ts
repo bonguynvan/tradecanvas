@@ -1,8 +1,20 @@
-import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorOutput, IndicatorValue } from '@tradecanvas/commons';
+import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorValue } from '@tradecanvas/commons';
 import { barTimeUnit, normalizeBarTime } from '@tradecanvas/commons';
-import { IndicatorBase } from '../IndicatorBase.js';
-import { IndicatorValueMap } from '../IndicatorValueMap.js';
+import { RunningIndicator } from '../RunningIndicator.js';
 import { getNumberParam } from '../params.js';
+
+/** Whether the anchor is behind, and the volume and the volume at its price summed since. */
+interface Sums {
+  anchored: boolean;
+  volume: number;
+  volumePrice: number;
+}
+
+/** Where the sums start, in milliseconds, and what a bar's time is multiplied by to be read in them; no time: from the first bar. */
+interface Anchor {
+  ms: number;
+  unit: number;
+}
 
 /**
  * Anchored VWAP — a VWAP from the bar at `params.anchorTime` on: a time in
@@ -10,7 +22,7 @@ import { getNumberParam } from '../params.js';
  * timed in. With no anchor, or one before the first bar, it runs over every
  * bar loaded (VWAP's `anchor: 'all'`).
  */
-export class AnchoredVWAPIndicator extends IndicatorBase {
+export class AnchoredVWAPIndicator extends RunningIndicator<Sums, Anchor> {
   descriptor: IndicatorDescriptor = {
     id: 'avwap',
     name: 'Anchored VWAP',
@@ -21,32 +33,22 @@ export class AnchoredVWAPIndicator extends IndicatorBase {
     plots: [{ key: 'value', title: 'AVWAP', color: 0 }],
   };
 
-  calculate(data: DataSeries, config: IndicatorConfig): IndicatorOutput {
+  protected settings(config: IndicatorConfig, data: DataSeries): Anchor {
     const anchorTime = getNumberParam(config, 'anchorTime', 0);
-    const values = new IndicatorValueMap();
-    const series: (IndicatorValue | null)[] = new Array(data.length).fill(null);
+    // Both read in milliseconds: bars timed in seconds never reached an anchor in ms.
+    return anchorTime > 0 ? { ms: normalizeBarTime(anchorTime), unit: barTimeUnit(data) } : { ms: Number.NEGATIVE_INFINITY, unit: 1 };
+  }
 
-    let anchorIdx = 0;
-    if (anchorTime > 0) {
-      // Both read in milliseconds: bars timed in seconds never reached an anchor in ms.
-      const unit = barTimeUnit(data);
-      const anchorMs = normalizeBarTime(anchorTime);
-      anchorIdx = data.findIndex((b) => b.time * unit >= anchorMs);
-      if (anchorIdx < 0) return { values, series };
-    }
+  protected begin(): Sums {
+    return { anchored: false, volume: 0, volumePrice: 0 };
+  }
 
-    let cumVol = 0;
-    let cumVolPrice = 0;
-    for (let i = anchorIdx; i < data.length; i++) {
-      const typical = (data[i].high + data[i].low + data[i].close) / 3;
-      cumVol += data[i].volume;
-      cumVolPrice += typical * data[i].volume;
-      if (cumVol > 0) {
-        const val: IndicatorValue = { value: cumVolPrice / cumVol };
-        values.set(data[i].time, val);
-        series[i] = val;
-      }
-    }
-    return { values, series };
+  protected step(state: Sums, data: DataSeries, i: number, anchor: Anchor): IndicatorValue | null {
+    if (!state.anchored && !(data[i].time * anchor.unit >= anchor.ms)) return null;
+    state.anchored = true;
+    const typical = (data[i].high + data[i].low + data[i].close) / 3;
+    state.volume += data[i].volume;
+    state.volumePrice += typical * data[i].volume;
+    return state.volume > 0 ? { value: state.volumePrice / state.volume } : null;
   }
 }

@@ -1,6 +1,10 @@
-import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorOutput, IndicatorValue } from '@tradecanvas/commons';
-import { IndicatorBase } from '../IndicatorBase.js';
-import { IndicatorValueMap } from '../IndicatorValueMap.js';
+import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorValue } from '@tradecanvas/commons';
+import { RunningIndicator } from '../RunningIndicator.js';
+
+/** The total so far. */
+interface Total {
+  wad: number;
+}
 
 /**
  * Williams Accumulation/Distribution (Larry Williams) — a cumulative line that
@@ -8,7 +12,7 @@ import { IndicatorValueMap } from '../IndicatorValueMap.js';
  * from the "true range high" on down-closes. Divergence between WAD and price
  * signals accumulation or distribution ahead of a turn.
  */
-export class WilliamsADIndicator extends IndicatorBase {
+export class WilliamsADIndicator extends RunningIndicator<Total> {
   descriptor: IndicatorDescriptor = {
     id: 'wad',
     name: 'Williams A/D',
@@ -18,24 +22,20 @@ export class WilliamsADIndicator extends IndicatorBase {
     plots: [{ key: 'value', title: 'WAD', color: 0 }],
   };
 
-  calculate(data: DataSeries, _config: IndicatorConfig): IndicatorOutput {
-    const values = new IndicatorValueMap();
-    const series: (IndicatorValue | null)[] = new Array(data.length).fill(null);
-    const n = data.length;
-    if (n === 0) return { values, series };
+  protected settings(config: IndicatorConfig): IndicatorConfig {
+    return config;
+  }
 
-    let wad = 0;
-    values.set(data[0].time, { value: 0 });
-    series[0] = { value: 0 };
-    for (let i = 1; i < n; i++) {
-      const pc = data[i - 1].close;
-      const close = data[i].close;
-      if (close > pc) wad += close - Math.min(data[i].low, pc);
-      else if (close < pc) wad += close - Math.max(data[i].high, pc);
-      const val: IndicatorValue = { value: wad };
-      values.set(data[i].time, val);
-      series[i] = val;
-    }
-    return { values, series };
+  protected begin(): Total {
+    return { wad: 0 };
+  }
+
+  protected step(state: Total, data: DataSeries, i: number): IndicatorValue {
+    if (i === 0) return { value: 0 };
+    const pc = data[i - 1].close;
+    const close = data[i].close;
+    if (close > pc) state.wad += close - Math.min(data[i].low, pc);
+    else if (close < pc) state.wad += close - Math.max(data[i].high, pc);
+    return { value: state.wad };
   }
 }

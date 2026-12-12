@@ -1,14 +1,25 @@
-import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorOutput, IndicatorValue } from '@tradecanvas/commons';
-import { IndicatorBase } from '../IndicatorBase.js';
-import { IndicatorValueMap } from '../IndicatorValueMap.js';
+import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorValue } from '@tradecanvas/commons';
+import { RunningIndicator } from '../RunningIndicator.js';
 import { getIntParam } from '../params.js';
+
+/** The accumulation line so far, and its two averages. */
+interface Line {
+  adl: number;
+  fast: number;
+  slow: number;
+}
+
+interface Lengths {
+  fast: number;
+  slow: number;
+}
 
 /**
  * Chaikin Oscillator = EMA(ADL, fast) - EMA(ADL, slow)
  * where ADL = cumulative Σ Money Flow Volume,
  * and Money Flow Volume = ((close - low) - (high - close)) / (high - low) * volume.
  */
-export class ChaikinOscillatorIndicator extends IndicatorBase {
+export class ChaikinOscillatorIndicator extends RunningIndicator<Line, Lengths> {
   descriptor: IndicatorDescriptor = {
     id: 'chaikinOsc',
     name: 'Chaikin Oscillator',
@@ -19,41 +30,27 @@ export class ChaikinOscillatorIndicator extends IndicatorBase {
     plots: [{ key: 'value', title: 'Chaikin', color: 0, kind: 'histogram', tone: 'sign', downColor: 1 }],
   };
 
-  calculate(data: DataSeries, config: IndicatorConfig): IndicatorOutput {
-    const fast = getIntParam(config, 'fast', 3, 1);
-    const slow = getIntParam(config, 'slow', 10, 1);
-    const values = new IndicatorValueMap();
-    const series: (IndicatorValue | null)[] = new Array(data.length).fill(null);
-    if (data.length < slow) return { values, series };
+  protected settings(config: IndicatorConfig): Lengths {
+    return { fast: getIntParam(config, 'fast', 3, 1), slow: getIntParam(config, 'slow', 10, 1) };
+  }
 
-    const fastMult = 2 / (fast + 1);
-    const slowMult = 2 / (slow + 1);
+  protected begin(): Line {
+    return { adl: 0, fast: 0, slow: 0 };
+  }
 
-    let adl = 0;
-    let emaFast = 0;
-    let emaSlow = 0;
+  protected step(state: Line, data: DataSeries, i: number, { fast, slow }: Lengths): IndicatorValue | null {
+    const { high, low, close, volume } = data[i];
+    const range = high - low;
+    const mfm = range === 0 ? 0 : ((close - low) - (high - close)) / range;
+    state.adl += mfm * volume;
 
-    for (let i = 0; i < data.length; i++) {
-      const { high, low, close, volume } = data[i];
-      const range = high - low;
-      const mfm = range === 0 ? 0 : ((close - low) - (high - close)) / range;
-      adl += mfm * volume;
-
-      if (i === 0) {
-        emaFast = adl;
-        emaSlow = adl;
-      } else {
-        emaFast = (adl - emaFast) * fastMult + emaFast;
-        emaSlow = (adl - emaSlow) * slowMult + emaSlow;
-      }
-
-      if (i >= slow - 1) {
-        const osc = emaFast - emaSlow;
-        const val: IndicatorValue = { value: osc, adl };
-        values.set(data[i].time, val);
-        series[i] = val;
-      }
+    if (i === 0) {
+      state.fast = state.adl;
+      state.slow = state.adl;
+    } else {
+      state.fast = (state.adl - state.fast) * (2 / (fast + 1)) + state.fast;
+      state.slow = (state.adl - state.slow) * (2 / (slow + 1)) + state.slow;
     }
-    return { values, series };
+    return i >= slow - 1 ? { value: state.fast - state.slow, adl: state.adl } : null;
   }
 }
