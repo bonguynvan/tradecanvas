@@ -1,9 +1,9 @@
 import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorOutput, IndicatorValue } from '@tradecanvas/commons';
-import { IndicatorBase } from '../IndicatorBase.js';
+import { WindowIndicator } from '../WindowIndicator.js';
 import { IndicatorValueMap } from '../IndicatorValueMap.js';
 import { getIntParam } from '../params.js';
 
-export class CMFIndicator extends IndicatorBase {
+export class CMFIndicator extends WindowIndicator {
   descriptor: IndicatorDescriptor = {
     id: 'cmf',
     name: 'Chaikin Money Flow',
@@ -13,6 +13,11 @@ export class CMFIndicator extends IndicatorBase {
     shortName: 'CMF',
     plots: [{ key: 'value', title: 'CMF', color: 0, kind: 'histogram', tone: 'sign', downColor: 1 }],
   };
+
+  /** The bar and the `period - 1` before it. */
+  protected reach(config: IndicatorConfig): number {
+    return getIntParam(config, 'period', 20, 1) - 1;
+  }
 
   calculate(data: DataSeries, config: IndicatorConfig): IndicatorOutput {
     const period = getIntParam(config, 'period', 20, 1);

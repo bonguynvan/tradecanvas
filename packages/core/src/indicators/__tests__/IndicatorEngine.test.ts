@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import type { IndicatorPlugin, IndicatorValue, OHLCBar } from '@tradecanvas/commons';
+import type { IndicatorOutput, IndicatorPlugin, IndicatorValue, OHLCBar } from '@tradecanvas/commons';
 import { indicatorSource } from '@tradecanvas/commons';
 import { IndicatorEngine } from '../IndicatorEngine.js';
 import { registerBuiltInIndicators } from '../registry.js';
@@ -402,6 +402,44 @@ describe('IndicatorEngine.recalculateFrom a corrected bar in the middle', () => 
   /** Outputs to compare: floats to 9 digits, as two orders of the same sums differ further down. */
   const same = (engine: IndicatorEngine, id: string) =>
     JSON.stringify(engine.getOutput(id)?.series ?? null, (_, v) => (typeof v === 'number' ? Number(v.toPrecision(9)) : v));
+  /** How far two values of one line may be apart, in parts of the largest value the line takes. */
+  const ROUNDING = 1e-9;
+  /**
+   * Where `got` is not `want` to nine digits of each line's largest value, or null. Not digits of
+   * each value alone: an indicator that resumes with a sum made in another order (a window summed
+   * again, where all the bars keep a running sum) differs in the last digits a number holds, which
+   * is most of a value near zero (a close less its own average) and now and then the ninth digit
+   * of any other, written out.
+   */
+  const firstApart = (got: IndicatorOutput | null, want: IndicatorOutput | null): string | null => {
+    const a = got?.series ?? [];
+    const b = want?.series ?? [];
+    if (a.length !== b.length) return `${a.length} bars against ${b.length}`;
+    const largest = new Map<string, number>();
+    for (const point of b) {
+      for (const [key, v] of Object.entries(point ?? {})) {
+        if (typeof v === 'number' && Number.isFinite(v)) largest.set(key, Math.max(largest.get(key) ?? 0, Math.abs(v)));
+      }
+    }
+    const keysOf = (point: IndicatorValue) => Object.keys(point).filter((key) => point[key] !== undefined).sort();
+    for (let i = 0; i < b.length; i++) {
+      const x = a[i] ?? null;
+      const y = b[i] ?? null;
+      if (!x || !y) {
+        if (x !== y) return `bar ${i}: ${JSON.stringify(x)} against ${JSON.stringify(y)}`;
+        continue;
+      }
+      const keys = keysOf(y);
+      if (keysOf(x).join() !== keys.join()) return `bar ${i}: ${JSON.stringify(x)} against ${JSON.stringify(y)}`;
+      for (const key of keys) {
+        const p = x[key]!;
+        const q = y[key]!;
+        const apart = Number.isFinite(p) && Number.isFinite(q) ? Math.abs(p - q) > ROUNDING * (largest.get(key) ?? 0) : Number.isFinite(p) !== Number.isFinite(q);
+        if (apart) return `bar ${i}, ${key}: ${p} against ${q}`;
+      }
+    }
+    return null;
+  };
   const builtIns = (() => {
     const engine = new IndicatorEngine();
     registerBuiltInIndicators(engine);
@@ -420,7 +458,7 @@ describe('IndicatorEngine.recalculateFrom a corrected bar in the middle', () => 
     registerBuiltInIndicators(oracle);
     for (const [id, instance] of ids) {
       const fresh = oracle.addIndicator(id, {}, data);
-      expect(same(live, instance), id).toBe(same(oracle, fresh));
+      expect(firstApart(live.getOutput(instance), oracle.getOutput(fresh)), id).toBeNull();
     }
     expect(ids.length).toBeGreaterThan(60);
   });

@@ -1,5 +1,5 @@
 import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorOutput, IndicatorValue } from '@tradecanvas/commons';
-import { IndicatorBase } from '../IndicatorBase.js';
+import { WindowIndicator } from '../WindowIndicator.js';
 import { getIntParam } from '../params.js';
 import { closes, emaOf, outputOf, smaOf, wmaOf, type Num } from '../math.js';
 
@@ -13,12 +13,23 @@ function averageOf(kind: Kind, src: readonly Num[], period: number): Num[] {
 }
 
 /** Two or three moving averages of one kind (simple, exponential or weighted), each of its own length. */
-abstract class MovingAverageSet extends IndicatorBase {
+/** The kind of average `config` asks for; one it does not know is simple. */
+function kindOf(config: IndicatorConfig): Kind {
+  return (KINDS as readonly unknown[]).includes(config.params.type) ? (config.params.type as Kind) : 'sma';
+}
+
+abstract class MovingAverageSet extends WindowIndicator {
   /** The length parameters, in order, with their defaults. */
   protected abstract readonly lengths: readonly (readonly [string, number])[];
 
+  /** The longest average's bars; none when exponential, made of every bar before. */
+  protected reach(config: IndicatorConfig): number | undefined {
+    if (kindOf(config) === 'ema') return undefined;
+    return Math.max(...this.lengths.map(([key, fallback]) => getIntParam(config, key, fallback, 1))) - 1;
+  }
+
   calculate(data: DataSeries, config: IndicatorConfig): IndicatorOutput {
-    const kind: Kind = (KINDS as readonly unknown[]).includes(config.params.type) ? (config.params.type as Kind) : 'sma';
+    const kind = kindOf(config);
     const src = closes(data);
     const lines = this.lengths.map(([key, fallback]) => averageOf(kind, src, getIntParam(config, key, fallback, 1)));
     const points = data.map((_, i): IndicatorValue | null => {

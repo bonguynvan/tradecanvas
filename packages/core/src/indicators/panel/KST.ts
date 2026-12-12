@@ -1,5 +1,5 @@
 import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorOutput, IndicatorValue } from '@tradecanvas/commons';
-import { IndicatorBase } from '../IndicatorBase.js';
+import { WindowIndicator } from '../WindowIndicator.js';
 import { IndicatorValueMap } from '../IndicatorValueMap.js';
 import { getIntParam } from '../params.js';
 
@@ -9,7 +9,10 @@ import { getIntParam } from '../params.js';
  * SMA signal line. KST crossing its signal (and the zero line) flags momentum
  * shifts. Zero-centered, auto-scaled.
  */
-export class KSTIndicator extends IndicatorBase {
+/** The four rates of change and the average of each: their parameters, and the lengths they default to. */
+const RATES = [['roc1', 'sma1', 10, 10], ['roc2', 'sma2', 15, 10], ['roc3', 'sma3', 20, 10], ['roc4', 'sma4', 30, 15]] as const;
+
+export class KSTIndicator extends WindowIndicator {
   descriptor: IndicatorDescriptor = {
     id: 'kst',
     name: 'Know Sure Thing',
@@ -23,6 +26,12 @@ export class KSTIndicator extends IndicatorBase {
     ],
     levels: [0],
   };
+
+  /** The signal's bars, each made of the deepest of the four averaged rates of change. */
+  protected reach(config: IndicatorConfig): number {
+    const deepest = Math.max(...RATES.map(([roc, sma, rocLength, smaLength]) => getIntParam(config, roc, rocLength, 1) + getIntParam(config, sma, smaLength, 1) - 1));
+    return deepest + getIntParam(config, 'signal', 9, 1) - 1;
+  }
 
   calculate(data: DataSeries, config: IndicatorConfig): IndicatorOutput {
     const roc1 = getIntParam(config, 'roc1', 10, 1);

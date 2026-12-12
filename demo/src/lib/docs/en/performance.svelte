@@ -27,7 +27,7 @@
 
 <h2>Live ticks: incremental indicators</h2>
 <p>
-  A tick only moves the forming bar, so an indicator with its own <code>update()</code> recomputes just that bar: ATR, Bollinger Bands, Chande Kroll Stop, DEMA, EMA, Envelope, KAMA, MACD, MA Cross, McGinley Dynamic, OBV, RSI, SMA, SMMA, Stochastic, Ulcer Index, Volume Oscillator, VWMA, WMA. Another 31 are built on <code>PointwiseIndicator</code> and resume from the last bar the same way, and an indicator that reads another indicator’s line resumes too. When the bars an indicator remembers no longer match, it recalculates in full. BB + EMA + RSI + MACD:
+  A tick only moves the forming bar, so an indicator with its own <code>update()</code> recomputes just that bar: ATR, Bollinger Bands, Chande Kroll Stop, DEMA, EMA, Envelope, KAMA, MACD, MA Cross, McGinley Dynamic, OBV, RSI, SMA, SMMA, Stochastic, Ulcer Index, Volume Oscillator, VWMA, WMA. Another 31 are built on <code>PointwiseIndicator</code> and resume from the last bar the same way. Another 33 are made of a fixed number of bars before a bar (a highest high, a sum, a simple or weighted average: Donchian Channel, CCI, Williams %R, Aroon, Hull MA, Know Sure Thing, the moving-average sets and ribbons, and others) and compute only the end of the series on a tick: on 100,000 bars, 0.002 to 0.025 ms where every bar again took 2 to 35 ms. An indicator that reads another indicator’s line resumes too. When the bars an indicator remembers no longer match, it recalculates in full. BB + EMA + RSI + MACD:
 </p>
 <table>
   <thead><tr><th>History</th><th>Full recalculation</th><th>Incremental <code>update()</code></th></tr></thead>

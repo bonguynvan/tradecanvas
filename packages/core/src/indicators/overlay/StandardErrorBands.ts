@@ -1,5 +1,5 @@
 import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorOutput, IndicatorValue } from '@tradecanvas/commons';
-import { IndicatorBase } from '../IndicatorBase.js';
+import { WindowIndicator } from '../WindowIndicator.js';
 import { getIntParam, getNumberParam } from '../params.js';
 import { outputOf, regressionAt, smaOf, type Num } from '../math.js';
 
@@ -8,7 +8,7 @@ import { outputOf, regressionAt, smaOf, type Num } from '../math.js';
  * with bands `mult` standard errors either side, each averaged over `smooth`
  * bars.
  */
-export class StandardErrorBandsIndicator extends IndicatorBase {
+export class StandardErrorBandsIndicator extends WindowIndicator {
   descriptor: IndicatorDescriptor = {
     id: 'seb',
     name: 'Standard Error Bands',
@@ -22,6 +22,11 @@ export class StandardErrorBandsIndicator extends IndicatorBase {
       { key: 'lower', title: 'Lower', color: 1 },
     ],
   };
+
+  /** The averaged bars, each a line fitted to `period` bars. */
+  protected reach(config: IndicatorConfig): number {
+    return getIntParam(config, 'period', 21, 3) - 1 + getIntParam(config, 'smooth', 3, 1) - 1;
+  }
 
   calculate(data: DataSeries, config: IndicatorConfig): IndicatorOutput {
     const period = getIntParam(config, 'period', 21, 3);

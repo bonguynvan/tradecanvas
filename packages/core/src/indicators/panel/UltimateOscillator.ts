@@ -1,5 +1,5 @@
 import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorOutput, IndicatorValue } from '@tradecanvas/commons';
-import { IndicatorBase } from '../IndicatorBase.js';
+import { WindowIndicator } from '../WindowIndicator.js';
 import { IndicatorValueMap } from '../IndicatorValueMap.js';
 import { getIntParam } from '../params.js';
 
@@ -11,7 +11,7 @@ import { getIntParam } from '../params.js';
  *
  * BP = close − min(low, prevClose); TR = max(high, prevClose) − min(low, prevClose).
  */
-export class UltimateOscillatorIndicator extends IndicatorBase {
+export class UltimateOscillatorIndicator extends WindowIndicator {
   descriptor: IndicatorDescriptor = {
     id: 'uo',
     name: 'Ultimate Oscillator',
@@ -23,6 +23,11 @@ export class UltimateOscillatorIndicator extends IndicatorBase {
     scale: { min: 0, max: 100 },
     levels: [30, 70],
   };
+
+  /** The longest of its three sums, and the close before its first bar. */
+  protected reach(config: IndicatorConfig): number {
+    return Math.max(getIntParam(config, 'fast', 7, 1), getIntParam(config, 'mid', 14, 1), getIntParam(config, 'slow', 28, 1));
+  }
 
   calculate(data: DataSeries, config: IndicatorConfig): IndicatorOutput {
     const fast = getIntParam(config, 'fast', 7, 1);

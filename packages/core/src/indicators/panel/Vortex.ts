@@ -1,5 +1,5 @@
 import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorOutput, IndicatorValue } from '@tradecanvas/commons';
-import { IndicatorBase } from '../IndicatorBase.js';
+import { WindowIndicator } from '../WindowIndicator.js';
 import { IndicatorValueMap } from '../IndicatorValueMap.js';
 import { getIntParam } from '../params.js';
 
@@ -9,7 +9,7 @@ import { getIntParam } from '../params.js';
  * crossing above VI− signals an up-trend (and vice-versa); the wider the gap,
  * the stronger the trend.
  */
-export class VortexIndicator extends IndicatorBase {
+export class VortexIndicator extends WindowIndicator {
   descriptor: IndicatorDescriptor = {
     id: 'vortex',
     name: 'Vortex Indicator',
@@ -23,6 +23,11 @@ export class VortexIndicator extends IndicatorBase {
     ],
     levels: [1],
   };
+
+  /** `period` movements, the first from the bar before it. */
+  protected reach(config: IndicatorConfig): number {
+    return getIntParam(config, 'period', 14, 1);
+  }
 
   calculate(data: DataSeries, config: IndicatorConfig): IndicatorOutput {
     const period = getIntParam(config, 'period', 14, 1);
