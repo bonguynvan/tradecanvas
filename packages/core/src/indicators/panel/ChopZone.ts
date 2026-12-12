@@ -1,11 +1,17 @@
 import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorOutput, IndicatorValue, ResolvedIndicatorStyle, ViewportState } from '@tradecanvas/commons';
-import { IndicatorBase } from '../IndicatorBase.js';
-import { closes, emaOf, highAt, lowAt, outputOf } from '../math.js';
+import { RunningIndicator } from '../RunningIndicator.js';
+import { emaNext, highAt, lowAt, smoothing, type Num, type Smoothing } from '../math.js';
 import { barIndexToX, priceToY } from '../../viewport/ScaleMapping.js';
 
 const EMA_LENGTH = 34;
 /** Bars whose range scales the slope: the angle reads alike at any price. */
 const RANGE_BARS = 30;
+
+/** The average, and its value at the bar before. */
+interface Slope {
+  ema: Smoothing;
+  before: Num;
+}
 
 /**
  * Chop Zone: the angle, in degrees, of the 34-bar EMA's slope, its rise per
@@ -14,7 +20,7 @@ const RANGE_BARS = 30;
  * dark red (falling steeply); the zones are the indicator, so it keeps its
  * own colours whatever the style.
  */
-export class ChopZoneIndicator extends IndicatorBase {
+export class ChopZoneIndicator extends RunningIndicator<Slope> {
   descriptor: IndicatorDescriptor = {
     id: 'chopzone',
     name: 'Chop Zone',
@@ -25,23 +31,28 @@ export class ChopZoneIndicator extends IndicatorBase {
     scale: { zero: true },
   };
 
-  calculate(data: DataSeries, _config: IndicatorConfig): IndicatorOutput {
-    const ema = emaOf(closes(data), EMA_LENGTH);
-    const points: (IndicatorValue | null)[] = new Array(data.length).fill(null);
-    for (let i = 1; i < data.length; i++) {
-      const now = ema[i];
-      const before = ema[i - 1];
-      const high = highAt(data, i, RANGE_BARS);
-      const low = lowAt(data, i, RANGE_BARS);
-      if (now === undefined || before === undefined || high === undefined || low === undefined || high === low) continue;
-      const bar = data[i];
-      const typical = (bar.high + bar.low + bar.close) / 3;
-      // The slope is read against the price: none for prices at or below zero.
-      if (!(typical > 0 && low > 0)) continue;
-      const rise = ((now - before) / typical) * ((25 / (high - low)) * low);
-      points[i] = { angle: (Math.atan(rise) * 180) / Math.PI };
-    }
-    return outputOf(data, points);
+  protected settings(config: IndicatorConfig): IndicatorConfig {
+    return config;
+  }
+
+  protected begin(): Slope {
+    return { ema: smoothing(), before: undefined };
+  }
+
+  protected step(state: Slope, data: DataSeries, i: number): IndicatorValue | null {
+    const before = state.before;
+    const now = emaNext(state.ema, data[i].close, EMA_LENGTH);
+    state.before = now;
+    if (i === 0) return null;
+    const high = highAt(data, i, RANGE_BARS);
+    const low = lowAt(data, i, RANGE_BARS);
+    if (now === undefined || before === undefined || high === undefined || low === undefined || high === low) return null;
+    const bar = data[i];
+    const typical = (bar.high + bar.low + bar.close) / 3;
+    // The slope is read against the price: none for prices at or below zero.
+    if (!(typical > 0 && low > 0)) return null;
+    const rise = ((now - before) / typical) * ((25 / (high - low)) * low);
+    return { angle: (Math.atan(rise) * 180) / Math.PI };
   }
 
   render(ctx: CanvasRenderingContext2D, output: IndicatorOutput, viewport: ViewportState, style: ResolvedIndicatorStyle): void {

@@ -1,7 +1,12 @@
-import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorOutput, IndicatorValue } from '@tradecanvas/commons';
-import { IndicatorBase } from '../IndicatorBase.js';
-import { IndicatorValueMap } from '../IndicatorValueMap.js';
+import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorValue } from '@tradecanvas/commons';
+import { RunningIndicator } from '../RunningIndicator.js';
 import { getIntParam } from '../params.js';
+
+/** The closes of the last `period` bars summed, and the average range: its first `period` ranges summed, then averaged and smoothed. */
+interface Sums {
+  closes: number;
+  atr: number;
+}
 
 /**
  * Pretty Good Oscillator (Mark Johnson) — the distance of the close from its
@@ -11,7 +16,7 @@ import { getIntParam } from '../params.js';
  *
  * PGO = (close − SMA(close, n)) / ATR(n)
  */
-export class PrettyGoodOscillatorIndicator extends IndicatorBase {
+export class PrettyGoodOscillatorIndicator extends RunningIndicator<Sums, number> {
   descriptor: IndicatorDescriptor = {
     id: 'pgo',
     name: 'Pretty Good Oscillator',
@@ -23,39 +28,28 @@ export class PrettyGoodOscillatorIndicator extends IndicatorBase {
     levels: [-3, 0, 3],
   };
 
-  calculate(data: DataSeries, config: IndicatorConfig): IndicatorOutput {
-    const period = getIntParam(config, 'period', 14, 1);
-    const values = new IndicatorValueMap();
-    const series: (IndicatorValue | null)[] = new Array(data.length).fill(null);
-    const n = data.length;
-    if (n <= period) return { values, series };
+  protected settings(config: IndicatorConfig): number {
+    return getIntParam(config, 'period', 14, 1);
+  }
 
-    // Wilder-smoothed ATR.
-    const tr = new Array(n).fill(0);
-    for (let i = 0; i < n; i++) {
-      if (i === 0) { tr[i] = data[i].high - data[i].low; continue; }
-      const pc = data[i - 1].close;
-      tr[i] = Math.max(data[i].high - data[i].low, Math.abs(data[i].high - pc), Math.abs(data[i].low - pc));
-    }
-    const atr = new Array(n).fill(undefined as number | undefined);
-    let seed = 0;
-    for (let i = 1; i <= period; i++) seed += tr[i];
-    atr[period] = seed / period;
-    for (let i = period + 1; i < n; i++) {
-      atr[i] = (atr[i - 1]! * (period - 1) + tr[i]) / period;
-    }
+  protected begin(): Sums {
+    return { closes: 0, atr: 0 };
+  }
 
-    let sum = 0;
-    for (let i = 0; i < n; i++) {
-      sum += data[i].close;
-      if (i >= period) sum -= data[i - period].close;
-      if (i >= period && atr[i] !== undefined && atr[i]! > 0) {
-        const ma = sum / period;
-        const val: IndicatorValue = { value: (data[i].close - ma) / atr[i]! };
-        values.set(data[i].time, val);
-        series[i] = val;
+  protected step(state: Sums, data: DataSeries, i: number, period: number): IndicatorValue | null {
+    // Wilder-smoothed ATR, of the ranges from the second bar on.
+    if (i > 0) {
+      const range = Math.max(data[i].high - data[i].low, Math.abs(data[i].high - data[i - 1].close), Math.abs(data[i].low - data[i - 1].close));
+      if (i <= period) {
+        state.atr += range;
+        if (i === period) state.atr /= period;
+      } else {
+        state.atr = (state.atr * (period - 1) + range) / period;
       }
     }
-    return { values, series };
+    state.closes += data[i].close;
+    if (i >= period) state.closes -= data[i - period].close;
+    if (i < period || !(state.atr > 0)) return null;
+    return { value: (data[i].close - state.closes / period) / state.atr };
   }
 }

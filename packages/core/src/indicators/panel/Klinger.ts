@@ -1,7 +1,23 @@
-import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorOutput, IndicatorValue } from '@tradecanvas/commons';
-import { IndicatorBase } from '../IndicatorBase.js';
-import { IndicatorValueMap } from '../IndicatorValueMap.js';
+import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorValue } from '@tradecanvas/commons';
+import { RunningIndicator } from '../RunningIndicator.js';
 import { getIntParam } from '../params.js';
+
+/** The bar before's price, trend and range, the range summed along the trend, and the three averages; none before the first bar. */
+interface Flow {
+  hlc: number | undefined;
+  trend: number;
+  dm: number;
+  cm: number;
+  fast: number | undefined;
+  slow: number | undefined;
+  signal: number | undefined;
+}
+
+interface Settings {
+  fast: number;
+  slow: number;
+  signal: number;
+}
 
 /**
  * Klinger Volume Oscillator (Stephen Klinger) — compares volume flowing in/out
@@ -12,7 +28,7 @@ import { getIntParam } from '../params.js';
  * Volume Force = volume · |2·(dm/cm − 1)| · trend · 100, where dm = high − low,
  * cm accumulates dm while the trend persists; KVO = EMA(VF, fast) − EMA(VF, slow).
  */
-export class KlingerIndicator extends IndicatorBase {
+export class KlingerIndicator extends RunningIndicator<Flow, Settings> {
   descriptor: IndicatorDescriptor = {
     id: 'kvo',
     name: 'Klinger Oscillator',
@@ -27,51 +43,34 @@ export class KlingerIndicator extends IndicatorBase {
     levels: [0],
   };
 
-  calculate(data: DataSeries, config: IndicatorConfig): IndicatorOutput {
-    const fast = getIntParam(config, 'fast', 34, 1);
-    const slow = getIntParam(config, 'slow', 55, 1);
-    const signalP = getIntParam(config, 'signal', 13, 1);
-    const values = new IndicatorValueMap();
-    const series: (IndicatorValue | null)[] = new Array(data.length).fill(null);
-    const n = data.length;
-    if (n < 2) return { values, series };
+  protected settings(config: IndicatorConfig): Settings {
+    return { fast: getIntParam(config, 'fast', 34, 1), slow: getIntParam(config, 'slow', 55, 1), signal: getIntParam(config, 'signal', 13, 1) };
+  }
 
+  protected begin(): Flow {
+    return { hlc: undefined, trend: 1, dm: 0, cm: 0, fast: undefined, slow: undefined, signal: undefined };
+  }
+
+  protected step(state: Flow, data: DataSeries, i: number, { fast, slow, signal }: Settings): IndicatorValue | null {
     const kFast = 2 / (fast + 1);
     const kSlow = 2 / (slow + 1);
-    const kSig = 2 / (signalP + 1);
+    const kSig = 2 / (signal + 1);
+    const bar = data[i];
+    const hlc = bar.high + bar.low + bar.close;
+    const trend = state.hlc === undefined ? 1 : hlc > state.hlc ? 1 : -1;
+    const dm = bar.high - bar.low;
+    if (state.hlc === undefined) state.cm = dm;
+    else state.cm = trend === state.trend ? state.cm + dm : state.dm + dm;
+    const vf = state.cm !== 0 ? bar.volume * Math.abs(2 * (dm / state.cm - 1)) * trend * 100 : 0;
 
-    let prevHLC: number | undefined;
-    let prevTrend = 1;
-    let prevDM = 0;
-    let cm = 0;
-    let emaFast: number | undefined;
-    let emaSlow: number | undefined;
-    let emaSig: number | undefined;
+    state.fast = state.fast === undefined ? vf : vf * kFast + state.fast * (1 - kFast);
+    state.slow = state.slow === undefined ? vf : vf * kSlow + state.slow * (1 - kSlow);
+    const kvo = state.fast - state.slow;
+    state.signal = state.signal === undefined ? kvo : kvo * kSig + state.signal * (1 - kSig);
 
-    for (let i = 0; i < n; i++) {
-      const bar = data[i];
-      const hlc = bar.high + bar.low + bar.close;
-      const trend = prevHLC === undefined ? 1 : hlc > prevHLC ? 1 : -1;
-      const dm = bar.high - bar.low;
-      if (prevHLC === undefined) cm = dm;
-      else cm = trend === prevTrend ? cm + dm : prevDM + dm;
-      const vf = cm !== 0 ? bar.volume * Math.abs(2 * (dm / cm - 1)) * trend * 100 : 0;
-
-      emaFast = emaFast === undefined ? vf : vf * kFast + emaFast * (1 - kFast);
-      emaSlow = emaSlow === undefined ? vf : vf * kSlow + emaSlow * (1 - kSlow);
-      const kvo = emaFast - emaSlow;
-      emaSig = emaSig === undefined ? kvo : kvo * kSig + emaSig * (1 - kSig);
-
-      prevHLC = hlc;
-      prevTrend = trend;
-      prevDM = dm;
-
-      if (i >= slow) {
-        const val: IndicatorValue = { value: kvo, signal: emaSig };
-        values.set(bar.time, val);
-        series[i] = val;
-      }
-    }
-    return { values, series };
+    state.hlc = hlc;
+    state.trend = trend;
+    state.dm = dm;
+    return i >= slow ? { value: kvo, signal: state.signal } : null;
   }
 }

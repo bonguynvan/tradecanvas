@@ -90,6 +90,83 @@ export function emaNext(state: Smoothing, v: Num, period: number): Num {
   return smoothNext(state, v, period, 2 / (period + 1));
 }
 
+/** The next point of `rmaOf`, from the state its values so far left. */
+export function rmaNext(state: Smoothing, v: Num, period: number): Num {
+  return smoothNext(state, v, period, 1 / period);
+}
+
+/** Wilder's RSI taken a value at a time: the gains and the losses (summed over the first `period` changes, then smoothed) and the value before. */
+export interface WilderRsi {
+  gain: number;
+  loss: number;
+  before: number;
+}
+
+/** An RSI that has taken no value yet. */
+export function wilderRsi(): WilderRsi {
+  return { gain: 0, loss: 0, before: 0 };
+}
+
+/** `state` moved on by `v`, the value at bar `i`: the RSI there, none before `period` changes. */
+export function rsiNext(state: WilderRsi, v: number, i: number, period: number): Num {
+  const change = v - state.before;
+  state.before = v;
+  if (i === 0) return undefined;
+  if (i <= period) {
+    if (change >= 0) state.gain += change;
+    else state.loss -= change;
+    if (i < period) return undefined;
+    state.gain /= period;
+    state.loss /= period;
+  } else {
+    state.gain = (state.gain * (period - 1) + (change > 0 ? change : 0)) / period;
+    state.loss = (state.loss * (period - 1) + (change < 0 ? -change : 0)) / period;
+  }
+  return state.loss === 0 ? 100 : 100 - 100 / (1 + state.gain / state.loss);
+}
+
+/**
+ * The last values of a series, as many as it is kept to: in the order they
+ * came till there are that many, then each new one in the place of the
+ * oldest, which is at `next`. Nothing moves as one comes in, whatever the
+ * length kept.
+ */
+export interface Recent<T> {
+  items: T[];
+  next: number;
+}
+
+/** No value kept yet. */
+export function recent<T>(): Recent<T> {
+  return { items: [], next: 0 };
+}
+
+/** Keeps `v` as the newest of the last `most` values (one at least), and gives the one it took the place of: none before there are `most`. */
+export function keepRecent<T>(kept: Recent<T>, v: T, most: number): T | undefined {
+  const { items, next } = kept;
+  if (items.length < most) {
+    items.push(v);
+    return undefined;
+  }
+  const oldest = items[next];
+  items[next] = v;
+  kept.next = next + 1 === most ? 0 : next + 1;
+  return oldest;
+}
+
+/** The mean of the values kept once there are `period`, summed the oldest first as a sum over the bars is; none while one is missing. */
+export function meanOfRecent(kept: Recent<Num>, period: number): Num {
+  const { items, next } = kept;
+  if (items.length < period) return undefined;
+  let sum = 0;
+  for (let k = 0; k < period; k++) {
+    const v = items[next + k < period ? next + k : next + k - period];
+    if (v === undefined) return undefined;
+    sum += v;
+  }
+  return sum / period;
+}
+
 /** Exponential moving average, seeded with the simple average of its first `period` values. */
 export function emaOf(src: readonly Num[], period: number): Num[] {
   return smoothOf(src, period, 2 / (period + 1));
@@ -142,11 +219,15 @@ export function stdevOf(src: readonly Num[], period: number): Num[] {
 
 /** Each bar's true range: its range, stretched to the previous close. */
 export function trueRanges(data: DataSeries): number[] {
-  return data.map((bar, i) => {
-    if (i === 0) return bar.high - bar.low;
-    const prev = data[i - 1].close;
-    return Math.max(bar.high - bar.low, Math.abs(bar.high - prev), Math.abs(bar.low - prev));
-  });
+  return data.map((_bar, i) => trueRangeAt(data, i));
+}
+
+/** The true range of bar `i`: its own range, or further when the close before lies outside it. */
+export function trueRangeAt(data: DataSeries, i: number): number {
+  const bar = data[i];
+  if (i === 0) return bar.high - bar.low;
+  const prev = data[i - 1].close;
+  return Math.max(bar.high - bar.low, Math.abs(bar.high - prev), Math.abs(bar.low - prev));
 }
 
 /** Highest of `src` over the `period` values ending at `i` (undefined if any is missing). */

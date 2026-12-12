@@ -1,7 +1,42 @@
-import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorOutput, IndicatorValue } from '@tradecanvas/commons';
-import { IndicatorBase } from '../IndicatorBase.js';
-import { IndicatorValueMap } from '../IndicatorValueMap.js';
+import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorValue } from '@tradecanvas/commons';
+import { RunningIndicator } from '../RunningIndicator.js';
 import { getIntParam } from '../params.js';
+import { keepRecent, recent, type Num, type Recent } from '../math.js';
+
+/** A smoothed average: its first `period` values summed, then averaged and smoothed; and its values at the last bars, as many as it is drawn forward by. */
+interface Line {
+  value: number;
+  past: Recent<Num>;
+}
+
+interface Lines {
+  jaw: Line;
+  teeth: Line;
+  lips: Line;
+}
+
+interface Settings {
+  jaw: number;
+  teeth: number;
+  lips: number;
+  jawShift: number;
+  teethShift: number;
+  lipsShift: number;
+}
+
+const line = (): Line => ({ value: 0, past: recent() });
+
+/** `state` moved on by the bar `i`'s price: what is drawn at that bar, the average as it was `shift` bars before; none before there is one. */
+function next(state: Line, v: number, i: number, period: number, shift: number): Num {
+  if (i < period) {
+    state.value += v;
+    if (i === period - 1) state.value /= period;
+  } else {
+    state.value = (state.value * (period - 1) + v) / period;
+  }
+  const now = i >= period - 1 ? state.value : undefined;
+  return shift === 0 ? now : keepRecent(state.past, now, shift);
+}
 
 /**
  * Williams Alligator (Bill Williams) — three smoothed moving averages of the
@@ -11,7 +46,7 @@ import { getIntParam } from '../params.js';
  * in order it "wakes and feeds" (trend). The forward shift means the lines stop
  * a few bars short of the latest bar, as intended.
  */
-export class AlligatorIndicator extends IndicatorBase {
+export class AlligatorIndicator extends RunningIndicator<Lines, Settings> {
   descriptor: IndicatorDescriptor = {
     id: 'alligator',
     name: 'Alligator',
@@ -26,57 +61,33 @@ export class AlligatorIndicator extends IndicatorBase {
     ],
   };
 
-  calculate(data: DataSeries, config: IndicatorConfig): IndicatorOutput {
-    const jawP = getIntParam(config, 'jaw', 13, 1);
-    const teethP = getIntParam(config, 'teeth', 8, 1);
-    const lipsP = getIntParam(config, 'lips', 5, 1);
-    const jawShift = getIntParam(config, 'jawShift', 8, 0);
-    const teethShift = getIntParam(config, 'teethShift', 5, 0);
-    const lipsShift = getIntParam(config, 'lipsShift', 3, 0);
-    const values = new IndicatorValueMap();
-    const n = data.length;
-    const series: (IndicatorValue | null)[] = new Array(n).fill(null);
-    if (n === 0) return { values, series };
+  protected settings(config: IndicatorConfig): Settings {
+    return {
+      jaw: getIntParam(config, 'jaw', 13, 1),
+      teeth: getIntParam(config, 'teeth', 8, 1),
+      lips: getIntParam(config, 'lips', 5, 1),
+      jawShift: getIntParam(config, 'jawShift', 8, 0),
+      teethShift: getIntParam(config, 'teethShift', 5, 0),
+      lipsShift: getIntParam(config, 'lipsShift', 3, 0),
+    };
+  }
 
-    const median = data.map((b) => (b.high + b.low) / 2);
-    const jawRaw = smma(median, jawP);
-    const teethRaw = smma(median, teethP);
-    const lipsRaw = smma(median, lipsP);
+  protected begin(): Lines {
+    return { jaw: line(), teeth: line(), lips: line() };
+  }
 
-    const jaw: (number | undefined)[] = new Array(n).fill(undefined);
-    const teeth: (number | undefined)[] = new Array(n).fill(undefined);
-    const lips: (number | undefined)[] = new Array(n).fill(undefined);
-    for (let i = 0; i < n; i++) {
-      if (jawRaw[i] !== undefined && i + jawShift < n) jaw[i + jawShift] = jawRaw[i];
-      if (teethRaw[i] !== undefined && i + teethShift < n) teeth[i + teethShift] = teethRaw[i];
-      if (lipsRaw[i] !== undefined && i + lipsShift < n) lips[i + lipsShift] = lipsRaw[i];
-    }
-
-    for (let i = 0; i < n; i++) {
-      if (jaw[i] === undefined && teeth[i] === undefined && lips[i] === undefined) continue;
-      const val: IndicatorValue = {};
-      if (jaw[i] !== undefined) val.jaw = jaw[i];
-      if (teeth[i] !== undefined) val.teeth = teeth[i];
-      if (lips[i] !== undefined) val.lips = lips[i];
-      values.set(data[i].time, val);
-      series[i] = val;
-    }
-    return { values, series };
+  protected step(state: Lines, data: DataSeries, i: number, settings: Settings): IndicatorValue | null {
+    const median = (data[i].high + data[i].low) / 2;
+    const jaw = next(state.jaw, median, i, settings.jaw, settings.jawShift);
+    const teeth = next(state.teeth, median, i, settings.teeth, settings.teethShift);
+    const lips = next(state.lips, median, i, settings.lips, settings.lipsShift);
+    if (jaw === undefined && teeth === undefined && lips === undefined) return null;
+    const val: IndicatorValue = {};
+    if (jaw !== undefined) val.jaw = jaw;
+    if (teeth !== undefined) val.teeth = teeth;
+    if (lips !== undefined) val.lips = lips;
+    return val;
   }
 }
 
 /** Wilder's smoothed moving average; undefined until the seed window fills. */
-function smma(src: number[], period: number): (number | undefined)[] {
-  const n = src.length;
-  const out: (number | undefined)[] = new Array(n).fill(undefined);
-  if (n < period) return out;
-  let sum = 0;
-  for (let i = 0; i < period; i++) sum += src[i];
-  let prev = sum / period;
-  out[period - 1] = prev;
-  for (let i = period; i < n; i++) {
-    prev = (prev * (period - 1) + src[i]) / period;
-    out[i] = prev;
-  }
-  return out;
-}

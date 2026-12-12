@@ -1,7 +1,17 @@
-import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorOutput, IndicatorValue } from '@tradecanvas/commons';
-import { IndicatorBase } from '../IndicatorBase.js';
-import { IndicatorValueMap } from '../IndicatorValueMap.js';
+import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorValue } from '@tradecanvas/commons';
+import { RunningIndicator } from '../RunningIndicator.js';
 import { getNumberParam, getIntParam } from '../params.js';
+import { trueRangeAt } from '../math.js';
+
+/** The average range: its first `period` ranges summed, then averaged and smoothed. */
+interface Range {
+  atr: number;
+}
+
+interface Settings {
+  period: number;
+  mult: number;
+}
 
 /**
  * Chandelier Exit (Chuck LeBeau) — ATR-based trailing stop levels.
@@ -10,7 +20,7 @@ import { getNumberParam, getIntParam } from '../params.js';
  * A long position trails the long-exit line; a short trails the short-exit
  * line. Drawn as two lines (green long stop, red short stop).
  */
-export class ChandelierExitIndicator extends IndicatorBase {
+export class ChandelierExitIndicator extends RunningIndicator<Range, Settings> {
   descriptor: IndicatorDescriptor = {
     id: 'chandelier',
     name: 'Chandelier Exit',
@@ -24,36 +34,31 @@ export class ChandelierExitIndicator extends IndicatorBase {
     ],
   };
 
-  calculate(data: DataSeries, config: IndicatorConfig): IndicatorOutput {
-    const period = getIntParam(config, 'period', 22, 1);
-    const mult = getNumberParam(config, 'multiplier', 3);
-    const values = new IndicatorValueMap();
-    const series: (IndicatorValue | null)[] = new Array(data.length).fill(null);
-    const n = data.length;
-    if (n <= period) return { values, series };
+  protected settings(config: IndicatorConfig): Settings {
+    return { period: getIntParam(config, 'period', 22, 1), mult: getNumberParam(config, 'multiplier', 3) };
+  }
 
-    // Wilder ATR.
-    const tr = new Array(n).fill(0);
-    for (let i = 1; i < n; i++) {
-      const pc = data[i - 1].close;
-      tr[i] = Math.max(data[i].high - data[i].low, Math.abs(data[i].high - pc), Math.abs(data[i].low - pc));
-    }
-    let atr = 0;
-    for (let i = 1; i <= period; i++) atr += tr[i];
-    atr /= period;
+  protected begin(): Range {
+    return { atr: 0 };
+  }
 
-    for (let i = period; i < n; i++) {
-      if (i > period) atr = (atr * (period - 1) + tr[i]) / period;
-      let hh = -Infinity;
-      let ll = Infinity;
-      for (let j = i - period + 1; j <= i; j++) {
-        if (data[j].high > hh) hh = data[j].high;
-        if (data[j].low < ll) ll = data[j].low;
-      }
-      const val: IndicatorValue = { long: hh - mult * atr, short: ll + mult * atr };
-      values.set(data[i].time, val);
-      series[i] = val;
+  protected step(state: Range, data: DataSeries, i: number, { period, mult }: Settings): IndicatorValue | null {
+    if (i === 0) return null;
+    // Wilder ATR, of the ranges from the second bar on.
+    const range = trueRangeAt(data, i);
+    if (i <= period) {
+      state.atr += range;
+      if (i < period) return null;
+      state.atr /= period;
+    } else {
+      state.atr = (state.atr * (period - 1) + range) / period;
     }
-    return { values, series };
+    let hh = -Infinity;
+    let ll = Infinity;
+    for (let j = i - period + 1; j <= i; j++) {
+      if (data[j].high > hh) hh = data[j].high;
+      if (data[j].low < ll) ll = data[j].low;
+    }
+    return { long: hh - mult * state.atr, short: ll + mult * state.atr };
   }
 }

@@ -1,7 +1,19 @@
-import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorOutput, IndicatorValue } from '@tradecanvas/commons';
-import { IndicatorBase } from '../IndicatorBase.js';
+import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorValue } from '@tradecanvas/commons';
+import { RunningIndicator } from '../RunningIndicator.js';
 import { getIntParam, getNumberParam } from '../params.js';
-import { outputOf, rmaOf, trueRanges } from '../math.js';
+import { rmaNext, smoothing, trueRangeAt, type Smoothing } from '../math.js';
+
+/** The average range, the side it is on (none before the first range), and the significant close: the highest since turning long, the lowest since turning short. */
+interface Stop {
+  atr: Smoothing;
+  long: boolean | null;
+  extreme: number;
+}
+
+interface Settings {
+  period: number;
+  mult: number;
+}
 
 /**
  * Volatility Index (Wilder's volatility system): a stop and reverse that
@@ -9,7 +21,7 @@ import { outputOf, rmaOf, trueRanges } from '../math.js';
  * average true range (Wilder's smoothing over `period` bars): under the
  * closes while long, over them while short, turning when a close crosses it.
  */
-export class VolatilityIndexIndicator extends IndicatorBase {
+export class VolatilityIndexIndicator extends RunningIndicator<Stop, Settings> {
   descriptor: IndicatorDescriptor = {
     id: 'volindex',
     name: 'Volatility Index',
@@ -20,38 +32,36 @@ export class VolatilityIndexIndicator extends IndicatorBase {
     plots: [{ key: 'sar', title: 'Stop', color: 0, kind: 'dots', tone: { field: 'long' }, downColor: 1 }],
   };
 
-  calculate(data: DataSeries, config: IndicatorConfig): IndicatorOutput {
-    const period = getIntParam(config, 'period', 7, 1);
-    const mult = Math.max(0.1, getNumberParam(config, 'mult', 3));
-    const atr = rmaOf(trueRanges(data), period);
-    const points: (IndicatorValue | null)[] = new Array(data.length).fill(null);
-    let long: boolean | null = null;
-    // The significant close: the highest since turning long, the lowest since turning short.
-    let extreme = 0;
-    for (let i = 0; i < data.length; i++) {
-      const range = atr[i];
-      if (range === undefined) continue;
-      const close = data[i].close;
-      const arc = range * mult;
-      if (long === null) {
-        // The first bar with a range: the side of the move so far.
-        long = close >= data[0].close;
-        extreme = close;
-      } else if (long) {
-        extreme = Math.max(extreme, close);
-        if (close < extreme - arc) {
-          long = false;
-          extreme = close;
-        }
-      } else {
-        extreme = Math.min(extreme, close);
-        if (close > extreme + arc) {
-          long = true;
-          extreme = close;
-        }
+  protected settings(config: IndicatorConfig): Settings {
+    return { period: getIntParam(config, 'period', 7, 1), mult: Math.max(0.1, getNumberParam(config, 'mult', 3)) };
+  }
+
+  protected begin(): Stop {
+    return { atr: smoothing(), long: null, extreme: 0 };
+  }
+
+  protected step(state: Stop, data: DataSeries, i: number, { period, mult }: Settings): IndicatorValue | null {
+    const range = rmaNext(state.atr, trueRangeAt(data, i), period);
+    if (range === undefined) return null;
+    const close = data[i].close;
+    const arc = range * mult;
+    if (state.long === null) {
+      // The first bar with a range: the side of the move so far.
+      state.long = close >= data[0].close;
+      state.extreme = close;
+    } else if (state.long) {
+      state.extreme = Math.max(state.extreme, close);
+      if (close < state.extreme - arc) {
+        state.long = false;
+        state.extreme = close;
       }
-      points[i] = { sar: long ? extreme - arc : extreme + arc, long: long ? 1 : 0 };
+    } else {
+      state.extreme = Math.min(state.extreme, close);
+      if (close > state.extreme + arc) {
+        state.long = true;
+        state.extreme = close;
+      }
     }
-    return outputOf(data, points);
+    return { sar: state.long ? state.extreme - arc : state.extreme + arc, long: state.long ? 1 : 0 };
   }
 }

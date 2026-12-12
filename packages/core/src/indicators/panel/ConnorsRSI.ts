@@ -1,7 +1,21 @@
-import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorOutput, IndicatorValue } from '@tradecanvas/commons';
-import { IndicatorBase } from '../IndicatorBase.js';
-import { IndicatorValueMap } from '../IndicatorValueMap.js';
+import type { IndicatorDescriptor, DataSeries, IndicatorConfig, IndicatorValue } from '@tradecanvas/commons';
+import { RunningIndicator } from '../RunningIndicator.js';
 import { getIntParam } from '../params.js';
+import { keepRecent, recent, rsiNext, wilderRsi, type Recent, type WilderRsi } from '../math.js';
+
+/** The RSI of the price, the streak of rises or falls and its RSI, and the one-bar rate of change at the last `rankPeriod` bars. */
+interface Parts {
+  price: WilderRsi;
+  streak: number;
+  streakRsi: WilderRsi;
+  rocs: Recent<number>;
+}
+
+interface Settings {
+  rsiPeriod: number;
+  streakPeriod: number;
+  rankPeriod: number;
+}
 
 /**
  * Connors RSI — a composite mean-reversion oscillator (Larry Connors) averaging
@@ -11,7 +25,7 @@ import { getIntParam } from '../params.js';
  *   3. the percent-rank of the 1-bar rate of change over a lookback (default 100).
  * Extreme readings (< 10 / > 90) flag oversold / overbought conditions.
  */
-export class ConnorsRSIIndicator extends IndicatorBase {
+export class ConnorsRSIIndicator extends RunningIndicator<Parts, Settings> {
   descriptor: IndicatorDescriptor = {
     id: 'crsi',
     name: 'Connors RSI',
@@ -24,74 +38,39 @@ export class ConnorsRSIIndicator extends IndicatorBase {
     levels: [10, 90],
   };
 
-  calculate(data: DataSeries, config: IndicatorConfig): IndicatorOutput {
-    const rsiPeriod = getIntParam(config, 'rsiPeriod', 3, 1);
-    const streakPeriod = getIntParam(config, 'streakPeriod', 2, 1);
-    const rankPeriod = getIntParam(config, 'rankPeriod', 100, 1);
-    const values = new IndicatorValueMap();
-    const series: (IndicatorValue | null)[] = new Array(data.length).fill(null);
-    const n = data.length;
-    if (n < 2) return { values, series };
+  protected settings(config: IndicatorConfig): Settings {
+    return {
+      rsiPeriod: getIntParam(config, 'rsiPeriod', 3, 1),
+      streakPeriod: getIntParam(config, 'streakPeriod', 2, 1),
+      rankPeriod: getIntParam(config, 'rankPeriod', 100, 1),
+    };
+  }
 
-    const close = data.map((b) => b.close);
+  protected begin(): Parts {
+    return { price: wilderRsi(), streak: 0, streakRsi: wilderRsi(), rocs: recent() };
+  }
+
+  protected step(state: Parts, data: DataSeries, i: number, { rsiPeriod, streakPeriod, rankPeriod }: Settings): IndicatorValue | null {
+    const close = data[i].close;
+    const before = i === 0 ? close : data[i - 1].close;
 
     // Component 1: short RSI of price.
-    const priceRsi = wilderRSI(close, rsiPeriod);
+    const priceRsi = rsiNext(state.price, close, i, rsiPeriod);
 
     // Component 2: RSI of the up/down streak length.
-    const streak = new Array(n).fill(0);
-    for (let i = 1; i < n; i++) {
-      if (close[i] > close[i - 1]) streak[i] = streak[i - 1] > 0 ? streak[i - 1] + 1 : 1;
-      else if (close[i] < close[i - 1]) streak[i] = streak[i - 1] < 0 ? streak[i - 1] - 1 : -1;
-      else streak[i] = 0;
-    }
-    const streakRsi = wilderRSI(streak, streakPeriod);
+    if (close > before) state.streak = state.streak > 0 ? state.streak + 1 : 1;
+    else if (close < before) state.streak = state.streak < 0 ? state.streak - 1 : -1;
+    else state.streak = 0;
+    const streakRsi = rsiNext(state.streakRsi, state.streak, i, streakPeriod);
 
     // Component 3: percent-rank of the 1-bar ROC over `rankPeriod`.
-    const roc = new Array(n).fill(0);
-    for (let i = 1; i < n; i++) roc[i] = close[i - 1] !== 0 ? ((close[i] - close[i - 1]) / close[i - 1]) * 100 : 0;
+    const roc = i > 0 && before !== 0 ? ((close - before) / before) * 100 : 0;
+    const earlier = state.rocs.items;
+    let count = 0;
+    for (let k = 0; k < earlier.length; k++) if (earlier[k] < roc) count++;
+    keepRecent(state.rocs, roc, rankPeriod);
 
-    for (let i = 0; i < n; i++) {
-      if (i < rankPeriod + 1) continue;
-      const a = priceRsi[i];
-      const b = streakRsi[i];
-      if (a === undefined || b === undefined) continue;
-      let count = 0;
-      for (let j = i - rankPeriod; j < i; j++) if (roc[j] < roc[i]) count++;
-      const rank = (count / rankPeriod) * 100;
-      const crsi = (a + b + rank) / 3;
-      const val: IndicatorValue = { value: crsi };
-      values.set(data[i].time, val);
-      series[i] = val;
-    }
-    return { values, series };
+    if (i < rankPeriod + 1 || priceRsi === undefined || streakRsi === undefined) return null;
+    return { value: (priceRsi + streakRsi + (count / rankPeriod) * 100) / 3 };
   }
-}
-
-/** Wilder's RSI over an arbitrary value series. Output aligned to input indices. */
-function wilderRSI(vals: number[], period: number): (number | undefined)[] {
-  const n = vals.length;
-  const out: (number | undefined)[] = new Array(n).fill(undefined);
-  if (n <= period) return out;
-
-  let avgGain = 0;
-  let avgLoss = 0;
-  for (let i = 1; i <= period; i++) {
-    const ch = vals[i] - vals[i - 1];
-    if (ch >= 0) avgGain += ch;
-    else avgLoss -= ch;
-  }
-  avgGain /= period;
-  avgLoss /= period;
-  out[period] = avgLoss === 0 ? 100 : 100 - 100 / (1 + avgGain / avgLoss);
-
-  for (let i = period + 1; i < n; i++) {
-    const ch = vals[i] - vals[i - 1];
-    const g = ch > 0 ? ch : 0;
-    const l = ch < 0 ? -ch : 0;
-    avgGain = (avgGain * (period - 1) + g) / period;
-    avgLoss = (avgLoss * (period - 1) + l) / period;
-    out[i] = avgLoss === 0 ? 100 : 100 - 100 / (1 + avgGain / avgLoss);
-  }
-  return out;
 }
