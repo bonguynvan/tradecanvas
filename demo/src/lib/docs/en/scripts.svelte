@@ -331,7 +331,7 @@ setup({ inputs, plot, request }) {
 }`}</code></pre>
 <p>
   The chart learns which symbols a script reads from its setup, for its inputs, and asks the app for their bars
-  with <code>symbolSeriesRequest</code>, as it does for <a href="/docs/api#comparing-symbols">compare lines</a>; the app gives them
+  with <code>symbolSeriesRequest</code>, as it does for <a href={href('/docs/api#comparing-symbols')}>compare lines</a>; the app gives them
   with <code>chart.setSymbolSeries(symbol, bars)</code>, and again as they change. <code>ChartWidget</code> fetches
   them from its data adapter at the chart's interval. A script reads at most 40 other symbols. Run in a worker, it
   says the symbols it reads once the worker has run it, and the bars go to the worker with the chart's. A symbol's

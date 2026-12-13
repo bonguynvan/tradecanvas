@@ -460,6 +460,8 @@
     letter-spacing: -0.025em;
     text-wrap: balance;
     margin: 10px 0 12px;
+    /* A link to the lab stops with the small label above its heading in sight. */
+    scroll-margin-top: 28px;
   }
 
   .lab-sub {
