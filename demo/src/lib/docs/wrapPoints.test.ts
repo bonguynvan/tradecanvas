@@ -1,9 +1,9 @@
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { wrapPoints, wrapPointsAfterMarks } from './wrapPoints.js';
 
-const DOCS = join(__dirname);
+// The pages the places are added to, as they are written: by `zh/api.svelte`.
+const PAGES = Object.entries(import.meta.glob<string>(['./zh/*.svelte', './ja/*.svelte'], { query: '?raw', import: 'default', eager: true }))
+  .map(([file, source]) => ({ name: file.replace('./', ''), source }));
 
 describe('a place to wrap after a mark that a code value follows', () => {
   it('is added after each closing mark right before a code value', () => {
@@ -37,26 +37,25 @@ describe('a place to wrap after a mark that a code value follows', () => {
     }
   });
 
+  it('reads the pages of both languages', () => {
+    expect(PAGES.filter(({ name }) => name.startsWith('zh/')).length).toBeGreaterThan(10);
+    expect(PAGES.filter(({ name }) => name.startsWith('ja/')).length).toBeGreaterThan(10);
+  });
+
   it('adds lines to no page, so an error is still reported on the line it is on', () => {
-    for (const lang of ['zh', 'ja']) {
-      for (const file of readdirSync(join(DOCS, lang))) {
-        const source = readFileSync(join(DOCS, lang, file), 'utf8');
-        expect(wrapPointsAfterMarks(source).split('\n').length, `${lang}/${file}`).toBe(source.split('\n').length);
-      }
+    for (const { name, source } of PAGES) {
+      expect(wrapPointsAfterMarks(source).split('\n').length, name).toBe(source.split('\n').length);
     }
   });
 
   it('touches no code sample of the pages it is added to', () => {
-    for (const lang of ['zh', 'ja']) {
-      for (const file of readdirSync(join(DOCS, lang))) {
-        const source = readFileSync(join(DOCS, lang, file), 'utf8');
-        for (const sample of source.match(/<pre>[\s\S]*?<\/pre>/g) ?? []) expect(wrapPointsAfterMarks(sample), `${lang}/${file}`).toBe(sample);
-      }
+    for (const { name, source } of PAGES) {
+      for (const sample of source.match(/<pre>[\s\S]*?<\/pre>/g) ?? []) expect(wrapPointsAfterMarks(sample), name).toBe(sample);
     }
   });
 
   it('finds the runs that did not wrap on the pages as they are written', () => {
-    const api = readFileSync(join(DOCS, 'zh', 'api.svelte'), 'utf8');
+    const api = PAGES.find(({ name }) => name === 'zh/api.svelte')!.source;
     expect(wrapPointsAfterMarks(api)).toContain('</code>、<wbr /><code>');
   });
 });
