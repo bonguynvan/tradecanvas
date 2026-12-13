@@ -125,6 +125,10 @@ export interface CandleOutput extends CandleDeclaration {
   readonly close: Float64Array;
   /** Each bar's colour: 0 for the candles' own. */
   readonly colors: BarColors;
+  /** Each bar's wick's colour, 0 for the body's: left out until a bar has one. */
+  readonly wickColors?: BarColors;
+  /** Each bar's border's colour, 0 for none: left out until a bar has one. */
+  readonly borderColors?: BarColors;
 }
 
 export interface FillOutput extends FillDeclaration {
@@ -217,6 +221,9 @@ interface CandleSlot {
   declaration: CandleDeclaration;
   prices: readonly [Column<Float64Array>, Column<Float64Array>, Column<Float64Array>, Column<Float64Array>];
   colors: Column<Uint16Array>;
+  /** Made when a bar first has a wick or a border in a colour of its own. */
+  wickColors?: Column<Uint16Array>;
+  borderColors?: Column<Uint16Array>;
 }
 
 interface ColorSlot<D> {
@@ -253,6 +260,8 @@ export class Outputs {
       for (const candle of this.candleSlots) {
         for (const price of candle.prices) price.set(bar, Number.NaN);
         candle.colors.set(bar, 0);
+        candle.wickColors?.set(bar, 0);
+        candle.borderColors?.set(bar, 0);
       }
       for (const fill of this.fills) fill.colors.set(bar, 0);
       for (const background of this.backgrounds) background.colors.set(bar, 0);
@@ -352,12 +361,20 @@ export class Outputs {
     };
     this.candleSlots.push(slot);
     return {
-      set: (open, high, low, close, color) => {
+      set: (open, high, low, close, color, wickColor, borderColor) => {
         const values = [open, high, low, close];
         // A candle is all four or none: one missing leaves the bar without it.
         const whole = values.every(Number.isFinite);
         slot.prices.forEach((price, i) => price.set(this.scope.bar, whole ? values[i] : Number.NaN));
         slot.colors.set(this.scope.bar, whole && color !== undefined ? this.colorIndex(color) : 0);
+        // An OHLC bar has no wick or border apart from itself.
+        if (options.shape === 'bar') return;
+        const wick = whole ? wickColor ?? options.wickColor : undefined;
+        const border = whole ? borderColor ?? options.borderColor : undefined;
+        if (wick !== undefined) slot.wickColors ??= colorColumn();
+        if (border !== undefined) slot.borderColors ??= colorColumn();
+        slot.wickColors?.set(this.scope.bar, wick === undefined ? 0 : this.colorIndex(wick));
+        slot.borderColors?.set(this.scope.bar, border === undefined ? 0 : this.colorIndex(border));
       },
     };
   }
@@ -450,8 +467,10 @@ export class Outputs {
       length,
       plots: this.plots.map((p) => ({ ...p.declaration, values: p.values.view(length), colors: p.colors.view(length) })),
       shapes: this.shapes.map((s) => ({ ...s.declaration, on: s.on.view(length), colors: s.colors.view(length) })),
-      candles: this.candleSlots.map(({ declaration, prices: [open, high, low, close], colors }) => ({
+      candles: this.candleSlots.map(({ declaration, prices: [open, high, low, close], colors, wickColors, borderColors }) => ({
         ...declaration, open: open.view(length), high: high.view(length), low: low.view(length), close: close.view(length), colors: colors.view(length),
+        ...(wickColors ? { wickColors: wickColors.view(length) } : {}),
+        ...(borderColors ? { borderColors: borderColors.view(length) } : {}),
       })),
       levels: [...this.levels],
       fills: this.fills.map((f) => ({ ...f.declaration, colors: f.colors.view(length) })),

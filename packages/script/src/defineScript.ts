@@ -114,14 +114,20 @@ export interface CandleOptions extends ShiftOptions {
    * right at the close. Unset: `'candle'`.
    */
   shape?: IndicatorCandleShape;
+  /** The colour of each candle's wick, over and under its body; unset: the candle's own colour. An OHLC bar has its one colour. */
+  wickColor?: string;
+  /** The colour of the border round each candle's body, a pixel wide; unset: none, the body is all in the candle's colour. */
+  borderColor?: string;
 }
 
 export interface CandleHandle {
   /**
-   * This bar's candle, and a colour for this bar only. A bar where any of
-   * the four is not a number has no candle.
+   * This bar's candle, and colours for this bar only: its body's, its
+   * wick's and its border's, each over the candles' own. A body in a clear
+   * colour (`'#00000000'`) with a border is a hollow candle. A bar where
+   * any of the four is not a number has no candle.
    */
-  set(open: number, high: number, low: number, close: number, color?: string): void;
+  set(open: number, high: number, low: number, close: number, color?: string, wickColor?: string, borderColor?: string): void;
 }
 
 /**

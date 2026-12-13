@@ -1056,7 +1056,11 @@ color: 0 }]` shades between two lines where both have a value: `where:
 `candle: { open, high, low }` the rest (`{ key: 'haClose', title: 'HA', color:
 0, kind: 'candles', candle: { open: 'haOpen', high: 'haHigh', low: 'haLow' } }`);
 `candleShape: 'bar'` draws OHLC bars in the candles' place (a script's
-`candles(title, { shape: 'bar' })`).
+`candles(title, { shape: 'bar' })`). `candle: { open, high, low, wickColor,
+borderColor }`: the last two name the fields that hold, on each bar, the place
+in the output's `palette` of the colour of the wick and of the border round
+the body (a script's `candles(title, { wickColor, borderColor })`, or
+`.set(open, high, low, close, color, wickColor, borderColor)` for one bar).
 An indicator of your own (`IndicatorBase`) can also return `drawings` with its
 output: labels, lines, boxes and polylines at `{ bar, value }` points (`bar`
 is the place among the chart's bars), `lineFill` between two lines, and tables

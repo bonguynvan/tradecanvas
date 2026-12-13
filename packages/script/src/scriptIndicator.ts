@@ -21,7 +21,7 @@ import type { LevelDeclaration, ScriptDeclarations } from './outputs.js';
 import { limitsOf, type ScriptLimits } from './limits.js';
 import { ScriptRun, type ScriptRunOptions } from './ScriptRun.js';
 import { alertsToTell, marketKey, type ScriptAlert } from './alerts.js';
-import { aheadOf, backgroundKey, barColorKey, candleFields, candleKey, colorKey, conditionKey, fillColorKey, fillKey, firstChanged, plotKey, pointAt, reachBack, shapeKey } from './points.js';
+import { aheadOf, backgroundKey, barColorKey, candleFields, candleInkFields, candleKey, colorKey, conditionKey, fillColorKey, fillKey, firstChanged, plotKey, pointAt, reachBack, shapeKey } from './points.js';
 
 /** The colours of plots that name none, in order. */
 const FALLBACK_COLORS = ['#2962ff', '#ff6d00', '#00bfa5', '#d500f9', '#ffd600', '#ef5350', '#26a69a', '#8d6e63'];
@@ -135,7 +135,8 @@ function drawingOf(declared: ScriptDeclarations): Pick<IndicatorDescriptor, 'plo
     title: candle.title,
     color: colorIndex(candle.color),
     kind: 'candles',
-    candle: candleFields(i),
+    // An OHLC bar has no wick or border apart from itself.
+    candle: candle.shape === 'bar' ? candleFields(i) : { ...candleFields(i), ...candleInkFields(i) },
     ...(candle.shape !== undefined ? { candleShape: candle.shape } : {}),
     paletteBy: colorKey(candleKey(i)),
   }));
