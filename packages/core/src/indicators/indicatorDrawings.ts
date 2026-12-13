@@ -5,8 +5,9 @@ import type {
   Rect,
   ViewportState,
 } from '@tradecanvas/commons';
-import { drawOf, faded, inkFor, inView, isPoint, linesOf, stroke, wordsSize, writeWords, xOf, type Draw, type ShapeStyle } from './indicatorDraw.js';
+import { drawOf, faded, fontOf, inkFor, inView, isPoint, linesOf, stroke, wordsHeight, wordsSize, writeWords, xOf, type Draw, type Look, type ShapeStyle } from './indicatorDraw.js';
 import { drawLine, drawLineFill, drawPolyline } from './indicatorPolylines.js';
+import { wrapWords } from './wrapWords.js';
 
 /** Room around a label's text, px across and up and down. */
 const LABEL_PAD_X = 5;
@@ -19,8 +20,17 @@ const LABEL_UNDER_GAP = 4;
 const POINTER_LENGTH = 5;
 const POINTER_HALF = 4;
 const LABEL_RADIUS = 3;
-/** A glyph's width against the text size, generous: how far a label reaches before it is measured. */
+/** A glyph's width against the text size, generous: how far a label reaches before it is measured. Bold glyphs are wider. */
 const GLYPH_WIDTH = 0.7;
+const BOLD_GLYPH_WIDTH = 0.8;
+/** The most lines a box's text is broken into: past them, in a box too narrow for its words, nothing of it reads. */
+const MOST_WRAPPED_LINES = 100;
+/**
+ * The parts of a px a box's room is taken to. As the chart is scrolled its
+ * sides are not, to the last digit, as far apart: taken as it comes, the
+ * room would differ each frame and the text be broken again for nothing.
+ */
+const ROOM_PARTS = 100;
 
 function drawBox(box: IndicatorBoxDrawing, d: Draw): void {
   if (!isPoint(box.from) || !isPoint(box.to)) return;
@@ -55,6 +65,34 @@ function drawBox(box: IndicatorBoxDrawing, d: Draw): void {
   }
 }
 
+/** A box's wrapped lines as last broken: for which text, in which font, to how much room. */
+interface Wrapped {
+  text: string;
+  font: string;
+  room: number;
+  lines: string[];
+}
+
+/**
+ * The lines each wrapped box was last broken into. A box is drawn every
+ * frame and its words are measured one by one to break them: while it is as
+ * wide, as when the chart is scrolled, they are broken once.
+ */
+const wrappedBoxes = new WeakMap<IndicatorBoxDrawing, Wrapped>();
+
+/** A box's text in lines: as written, or broken to the room between its sides when it wraps. */
+function boxLines(box: IndicatorBoxDrawing, text: string, width: number, size: number, look: Look, d: Draw): string[] {
+  if (box.textWrap !== true) return linesOf(text);
+  const room = Math.round((width - BOX_PAD * 2) * ROOM_PARTS) / ROOM_PARTS;
+  const font = fontOf(d, size, look);
+  const last = wrappedBoxes.get(box);
+  if (last && last.text === text && last.font === font && last.room === room) return last.lines;
+  d.ctx.font = font;
+  const lines = wrapWords(linesOf(text), room, (words) => d.ctx.measureText(words).width, MOST_WRAPPED_LINES);
+  wrappedBoxes.set(box, { text, font, room, lines });
+  return lines;
+}
+
 /** A box's text, in the part of it in view: a wide box half off the pane keeps its words on it. */
 function drawBoxText(box: IndicatorBoxDrawing, text: string, ink: string, at: { x: number; y: number; width: number; height: number }, d: Draw): void {
   const pane = d.viewport.chartRect;
@@ -62,11 +100,13 @@ function drawBoxText(box: IndicatorBoxDrawing, text: string, ink: string, at: { 
   const { left, right } = inner.right > inner.left ? inner : { left: at.x, right: at.x + at.width };
   const align = box.align ?? 'center';
   const x = align === 'left' ? left + BOX_PAD : align === 'right' ? right - BOX_PAD : (left + right) / 2;
-  const lines = linesOf(text);
   const size = box.textSize ?? d.fontSize;
-  const half = wordsSize(d, lines, size).height / 2 + BOX_PAD;
+  const look: Look = { font: box.textFont, bold: box.textBold, italic: box.textItalic };
+  // Broken to the whole box, not to the part of it in view: its lines stay as it is scrolled.
+  const lines = boxLines(box, text, at.width, size, look, d);
+  const half = wordsHeight(lines, size) / 2 + BOX_PAD;
   const y = box.verticalAlign === 'top' ? at.y + half : box.verticalAlign === 'bottom' ? at.y + at.height - half : at.y + at.height / 2;
-  writeWords(d, lines, x, y, size, align, { ink });
+  writeWords(d, lines, x, y, size, align, { ink }, look);
 }
 
 type LabelPosition = NonNullable<IndicatorLabelDrawing['position']>;
@@ -201,11 +241,12 @@ function drawLabel(label: IndicatorLabelDrawing, d: Draw, keepOut: readonly Rect
   const slot = Math.max(1, d.viewport.barWidth + d.viewport.barSpacing);
   const longest = lines.reduce((most, line) => Math.max(most, line.length), 0);
   const askedBeside = label.position === 'left' || label.position === 'right';
-  const pad = 1 + Math.ceil((longest * size * GLYPH_WIDTH + LABEL_PAD_X * 2) / (askedBeside ? 1 : 2) / slot);
+  const glyph = label.bold === true ? BOLD_GLYPH_WIDTH : GLYPH_WIDTH;
+  const pad = 1 + Math.ceil((longest * size * glyph + LABEL_PAD_X * 2) / (askedBeside ? 1 : 2) / slot);
   if (!inView(label.at.bar, label.at.bar, d.viewport, false, false, pad)) return;
   const at = { x: xOf(label.at, d.viewport), y: d.toY(label.at.value) };
   const isBubble = (label.style ?? 'bubble') === 'bubble';
-  const words = wordsSize(d, lines, size);
+  const words = wordsSize(d, lines, size, label);
   const width = words.width + LABEL_PAD_X * 2;
   const height = words.height + LABEL_PAD_Y * 2;
   const pointer = isBubble ? POINTER_LENGTH : 0;
@@ -225,7 +266,7 @@ function drawLabel(label: IndicatorLabelDrawing, d: Draw, keepOut: readonly Rect
   const align = label.align ?? 'center';
   const x = align === 'left' ? left + LABEL_PAD_X : align === 'right' ? left + width - LABEL_PAD_X : left + width / 2;
   const ink = label.textColor !== undefined ? { ink: label.textColor } : isBubble ? inkFor([fill], d) : { ink: d.ink };
-  writeWords(d, lines, x, top + height / 2, size, align, ink);
+  writeWords(d, lines, x, top + height / 2, size, align, ink, label);
 }
 
 /**

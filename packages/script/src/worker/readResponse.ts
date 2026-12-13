@@ -56,6 +56,7 @@ const LABEL_STYLES = ['bubble', 'text'] as const;
 const ALIGNS = ['left', 'center', 'right'] as const;
 const VERTICAL = ['top', 'middle', 'bottom'] as const;
 const EXTENDS = ['none', 'left', 'right', 'both'] as const;
+const FONTS = ['default', 'monospace'] as const;
 const LINE_STYLES = ['solid', 'dashed', 'dotted'] as const;
 const TABLE_POSITION = /^(?:top|middle|bottom)-(?:left|center|right)$/;
 
@@ -184,7 +185,7 @@ function cell(value: unknown, at: string): IndicatorTableCell | null {
   const out: Rec = { column, row };
   some(from, out, {
     text: textual, color: colour, textColor: colour, size: num, align: one(ALIGNS), verticalAlign: one(VERTICAL),
-    width: num, height: num, columnSpan: whole, rowSpan: whole,
+    font: one(FONTS), bold: flag, italic: flag, width: num, height: num, columnSpan: whole, rowSpan: whole,
   });
   return out as unknown as IndicatorTableCell;
 }
@@ -200,7 +201,10 @@ function drawing(value: unknown, at: string, budget: Budget): IndicatorDrawing |
       if (!where) return null;
       out.at = where;
       out.text = textual(from.text) ?? '';
-      some(from, out, { position: one(LABEL_POSITIONS), style: one(LABEL_STYLES), color: colour, textColor: colour, size: num, align: one(ALIGNS) });
+      some(from, out, {
+        position: one(LABEL_POSITIONS), style: one(LABEL_STYLES), color: colour, textColor: colour, size: num, align: one(ALIGNS),
+        font: one(FONTS), bold: flag, italic: flag,
+      });
       return out as unknown as IndicatorDrawing;
     }
     case 'line':
@@ -213,6 +217,7 @@ function drawing(value: unknown, at: string, budget: Budget): IndicatorDrawing |
       out.to = b;
       some(from, out, {
         ...LOOK, fill: colour, extend: one(EXTENDS), text: textual, textColor: colour, textSize: num, align: one(ALIGNS), verticalAlign: one(VERTICAL),
+        textFont: one(FONTS), textBold: flag, textItalic: flag, textWrap: flag,
       });
       return out as unknown as IndicatorDrawing;
     }

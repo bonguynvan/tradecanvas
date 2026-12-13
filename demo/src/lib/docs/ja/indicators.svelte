@@ -59,8 +59,15 @@ const smoothed = chart.addIndicator('sma', { period: 9, source: indicatorSource(
 chart.updateIndicatorStyle(rsi, { colors: ['#f2a93b'], lineWidths: [2] })
 chart.setIndicatorVisible(rsi, false)
 
+await chart.whenIndicatorsReady()   // at once in 3.x; from 4.0, its code the first time one is added
 const series = chart.getIndicatorOutput(rsi)?.series ?? []
 const latest = series[series.length - 1]?.value   // keyed by the line keys below`}</code></pre>
+<p>
+  値は、インジケーターを追加した時点でそろっています。4.0 からは、組み込みインジケーターのコードは、それを初めて追加したとき、
+  またはそれを含むレイアウトを読み込んだときに読み込まれるので、インジケーターを 2 つ表示するページがダウンロードするのはその 2 つだけです。
+  それまで出力は <code>pending</code> です。読み取りの前に <code>await chart.whenIndicatorsReady()</code> を置けば（3.x ではすぐに解決します）、
+  4.0 でも読み取りは正しいままです。値が届くと <code>indicatorUpdate</code> が発火します。
+</p>
 <p>
   各ラインの最新値は凡例に表示されます。ラインの色で軸上にもタグ表示するには、
   <code>features.indicatorValueLabels: true</code> または <code>setIndicatorValueLabelsVisible(true)</code> で
@@ -279,6 +286,8 @@ chart.addIndicator('smoothRsi')`}</code></pre>
   で読めます（チャートが設定します。未設定なら UTC）。タイムゾーンが変わると、それを読むインジケーターと
   その線を読むものだけを計算し直します。タイムゾーンを読まない自作のインジケーターは、descriptor に
   <code>readsExchangeTimeZone: false</code> と書けばそのまま残ります。
+  チャートの時間足は <code>config.interval</code> です（未設定なら不明）。値が時間足によって変わるインジケーターは
+  <code>readsInterval: true</code> と書き、時間足が変わると計算し直されます。
 </p>
 <p>
   各入力の <code>kind</code>（<code>'int'</code>、<code>'number'</code>、<code>'boolean'</code>、
@@ -300,7 +309,10 @@ chart.addIndicator('smoothRsi')`}</code></pre>
 </p>
 <p>
   ディスクリプターはプロットの見た目も宣言し、チャートはそのとおりに描きます。<code>fills</code> は両方に値がある
-  バーで 2 本のプロットの間を線の下に塗ります。プロットの <code>width</code> はインジケーターの太さにかかわらず
+  バーで 2 本のプロットの間を線の下に塗ります（塗りの <code>where</code> はフィールドを指し、そのフィールドに数値がある
+  バーで終わる区間だけが塗られます：最後の数本だけ、あるセッションだけ、など。<code>acrossGaps: true</code> は、
+  どちらかのプロットに値がないバーをまたいで、両方に値がある最後のバーから次に両方がそろうバーまでまっすぐに
+  塗ります）。プロットの <code>width</code> はインジケーターの太さにかかわらず
   その太さに保ちます（細い中心線など）。<code>lineStyle</code> はスタイルが別の指定をするまで破線にし、設定
   ダイアログもその線種を表示して元に戻します。<code>opacity</code> は線を控えめにします。<code>breakOn</code>
   は期間に番号を振るフィールドを指し、その値が変わる所で線が途切れます。組み込みのチャネル、バンド、

@@ -86,6 +86,15 @@ const emaCross = defineIndicator({
 
 chart.registerIndicator(emaCross)
 chart.addIndicator('emaCross', { fast: 12 })`}</code></pre>
+<p>
+  <code>chart.replaceIndicator(plugin)</code> registra una versión nueva y la pone en el lugar de aquella de la que son los
+  indicadores del gráfico con su id, como un indicador editado y ejecutado de nuevo. Cada uno conserva su id de instancia, su panel,
+  su tamaño, su orden, su estilo, sus niveles y su visibilidad, y las entradas que la versión nueva sigue aceptando; las alertas sobre
+  sus líneas y los indicadores que las leen siguen cada línea por su título. Uno que la versión nueva dibuja en otro lugar
+  (<code>placement</code>) se mueve allí, y uno cuya salida llega después (<code>pending</code>) ocupa el lugar una vez que ha
+  llegado, con el antiguo dibujado hasta entonces. <code>indicatorChange</code> dice entonces <code>'plugin'</code>, con las líneas
+  que ya no están en <code>lostLines</code>. No es un paso de deshacer.
+</p>
 <ul>
   <li>
     <strong>Entradas.</strong> Cada una tiene un <code>default</code>, cuyo tipo es el tipo de la entrada, y lo que el
@@ -196,24 +205,87 @@ class TurningMacd extends IndicatorBase {
   intervalo. Un campo que ningún plot nombra (<code>up</code> arriba) no se dibuja, ni se escala, ni se muestra; está
   ahí para el <code>tone</code> de un plot.
 </p>
+<p>
+  Un indicador que lee otros símbolos los nombra, para las entradas de una instancia, en <code>symbolsOf(config)</code>. El
+  gráfico pide sus barras a la app (<code>symbolSeriesRequest</code>), se las pasa a <code>calculate</code> como tercer
+  argumento (<code>context.symbolSeries(symbol)</code>, <code>undefined</code> mientras no están), y recalcula la instancia
+  cuando llegan o cambian (<code>chart.setSymbolSeries</code>). <code>update</code> recibe el mismo <code>context</code>.
+</p>
+<pre><code>{`symbolsOf(config) { return [String(config.params.symbol)] },
+calculate(data, config, context) {
+  const other = context?.symbolSeries(String(config.params.symbol))   // its bars, or undefined
+  …
+}`}</code></pre>
+<p>
+  Uno que lee barras de otros intervalos, del símbolo del gráfico o de otro, los nombra en
+  <code>intervalsOf(config)</code> (<code>{'{'} interval, symbol? {'}'}</code> cada uno). El gráfico las pide
+  (<code>intervalSeriesRequest</code>), las pasa como <code>context.intervalSeries(interval, symbol?)</code>, y
+  recalcula la instancia cuando <code>chart.setIntervalSeries</code> las da. Las barras que continúan esas
+  (<code>chart.updateIntervalSeries</code>, las de la barra en vivo) llaman en cambio a <code>update</code> sobre la última barra
+  del gráfico, con las barras nuevas en el contexto: compáralas con aquellas con las que calculaste, y devuelve null para que se calcule entero.
+</p>
+<pre><code>{`intervalsOf() { return [{ interval: '1m' }] },
+calculate(data, config, context) {
+  const minutes = context?.intervalSeries?.('1m')   // the chart's symbol's minutes, or undefined
+  …
+}`}</code></pre>
 
 <h3 id="descriptor">El descriptor</h3>
 <ul>
   <li><strong>Los plots</strong> dibujan un campo cada uno: <code>'line'</code> (por defecto), <code>'step'</code>,
-    <code>'histogram'</code>, <code>'dots'</code> (una línea dibujada con puntos) o <code>'markers'</code>, una forma
-    (<code>shape</code>: <code>'dot'</code>, <code>'triangleUp'</code>, <code>'triangleDown'</code>) en las barras donde el campo
-    tiene valor, en él o, en el panel de precio, encima o debajo de la barra (<code>position</code>), cada una de
-    <code>size</code> px de ancho (de 2 a 40) hasta que el usuario fija un tamaño propio. <code>color</code> es un
-    índice en los colores del estilo; <code>tone</code> y <code>downColor</code> dibujan un plot en dos colores;
+    <code>'histogram'</code>, <code>'dots'</code> (una línea dibujada con puntos), <code>'markers'</code>, una forma
+    (<code>shape</code>: <code>'dot'</code>, <code>'triangleUp'</code>, <code>'arrowUp'</code>, <code>'cross'</code>,
+    <code>'labelUp'</code>…) en las barras donde el campo
+    tiene valor, en él, arriba o abajo del panel o, en el panel de precio, encima o debajo de la barra
+    (<code>position</code>), con su <code>text</code> al lado o, en una etiqueta, dentro de ella (<code>textColor</code>), cada una de <code>size</code> px de ancho (de 2 a 40) hasta que el usuario fija un tamaño propio, o <code>'background'</code>, toda la altura del panel detrás de cada barra con valor, dibujada
+    detrás de las barras y los niveles, con la <code>opacity</code> del plot (0,1 salvo que se fije), <code>'area'</code>, una línea con
+    el espacio hasta el cero sombreado bajo ella, o <code>'barColor'</code>, las barras de precio pintadas en su color en las barras
+    en las que tiene valor, sobre velas y barras OHLC y bajo todas las líneas (otro tipo de gráfico, la escala izquierda, un panel
+    propio y un zoom por debajo de un píxel por barra muestran las barras tal como son), o <code>'candles'</code>, una vela por barra hecha de
+    cuatro campos: <code>candle: {'{'} open, high, low {'}'}</code> nombra tres y <code>key</code> es el cierre
+    (Heikin-Ashi de los precios en un panel, las velas de un spread). Una barra sin los cuatro no tiene vela, su panel se ajusta a
+    los máximos y los mínimos, y su valor en la leyenda es el cierre. <code>color</code> es un índice en los colores del estilo; <code>tone</code> y
+    <code>downColor</code> dibujan un plot en dos colores; <code>colorBy</code> nombra un campo que contiene, barra a barra,
+    el índice del color con el que dibujar ahí, y <code>paletteBy</code> uno que indexa la <code>palette</code> propia de la
+    salida (colores que solo se conocen mientras se ejecuta). El tramo de una línea toma el color de la barra en la que termina.
     <code>width</code>, <code>lineStyle</code>, <code>opacity</code> y <code>breakOn</code> fijan el aspecto de una línea.
-    <code>fills</code> sombrea entre dos plots.</li>
+    <code>base</code> es el valor desde el que crecen las columnas de un histograma, hacia arriba o hacia abajo, y hasta el que se sombrea un área (cero salvo
+    que se fije; el panel de un histograma lo mantiene a la vista), <code>join: true</code> dibuja una línea que une los puntos de un plot, y
+    <code>trackPrice: true</code> una línea punteada a lo ancho del panel en el último valor del plot, en el color que tiene ahí.
+    <code>fills</code> sombrea entre dos plots, coloreado barra a barra del mismo modo; un color translúcido por sí mismo
+    (<code>#rrggbbaa</code>) conserva su alfa, multiplicado por la <code>opacity</code> del relleno.</li>
   <li><strong>Las entradas</strong> dicen cómo se edita cada entrada de <code>defaultConfig</code>: <code>kind</code>,
     <code>label</code>, <code>min</code>, <code>max</code>, <code>step</code>, y las <code>options</code> de una opción a elegir, sin más o
     con una etiqueta para cada una (<code>{'{ value, label }'}</code>). <code>{'{ source: true }'}</code> permite que se
     calcule sobre otro precio o sobre la línea de otro indicador.</li>
   <li><strong>El panel</strong>: <code>scale</code> fija sus límites o mantiene el cero a la vista, <code>levels</code> dibuja
     líneas de referencia que el usuario puede editar.</li>
+  <li><strong>Más allá de la última barra</strong>: el <code>ahead</code> de una salida contiene sus valores en las barras
+    posteriores a la última, dibujados en los huecos vacíos que hay ahí (una línea dibujada unas barras más adelante).</li>
+  <li><strong>Lo que se le dice del gráfico</strong>: <code>readsInterval</code> y <code>readsSymbol</code> hacen que se
+    recalcule cuando cambia el intervalo del gráfico (<code>config.interval</code>) o su símbolo
+    (<code>config.symbol</code>: su ticker, su paso mínimo, su divisa…). <code>readsChartColors</code> lo hace
+    cuando el tema cambia los colores del gráfico (<code>config.chartColors</code>: su fondo y su texto), y
+    <code>readsVisibleRange</code> un momento después de que la vista deje de moverse (<code>config.visibleRange</code>: las horas de
+    la primera y la última barra a la vista), solo para los indicadores que lo dicen.</li>
   <li><strong>Su aspecto</strong>: <code>defaultStyle</code>, un estilo o uno para cada tema (más abajo).</li>
+  <li><strong>Formas propias</strong>: los <code>drawings</code> de una salida son etiquetas, líneas, cajas y tablas que dibuja sobre
+    sus plots, en una barra (por su posición entre las barras del gráfico, también más allá de la última) y un valor de su escala:
+    <code>{'{'} kind: 'label', at, text, position, color {'}'}</code>, <code>{'{'} kind: 'line', from, to, extend {'}'}</code>,
+    <code>{'{'} kind: 'box', from, to, fill, text {'}'}</code>,
+    <code>{'{'} kind: 'polyline', points, curved, closed, fill {'}'}</code> que pasa por muchos puntos, y
+    <code>{'{'} kind: 'lineFill', lines, color {'}'}</code> para el espacio entre dos líneas. Una tabla,
+    <code>{'{'} kind: 'table', position: 'top-right', columns, rows, cells {'}'}</code>, se sitúa en un lugar del panel
+    sobre las barras, apartada de la leyenda y de las tablas de otros indicadores. En el panel de precio una etiqueta también se mantiene apartada de la
+    leyenda: si queda detrás de ella, la etiqueta pasa al otro lado del punto o, si no, a su lado. Con el propio punto detrás de la
+    leyenda, la etiqueta va debajo de la leyenda en la barra del punto, sin su punta: ahí su altura no es su valor. No son los dibujos del usuario: nada los selecciona,
+    los mueve ni los guarda, y se muestran y se ocultan con el indicador.</li>
+  <li><strong>Momentos de los que avisar</strong>: <code>alertConditions</code> nombra campos de la salida que valen 1 en las barras
+    en las que se cumple una condición (un cruce, una señal) y 0 en las demás, cada uno con un <code>title</code> y un
+    <code>message</code>. El formulario de alertas del widget lista cada una como <em>nombre: título</em>, no le pide nada más, y la
+    alerta salta cuando la condición pasa a ser verdadera, una vez. Una condición que se cumple en la barra en formación y no cuando cierra
+    salta igualmente: "Solo al cierre de la barra" mira únicamente las barras cerradas. Con <code>defineIndicator</code>, devuelve
+    <code>true</code> en esas barras; un indicador propio declara <code>plots</code> junto a ellas.</li>
 </ul>
 
 <h3>Ticks en vivo: update y revisesBefore</h3>

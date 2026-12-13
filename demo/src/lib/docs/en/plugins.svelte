@@ -277,7 +277,10 @@ calculate(data, config, context) {
     <code>{'{'} kind: 'table', position: 'top-right', columns, rows, cells {'}'}</code>, stands in a place of the pane
     over the bars, clear of the legend and of other indicators' tables. On the price pane a label keeps clear of the
     legend too: behind it, the label goes to the point's other side, else beside it. With the point itself behind the
-    legend, the label goes under the legend at the point's bar, with no pointer: there its height is not its value. They are not the viewer's drawings: nothing picks,
+    legend, the label goes under the legend at the point's bar, with no pointer: there its height is not its value.
+    A label's and a cell's text takes <code>font: 'monospace'</code>, <code>bold</code> and <code>italic</code>, a
+    box's <code>textFont</code>, <code>textBold</code> and <code>textItalic</code>, and a box with
+    <code>textWrap: true</code> breaks its text into lines no wider than itself. They are not the viewer's drawings: nothing picks,
     moves or saves them, and they show and hide with the indicator.</li>
   <li><strong>Moments to be told of</strong>: <code>alertConditions</code> names output fields that are 1 on the bars
     a condition holds (a cross, a signal) and 0 on the others, each with a <code>title</code> and a

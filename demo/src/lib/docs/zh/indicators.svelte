@@ -58,8 +58,14 @@ const smoothed = chart.addIndicator('sma', { period: 9, source: indicatorSource(
 chart.updateIndicatorStyle(rsi, { colors: ['#f2a93b'], lineWidths: [2] })
 chart.setIndicatorVisible(rsi, false)
 
+await chart.whenIndicatorsReady()   // at once in 3.x; from 4.0, its code the first time one is added
 const series = chart.getIndicatorOutput(rsi)?.series ?? []
 const latest = series[series.length - 1]?.value   // keyed by the line keys below`}</code></pre>
+<p>
+  指标一添加，数值就已经在那里。从 4.0 起，内置指标的代码在第一次添加它时，或加载带有它的布局时才加载，
+  这样显示两个指标的页面只下载这两个：在此之前它的输出为 <code>pending</code>。读取之前先
+  <code>await chart.whenIndicatorsReady()</code>（在 3.x 中立即完成），可以让读取到 4.0 仍然正确；数值到达时会触发 <code>indicatorUpdate</code>。
+</p>
 <p>
   图例显示每条线的最新值。若还要以该线的颜色把它标注在坐标轴上，可通过
   <code>features.indicatorValueLabels: true</code> 或 <code>setIndicatorValueLabelsVisible(true)</code> 开启这些标签（默认关闭）。
@@ -268,6 +274,8 @@ chart.addIndicator('smoothRsi')`}</code></pre>
   <a href="https://github.com/bonguynvan/tradecanvas/blob/main/skills/tradecanvas/references/recipes.md#a-custom-indicator">自定义指标示例</a>。
   按日、周或月分组K线的指标可从 <code>config.exchangeTimeZone</code> 读取交易所时区（由图表设置；未设置时为 UTC）。时区改变时，只有读取它的指标以及读取这些指标线条的指标会重新计算：
   你自己的指标若不读取时区，可在 descriptor 中写 <code>readsExchangeTimeZone: false</code>，从而保持不变。
+  图表的周期是 <code>config.interval</code>（未设置时表示未知）；数值依赖周期的指标要写
+  <code>readsInterval: true</code>，周期变化时它会重新计算。
 </p>
 <p>
   每个输入的 <code>kind</code>（<code>'int'</code>、<code>'number'</code>、<code>'boolean'</code>、
@@ -287,7 +295,10 @@ chart.addIndicator('smoothRsi')`}</code></pre>
   （<code>{'{ value, label }'}</code>），标签使用你的应用的语言；指标接收到的是值。
 </p>
 <p>
-  描述符也说明各条线的外观，图表照此绘制：<code>fills</code> 在两条线都有值的地方为其间着色，位于线条之下；
+  描述符也说明各条线的外观，图表照此绘制：<code>fills</code> 在两条线都有值的地方为其间着色，位于线条之下
+  （填充的 <code>where</code> 指明一个字段，只有在终点那根K线的该字段为数字的那些段上才着色：
+  例如仅最后几根K线、某个交易时段；<code>acrossGaps: true</code> 则在其中一条线没有值的K线上继续着色，
+  从两条线都有值的最后一根K线直接连到下一根）；
   线条的 <code>width</code> 使其保持该粗细，不随指标的粗细变化（例如较细的中线）；<code>lineStyle</code>
   让它显示为虚线，直到其样式另有设定，设置对话框也会显示并恢复这一线型；<code>opacity</code> 让它淡一些；
   <code>breakOn</code> 指定一个为周期编号的字段，线条在该字段变化处断开。内置的通道、带、Supertrend 和

@@ -59,8 +59,15 @@ const smoothed = chart.addIndicator('sma', { period: 9, source: indicatorSource(
 chart.updateIndicatorStyle(rsi, { colors: ['#f2a93b'], lineWidths: [2] })
 chart.setIndicatorVisible(rsi, false)
 
+await chart.whenIndicatorsReady()   // at once in 3.x; from 4.0, its code the first time one is added
 const series = chart.getIndicatorOutput(rsi)?.series ?? []
 const latest = series[series.length - 1]?.value   // keyed by the line keys below`}</code></pre>
+<p>
+  값은 지표를 추가하는 즉시 들어 있습니다. 4.0부터는 내장 지표의 코드가 그 지표를 처음 추가하거나 그 지표가 든
+  레이아웃을 불러올 때 로드되므로, 지표 두 개를 보여 주는 페이지는 그 두 개만 내려받습니다. 그때까지 지표의
+  출력은 <code>pending</code>입니다. 값을 읽기 전에 <code>await chart.whenIndicatorsReady()</code>를 두면(3.x에서는 바로
+  이행됩니다) 4.0에서도 읽기가 그대로 맞습니다. 값이 들어오면 <code>indicatorUpdate</code>가 발생합니다.
+</p>
 <p>
   각 선의 최신 값은 범례에 표시됩니다. 선과 같은 색으로 축에도 태그를 달려면
   <code>features.indicatorValueLabels: true</code> 또는 <code>setIndicatorValueLabelsVisible(true)</code>로 켭니다(기본값은 꺼짐).
@@ -277,6 +284,8 @@ chart.addIndicator('smoothRsi')`}</code></pre>
   (차트가 설정하며, 없으면 UTC). 시간대가 바뀌면 그것을 읽는 지표와 그 지표의 선을 읽는 지표만
   다시 계산합니다. 시간대를 읽지 않는 직접 만든 지표는 descriptor에
   <code>readsExchangeTimeZone: false</code>를 적으면 그대로 남습니다.
+  차트의 시간 단위는 <code>config.interval</code>이며(없으면 알 수 없음), 값이 시간 단위에 따라 달라지는 지표는
+  <code>readsInterval: true</code>를 적으면 시간 단위가 바뀔 때 다시 계산됩니다.
 </p>
 <p>
   각 입력의 <code>kind</code>(<code>'int'</code>, <code>'number'</code>, <code>'boolean'</code>,
@@ -298,7 +307,9 @@ chart.addIndicator('smoothRsi')`}</code></pre>
 </p>
 <p>
   디스크립터는 플롯의 모양도 밝히고, 차트는 그대로 그립니다. <code>fills</code>는 두 플롯에 모두 값이 있는
-  곳에서 그 사이를 선 아래에 칠합니다. 플롯의 <code>width</code>는 지표의 굵기와 상관없이 그 굵기를
+  곳에서 그 사이를 선 아래에 칠합니다(채우기의 <code>where</code>는 필드를 가리키며, 그 필드에 숫자가 있는 봉에서
+  끝나는 구간만 칠합니다: 마지막 봉들만, 또는 한 세션만. <code>acrossGaps: true</code>는 두 플롯 중 하나에 값이 없는
+  봉들을 건너, 둘 다 값이 있는 마지막 봉에서 다음 봉까지 곧게 이어 칠합니다). 플롯의 <code>width</code>는 지표의 굵기와 상관없이 그 굵기를
   유지합니다(가는 중심선 등). <code>lineStyle</code>은 스타일이 달리 정할 때까지 점선으로 그리고, 설정
   대화상자도 그 선 종류를 보여 주고 되돌립니다. <code>opacity</code>는 선을 옅게 합니다. <code>breakOn</code>은
   기간에 번호를 매기는 필드를 가리키며, 그 값이 바뀌는 곳에서 선이 끊깁니다. 기본 제공 채널, 밴드,

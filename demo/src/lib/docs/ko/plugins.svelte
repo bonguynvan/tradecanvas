@@ -85,6 +85,15 @@ const emaCross = defineIndicator({
 
 chart.registerIndicator(emaCross)
 chart.addIndicator('emaCross', { fast: 12 })`}</code></pre>
+<p>
+  <code>chart.replaceIndicator(plugin)</code>은 새 버전을 등록하고, 차트에서 그 id를 쓰는 지표들이 따르던 버전의
+  자리에 넣습니다. 지표를 편집해 다시 실행한 것과 같습니다. 각 지표는 인스턴스 id, 패널, 크기, 순서, 스타일, 레벨,
+  표시 여부를 유지하고, 새 버전이 여전히 받는 입력값도 유지합니다. 그 선에 건 알림과 그 선을 읽는 지표는 선의
+  제목으로 각 선을 따라갑니다. 새 버전이 다른 곳에 그리는 지표(<code>placement</code>)는 그곳으로 옮겨 가고, 출력이
+  나중에 오는 버전(<code>pending</code>)은 출력이 들어온 뒤에 자리를 차지하며 그때까지는 이전 버전이 그려집니다.
+  그러면 <code>indicatorChange</code>가 <code>'plugin'</code>을 알리고, 사라진 선은 <code>lostLines</code>에 들어
+  있습니다. 실행 취소 단계는 아닙니다.
+</p>
 <ul>
   <li>
     <strong>입력.</strong> 각 입력에는 <code>default</code>가 있고 그 타입이 입력의 타입이며, 설정 대화상자가
@@ -193,24 +202,90 @@ class TurningMacd extends IndicatorBase {
   <code>Map</code>이며, 종목이나 시간 단위를 전환할 때마다 바로 이 작업을 합니다. 어떤 플롯도 가리키지 않는 필드
   (위의 <code>up</code>)는 그려지지도, 눈금에 반영되지도, 표시되지도 않습니다. 플롯의 <code>tone</code>을 위해 있는 것입니다.
 </p>
+<p>
+  다른 종목을 읽는 지표는 인스턴스의 입력값에 따라 읽을 종목을 <code>symbolsOf(config)</code>에서 밝힙니다.
+  차트는 앱에 그 종목의 봉을 요청하고(<code>symbolSeriesRequest</code>), <code>calculate</code>의 세 번째 인수로
+  넘기며(<code>context.symbolSeries(symbol)</code>, 봉이 아직 없으면 <code>undefined</code>), 봉이 오거나 바뀌면
+  (<code>chart.setSymbolSeries</code>) 그 인스턴스를 다시 계산합니다. <code>update</code>도 같은
+  <code>context</code>를 받습니다.
+</p>
+<pre><code>{`symbolsOf(config) { return [String(config.params.symbol)] },
+calculate(data, config, context) {
+  const other = context?.symbolSeries(String(config.params.symbol))   // its bars, or undefined
+  …
+}`}</code></pre>
+<p>
+  차트의 종목이든 다른 종목이든 다른 시간 단위의 봉을 읽는 지표는 <code>intervalsOf(config)</code>에서 그것을
+  밝힙니다(각각 <code>{'{'} interval, symbol? {'}'}</code>). 차트는 그 봉을 요청하고
+  (<code>intervalSeriesRequest</code>), <code>context.intervalSeries(interval, symbol?)</code>로 넘기며,
+  <code>chart.setIntervalSeries</code>가 봉을 주면 그 인스턴스를 다시 계산합니다. 그 봉에서 이어지는 봉
+  (<code>chart.updateIntervalSeries</code>, 실시간 봉의 것)은 대신 차트의 마지막 봉에서 <code>update</code>를 호출하며,
+  새 봉은 context에 들어 있습니다. 계산에 쓴 봉과 비교하고, 전체를 다시 계산해야 하면 null을 반환하세요.
+</p>
+<pre><code>{`intervalsOf() { return [{ interval: '1m' }] },
+calculate(data, config, context) {
+  const minutes = context?.intervalSeries?.('1m')   // the chart's symbol's minutes, or undefined
+  …
+}`}</code></pre>
 
 <h3 id="descriptor">디스크립터</h3>
 <ul>
   <li><strong>플롯</strong>은 각각 필드 하나를 그립니다. <code>'line'</code>(기본값), <code>'step'</code>,
-    <code>'histogram'</code>, <code>'dots'</code>(점으로 그린 선), 또는 <code>'markers'</code>로, 필드에 값이 있는 봉에
-    모양(<code>shape</code>: <code>'dot'</code>, <code>'triangleUp'</code>, <code>'triangleDown'</code>)을 그 값의 위치나,
-    가격 패널에서는 봉의 위나 아래(<code>position</code>)에, 사용자가 직접 크기를 정하기 전까지 각각
-    <code>size</code> px 너비로(2에서 40까지) 그립니다. <code>color</code>는 스타일 색상의
+    <code>'histogram'</code>, <code>'dots'</code>(점으로 그린 선), 그리고 <code>'markers'</code>로, 필드에 값이 있는 봉에
+    모양(<code>shape</code>: <code>'dot'</code>, <code>'triangleUp'</code>, <code>'arrowUp'</code>, <code>'cross'</code>,
+    <code>'labelUp'</code>…)을 그 값의 위치나, 패널의 맨 위나 맨 아래, 또는 가격 패널에서는 봉의 위나 아래
+    (<code>position</code>)에 그리며, <code>text</code>를 그 옆에, 레이블이면 그 안에 쓰고(<code>textColor</code>),
+    사용자가 직접 크기를 정하기 전까지 각각 <code>size</code> px 너비로(2에서 40까지) 그립니다. 또는
+    <code>'background'</code>로, 값이 있는 봉마다 그 뒤로 패널 높이 전체를 봉과 레벨 뒤에 플롯의
+    <code>opacity</code>(따로 정하지 않으면 0.1)로 칠합니다. <code>'area'</code>는 선 아래에서 0까지의 공간을 칠한
+    선입니다. <code>'barColor'</code>는 값이 있는 봉에서 가격 봉을 플롯의 색으로 칠하며, 캔들과 OHLC 봉 위, 모든 선
+    아래에 그립니다(다른 차트 유형, 왼쪽 눈금, 별도 패널, 그리고 봉 하나가 1픽셀보다 좁아지는 줌에서는 봉을 원래대로
+    보여 줍니다). <code>'candles'</code>는 필드 네 개로 봉마다 캔들 하나를 그립니다:
+    <code>candle: {'{'} open, high, low {'}'}</code>가 셋을 가리키고 <code>key</code>가 종가입니다(패널에 그리는 가격의
+    하이킨아시, 스프레드의 캔들). 넷 중 하나라도 없는 봉에는 캔들이 없고, 패널은 고가와 저가에 맞춰지며, 범례의 값은
+    종가입니다. <code>color</code>는 스타일 색상의
     인덱스입니다. <code>tone</code>과 <code>downColor</code>는 플롯을 두 가지 색으로 그립니다.
+    <code>colorBy</code>는 그 봉에서 쓸 색의 인덱스를 봉마다 담는 필드를 가리키고, <code>paletteBy</code>는 출력 자체의
+    <code>palette</code>(실행 중에야 알 수 있는 색)의 인덱스를 담는 필드를 가리킵니다. 선의 구간은 그 구간이 끝나는
+    봉의 색을 씁니다.
     <code>width</code>, <code>lineStyle</code>, <code>opacity</code>, <code>breakOn</code>은 선의 모양을 정합니다.
-    <code>fills</code>는 두 플롯 사이를 칠합니다.</li>
+    <code>base</code>는 히스토그램의 막대가 위나 아래로 자라기 시작하는 값이자 영역을 칠하는 기준 값이고(따로 정하지
+    않으면 0이며, 히스토그램의 패널은 이 값이 보이게 유지합니다), <code>join: true</code>는 플롯의 점들을 잇는 선을
+    그리며, <code>trackPrice: true</code>는 플롯의 마지막 값 위치에 패널을 가로지르는 점선을 그 지점의 색으로 그립니다.
+    <code>fills</code>는 두 플롯 사이를 칠하며, 같은 방식으로 봉마다 색을 줍니다. 자체적으로 반투명한 색
+    (<code>#rrggbbaa</code>)은 그 알파를 유지하며, 여기에 채우기의 <code>opacity</code>가 곱해집니다.</li>
   <li><strong>입력</strong>은 <code>defaultConfig</code>의 각 입력을 편집하는 방식을 정합니다. <code>kind</code>,
     <code>label</code>, <code>min</code>, <code>max</code>, <code>step</code>, 그리고 선택 입력의 <code>options</code>로,
     값만 적거나 각각 레이블을 붙입니다(<code>{'{ value, label }'}</code>). <code>{'{ source: true }'}</code>는 다른
     가격이나 다른 지표의 선을 바탕으로 계산하게 합니다.</li>
   <li><strong>패널</strong>: <code>scale</code>은 범위를 고정하거나 0이 보이게 유지하고, <code>levels</code>는 사용자가
     편집할 수 있는 기준선을 그립니다.</li>
+  <li><strong>마지막 봉 이후</strong>: 출력의 <code>ahead</code>는 마지막 봉 뒤의 봉들에서의 값을 담으며, 그곳의 빈
+    자리에 그려집니다(몇 봉 이후로 밀어 그린 선).</li>
+  <li><strong>차트에 대해 전달받는 것</strong>: <code>readsInterval</code>과 <code>readsSymbol</code>은 차트의 시간
+    단위(<code>config.interval</code>)나 종목(<code>config.symbol</code>: 티커, 최소 호가 단위, 통화…)이 바뀔 때
+    지표를 다시 계산하게 합니다. <code>readsChartColors</code>는 테마가 차트의 색을 바꿀 때
+    (<code>config.chartColors</code>: 배경과 글자) 그렇게 하고, <code>readsVisibleRange</code>는 보기가 움직임을 멈춘
+    잠시 뒤에(<code>config.visibleRange</code>: 보이는 첫 봉과 마지막 봉의 시간) 그렇게 하며, 그렇게 밝힌 지표만
+    다시 계산됩니다.</li>
   <li><strong>모양</strong>: <code>defaultStyle</code>, 스타일 하나 또는 테마별 스타일(아래 참고).</li>
+  <li><strong>자체 도형</strong>: 출력의 <code>drawings</code>는 지표가 플롯 위에 그리는 레이블, 선, 상자, 표이며,
+    봉(차트의 봉 가운데 그 봉의 순서로 가리키며, 마지막 봉 이후도 됩니다)과 지표 눈금의 값으로 위치를 정합니다:
+    <code>{'{'} kind: 'label', at, text, position, color {'}'}</code>, <code>{'{'} kind: 'line', from, to, extend {'}'}</code>,
+    <code>{'{'} kind: 'box', from, to, fill, text {'}'}</code>,
+    여러 점을 지나는 <code>{'{'} kind: 'polyline', points, curved, closed, fill {'}'}</code>, 그리고 두 선 사이의 공간을 위한
+    <code>{'{'} kind: 'lineFill', lines, color {'}'}</code>. 표
+    <code>{'{'} kind: 'table', position: 'top-right', columns, rows, cells {'}'}</code>는 봉 위, 패널의 정해진 자리에
+    놓이며, 범례와 다른 지표의 표를 피합니다. 가격 패널에서는 레이블도 범례를 피합니다: 범례 뒤에 놓이게 되면
+    레이블은 점의 반대쪽으로, 그래도 안 되면 점 옆으로 갑니다. 점 자체가 범례 뒤에 있으면 레이블은 그 점의 봉에서
+    범례 아래로 가고 가리키는 꼬리가 없습니다: 그곳에서는 레이블의 높이가 그 값이 아니기 때문입니다. 이것들은 사용자의 그림이 아닙니다: 선택하거나
+    옮기거나 저장할 수 없고, 지표와 함께 보이고 숨겨집니다.</li>
+  <li><strong>알림을 받을 시점</strong>: <code>alertConditions</code>는 조건(교차, 신호)이 성립하는 봉에서 1이고
+    나머지 봉에서 0인 출력 필드를 가리키며, 각각 <code>title</code>과 <code>message</code>가 있습니다. 위젯의 알림
+    양식은 각각을 <em>name: title</em>로 나열하고 그 밖에는 아무것도 묻지 않으며, 알림은 조건이 참이 될 때 한 번
+    울립니다. 형성 중인 봉에서는 성립하다가 마감될 때는 성립하지 않는 조건도 알림을 울립니다: "봉 마감 시에만"은
+    마감된 봉만 봅니다. <code>defineIndicator</code>에서는 그 봉들에서 <code>true</code>를 반환하세요. 직접 만든
+    지표는 그 옆에 <code>plots</code>를 선언합니다.</li>
 </ul>
 
 <h3>실시간 틱: update와 revisesBefore</h3>

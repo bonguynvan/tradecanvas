@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import en from './locales/en';
 import { DEFAULT_LANG, SITE_LANGUAGES, docsLang } from './languages';
-import { localizePath, splitLang, switchLang } from './paths';
+import { localizePath, pagePath, splitLang, switchLang } from './paths';
 import { fill } from './messages';
 import { DOC_SLUGS } from '../docs';
 
@@ -68,6 +68,18 @@ describe('language paths', () => {
     expect(localizePath('en', '/docs/api/')).toBe('/docs/api/');
     expect(localizePath('ja', '/docs/api/')).toBe('/ja/docs/api/');
     expect(localizePath('ja', '/')).toBe('/ja/');
+  });
+
+  it('ends a page\'s path with a slash, before the section and the query it names', () => {
+    expect(pagePath('/docs/api')).toBe('/docs/api/');
+    expect(pagePath('/docs/api/')).toBe('/docs/api/');
+    expect(pagePath('/')).toBe('/');
+    // The section is found by its id: a slash after it names no section, and the page opened at its top.
+    expect(pagePath('/docs/api#comparing-symbols')).toBe('/docs/api/#comparing-symbols');
+    expect(pagePath('/docs/api/#comparing-symbols')).toBe('/docs/api/#comparing-symbols');
+    expect(pagePath('/examples?demo=replay')).toBe('/examples/?demo=replay');
+    expect(pagePath('/examples?demo=replay#chart')).toBe('/examples/?demo=replay#chart');
+    expect(pagePath('#top')).toBe('#top');
   });
 
   it('reads the language off a path, and only real languages', () => {
