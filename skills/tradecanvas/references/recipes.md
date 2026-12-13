@@ -1060,7 +1060,10 @@ output: labels, lines, boxes and polylines at `{ bar, value }` points (`bar`
 is the place among the chart's bars), `lineFill` between two lines, and tables
 in a place of the pane (`{ kind: 'table', position: 'top-right', columns, rows,
 cells: [{ column, row, text }] }`), drawn over its plots and not saved as the
-viewer's drawings.
+viewer's drawings. A label's and a cell's text takes `font: 'monospace'`
+(figures line up from line to line), `bold` and `italic`; a box's, `textFont`,
+`textBold` and `textItalic`, and `textWrap: true` breaks it into lines no wider
+than the box. In a script the same go to `draw.label`, `draw.box` and a table's `cell`.
 To let the viewer set an alert on a moment the indicator says, name a line in
 `alertConditions` (`[{ key: 'up', title: 'Cross up', message: 'Fast over slow' }]`)
 and return `true` on the bars it holds: the widget's alert form lists it as

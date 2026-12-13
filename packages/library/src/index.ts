@@ -47,6 +47,7 @@ export type {
   IndicatorTableDrawing,
   IndicatorTableCell,
   IndicatorTablePosition,
+  IndicatorTextFont,
   IndicatorPoint,
   IndicatorDescriptor,
   IndicatorConfig,

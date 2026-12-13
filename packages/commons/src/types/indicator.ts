@@ -533,6 +533,13 @@ export interface IndicatorPoint {
 }
 
 /**
+ * The face an indicator's text is written in: the chart's (`'default'`), or
+ * a monospaced one, in which every glyph is as wide and figures line up from
+ * one line to the next.
+ */
+export type IndicatorTextFont = 'default' | 'monospace';
+
+/**
  * Text an indicator writes on its pane at a point (a pivot's "PH", a
  * signal's price): in a bubble that points at it, or as text alone.
  */
@@ -560,6 +567,12 @@ export interface IndicatorLabelDrawing {
   size?: number;
   /** The side its lines are written from, when it has more than one (`\n`); default `'center'`. */
   align?: 'left' | 'center' | 'right';
+  /** The face it is written in; default the chart's. */
+  font?: IndicatorTextFont;
+  /** Written in bold. */
+  bold?: boolean;
+  /** Written in italics. */
+  italic?: boolean;
 }
 
 /** A straight line an indicator draws between two points, carried on past either if `extend` says so. */
@@ -600,6 +613,20 @@ export interface IndicatorBoxDrawing {
   align?: 'left' | 'center' | 'right';
   /** Where up and down it the text is; default `'middle'`. */
   verticalAlign?: 'top' | 'middle' | 'bottom';
+  /** The face its text is written in; default the chart's. */
+  textFont?: IndicatorTextFont;
+  /** Its text in bold. */
+  textBold?: boolean;
+  /** Its text in italics. */
+  textItalic?: boolean;
+  /**
+   * Its text broken into lines no wider than the box, at its spaces (a word
+   * wider than the box, at its glyphs), besides at each `\n`, and broken
+   * again as the box is made wider or narrower by a zoom; a hundred lines at
+   * the most are written. Unset: a line is as long as it is written, past
+   * the box's sides when it is longer.
+   */
+  textWrap?: boolean;
 }
 
 /** A line an indicator draws through many points, in their order. */
@@ -652,6 +679,12 @@ export interface IndicatorTableCell {
   align?: 'left' | 'center' | 'right';
   /** Where up and down it the text is; default `'middle'`. */
   verticalAlign?: 'top' | 'middle' | 'bottom';
+  /** The face its text is written in; default the chart's. */
+  font?: IndicatorTextFont;
+  /** Its text in bold. */
+  bold?: boolean;
+  /** Its text in italics. */
+  italic?: boolean;
   /** At least this wide, in percent of the pane; unset: as wide as its text. */
   width?: number;
   /** At least this high, in percent of the pane; unset: as high as its text. */
