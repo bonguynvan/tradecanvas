@@ -127,9 +127,21 @@ export interface CandleOutput extends CandleDeclaration {
   readonly colors: BarColors;
 }
 
+/** The gradient a fill's bars asked for: NaN and 0 on a bar that asked for none. */
+export interface FillGradientOutput {
+  /** The value each bar's first colour is at. */
+  readonly top: Float64Array;
+  /** The value each bar's second colour is at. */
+  readonly bottom: Float64Array;
+  readonly topColors: BarColors;
+  readonly bottomColors: BarColors;
+}
+
 export interface FillOutput extends FillDeclaration {
   /** Each bar's colour: 0 for the fill's own. */
   readonly colors: BarColors;
+  /** Left out until a bar asks for one. */
+  readonly gradient?: FillGradientOutput;
 }
 
 export interface BackgroundOutput extends BackgroundDeclaration {
@@ -225,13 +237,33 @@ interface ColorSlot<D> {
   colors: Column<Uint16Array>;
 }
 
+/** A fill's gradient, a bar each: made when a bar first asks for one. */
+interface GradientSlot {
+  top: Column<Float64Array>;
+  bottom: Column<Float64Array>;
+  topColors: Column<Uint16Array>;
+  bottomColors: Column<Uint16Array>;
+}
+
+interface FillSlot extends ColorSlot<FillDeclaration> {
+  gradient?: GradientSlot;
+}
+
+/** A bar's gradient taken away. */
+function clearGradient(gradient: GradientSlot, bar: number): void {
+  gradient.top.set(bar, Number.NaN);
+  gradient.bottom.set(bar, Number.NaN);
+  gradient.topColors.set(bar, 0);
+  gradient.bottomColors.set(bar, 0);
+}
+
 /** The plots, marks, fills, backgrounds and levels a script declares, and what its bars set in them. */
 export class Outputs {
   private readonly plots: PlotSlot[] = [];
   private readonly handles = new Map<PlotHandle, number>();
   private readonly shapes: ShapeSlot[] = [];
   private readonly candleSlots: CandleSlot[] = [];
-  private readonly fills: ColorSlot<FillDeclaration>[] = [];
+  private readonly fills: FillSlot[] = [];
   private readonly backgrounds: ColorSlot<BackgroundDeclaration>[] = [];
   private readonly conditions: { declaration: AlertConditionDeclaration; on: Column<Uint8Array> }[] = [];
   private readonly barColorSlots: ColorSlot<ShiftDeclaration>[] = [];
@@ -256,7 +288,10 @@ export class Outputs {
         for (const price of candle.prices) price.set(bar, Number.NaN);
         candle.colors.set(bar, 0);
       }
-      for (const fill of this.fills) fill.colors.set(bar, 0);
+      for (const fill of this.fills) {
+        fill.colors.set(bar, 0);
+        if (fill.gradient) clearGradient(fill.gradient, bar);
+      }
       for (const background of this.backgrounds) background.colors.set(bar, 0);
       for (const condition of this.conditions) condition.on.set(bar, 0);
       for (const painted of this.barColorSlots) painted.colors.set(bar, 0);
@@ -371,7 +406,7 @@ export class Outputs {
     const first = this.handles.get(a);
     const second = this.handles.get(b);
     if (first === undefined || second === undefined) throw new Error('fill is between two plots of the same script');
-    const slot: ColorSlot<FillDeclaration> = {
+    const slot: FillSlot = {
       declaration: {
         between: [first, second],
         ...(options.color ? { color: options.color } : {}),
@@ -384,6 +419,19 @@ export class Outputs {
     return {
       set: (color) => {
         slot.colors.set(this.scope.bar, color === undefined ? 0 : this.colorIndex(color));
+      },
+      gradient: (top, bottom, topColor, bottomColor) => {
+        const gradient = (slot.gradient ??= { top: floatColumn(), bottom: floatColumn(), topColors: colorColumn(), bottomColors: colorColumn() });
+        const { bar } = this.scope;
+        // Both values or none: a gradient needs its two ends.
+        if (!(Number.isFinite(top) && Number.isFinite(bottom))) {
+          clearGradient(gradient, bar);
+          return;
+        }
+        gradient.top.set(bar, top);
+        gradient.bottom.set(bar, bottom);
+        gradient.topColors.set(bar, this.colorIndex(topColor));
+        gradient.bottomColors.set(bar, this.colorIndex(bottomColor));
       },
     };
   }
@@ -458,7 +506,11 @@ export class Outputs {
         ...declaration, open: open.view(length), high: high.view(length), low: low.view(length), close: close.view(length), colors: colors.view(length),
       })),
       levels: [...this.levels],
-      fills: this.fills.map((f) => ({ ...f.declaration, colors: f.colors.view(length) })),
+      fills: this.fills.map(({ declaration, colors, gradient }) => ({
+        ...declaration,
+        colors: colors.view(length),
+        ...(gradient ? { gradient: { top: gradient.top.view(length), bottom: gradient.bottom.view(length), topColors: gradient.topColors.view(length), bottomColors: gradient.bottomColors.view(length) } } : {}),
+      })),
       backgrounds: this.backgrounds.map((b) => ({ ...b.declaration, colors: b.colors.view(length) })),
       barColors: this.barColorSlots.map((painted) => painted.colors.view(length)),
       barColorShifts: this.barColorSlots.map((painted) => painted.declaration),

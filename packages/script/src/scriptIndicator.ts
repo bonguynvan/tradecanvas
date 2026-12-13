@@ -21,7 +21,7 @@ import type { LevelDeclaration, ScriptDeclarations } from './outputs.js';
 import { limitsOf, type ScriptLimits } from './limits.js';
 import { ScriptRun, type ScriptRunOptions } from './ScriptRun.js';
 import { alertsToTell, marketKey, type ScriptAlert } from './alerts.js';
-import { aheadOf, backgroundKey, barColorKey, candleFields, candleKey, colorKey, conditionKey, fillColorKey, fillKey, firstChanged, plotKey, pointAt, reachBack, shapeKey, textColorKey } from './points.js';
+import { aheadOf, backgroundKey, barColorKey, candleFields, candleKey, colorKey, conditionKey, fillColorKey, fillGradientKeys, fillKey, firstChanged, plotKey, pointAt, reachBack, shapeKey, textColorKey } from './points.js';
 
 /** The colours of plots that name none, in order. */
 const FALLBACK_COLORS = ['#2962ff', '#ff6d00', '#00bfa5', '#d500f9', '#ffd600', '#ef5350', '#26a69a', '#8d6e63'];
@@ -156,6 +156,8 @@ function drawingOf(declared: ScriptDeclarations): Pick<IndicatorDescriptor, 'plo
       between: [plotKey(fill.between[0]), plotKey(fill.between[1])],
       color: colorIndex(fill.color ?? fadeBy(first, FILL_STRENGTH)),
       paletteBy: fillColorKey(i),
+      // Shaded so on the bars that ask (`.gradient()`), which may be none.
+      gradient: fillGradientKeys(i),
       // Its colours carry their own strength.
       opacity: 1,
       ...(fill.last !== undefined ? { where: fillKey(i) } : {}),

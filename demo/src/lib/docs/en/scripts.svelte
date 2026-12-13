@@ -142,7 +142,11 @@ run.output.plots[0].values`}</code></pre>
   <li><code>line.set(value, color)</code> gives a bar its own colour; the line's stretch to that bar takes it.</li>
   <li><code>fill(plotA, plotB, {'{'} color {'}'})</code> shades between two plots; <code>.set(color)</code> colours one bar's stretch.
     <code>last: 20</code> shades the last twenty bars only, and <code>acrossGaps: true</code> goes on across the bars
-    where one of the plots has no value, straight from the last bar that has both to the next, in that bar's colour.</li>
+    where one of the plots has no value, straight from the last bar that has both to the next, in that bar's colour.
+    <code>.gradient(top, bottom, topColor, bottomColor)</code> shades a bar's stretch from one colour to another, up
+    and down: <code>topColor</code> at the value <code>top</code>, <code>bottomColor</code> at <code>bottom</code>, and
+    each beyond its value. The two values need not be the plots': <code>band.gradient(100, 70, '#ef535080', '#ef535000')</code>
+    fades the shade over an RSI out from 100 down to 70.</li>
   <li><code>bgcolor()</code> shades the pane behind a bar, behind the candles and the levels.</li>
   <li><code>plot(title, {'{'} kind: 'area' {'}'})</code> shades the space down to zero under the line.</li>
   <li><code>plot(title, {'{'} kind: 'histogram', base: 50 {'}'})</code> grows the columns from 50, up from it and down from it, in place of zero, and the pane keeps 50 in view; an area with a <code>base</code> is shaded to it.</li>

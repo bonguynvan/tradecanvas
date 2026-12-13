@@ -184,6 +184,16 @@ export interface FillOptions {
 export interface FillHandle {
   /** This bar's colour (from the bar before to this one); unset: the fill's own. */
   set(color?: string): void;
+  /**
+   * This bar's stretch shaded from one colour to another, up and down:
+   * `topColor` at the value `top`, `bottomColor` at the value `bottom`, and
+   * each beyond its value, whichever of the two is the higher. The values
+   * need not be the plots': a band may take the part of a wider gradient it
+   * stands in. Over the bar's colour; a bar where either value is not a
+   * number is shaded plain. Each bar's own gradient is a fill of its own on
+   * the canvas: bars shaded alike, one after another, are one.
+   */
+  gradient(top: number, bottom: number, topColor: string, bottomColor: string): void;
 }
 
 export interface BackgroundOptions extends ShiftOptions {

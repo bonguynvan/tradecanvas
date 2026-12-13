@@ -253,7 +253,11 @@ calculate(data, config, context) {
     set; a histogram's pane keeps it in view), <code>join: true</code> draws a line through a plot's dots, and
     <code>trackPrice: true</code> a dotted line across the pane at the plot's last value, in the colour it has there.
     <code>fills</code> shade between two plots, coloured bar by bar the same way; a colour see-through of its own
-    (<code>#rrggbbaa</code>) keeps its alpha, times the fill's <code>opacity</code>.</li>
+    (<code>#rrggbbaa</code>) keeps its alpha, times the fill's <code>opacity</code>. A fill's
+    <code>gradient: {'{'} top, bottom, topColor, bottomColor {'}'}</code> names four output fields, and the stretch that
+    ends on a bar with all four is shaded from one colour to another, up and down: the palette's colour at
+    <code>topColor</code> at the value under <code>top</code>, the one at <code>bottomColor</code> at the value under
+    <code>bottom</code>. A bar without them is shaded plain.</li>
   <li><strong>Inputs</strong> say how each input in <code>defaultConfig</code> is edited: <code>kind</code>,
     <code>label</code>, <code>min</code>, <code>max</code>, <code>step</code>, and a choice's <code>options</code>, plain or
     with a label for each (<code>{'{ value, label }'}</code>). <code>{'{ source: true }'}</code> lets it run on another
