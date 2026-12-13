@@ -11,6 +11,8 @@ export const shapeKey = (i: number) => `s${i}`;
 /** A candle's close; its open, high and low are under this key and `o`, `h`, `l`. */
 export const candleKey = (i: number) => `k${i}`;
 export const candleFields = (i: number) => ({ open: `k${i}o`, high: `k${i}h`, low: `k${i}l` });
+/** The fields a candle's wick's and border's colours are under, a bar each: places in the output's palette. */
+export const candleInkFields = (i: number) => ({ wickColor: `k${i}w`, borderColor: `k${i}b` });
 export const backgroundKey = (i: number) => `bg${i}`;
 export const barColorKey = (i: number) => `bc${i}`;
 /** The field that holds a bar's colour, by its place in the output's palette. */
@@ -77,6 +79,9 @@ export function pointAt(output: ScriptOutput, i: number): IndicatorValue | null 
     point[fields.low] = candle.low[from];
     point[candleKey(k)] = candle.close[from];
     withColor(point, colorKey(candleKey(k)), candle.colors, from);
+    const inks = candleInkFields(k);
+    if (candle.wickColors) withColor(point, inks.wickColor, candle.wickColors, from);
+    if (candle.borderColors) withColor(point, inks.borderColor, candle.borderColors, from);
   });
   output.backgrounds.forEach((background, k) => {
     const from = sourceAt(background, i, length);

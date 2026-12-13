@@ -1,4 +1,5 @@
 import type {
+  IndicatorCandleFields,
   IndicatorDescriptor,
   IndicatorFill,
   IndicatorFillGradient,
@@ -16,7 +17,7 @@ import { LinePen, fillDenseBand, isDenseSlots } from './linePen.js';
 import { breaksBetween } from './periods.js';
 import { paintBars, type BarShape } from './barPaint.js';
 import { drawMarks, drawnAsLabels, type MarkWords } from './marks.js';
-import { drawCandles } from './candlePlot.js';
+import { drawCandles, type CandleInks } from './candlePlot.js';
 import { anyShaded, drawGradientFill, gradientAt, hasGradient, type BarGradient } from './fillGradient.js';
 import { finite, isIndex } from './values.js';
 
@@ -112,6 +113,17 @@ export function plotLook(style: Pick<ResolvedIndicatorStyle, 'plots'>, key: stri
 
 /** A plot or a fill that may be coloured bar by bar. */
 export type BarColoring = Pick<IndicatorPlot, 'color' | 'colorBy' | 'paletteBy'>;
+
+/** The colours a candles plot's bars give their wicks and borders, or null: it names no field for either, or there is no palette to read them in. */
+function candleInks(fields: IndicatorCandleFields, palette: readonly string[] | undefined): CandleInks | null {
+  if (!palette || (fields.wickColor === undefined && fields.borderColor === undefined)) return null;
+  const inkAt = (field: string | undefined) => (val: IndicatorValue) => {
+    const index = field === undefined ? undefined : val[field];
+    // A colour a worker's answer had refused is an empty place: no colour of its own.
+    return isIndex(index, palette.length) && palette[index] !== '' ? palette[index] : undefined;
+  };
+  return { wick: inkAt(fields.wickColor), border: inkAt(fields.borderColor) };
+}
 
 /** Whether a plot or a fill is coloured bar by bar. */
 export function isColoredByBar(item: BarColoring): boolean {
@@ -412,7 +424,7 @@ function drawPlots(
         else if (kind === 'barColor') drawBarColors(ctx, series, plot.key, from, to, viewport, color, every, barShape);
         else if (kind === 'candles') {
           // A shape it does not know is a candle.
-          if (plot.candle) drawCandles(ctx, series, plot.key, plot.candle, from, to, viewport, toY, color, every, plot.candleShape === 'bar' ? 'bar' : 'candle');
+          if (plot.candle) drawCandles(ctx, series, plot.key, plot.candle, from, to, viewport, toY, color, every, plot.candleShape === 'bar' ? 'bar' : 'candle', candleInks(plot.candle, output.palette));
         }
         else if (kind === 'area') {
           drawArea(ctx, series, plot.key, from, to, viewport, toY, fadeBy(color, plot.opacity ?? AREA_OPACITY), take, breaks, baseOf(plot));

@@ -76,6 +76,23 @@ export interface IndicatorCandleFields {
   open: string;
   high: string;
   low: string;
+  /**
+   * The output field that holds, on each bar, the index into the output's
+   * `palette` of the colour of the candle's wick, over and under its body.
+   * A bar without it, or with no place in the palette, has its wick in the
+   * body's colour. Zoomed out below a pixel a bar, where a candle is a line
+   * from its low to its high, the line is in this colour. An OHLC bar
+   * (`candleShape: 'bar'`) is in its one colour.
+   */
+  wickColor?: string;
+  /**
+   * The output field that holds, on each bar, the index into the output's
+   * `palette` of the colour of the body's border, a pixel wide inside the
+   * body's rectangle. A bar without it, or with no place in the palette,
+   * has none: its body is all in the body's colour. A body too thin for an
+   * inside is all border.
+   */
+  borderColor?: string;
 }
 
 /**

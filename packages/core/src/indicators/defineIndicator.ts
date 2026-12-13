@@ -252,6 +252,11 @@ function checkCandles(definition: Pick<IndicatorDefinition, 'id' | 'plots'>): vo
     if (!fields || !named(fields.open) || !named(fields.high) || !named(fields.low)) {
       throw new Error(`defineIndicator('${definition.id}'): the candles plot '${plot.key}' needs candle: { open, high, low }, the fields it reads them from`);
     }
+    for (const part of ['wickColor', 'borderColor'] as const) {
+      if (fields[part] !== undefined && !named(fields[part])) {
+        throw new Error(`defineIndicator('${definition.id}'): the candles plot '${plot.key}' has a candle.${part} that is no field's name`);
+      }
+    }
   }
 }
 

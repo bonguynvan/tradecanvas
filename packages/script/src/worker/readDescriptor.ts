@@ -73,7 +73,7 @@ type ScriptDescriptor = Pick<
 
 const plot = shape<ScriptPlot>({
   key: text, title: text, color: place, kind: one(PLOT_KINDS), shape: one(MARKER_SHAPES), position: one(MARKER_POSITIONS), width: number, paletteBy: text, textPaletteBy: text, opacity: number, char: glyph, text: words, textColor: text, size: number, base: number, join: flag, trackPrice: flag,
-  candle: shape<IndicatorCandleFields>({ open: text, high: text, low: text }, ['open', 'high', 'low']),
+  candle: shape<IndicatorCandleFields>({ open: text, high: text, low: text, wickColor: text, borderColor: text }, ['open', 'high', 'low']),
   candleShape: one(CANDLE_SHAPES),
 }, ['key', 'title', 'color']);
 

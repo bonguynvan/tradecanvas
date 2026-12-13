@@ -243,7 +243,7 @@ calculate(data, config, context) {
     its own, and a zoom below a pixel a bar show the bars as they are), or <code>'candles'</code>, a candle a bar of
     four fields: <code>candle: {'{'} open, high, low {'}'}</code> names three and <code>key</code> is the close
     (Heikin-Ashi of the prices in a pane, a spread's candles). A bar without all four has none, its pane is fitted to
-    the highs and the lows, and its value in the legend is the close; <code>candleShape: 'bar'</code> draws OHLC bars in the candles' place. <code>color</code> is an index into the style's colours; <code>tone</code> and
+    the highs and the lows, and its value in the legend is the close; <code>candleShape: 'bar'</code> draws OHLC bars in the candles' place. <code>candle.wickColor</code> and <code>candle.borderColor</code> name the output fields that hold, on each bar, the place in the output's <code>palette</code> of the colour of the candle's wick and of the border round its body; a bar without one has its wick in the body's colour and no border. <code>color</code> is an index into the style's colours; <code>tone</code> and
     <code>downColor</code> draw a plot in two colours; <code>colorBy</code> names a field that holds, bar by bar,
     the index of the colour to draw in there, and <code>paletteBy</code> one that indexes the output's own
     <code>palette</code> (colours known only as it runs); a markers plot's <code>textPaletteBy</code> names one

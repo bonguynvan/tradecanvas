@@ -134,5 +134,10 @@ describe('a candles plot', () => {
     expect(() => defineIndicator({ id: 'ha', name: 'HA', plots: [{ ...plot, candle: undefined }], calculate })).toThrow(/candle/);
     expect(() => defineIndicator({ id: 'ha', name: 'HA', plots: [{ ...plot, candle: { open: 'o', high: '', low: 'l' } }], calculate })).toThrow(/candle/);
     expect(() => defineIndicator({ id: 'ha', name: 'HA', plots: [plot], calculate })).not.toThrow();
+    // The fields of its wick's and border's colours are names when given.
+    const inked = (more: object) => ({ ...plot, candle: { open: 'o', high: 'h', low: 'l', ...more } }) as IndicatorPlot;
+    expect(() => defineIndicator({ id: 'ha', name: 'HA', plots: [inked({ wickColor: 'w', borderColor: 'e' })], calculate })).not.toThrow();
+    expect(() => defineIndicator({ id: 'ha', name: 'HA', plots: [inked({ wickColor: 7 })], calculate })).toThrow(/candle\.wickColor/);
+    expect(() => defineIndicator({ id: 'ha', name: 'HA', plots: [inked({ borderColor: '' })], calculate })).toThrow(/candle\.borderColor/);
   });
 });

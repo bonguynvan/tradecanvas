@@ -35,7 +35,7 @@ describe('candles a script draws', () => {
     const { plots, placement } = scriptIndicator(heikinAshi).descriptor;
     expect(placement).toBe('panel');
     expect(plots).toEqual([
-      expect.objectContaining({ key: 'k0', title: 'HA', kind: 'candles', candle: { open: 'k0o', high: 'k0h', low: 'k0l' }, paletteBy: 'k0c' }),
+      expect.objectContaining({ key: 'k0', title: 'HA', kind: 'candles', candle: expect.objectContaining({ open: 'k0o', high: 'k0h', low: 'k0l' }), paletteBy: 'k0c' }),
     ]);
   });
 
