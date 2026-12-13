@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { defineScript, scriptIndicator, ScriptRun } from '../index.js';
+import type { IndicatorOutput, OHLCBar } from '@tradecanvas/commons';
+import { defineScript, scriptIndicator, ScriptRun, type Script } from '../index.js';
 import { readDescriptor } from '../worker/readDescriptor.js';
+import { readRunAnswer } from '../worker/readResponse.js';
+import { createScriptHandler } from '../worker/serveScripts.js';
+import { scriptWorkerIndicator, type ScriptWorkerLike } from '../worker/scriptWorkerIndicator.js';
+import type { ScriptWorkerRequest, ScriptWorkerResponse } from '../worker/messages.js';
 import { seededBars } from './bars.js';
 
 const BARS = seededBars(200);
@@ -123,5 +128,44 @@ describe('candles a script draws', () => {
     expect(() => readDescriptor({ ...base, plots: [{ ...plot, candle: { open: 'k0o', high: 7, low: 'k0l' } }] }, 'ha')).toThrow(/candle\.high/);
     expect(() => readDescriptor({ ...base, plots: [{ ...plot, candle: { open: 'k0o', high: 'k0h' } }] }, 'ha')).toThrow(/candle\.low/);
     expect(() => readDescriptor({ ...base, plots: [{ ...plot, candle: undefined }] }, 'ha')).toThrow(/candle/);
+  });
+
+  it('are drawn from a worker as on the page, loaded and fed a tick and a bar at a time', () => {
+    // A worker in this thread: what is posted to it is answered by the handler at once.
+    const posted: ScriptWorkerResponse[] = [];
+    const handle = createScriptHandler([heikinAshi as unknown as Script], (message) => void posted.push(structuredClone(message)));
+    let listener: (event: MessageEvent) => void = () => {};
+    const worker: ScriptWorkerLike = {
+      postMessage: (message) => {
+        handle(structuredClone(message) as ScriptWorkerRequest);
+        const answer = posted.pop();
+        if (answer) listener({ data: answer } as MessageEvent);
+      },
+      addEventListener: (_type, added) => { listener = added; },
+      terminate: () => {},
+    };
+    const drawn = ({ series, ahead, palette }: IndicatorOutput) => ({ series, ahead, palette });
+    const away = scriptWorkerIndicator(heikinAshi as unknown as Script, { spawn: () => worker });
+    const data: OHLCBar[] = BARS.slice(0, 150);
+    let got = away.calculate(data, config);
+    expect(got.series![100]).toEqual(scriptIndicator(heikinAshi).calculate(data, config).series![100]);
+    for (let i = 150; i < BARS.length; i++) {
+      data.push({ ...BARS[i], close: BARS[i].open });
+      got = away.update!(data, config, got, i)!;
+      data[i] = BARS[i];
+      got = away.update!(data, config, got, i)!;
+    }
+    expect(drawn(got)).toEqual(drawn(scriptIndicator(heikinAshi).calculate(BARS, config)));
+  });
+
+  it('are read from a worker under their own keys, and no key like them', () => {
+    // What a worker answers a load with, its points changed for others.
+    const posted: ScriptWorkerResponse[] = [];
+    const handle = createScriptHandler([heikinAshi as unknown as Script], (message) => void posted.push(structuredClone(message)));
+    handle({ type: 'load', run: 1, seq: 1, script: 'haPane', params: {}, options: {}, bars: BARS.slice(0, 1) } as ScriptWorkerRequest);
+    const answer = (point: Record<string, number>) => readRunAnswer({ ...posted[0], points: [point] }, { run: 1, seq: 1, bars: 1 });
+    const candle = { k0: 4, k0o: 1, k0h: 5, k0l: 0.5, k0c: 0, k12345h: 2 };
+    expect(answer(candle)).toMatchObject({ points: [candle] });
+    for (const key of ['k0x', 'k0oc', 'k', 'ko', 'k123456', 'k0oo']) expect(() => answer({ [key]: 1 }), key).toThrow(/is not a plot's key/);
   });
 });
