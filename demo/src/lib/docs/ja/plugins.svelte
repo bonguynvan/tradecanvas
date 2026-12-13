@@ -201,7 +201,8 @@ class TurningMacd extends IndicatorBase {
   <li><strong>プロット</strong>はそれぞれ 1 つのフィールドを描きます：<code>'line'</code>（既定）、<code>'step'</code>、
     <code>'histogram'</code>、<code>'dots'</code>（点で描く線）、または <code>'markers'</code>。markers はフィールドに
     値があるバーに図形（<code>shape</code>：<code>'dot'</code>、<code>'triangleUp'</code>、<code>'triangleDown'</code>）を描き、
-    その値の位置か、価格ペインではバーの上または下（<code>position</code>）に置きます。<code>color</code> は
+    その値の位置か、価格ペインではバーの上または下（<code>position</code>）に置きます。図形はそれぞれ幅 <code>size</code> px（2〜40）で、
+    閲覧者が独自のサイズを設定するまでこの値が使われます。<code>color</code> は
     スタイルの色のインデックスです。<code>tone</code> と <code>downColor</code> はプロットを 2 色で描きます。
     <code>width</code>、<code>lineStyle</code>、<code>opacity</code>、<code>breakOn</code> は線の見た目を決めます。
     <code>fills</code> は 2 本のプロットの間を塗ります。</li>

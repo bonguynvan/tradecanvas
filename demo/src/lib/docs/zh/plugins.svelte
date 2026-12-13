@@ -195,7 +195,7 @@ class TurningMacd extends IndicatorBase {
   <li><strong>线条（plots）</strong>各绘制一个字段：<code>'line'</code>（默认）、<code>'step'</code>、
     <code>'histogram'</code>、<code>'dots'</code>（以点绘制的线），或 <code>'markers'</code>：在该字段有值的K线上画一个形状
     （<code>shape</code>：<code>'dot'</code>、<code>'triangleUp'</code>、<code>'triangleDown'</code>），位于该值处，或在主图上位于K线上方或下方
-    （<code>position</code>）。<code>color</code> 是样式颜色列表中的索引；<code>tone</code> 和 <code>downColor</code> 让线条以两种颜色绘制；
+    （<code>position</code>），每个形状宽 <code>size</code> px（2 到 40），直到查看者自行设定大小。<code>color</code> 是样式颜色列表中的索引；<code>tone</code> 和 <code>downColor</code> 让线条以两种颜色绘制；
     <code>width</code>、<code>lineStyle</code>、<code>opacity</code> 和 <code>breakOn</code> 设定线的外观。
     <code>fills</code> 为两条线之间着色。</li>
   <li><strong>输入（inputs）</strong>说明 <code>defaultConfig</code> 中每个输入如何编辑：<code>kind</code>、
