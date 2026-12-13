@@ -45,6 +45,7 @@ export interface ShapeDeclaration extends ShiftDeclaration {
   readonly shape: IndicatorMarkerShape;
   readonly position: ShapePosition;
   readonly color?: string;
+  readonly char?: string;
   readonly text?: string;
   readonly textColor?: string;
   readonly size?: number;
@@ -178,6 +179,13 @@ const MAX_OFFSET = 500;
 
 /** The longest a mark's words may be: drawn by each mark, every frame. */
 export const MAX_MARK_TEXT = 1000;
+/**
+ * The most units of a mark's character: one a reader sees as one may be
+ * several (a letter with its accents, a sign joined of others).
+ */
+export const MAX_MARK_CHAR = 32;
+/** Whether `value` can be a mark's character: a text, and a short one. */
+export const isMarkChar = (value: unknown): value is string => typeof value === 'string' && value.length <= MAX_MARK_CHAR;
 
 /** A length in pixels a script may ask for: a number above 0. How far it is drawn is the chart's to say. */
 const isLength = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value > 0;
@@ -305,12 +313,15 @@ export class Outputs {
     this.declaring('shape');
     if (options.text && options.text.length > MAX_MARK_TEXT) throw new RangeError(`shape: its text is at most ${MAX_MARK_TEXT} characters`);
     if (options.size !== undefined && !isLength(options.size)) throw new RangeError('shape: its size is a number of pixels above 0');
+    if (options.char !== undefined && !isMarkChar(options.char)) throw new RangeError(`shape: its char is one character, a text of at most ${MAX_MARK_CHAR}`);
     const slot: ShapeSlot = {
       declaration: {
         title,
         shape: options.shape ?? 'triangleUp',
         position: options.position ?? 'belowBar',
         ...(options.color ? { color: options.color } : {}),
+        // A blank is no character: the shape is drawn.
+        ...(options.char?.trim() ? { char: options.char } : {}),
         ...(options.text ? { text: options.text } : {}),
         ...(options.textColor ? { textColor: options.textColor } : {}),
         ...(options.size !== undefined ? { size: options.size } : {}),

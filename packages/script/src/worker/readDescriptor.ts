@@ -7,7 +7,7 @@ import type {
   IndicatorLevelLook,
   IndicatorPlot,
 } from '@tradecanvas/commons';
-import { MAX_MARK_TEXT } from '../outputs.js';
+import { MAX_MARK_CHAR, MAX_MARK_TEXT, isMarkChar } from '../outputs.js';
 
 const PLACEMENTS = ['overlay', 'panel'] as const;
 const PLOT_KINDS = ['line', 'histogram', 'dots', 'step', 'markers', 'background', 'area', 'barColor', 'candles'] as const;
@@ -28,6 +28,7 @@ function refuse(at: string, want: string): never {
 
 const text: Read<string> = (value, at) => (typeof value === 'string' ? value : refuse(at, 'a text'));
 const words: Read<string> = (value, at) => (text(value, at).length <= MAX_MARK_TEXT ? (value as string) : refuse(at, `a text of at most ${MAX_MARK_TEXT} characters`));
+const glyph: Read<string> = (value, at) => (isMarkChar(value) ? value : refuse(at, `a text of at most ${MAX_MARK_CHAR}`));
 const flag: Read<boolean> = (value, at) => (typeof value === 'boolean' ? value : refuse(at, 'true or false'));
 const number: Read<number> = (value, at) => (typeof value === 'number' && Number.isFinite(value) ? value : refuse(at, 'a number'));
 const place: Read<number> = (value, at) => (Number.isInteger(value) && (value as number) >= 0 && (value as number) < MOST ? (value as number) : refuse(at, 'a place in a list'));
@@ -61,7 +62,7 @@ function shape<T>(fields: { [K in keyof T]-?: Read<NonNullable<T[K]>> }, needed:
   };
 }
 
-type ScriptPlot = Pick<IndicatorPlot, 'key' | 'title' | 'color' | 'kind' | 'shape' | 'position' | 'width' | 'paletteBy' | 'opacity' | 'text' | 'textColor' | 'size' | 'candle' | 'base' | 'join' | 'trackPrice'>;
+type ScriptPlot = Pick<IndicatorPlot, 'key' | 'title' | 'color' | 'kind' | 'shape' | 'position' | 'width' | 'paletteBy' | 'opacity' | 'char' | 'text' | 'textColor' | 'size' | 'candle' | 'base' | 'join' | 'trackPrice'>;
 type ScriptFill = Pick<IndicatorFill, 'between' | 'color' | 'opacity' | 'paletteBy' | 'where' | 'acrossGaps'>;
 type ScriptDescriptor = Pick<
   IndicatorDescriptor,
@@ -69,7 +70,7 @@ type ScriptDescriptor = Pick<
 > & { defaultStyle?: { colors?: string[] } };
 
 const plot = shape<ScriptPlot>({
-  key: text, title: text, color: place, kind: one(PLOT_KINDS), shape: one(MARKER_SHAPES), position: one(MARKER_POSITIONS), width: number, paletteBy: text, opacity: number, text: words, textColor: text, size: number, base: number, join: flag, trackPrice: flag,
+  key: text, title: text, color: place, kind: one(PLOT_KINDS), shape: one(MARKER_SHAPES), position: one(MARKER_POSITIONS), width: number, paletteBy: text, opacity: number, char: glyph, text: words, textColor: text, size: number, base: number, join: flag, trackPrice: flag,
   candle: shape<IndicatorCandleFields>({ open: text, high: text, low: text }, ['open', 'high', 'low']),
 }, ['key', 'title', 'color']);
 

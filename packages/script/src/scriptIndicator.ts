@@ -125,6 +125,7 @@ function drawingOf(declared: ScriptDeclarations): Pick<IndicatorDescriptor, 'plo
     shape: shape.shape,
     position: markPosition(shape.position, declared.overlay),
     paletteBy: colorKey(shapeKey(i)),
+    ...(shape.char !== undefined ? { char: shape.char } : {}),
     ...(shape.text !== undefined ? { text: shape.text } : {}),
     ...(shape.textColor !== undefined ? { textColor: shape.textColor } : {}),
     ...(shape.size !== undefined ? { size: shape.size } : {}),

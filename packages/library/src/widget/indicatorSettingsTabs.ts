@@ -1,6 +1,6 @@
 import type { IndicatorIntervals, IndicatorMarkerShape, IndicatorPlot, IndicatorPlotStyle, IntervalUnit, LineStyle } from '@tradecanvas/commons';
 import { INDICATOR_MARKER_SHAPES } from '@tradecanvas/commons';
-import { INTERVAL_LIMITS, INTERVAL_UNITS } from '@tradecanvas/core';
+import { INTERVAL_LIMITS, INTERVAL_UNITS, markCharacter } from '@tradecanvas/core';
 import { createIcon } from './icons.js';
 import { colorInput, numberInput, selectInput, settingsRow } from './settingsControls.js';
 import type { MessageKey, Translator } from './i18n.js';
@@ -121,9 +121,12 @@ function plotRow(plot: IndicatorPlot, state: StyleTabState, actions: StyleTabAct
 
 /** A mark's shape and size pickers. */
 function markControls(plot: IndicatorPlot, own: IndicatorPlotStyle, actions: StyleTabActions, t: Translator): HTMLSelectElement[] {
+  const declared = plot.shape ?? 'dot';
+  // A plot that draws a character draws it in place of its own shape: that pick is named by the character.
+  const char = markCharacter(plot);
   const shape = selectInput(
-    INDICATOR_MARKER_SHAPES.map((s) => ({ value: s, label: t(`indicatorSettings.markShape.${s}`) })),
-    own.shape ?? plot.shape ?? 'dot',
+    INDICATOR_MARKER_SHAPES.map((s) => ({ value: s, label: s === declared && char !== undefined ? char : t(`indicatorSettings.markShape.${s}`) })),
+    own.shape ?? declared,
     (v) => {
       actions.plot(plot.key, { shape: v as IndicatorMarkerShape });
       sizeToWords(v);
@@ -137,11 +140,12 @@ function markControls(plot: IndicatorPlot, own: IndicatorPlotStyle, actions: Sty
     (v) => actions.plot(plot.key, { size: v === 'auto' ? 'auto' : Number(v) }),
   );
   size.dataset.role = 'mark-size';
-  // A label is as large as the words it holds.
+  // A label is as large as the words it holds; a character is as high as its size.
   const sizeToWords = (of: string) => {
-    size.disabled = plot.text !== undefined && (of === 'labelUp' || of === 'labelDown');
+    const isCharacter = char !== undefined && of === declared;
+    size.disabled = plot.text !== undefined && (of === 'labelUp' || of === 'labelDown') && !isCharacter;
   };
-  sizeToWords(own.shape ?? plot.shape ?? 'dot');
+  sizeToWords(own.shape ?? declared);
   size.setAttribute('aria-label', `${plot.title}: ${t('indicatorSettings.markSize')}`);
   return [shape, size];
 }

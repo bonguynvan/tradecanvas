@@ -83,11 +83,42 @@ const isLabel = (shape: IndicatorMarkerShape): shape is LabelShape => shape === 
 
 const isSize = (size: unknown): size is number => typeof size === 'number' && Number.isFinite(size);
 
-/** A mark's size: its style's, else the one its plot declares, kept within reason; with neither, as wide as the bars allow. */
-function markerSize(plot: IndicatorPlot, own: IndicatorPlotStyle | undefined, viewport: ViewportState): number {
+/** The size set for a mark: its style's, else the one its plot declares, kept within reason; none when neither sets one. */
+function setSize(plot: IndicatorPlot, own: IndicatorPlotStyle | undefined): number | undefined {
   const set = isSize(own?.size) ? own.size : plot.size;
-  if (isSize(set)) return Math.min(MARKER_SIZE_RANGE[1], Math.max(MARKER_SIZE_RANGE[0], set));
-  return Math.max(MIN_MARKER_SIZE, Math.min(MARKER_SIZE, viewport.barWidth + viewport.barSpacing));
+  return isSize(set) ? Math.min(MARKER_SIZE_RANGE[1], Math.max(MARKER_SIZE_RANGE[0], set)) : undefined;
+}
+
+/** A mark's size: the one set for it; with none, as wide as the bars allow. */
+function markerSize(plot: IndicatorPlot, own: IndicatorPlotStyle | undefined, viewport: ViewportState): number {
+  return setSize(plot, own) ?? Math.max(MIN_MARKER_SIZE, Math.min(MARKER_SIZE, viewport.barWidth + viewport.barSpacing));
+}
+
+/** Parts a text into what a reader sees as its characters, where the browser can: an accent stays on its letter. */
+const GLYPHS = typeof Intl !== 'undefined' && 'Segmenter' in Intl ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
+
+/**
+ * The first character of `text` as a reader sees it, a pair of units kept
+ * whole, after the blanks before it; none of a text that is empty or all
+ * blanks, which would be a mark nobody sees.
+ */
+function firstGlyph(text: string | undefined): string | undefined {
+  const seen = text?.trimStart();
+  if (!seen) return undefined;
+  const first = GLYPHS?.segment(seen)[Symbol.iterator]().next();
+  if (first && !first.done) return first.value.segment;
+  return String.fromCodePoint(seen.codePointAt(0)!);
+}
+
+/**
+ * The character a markers plot draws as its marks, if it does: the first
+ * of its `char`, unless the viewer has another shape than the plot's. The
+ * plot's own shape in a style is no pick of theirs: the settings write it
+ * when they put a style back.
+ */
+export function markCharacter(plot: Pick<IndicatorPlot, 'char' | 'shape'>, own?: Pick<IndicatorPlotStyle, 'shape'>): string | undefined {
+  if (own?.shape !== undefined && own.shape !== (plot.shape ?? 'dot')) return undefined;
+  return firstGlyph(plot.char);
 }
 
 /** A cross centred at (x, y): its twelve corners, upright or turned an eighth. */
@@ -287,8 +318,25 @@ function drawLabels(d: MarksDraw, shape: LabelShape, rows: readonly string[], si
   }
 }
 
+/** The marks as a character each, as high as the size set for them or as the chart's words, and the plot's words beyond it. */
+function drawChars(d: MarksDraw, char: string, rows: readonly string[]): void {
+  const { ctx, words } = d;
+  const size = setSize(d.plot, d.own) ?? words.fontSize;
+  const places = placesOf(d, size, null);
+  const clear = isClear(d.color);
+  if (!clear) {
+    ctx.font = `${size}px ${words.fontFamily}`;
+    ctx.fillStyle = d.color;
+    for (const { x, y } of places) ctx.fillText(char, x, y);
+    ctx.font = `${words.fontSize}px ${words.fontFamily}`;
+  }
+  if (rows.length > 0 && !(clear && !d.plot.textColor)) drawWords(d, rows, places, size / 2);
+}
+
 /** Whether a markers plot is drawn as labels, each with its own words, not a shape a pass. */
 export function drawnAsLabels(plot: IndicatorPlot, own: IndicatorPlotStyle | undefined, viewport: ViewportState): boolean {
+  // A plot's character is over its shape; another shape of the viewer's is over both.
+  if (markCharacter(plot, own) !== undefined) return false;
   return isLabel(own?.shape ?? plot.shape ?? 'dot') && !isDenseSlots(viewport);
 }
 
@@ -300,7 +348,10 @@ export function drawMarks(d: MarksDraw): void {
   // Zoomed out, words would be a smear over the marks.
   const rows = d.plot.text && !isDenseSlots(d.viewport) ? d.plot.text.split('\n') : [];
   const labels = isLabel(shape) && drawnAsLabels(d.plot, d.own, d.viewport);
-  if (rows.length > 0 || labels) {
+  // Zoomed out, a character would be a smear: the shape is drawn.
+  const char = isDenseSlots(d.viewport) ? undefined : markCharacter(d.plot, d.own);
+  const written = rows.length > 0 || labels || char !== undefined;
+  if (written) {
     // The chart draws on with the same context: its font, alignment and pen are left as found.
     ctx.save();
     ctx.font = `${words.fontSize}px ${words.fontFamily}`;
@@ -312,6 +363,10 @@ export function drawMarks(d: MarksDraw): void {
       drawLabels(d, shape, rows, size);
       return;
     }
+    if (char !== undefined) {
+      drawChars(d, char, rows);
+      return;
+    }
     const places = placesOf(d, size, null);
     ctx.beginPath();
     ctx.fillStyle = d.color;
@@ -320,6 +375,6 @@ export function drawMarks(d: MarksDraw): void {
     ctx.fill();
     if (rows.length > 0 && !(isClear(d.color) && !d.plot.textColor)) drawWords(d, rows, places, size / 2);
   } finally {
-    if (rows.length > 0 || labels) ctx.restore();
+    if (written) ctx.restore();
   }
 }
