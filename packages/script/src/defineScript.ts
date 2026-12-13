@@ -65,7 +65,7 @@ export interface ScriptPrices {
   readonly volume: PriceSeries;
 }
 
-/** How a plot is drawn: `'area'` a line with the space down to zero shaded under it. */
+/** How a plot is drawn: `'area'` a line with the space down to zero (or its `base`) shaded under it. */
 export type ScriptPlotKind = 'line' | 'histogram' | 'dots' | 'step' | 'area';
 
 /** Where what a bar sets is drawn. */
@@ -88,6 +88,16 @@ export interface PlotOptions extends ShiftOptions {
   kind?: ScriptPlotKind;
   /** Its line width in px. */
   width?: number;
+  /**
+   * For a `'histogram'` and an `'area'`: the value its columns grow from, up
+   * or down, or its shade is drawn to; unset: zero. A histogram's pane keeps
+   * it in view.
+   */
+  base?: number;
+  /** For `'dots'`: a line through the dots too, broken where a bar has no value. */
+  join?: boolean;
+  /** A dotted line across the pane at its last value, in the colour it has there. */
+  trackPrice?: boolean;
 }
 
 export interface PlotHandle {

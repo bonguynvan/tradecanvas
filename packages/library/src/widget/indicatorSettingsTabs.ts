@@ -104,8 +104,8 @@ function plotRow(plot: IndicatorPlot, state: StyleTabState, actions: StyleTabAct
   } else {
     controls.appendChild(swatch(plot.color, plot.title));
   }
-  // Bars and dots have no dash; an area's line has.
-  if ((plot.kind ?? 'line') === 'line' || plot.kind === 'step' || plot.kind === 'area') {
+  // Bars and dots have no dash; an area's line has, and the line through joined dots.
+  if ((plot.kind ?? 'line') === 'line' || plot.kind === 'step' || plot.kind === 'area' || (plot.kind === 'dots' && plot.join)) {
     const dash = selectInput(
       LINE_STYLES.map((s) => ({ value: s, label: t(`drawingSettings.lineStyle.${s}`) })),
       own.lineStyle ?? plot.lineStyle ?? 'solid',
