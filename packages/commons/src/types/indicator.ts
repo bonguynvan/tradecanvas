@@ -99,6 +99,15 @@ export interface IndicatorPlot {
   /** For `kind: 'markers'`: where a mark goes on its bar; default `'value'`. */
   position?: IndicatorMarkerPosition;
   /**
+   * For `kind: 'markers'`: a character drawn as each mark in place of its
+   * shape, in the mark's colour: a letter, a figure, a sign. Of several,
+   * the first is drawn; a blank is none. `size` is then its height, and
+   * unset it is as high as the chart's words. A viewer who picks another
+   * shape than the plot's gets that shape, and zoomed out below a pixel or
+   * so a bar the plot's `shape` is drawn.
+   */
+  char?: string;
+  /**
    * For `kind: 'markers'`: words by each mark, on the side away from its bar
    * (in the bubble of a label). `\n` starts a new row. At the pane's top, on
    * a narrow chart, they are behind its legend. Zoomed out below a

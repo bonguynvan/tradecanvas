@@ -263,6 +263,29 @@ describe('WidgetIndicatorSettings marks', () => {
     expect(size()).toBe(false);
   });
 
+  it('names a plot’s own shape by the character it draws in its place', () => {
+    const target = fractalsTarget();
+    dialog.open({ ...target, plots: target.plots!.map((plot) => (plot.key === 'up' ? { ...plot, char: 'Buy', text: 'Turn', shape: 'labelUp' as const } : plot)) });
+    tab('style');
+    const options = (key: string) => [...host.querySelectorAll<HTMLOptionElement>(`[data-plot="${key}"] [data-role="mark-shape"] option`)];
+    const up = host.querySelector<HTMLElement>('[data-plot="up"]')!;
+    const shape = up.querySelector<HTMLSelectElement>('[data-role="mark-shape"]')!;
+    const size = up.querySelector<HTMLSelectElement>('[data-role="mark-size"]')!;
+    // The first of its characters, where the other plot has its shape's name.
+    expect(options('up').find((o) => o.value === 'labelUp')!.textContent).toBe('B');
+    expect(options('down').find((o) => o.value === 'triangleDown')!.textContent).toBe('Triangle down');
+    expect(options('up').length).toBe(options('down').length);
+    expect(shape.value).toBe('labelUp');
+    // A character is as high as its size, also where the shape under it is a label with words.
+    expect(size.disabled).toBe(false);
+    change(shape, 'labelDown');
+    expect(onStyle).toHaveBeenLastCalledWith('f1', { plots: { up: { shape: 'labelDown' } } });
+    expect(size.disabled).toBe(true);
+    change(shape, 'labelUp');
+    expect(onStyle).toHaveBeenLastCalledWith('f1', { plots: { up: { shape: 'labelUp' } } });
+    expect(size.disabled).toBe(false);
+  });
+
   it('puts a mark back as its indicator draws it on Cancel', () => {
     dialog.open(fractalsTarget());
     tab('style');

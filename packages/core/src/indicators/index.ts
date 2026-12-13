@@ -17,6 +17,7 @@ export { THEME_LOOK_KEYS } from './themeStyle.js';
 export type { ThemeLookKey } from './themeStyle.js';
 export { renderPlots, paneValueRange, paneLogRange, drawnKeys, plotColor, plotShown, plotLook, isUpTone, hasHistogram, plotBases, isMarkerPlot, isBackgroundPlot, isBarColorPlot, isColoredByBar, colorAtBar, valuePlots } from './plots.js';
 export type { BarColoring } from './plots.js';
+export { markCharacter } from './marks.js';
 export { renderIndicatorDrawings } from './indicatorDrawings.js';
 export { barShapeOf, paintBars } from './barPaint.js';
 export { periodKeyer } from './periods.js';

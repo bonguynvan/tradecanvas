@@ -1173,7 +1173,9 @@ breaks its line where that output field changes, as VWAP does each session.
 
 To mark some bars (where a line turns, a signal), give them a field and a
 plot of `kind: 'markers'`; leave the field unset on the bars without a mark. `text: 'Buy'` writes
-by each mark, or in it with `shape: 'labelUp'` or `'labelDown'`.
+by each mark, or in it with `shape: 'labelUp'` or `'labelDown'`, and
+`char: 'B'` draws that character as each mark in place of the shape (a
+script's `shape(title, { char: 'B' })` too).
 It is drawn as a shape, at the value or above or below the bar on the price
 pane, and is not a value: no legend value, no axis tag, no export column.
 Not `'dots'`, which is a line and gets all of those.

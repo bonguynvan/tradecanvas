@@ -131,6 +131,13 @@ export interface ShapeOptions extends ShiftOptions {
   /** Default under the bar. */
   position?: ShapePosition;
   color?: string;
+  /**
+   * A character drawn as each mark in place of its shape, in the mark's
+   * colour: a letter, a figure, a sign (a text of at most 32; of several
+   * characters the first is drawn). `size` is then its height; unset: as
+   * high as the chart's words.
+   */
+  char?: string;
   /** Words by each mark; `\n` starts a new row. */
   text?: string;
   /** Their colour; unset: the chart's text colour, or one that reads on a label. */
