@@ -42,6 +42,7 @@ export type {
   BackgroundOutput,
   BarColors,
   FillDeclaration,
+  FillGradientOutput,
   FillOutput,
   LevelDeclaration,
   PlotDeclaration,

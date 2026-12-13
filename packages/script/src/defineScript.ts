@@ -157,8 +157,14 @@ export interface ShapeOptions extends ShiftOptions {
 }
 
 export interface ShapeHandle {
-  /** Whether this bar is marked, and a colour for this bar only; returns whether. */
-  set(on: boolean, color?: string): boolean;
+  /**
+   * Whether this bar is marked, a colour for this bar's mark only, and one
+   * for its words only (over the shape's `textColor`, and for a shape with
+   * a `text`: one without has no words); returns whether. Words with a
+   * colour of their own are written by a mark that is not seen too: a
+   * `'transparent'` mark leaves its words alone on the bar.
+   */
+  set(on: boolean, color?: string, textColor?: string): boolean;
 }
 
 export interface FillOptions {
@@ -184,6 +190,16 @@ export interface FillOptions {
 export interface FillHandle {
   /** This bar's colour (from the bar before to this one); unset: the fill's own. */
   set(color?: string): void;
+  /**
+   * This bar's stretch shaded from one colour to another, up and down:
+   * `topColor` at the value `top`, `bottomColor` at the value `bottom`, and
+   * each beyond its value, whichever of the two is the higher. The values
+   * need not be the plots': a band may take the part of a wider gradient it
+   * stands in. Over the bar's colour; a bar where either value is not a
+   * number is shaded plain. Each bar's own gradient is a fill of its own on
+   * the canvas: bars shaded alike, one after another, are one.
+   */
+  gradient(top: number, bottom: number, topColor: string, bottomColor: string): void;
 }
 
 export interface BackgroundOptions extends ShiftOptions {
