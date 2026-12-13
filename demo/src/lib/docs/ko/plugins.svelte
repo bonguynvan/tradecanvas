@@ -199,7 +199,8 @@ class TurningMacd extends IndicatorBase {
   <li><strong>플롯</strong>은 각각 필드 하나를 그립니다. <code>'line'</code>(기본값), <code>'step'</code>,
     <code>'histogram'</code>, <code>'dots'</code>(점으로 그린 선), 또는 <code>'markers'</code>로, 필드에 값이 있는 봉에
     모양(<code>shape</code>: <code>'dot'</code>, <code>'triangleUp'</code>, <code>'triangleDown'</code>)을 그 값의 위치나,
-    가격 패널에서는 봉의 위나 아래(<code>position</code>)에 그립니다. <code>color</code>는 스타일 색상의
+    가격 패널에서는 봉의 위나 아래(<code>position</code>)에, 사용자가 직접 크기를 정하기 전까지 각각
+    <code>size</code> px 너비로(2에서 40까지) 그립니다. <code>color</code>는 스타일 색상의
     인덱스입니다. <code>tone</code>과 <code>downColor</code>는 플롯을 두 가지 색으로 그립니다.
     <code>width</code>, <code>lineStyle</code>, <code>opacity</code>, <code>breakOn</code>은 선의 모양을 정합니다.
     <code>fills</code>는 두 플롯 사이를 칠합니다.</li>

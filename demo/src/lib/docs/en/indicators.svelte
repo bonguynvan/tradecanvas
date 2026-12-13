@@ -314,7 +314,10 @@ chart.addIndicator('smoothRsi')`}</code></pre>
 </p>
 <p>
   The descriptor also says how its plots look, and the chart draws them so: <code>fills</code> shade between two
-  plots where both have a value, under the lines; a plot's <code>width</code> keeps it at that width whatever the
+  plots where both have a value, under the lines (a fill's <code>where</code> names a field, and it is shaded
+  only on the stretches that end on a bar with a number under it: the last bars alone, a session;
+  <code>acrossGaps: true</code> shades it across the bars where one of the plots has no value, straight from the
+  last bar that has both to the next); a plot's <code>width</code> keeps it at that width whatever the
   indicator's (a thin middle line); <code>lineStyle</code> dashes it until its style says otherwise, and the
   settings show and restore that dash; <code>opacity</code> sets it back; <code>breakOn</code> names a field
   that numbers periods, and the line breaks where it changes. The built-in channels, bands, Supertrend and

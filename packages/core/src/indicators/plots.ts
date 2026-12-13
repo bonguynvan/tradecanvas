@@ -157,6 +157,8 @@ export interface PaneRangeOptions {
   levels?: readonly number[];
   /** Keep zero in view (histograms grow from it). */
   zero?: boolean;
+  /** Values kept in view, as zero is: what the pane's histograms grow from. */
+  keep?: readonly number[];
 }
 
 /**
@@ -194,6 +196,10 @@ export function paneValueRange(
     if (lo > 0) lo = 0;
     if (hi < 0) hi = 0;
   }
+  for (const value of options.keep ?? []) {
+    if (value < lo) lo = value;
+    if (value > hi) hi = value;
+  }
   if (fixedMin !== undefined) lo = fixedMin;
   if (fixedMax !== undefined) hi = fixedMax;
   if (!(hi > lo)) hi = lo + 1;
@@ -202,7 +208,7 @@ export function paneValueRange(
 
 /**
  * `paneValueRange` for a logarithmic scale: padded by ratio, without zero
- * and levels at or below it. Null when nothing is visible (and no positive
+ * and levels (or values to keep) at or below it. Null when nothing is visible (and no positive
  * bounds are fixed); false when a value there is at or below zero, which a
  * log scale has no place for.
  */
@@ -227,7 +233,7 @@ export function paneLogRange(
     lo /= pad;
     hi *= pad;
   }
-  for (const level of options.levels ?? []) {
+  for (const level of [...(options.levels ?? []), ...(options.keep ?? [])]) {
     if (!(level > 0)) continue;
     if (level < lo) lo = level;
     if (level > hi) hi = level;
@@ -272,9 +278,21 @@ function valueSpan(output: IndicatorOutput | null, from: number, to: number, key
   return { lo, hi };
 }
 
-/** Whether a plot list has a histogram (its pane then keeps zero in view). */
+/** Whether a plot list has a histogram (its pane then keeps in view what it grows from: `plotBases`). */
 export function hasHistogram(plots: readonly IndicatorPlot[] | undefined): boolean {
   return !!plots?.some((p) => p.kind === 'histogram');
+}
+
+/** What a histogram's columns grow from, or an area is shaded to: the plot's `base`, zero unless it is a number. */
+function baseOf(plot: IndicatorPlot): number {
+  return plot.base !== undefined && Number.isFinite(plot.base) ? plot.base : 0;
+}
+
+/** What the histograms among `plots` grow from, each value once: their pane keeps these in view. */
+export function plotBases(plots: readonly IndicatorPlot[] | undefined): number[] {
+  const bases = new Set<number>();
+  for (const plot of plots ?? []) if (plot.kind === 'histogram') bases.add(baseOf(plot));
+  return [...bases];
 }
 
 /**
@@ -283,7 +301,7 @@ export function hasHistogram(plots: readonly IndicatorPlot[] | undefined): boole
  * value) break lines, and so do changes of a plot's `breakOn` field. Plot
  * `n` uses a width the style sets for its place after the first, else its
  * own `width`, else the first width. `fills` are shaded first, under the
- * plots.
+ * plots, and the line at a plot's last value (`trackPrice`) last.
  */
 export function renderPlots(
   ctx: CanvasRenderingContext2D,
@@ -301,13 +319,30 @@ export function renderPlots(
   /** The face and the ink of the words by its marks. */
   words: MarkWords = DEFAULT_WORDS,
 ): void {
+  if (!output.series) return;
+  // What is drawn past the last bar is drawn with the bars in view, as one stretch.
+  const ahead = aheadInView(output, viewport);
+  drawPlots(ctx, ahead?.output ?? output, ahead?.viewport ?? viewport, style, plots, fills, pricePane, layer, barShape, words, { output, base: ahead?.base ?? 0 });
+  if (layer === undefined || layer === 'front') drawTrackedPrices(ctx, output, viewport, style, plots);
+}
+
+/** The plots and the fills over the bars in view, from an output whose `series` holds all that is drawn. */
+function drawPlots(
+  ctx: CanvasRenderingContext2D,
+  output: IndicatorOutput,
+  viewport: ViewportState,
+  style: ResolvedIndicatorStyle,
+  plots: readonly IndicatorPlot[],
+  fills: readonly IndicatorFill[],
+  pricePane: boolean,
+  layer: IndicatorLayer | undefined,
+  barShape: BarShape | undefined,
+  words: MarkWords,
+  /** All the output has, and the place in it of the first bar of `output`: a fill across gaps reaches bars that are not among those drawn. */
+  whole: { output: IndicatorOutput; base: number },
+): void {
   const series = output.series;
   if (!series) return;
-  const ahead = aheadInView(output, viewport);
-  if (ahead) {
-    renderPlots(ctx, ahead.output, ahead.viewport, style, plots, fills, pricePane, layer, barShape, words);
-    return;
-  }
   const from = Math.max(0, viewport.visibleRange.from);
   const to = Math.min(viewport.visibleRange.to, series.length - 1);
   if (to < from) return;
@@ -316,13 +351,20 @@ export function renderPlots(
   for (const fill of layer === undefined || layer === 'front' ? fills : []) {
     // A colour see-through of its own stays so, times the fill's strength.
     const shade = (color: string) => fadeBy(color, fill.opacity ?? FILL_OPACITY);
+    const where = fill.where;
+    const shown = where === undefined ? null : (point: Point) => finite(point, where) !== undefined;
+    // Looked for once a fill, not once a colour.
+    const ends = fill.acrossGaps === true ? gapEnds(whole.output, whole.base, fill.between, from, to) : null;
     if (!isColoredByBar(fill)) {
-      drawFill(ctx, series, fill.between, from, to, viewport, toY, shade(colorAtBar(fill, style, undefined, null)), null);
+      drawFill(ctx, series, fill.between, from, to, viewport, toY, shade(colorAtBar(fill, style, undefined, null)), shown, ends);
       continue;
     }
-    const colorAt = (i: number) => colorAtBar(fill, style, output.palette, series[i]);
-    for (const color of colorsIn(from, to, colorAt)) {
-      drawFill(ctx, series, fill.between, from, to, viewport, toY, shade(color), (i) => colorAt(i) === color);
+    const colorOf = (point: Point) => colorAtBar(fill, style, output.palette, point);
+    const colors = colorsIn(from, to, (i) => colorOf(series[i]));
+    // A stretch that leaves the view across a gap takes the colour of the bar it ends on, past the last in view.
+    const beyond = ends?.after ? colorOf(ends.after.point) : null;
+    for (const color of beyond === null || colors.includes(beyond) ? colors : [...colors, beyond]) {
+      drawFill(ctx, series, fill.between, from, to, viewport, toY, shade(color), (point) => colorOf(point) === color && (!shown || shown(point)), ends);
     }
   }
   for (let n = 0; n < plots.length; n++) {
@@ -346,15 +388,19 @@ export function renderPlots(
       const colorOf = (val: IndicatorValue) => plotColor(plot, style, val, output.palette);
       for (const { color, take } of passes) {
         const every = take ?? EVERY;
-        if (kind === 'histogram') drawHistogram(ctx, series, plot.key, from, to, viewport, toY, color, every);
-        else if (kind === 'dots') drawDots(ctx, series, plot.key, from, to, viewport, toY, color, every);
+        if (kind === 'histogram') drawHistogram(ctx, series, plot.key, from, to, viewport, toY, color, every, baseOf(plot));
+        else if (kind === 'dots') {
+          // The line first: the dots sit on it.
+          if (plot.join) drawPath(ctx, series, plot.key, from, to, viewport, toY, color, width, false, take, dash, breaks);
+          drawDots(ctx, series, plot.key, from, to, viewport, toY, color, every);
+        }
         else if (kind === 'markers') drawMarks({ ctx, output, series, plot, own: style.plots?.[plot.key], from, to, viewport, toY, color, colorOf, take: every, position: markerPosition(plot, pricePane), words });
         else if (kind === 'barColor') drawBarColors(ctx, series, plot.key, from, to, viewport, color, every, barShape);
         else if (kind === 'candles') {
           if (plot.candle) drawCandles(ctx, series, plot.key, plot.candle, from, to, viewport, toY, color, every);
         }
         else if (kind === 'area') {
-          drawArea(ctx, series, plot.key, from, to, viewport, toY, fadeBy(color, plot.opacity ?? AREA_OPACITY), take, breaks);
+          drawArea(ctx, series, plot.key, from, to, viewport, toY, fadeBy(color, plot.opacity ?? AREA_OPACITY), take, breaks, baseOf(plot));
           drawPath(ctx, series, plot.key, from, to, viewport, toY, color, width, false, take, dash, breaks);
         } else if (background) drawBackground(ctx, series, plot.key, from, to, viewport, fadeBy(color, plot.opacity ?? BACKGROUND_OPACITY), every);
         else drawPath(ctx, series, plot.key, from, to, viewport, toY, color, width, kind === 'step', take, dash, breaks);
@@ -369,12 +415,68 @@ export function renderPlots(
 /** The face of a mark's words when no theme gives one. */
 const DEFAULT_WORDS: MarkWords = { fontSize: 11, fontFamily: 'sans-serif', ink: '#787b86' };
 
+/** How far back of the end a plot's last value is looked for: a plot drawn some bars back has none on its last bars. */
+const TRACK_PRICE_REACH = 500;
+/** How wide the line at a plot's last value is, px. */
+const TRACK_PRICE_WIDTH = 1;
+
+/**
+ * The last value under `key` with the bar that has it, among what is drawn
+ * past the last bar and then the bars, the last `TRACK_PRICE_REACH` of them
+ * at most.
+ */
+function lastWithValue(output: IndicatorOutput, key: string): { at: IndicatorValue; value: number } | null {
+  const { series = [], ahead = [] } = output;
+  const total = series.length + ahead.length;
+  for (let i = total - 1; i >= Math.max(0, total - TRACK_PRICE_REACH); i--) {
+    const at = i >= series.length ? ahead[i - series.length] : series[i];
+    const value = finite(at, key);
+    if (at && value !== undefined) return { at, value };
+  }
+  return null;
+}
+
+/**
+ * A dotted line across the pane at the last value of each plot that asks
+ * for one (`trackPrice`), in the colour and at the strength the plot has
+ * there. A value off the pane has no line.
+ */
+function drawTrackedPrices(
+  ctx: CanvasRenderingContext2D, output: IndicatorOutput, viewport: ViewportState,
+  style: ResolvedIndicatorStyle, plots: readonly IndicatorPlot[],
+): void {
+  const { x, y: top, width, height } = viewport.chartRect;
+  let toY: ((v: number) => number) | null = null;
+  for (const plot of plots) {
+    if (!plot.trackPrice || !plotShown(plot, style) || layerOfPlot(plot) !== 'front' || isMarkerPlot(plot)) continue;
+    const last = lastWithValue(output, plot.key);
+    if (!last) continue;
+    toY ??= priceToYMapper(viewport);
+    // On a pixel row, so a line a pixel wide is one row of pixels.
+    const y = Math.round(toY(last.value)) + TRACK_PRICE_WIDTH / 2;
+    if (!(y >= top && y <= top + height)) continue;
+    ctx.save();
+    // As strong as the plot's own line: an area's strength is its shade's, and its line is whole.
+    if (plot.kind !== 'area') ctx.globalAlpha *= plot.opacity ?? 1;
+    ctx.strokeStyle = plotColor(plot, style, last.at, output.palette);
+    ctx.lineWidth = TRACK_PRICE_WIDTH;
+    // Round ends left by another stroke would close the gaps between the dots.
+    ctx.lineCap = 'butt';
+    ctx.setLineDash(lineDash('dotted', [], TRACK_PRICE_WIDTH));
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + width, y);
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
 /**
  * The bars in view and what the output has past the last of them, as an
  * output and a viewport of their own (bars counted from the one before the
  * first in view), when any of it is in view; null otherwise.
  */
-function aheadInView(output: IndicatorOutput, viewport: ViewportState): { output: IndicatorOutput; viewport: ViewportState } | null {
+function aheadInView(output: IndicatorOutput, viewport: ViewportState): { output: IndicatorOutput; viewport: ViewportState; base: number } | null {
   const { series, ahead } = output;
   if (!series || series.length === 0 || !ahead || ahead.length === 0) return null;
   const unit = viewport.barWidth + viewport.barSpacing;
@@ -383,6 +485,7 @@ function aheadInView(output: IndicatorOutput, viewport: ViewportState): { output
   // A stretch into the first bar in view starts on the one before it.
   const base = Math.min(Math.max(0, viewport.visibleRange.from - 1), series.length - 1);
   return {
+    base,
     output: { ...output, series: series.slice(base).concat(ahead.slice(0, last - series.length + 1)), ahead: undefined },
     viewport: {
       ...viewport,
@@ -401,6 +504,8 @@ const BACKGROUND_OPACITY = 0.1;
 const AREA_OPACITY = 0.2;
 
 type Series = readonly (IndicatorValue | null)[];
+/** What a bar holds, or nothing. */
+type Point = IndicatorValue | null | undefined;
 type Take = (val: IndicatorValue) => boolean;
 
 const EVERY: Take = () => true;
@@ -461,17 +566,18 @@ function drawBarColors(
 }
 
 /**
- * The space between a line and zero, under it: a piece per run of bars with
- * a value (by the bar each stretch ends on, when `take` picks some).
+ * The space between a line and its base (zero unless the plot sets one),
+ * under it: a piece per run of bars with a value (by the bar each stretch
+ * ends on, when `take` picks some).
  */
 function drawArea(
   ctx: CanvasRenderingContext2D, series: Series, key: string, from: number, to: number,
   viewport: ViewportState, toY: (v: number) => number, color: string, take: Take | null,
-  breaks: ((a: number, b: number) => boolean) | null = null,
+  breaks: ((a: number, b: number) => boolean) | null, baseValue: number,
 ): void {
-  // Zero, or the pane's edge nearer it when it is off the pane: a price far from zero shades to the bottom.
+  // The base, or the pane's edge nearer it when it is off the pane: a price far from zero shades to the bottom.
   const { y: top, height } = viewport.chartRect;
-  const base = Math.min(top + height, Math.max(top, toY(0)));
+  const base = Math.min(top + height, Math.max(top, toY(baseValue)));
   const dense = isDenseSlots(viewport);
   const xs: number[] = [];
   const ys: number[] = [];
@@ -543,18 +649,76 @@ function drawBackground(
   ctx.fill();
 }
 
+/** Whether a bar has a value under both of a fill's fields. */
+function hasBoth(point: Point, between: readonly [string, string]): boolean {
+  return finite(point, between[0]) !== undefined && finite(point, between[1]) !== undefined;
+}
+
 /**
- * The area between two fields, one piece per run of bars that have both.
- * Zoomed out below a pixel per bar, it is filled a pixel column at a time.
+ * How far out of the view a fill drawn across gaps looks for the bar a gap
+ * ends on, each way: a scroll through a plot that never has a value reads
+ * this many bars a frame and no more.
+ */
+const GAP_REACH = 100_000;
+
+/**
+ * A bar a fill drawn across gaps reaches out of those drawn: its place
+ * counted as theirs are, so before the first of them or past the last, and
+ * what it holds.
+ */
+interface GapEnd {
+  i: number;
+  point: Point;
+}
+
+interface GapEnds {
+  /** The last bar with both of its fields before the first in view. */
+  before: GapEnd | null;
+  /** The first with both after the last in view, when that one has not both. */
+  after: GapEnd | null;
+}
+
+/**
+ * Where a fill across gaps comes from into the bars `from` to `to` and where
+ * it goes on to, looked for in all the output has: the bars drawn may be the
+ * end of them only (`base` is the place of the first), and what is drawn past
+ * the last bar goes on further than the view.
+ */
+function gapEnds(all: IndicatorOutput, base: number, between: readonly [string, string], from: number, to: number): GapEnds {
+  const series = all.series ?? [];
+  const ahead = all.ahead ?? [];
+  const at = (place: number): Point => (place < series.length ? series[place] : ahead[place - series.length]);
+  const first = from + base;
+  const last = to + base;
+  let before: GapEnd | null = null;
+  for (let k = first - 1, stop = Math.max(0, first - GAP_REACH); k >= stop && !before; k--) {
+    if (hasBoth(at(k), between)) before = { i: k - base, point: at(k) };
+  }
+  let after: GapEnd | null = null;
+  if (!hasBoth(at(last), between)) {
+    for (let k = last + 1, stop = Math.min(series.length + ahead.length - 1, last + GAP_REACH); k <= stop && !after; k++) {
+      if (hasBoth(at(k), between)) after = { i: k - base, point: at(k) };
+    }
+  }
+  return { before, after };
+}
+
+/**
+ * The area between two fields, one piece per run of bars that have both;
+ * given `ends`, it goes on over the bars that have not, from the last that
+ * has to the next, in the view or out of it. Zoomed out below a pixel per
+ * bar, it is filled a pixel column at a time.
  */
 function drawFill(
   ctx: CanvasRenderingContext2D, series: Series, between: readonly [string, string], from: number, to: number,
   viewport: ViewportState, toY: (v: number) => number, color: string,
-  /** The stretches it shades, by the bar each ends on; null: all. */
-  takeEnd: ((i: number) => boolean) | null,
+  /** The stretches it shades, by what the bar each ends on holds; null: all. */
+  takeEnd: ((point: Point) => boolean) | null,
+  /** Drawn across the bars without a value: the bars it reaches out of the view. Null: it breaks at them. */
+  ends: GapEnds | null,
 ): void {
-  // One more than the bars in view: a stretch may start on the bar before the first.
-  const size = to - from + 2;
+  // Two more than the bars in view: a stretch may start on a bar before the first and, across a gap, end on one after the last.
+  const size = to - from + 3;
   const xs = new Float64Array(size);
   const tops = new Float64Array(size);
   const bottoms = new Float64Array(size);
@@ -562,40 +726,100 @@ function drawFill(
   let count = 0;
   const flush = () => {
     if (count >= 2) {
-      if (dense) fillDenseBand(ctx, xs, tops, bottoms, color, count);
-      else fillPolygon(ctx, xs, tops, bottoms, color, count);
+      if (!dense) fillPolygon(ctx, xs, tops, bottoms, color, count);
+      else if (ends) fillDenseAcrossGaps(ctx, xs, tops, bottoms, color, count, viewport.chartRect);
+      else fillDenseBand(ctx, xs, tops, bottoms, color, count);
     }
     count = 0;
   };
-  const add = (i: number) => {
+  const add = (i: number, point: Point) => {
     xs[count] = barIndexToX(i, viewport);
-    tops[count] = toY(finite(series[i], between[0])!);
-    bottoms[count] = toY(finite(series[i], between[1])!);
+    tops[count] = toY(finite(point, between[0])!);
+    bottoms[count] = toY(finite(point, between[1])!);
     count++;
   };
-  const hasBoth = (i: number) => finite(series[i], between[0]) !== undefined && finite(series[i], between[1]) !== undefined;
-  // The stretch that ends on the first bar in view starts on the one before it, off the left edge.
-  let prev = from > 0 && hasBoth(from - 1) ? from - 1 : -1;
-  for (let i = from; i <= to; i++) {
-    const a = finite(series[i], between[0]);
-    const b = finite(series[i], between[1]);
-    if (a === undefined || b === undefined) {
-      flush();
-      prev = -1;
-      continue;
-    }
+  // The bar a stretch to the next one starts on, when there is one: a stretch that ends on the first bar in view starts off the left edge, on the bar before it or, across a gap, on the last with both.
+  let prev: Point = null;
+  let prevAt = 0;
+  if (ends?.before) {
+    prev = ends.before.point;
+    prevAt = ends.before.i;
+  } else if (!ends && from > 0 && hasBoth(series[from - 1], between)) {
+    prev = series[from - 1];
+    prevAt = from - 1;
+  }
+  if (ends && !takeEnd && prev) add(prevAt, prev);
+  const take = (i: number, point: Point) => {
     if (!takeEnd) {
-      add(i);
-    } else if (prev >= 0 && takeEnd(i)) {
+      add(i, point);
+    } else if (prev && takeEnd(point)) {
       // A stretch starts at the bar before the one it ends on.
-      if (count === 0) add(prev);
-      add(i);
+      if (count === 0) add(prevAt, prev);
+      add(i, point);
     } else {
       flush();
     }
-    prev = i;
+    prev = point;
+    prevAt = i;
+  };
+  for (let i = from; i <= to; i++) {
+    const point = series[i];
+    if (hasBoth(point, between)) {
+      take(i, point);
+    } else if (!ends) {
+      flush();
+      prev = null;
+    }
   }
+  // A band that leaves the view in a gap goes on to the next bar with both.
+  if (ends?.after && prev) take(ends.after.i, ends.after.point);
   flush();
+}
+
+/**
+ * A band across gaps, zoomed out below a pixel a bar: each run of points a
+ * pixel column apart at most as `fillDenseBand` fills it, and the columns of
+ * a gap between two runs. A run starts on its own values: `fillDenseBand`
+ * joins a column to the point before it, which across a gap is its far end.
+ */
+function fillDenseAcrossGaps(
+  ctx: CanvasRenderingContext2D, xs: Float64Array, tops: Float64Array, bottoms: Float64Array, color: string, count: number,
+  rect: { x: number; width: number },
+): void {
+  let start = 0;
+  for (let k = 1; k <= count; k++) {
+    if (k < count && Math.floor(xs[k]) - Math.floor(xs[k - 1]) <= 1) continue;
+    fillDenseBand(ctx, xs.subarray(start, k), tops.subarray(start, k), bottoms.subarray(start, k), color, k - start);
+    start = k;
+  }
+  fillColumnsBetween(ctx, xs, tops, bottoms, color, count, rect);
+}
+
+/**
+ * The pixel columns between each two points of a band that are more than a
+ * column apart, each from the band's top to its bottom there, on the
+ * straight lines between the two: the columns `fillDenseBand` has no point in.
+ */
+function fillColumnsBetween(
+  ctx: CanvasRenderingContext2D, xs: Float64Array, tops: Float64Array, bottoms: Float64Array, color: string, count: number,
+  /** No column is filled outside it: a gap may start or end far out of the view. */
+  rect: { x: number; width: number },
+): void {
+  ctx.beginPath();
+  ctx.fillStyle = color;
+  const first = Math.floor(rect.x);
+  const end = Math.ceil(rect.x + rect.width);
+  for (let k = 1; k < count; k++) {
+    const width = xs[k] - xs[k - 1];
+    for (let col = Math.max(first, Math.floor(xs[k - 1]) + 1), stop = Math.min(end, Math.floor(xs[k])); col < stop; col++) {
+      // Where the column's middle is between the two points.
+      const along = (col + 0.5 - xs[k - 1]) / width;
+      const top = tops[k - 1] + (tops[k] - tops[k - 1]) * along;
+      const bottom = bottoms[k - 1] + (bottoms[k] - bottoms[k - 1]) * along;
+      ctx.rect(col, Math.min(top, bottom), 1, Math.abs(bottom - top));
+    }
+  }
+  ctx.fill();
 }
 
 /** One edge left to right, the other back: a band's outline, filled. */
@@ -689,12 +913,12 @@ function drawDots(
   ctx.fill();
 }
 
-/** Columns from zero; zoomed out, one per pixel column (its largest). */
+/** Columns from the base (zero unless the plot sets one); zoomed out, one per pixel column (the value furthest from the base). */
 function drawHistogram(
   ctx: CanvasRenderingContext2D, series: Series, key: string, from: number, to: number,
-  viewport: ViewportState, toY: (v: number) => number, color: string, take: Take,
+  viewport: ViewportState, toY: (v: number) => number, color: string, take: Take, baseValue: number,
 ): void {
-  const base = toY(0);
+  const base = toY(baseValue);
   ctx.beginPath();
   ctx.fillStyle = color;
   if (isDenseSlots(viewport)) {
@@ -714,7 +938,7 @@ function drawHistogram(
         flush();
         col = c;
         extreme = v;
-      } else if (Math.abs(v) > Math.abs(extreme)) {
+      } else if (Math.abs(v - baseValue) > Math.abs(extreme - baseValue)) {
         extreme = v;
       }
     }

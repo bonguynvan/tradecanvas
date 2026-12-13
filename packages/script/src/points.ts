@@ -16,6 +16,8 @@ export const barColorKey = (i: number) => `bc${i}`;
 /** The field that holds a bar's colour, by its place in the output's palette. */
 export const colorKey = (key: string) => `${key}c`;
 export const fillColorKey = (i: number) => `f${i}c`;
+/** The field that marks the bars a fill kept to its last bars is shaded on. */
+export const fillKey = (i: number) => `f${i}`;
 export const conditionKey = (i: number) => `a${i}`;
 
 /** Set `key` on `point` to bar `i`'s palette place, when the bar was given a colour. */
@@ -67,9 +69,11 @@ export function pointAt(output: ScriptOutput, i: number): IndicatorValue | null 
     withColor(point, colorKey(backgroundKey(k)), background.colors, from);
   });
   output.fills.forEach((fill, k) => {
-    // Its colours go where its first plot is drawn.
+    // Its colours go where its first plot is drawn, and so do the last bars it is kept to.
     const from = sourceAt(output.plots[fill.between[0]], i, length);
-    if (from >= 0) withColor(point, fillColorKey(k), fill.colors, from);
+    if (from < 0) return;
+    withColor(point, fillColorKey(k), fill.colors, from);
+    if (fill.last !== undefined && from >= length - fill.last) point[fillKey(k)] = MARKED;
   });
   if (i < length) withBar(point, output, i);
   for (const _ in point) return point;
@@ -90,12 +94,16 @@ function withBar(point: IndicatorValue, output: ScriptOutput, i: number): void {
   });
 }
 
-type Shifted = Pick<ScriptDeclarations, 'plots' | 'shapes' | 'candles' | 'backgrounds' | 'barColorShifts'>;
+type Shifted = Pick<ScriptDeclarations, 'plots' | 'shapes' | 'candles' | 'backgrounds' | 'barColorShifts' | 'fills'>;
 
 /** What may be drawn past the last bar: a painted bar is not, there is no candle there. */
 const drawnOn = (declared: Shifted): readonly ShiftDeclaration[] => [...declared.plots, ...declared.shapes, ...declared.candles, ...declared.backgrounds];
 
-const shifts = (declared: Shifted): readonly ShiftDeclaration[] => [...drawnOn(declared), ...declared.barColorShifts];
+/** The last bars each fill kept to them is shaded on: counted where its first plot is drawn. */
+const fillShifts = (declared: Shifted): ShiftDeclaration[] =>
+  declared.fills.flatMap((fill) => (fill.last === undefined ? [] : [{ offset: declared.plots[fill.between[0]].offset ?? 0, last: fill.last }]));
+
+const shifts = (declared: Shifted): readonly ShiftDeclaration[] => [...drawnOn(declared), ...declared.barColorShifts, ...fillShifts(declared)];
 
 /** What is drawn past the last bar, the first a bar after it; undefined when nothing is drawn on. */
 export function aheadOf(output: ScriptOutput): (IndicatorValue | null)[] | undefined {

@@ -27,7 +27,7 @@
 
 <h2>ライブのティック：インジケーターの差分計算</h2>
 <p>
-  ティックで動くのは形成中のバーだけなので、独自の <code>update()</code> を持つインジケーターはそのバーだけを再計算します：ATR, Bollinger Bands, Chande Kroll Stop, DEMA, EMA, Envelope, KAMA, MACD, MA Cross, McGinley Dynamic, OBV, RSI, SMA, SMMA, Stochastic, Ulcer Index, Volume Oscillator, VWMA, WMA。さらに 31 個が <code>PointwiseIndicator</code> の上に作られ、同じように最後のバーから続きを計算します。他のインジケーターの線を読むインジケーターも続きから計算します。覚えているバーが一致しなくなったときは全体を再計算します。BB + EMA + RSI + MACD の場合：
+  ティックで動くのは形成中のバーだけなので、独自の <code>update()</code> を持つインジケーターはそのバーだけを再計算します：ATR, Bollinger Bands, Chande Kroll Stop, DEMA, EMA, Envelope, KAMA, MACD, MA Cross, McGinley Dynamic, OBV, RSI, SMA, SMMA, Stochastic, Ulcer Index, Volume Oscillator, VWMA, WMA。さらに 31 個が <code>PointwiseIndicator</code> の上に作られ、同じように最後のバーから続きを計算します。さらに 33 個は、各バーの手前にある決まった本数のバーから作られ（最高値、合計、単純平均や加重平均：Donchian Channel, CCI, Williams %R, Aroon, Hull MA, Know Sure Thing、移動平均のセットやリボンなど）、ティックでは系列の末尾だけを計算します：100,000 本で 0.002〜0.025 ms で、すべてのバーを計算し直すと 2〜35 ms かかっていました。さらに 20 個は、合計や平均をバーから次のバーへ引き継ぎます（Accumulation/Distribution, Anchored VWAP と Session VWAP, Keltner Channel, Parabolic SAR, Supertrend, Triple EMA, TRIX, True Strength Index, Volume Delta など）：それぞれ最後のバーの前の状態を保持し、ティックではそのバーをもう一度取り込み、結果は最後の桁まで同じです。平滑化した平均や線の直近の値を引き継ぐ別の 21 個（ADX, Alligator, Connors RSI, Fisher Transform, Guppy, Klinger, Schaff Trend Cycle, Stochastic RSI など）も同じで、Ichimoku Cloud は系列の末尾だけを計算します：100,000 本で 1 ティックあたり 0.001〜0.005 ms で、すべてのバーを計算し直すと 1〜40 ms かかっていました。ZigZag は最後のバーの前のスイングの状態からそのバーをもう一度取り込み、Volume Profile はそれより前のバーの行にそのバーを加えます。ただし、行は最高値と最安値の間を分けて作るので、ティックがそのどちらかを動かしたときは別です。他のインジケーターの線を読むインジケーターも続きから計算します。覚えているバーが一致しなくなったときは全体を再計算します。BB + EMA + RSI + MACD の場合：
 </p>
 <table>
   <thead><tr><th>履歴</th><th>全体の再計算</th><th>差分計算の <code>update()</code></th></tr></thead>

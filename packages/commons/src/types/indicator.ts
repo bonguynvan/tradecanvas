@@ -37,8 +37,8 @@ export type IndicatorParamsFor<Id extends string> = Id extends BuiltInIndicatorI
  * 0.1, so a plain colour is a faint shade; a colour see-through of its own
  * keeps its alpha, times the opacity; `opacity: 1` paints it as it is). Neither is a line: they get no
  * value in the legend, no tag on the axis and no column in an export.
- * `'area'` is a line with the space between it and zero shaded under it,
- * faintly (its `opacity` is the shade's: 0.2 unless set). `'barColor'`
+ * `'area'` is a line with the space between it and zero (or its `base`)
+ * shaded under it, faintly (its `opacity` is the shade's: 0.2 unless set). `'barColor'`
  * paints the price bars it has a value at in its colour (usually one a bar,
  * `colorBy`), over candles and OHLC bars, under every indicator's lines; not
  * on other chart types (hollow candles, Heikin-Ashi, Renko, a line), not
@@ -146,6 +146,22 @@ export interface IndicatorPlot {
   width?: number;
   /** How it is dashed until its style (`style.plots[key].lineStyle`) says otherwise; default `'solid'`. */
   lineStyle?: LineStyle;
+  /**
+   * For `kind: 'histogram'` and `'area'`: the value its columns grow from,
+   * up or down, or its shade is drawn to; default 0. A histogram's pane
+   * keeps it in view, in place of zero.
+   */
+  base?: number;
+  /** For `kind: 'dots'`: a line through the dots too, at the plot's width and dash, broken where a bar has no value. */
+  join?: boolean;
+  /**
+   * A dotted line across the pane at its last value, in the colour it has
+   * there and as strong as its line: the last that has one among the last
+   * 500 places it draws, those past the last bar counted. None when that
+   * value is off the pane, or for a plot that draws no value (marks, a
+   * background, bar colours).
+   */
+  trackPrice?: boolean;
   /** Its strength, 0 to 1, for a line that should sit back (bands around a line); default 1. */
   opacity?: number;
   /**
@@ -173,6 +189,20 @@ export interface IndicatorFill {
   colorBy?: string;
   /** As a plot's `paletteBy`: an index into the output's `palette` at each bar, over `colorBy`. */
   paletteBy?: string;
+  /**
+   * An output field that says where it is shaded: only the stretches that
+   * end on a bar with a number under it (the last bars alone, a session).
+   * Unset: wherever both plots have a value.
+   */
+  where?: string;
+  /**
+   * Shaded across the bars where one of its plots has no value, straight
+   * from the last bar that has both to the next one that does, in that
+   * bar's colour; default false: it breaks there. From a view inside a
+   * gap, the bar it starts on and the one it ends on are looked for
+   * 100,000 bars each way.
+   */
+  acrossGaps?: boolean;
 }
 
 /** The value scale of an indicator's pane. */

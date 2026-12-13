@@ -129,8 +129,9 @@ run.output.plots[0].values`}</code></pre>
   <li><code>fill(plotA, plotB, {'{'} color {'}'})</code> 为两条线之间着色；<code>.set(color)</code> 为某根K线的那一段着色。</li>
   <li><code>bgcolor()</code> 为K线背后的窗格着色，位于K线和水平线之后。</li>
   <li><code>plot(title, {'{'} kind: 'area' {'}'})</code> 为线下方直到零的区域着色。</li>
-  <li><code>barcolor()</code> 为K线的蜡烛着色，适用于绘制在价格上的脚本，以及蜡烛图或 OHLC 柱状图。</li>
-  <li><code>hline(70, {'{'} color: '#ef4444', lineStyle: 'solid' {'}'})</code> 以自己的颜色和线型绘制一条水平线；不指定时它是淡色的虚线。</li>
+  <li><code>shape(title, {'{'} text: 'Buy' {'}'})</code> 在每个标记旁写上文字；<code>shape: 'labelUp'</code> 和 <code>'labelDown'</code> 是把文字装在里面的气泡。<code>.set(true, color)</code> 为某根K线的标记指定它自己的颜色。<code>size: 16</code> 把每个标记画成 16 px 宽（2 到 40），直到查看者自行设定大小；不设置时，标记的宽度取K线所允许的最大值。</li>
+  <li><code>barcolor()</code> 为K线的蜡烛着色，适用于绘制在价格上的脚本，以及蜡烛图或 OHLC 柱状图。<code>barcolor({'{'} offset: -2 {'}'})</code> 为设置颜色的那根K线往回数第二根的K线着色（最后一根K线之后的位置没有蜡烛，不会被着色），<code>last: 20</code> 则只画出最后 20 根K线所设置的颜色。</li>
+  <li><code>hline(70, {'{'} color: '#ef4444', lineStyle: 'solid', width: 2 {'}'})</code> 以自己的颜色、线型和宽度（1 到 10 px）绘制一条水平线；不指定时它是淡色的虚线，宽一个像素。</li>
 </ul>
 <pre><code>{`setup({ plot, fill, bgcolor, hline }) {
   const rsi = ta.rsi(14)
@@ -173,6 +174,85 @@ run.output.plots[0].values`}</code></pre>
   const crossed = alertCondition('Fast crosses up', { message: 'EMA 9 crossed above EMA 21' })
   return (bar) => { crossed.set(cross(fast(bar.close), slow(bar.close))) }
 }`}</code></pre>
+<p>
+  在 <code>setup</code> 中，<code>alert({'{'} title, frequency {'}'})</code> 是脚本自己发出的提醒，每次的文字都由脚本自己给出：
+  在K线上调用 <code>.send(message)</code>。它每根K线发送一次，即该K线第一次要求发送时（<code>frequency: 'bar'</code>，未设置时如此），
+  或者只在K线收盘时发送（<code>'close'</code>），或者在每个要求发送的 tick 上发送（<code>'all'</code>）。已加载的K线不发送任何提醒：
+  提醒属于在它们之后到来的 tick，或在它们之后到来或收盘的K线。不依赖图表的运行在 <code>run.alerts</code> 中给出这些提醒：
+  它最近一次 <code>tick</code>、<code>next</code> 或 <code>update</code> 发出的内容，每条都带有它的K线、时间、消息和标题。
+</p>
+<p>
+  在图表上，发出提醒的K线运行完之后，每条提醒都通过 <code>indicatorAlert</code> 事件给出，来自 worker 的也一样，
+  <code>ChartWidget</code> 会用一条提示显示它（提醒声音或通知开启时，还会播放声音或发送通知）。图表的 <code>alerts</code>
+  功能关闭时、回放期间，以及在K线并非市场原始K线的图表类型（如 Renko）上，图表不给出任何提醒。脚本被重新计算（换了主题、改了输入）时，
+  每根K线一次的提醒不会为实时K线发送两次。许多K线同时到来时（重连、回填历史数据），只有最后两根给出它们的提醒；
+  图表在其上重新计算脚本的 tick（例如随脚本读取的另一个品种的新K线一起到来的 tick）不发送任何提醒。
+  同时给出多条提醒时，提示显示最后一条，前三条会播放声音或发送通知。
+</p>
+<pre><code>{`chart.on('indicatorAlert', ({ payload }) => {
+  // { instanceId, id, name, time, message, title?, symbol?, timeframe? }
+  notify(payload.name + ': ' + payload.message)
+})`}</code></pre>
+<pre><code>{`// On a server: the script that draws on the chart, following a feed.
+const rsiAlert = defineScript({
+  id: 'rsiAlert',
+  name: 'RSI alert',
+  inputs: { length: { default: 14, kind: 'int', min: 1 } },
+  setup({ inputs, plot, alert }) {
+    const rsi = ta.rsi(inputs.length)
+    const line = plot('RSI')
+    const over = alert({ title: 'Overbought', frequency: 'close' })
+    return (bar) => {
+      const value = line.set(rsi(bar.close))
+      if (value > 70) over.send('RSI closed at ' + value.toFixed(1))
+    }
+  },
+})
+
+const run = new ScriptRun(rsiAlert, { length: 14 }, { interval: '5m' })
+run.load(history)
+feed.on('bar', async (bar) => {
+  run.update(bar)   // a tick of the live bar, or a new bar
+  for (const alert of run.alerts) await post(webhook, alert)
+})`}</code></pre>
+
+<h2>日志</h2>
+<p>
+  <code>setup</code> 中的 <code>log</code> 为编写脚本的人写下日志行：<code>log.info(message)</code>、
+  <code>log.warning(message)</code> 和 <code>log.error(message)</code>，可以在K线上调用，也可以在 setup 本身中调用。
+  运行按每根K线最后一次运行所写的内容保留它的日志行：实时K线在每个 tick 重新运行，这时写下的内容会取代上一个 tick 写下的内容，
+  因此同一行不会每个 tick 多出一条。已加载的K线也会写下它们的日志行，抛出异常的K线会保留它在此之前写下的内容。
+  一次运行保留最新的 1,000 行，每行在 4,096 个字符处截断。日志不会被绘制出来。
+</p>
+<p>
+  在 <code>run.logs</code> 中读取它们，每条为 <code>{'{'} bar, time, level, message {'}'}</code>，最旧的在前；
+  setup 中写下的行带有 <code>bar: -1</code>（<code>SETUP_BAR</code>），没有时间。在图表上，它们位于指标的输出中，
+  与它的错误放在一起，即 <code>meta.logs</code>，来自 worker 的也一样：在图表绘制完成后或某个 tick 之后读取它们，
+  并在编写脚本的地方显示出来。
+</p>
+<pre><code>{`const crosses = defineScript({
+  id: 'crosses',
+  name: 'Crosses',
+  overlay: true,
+  inputs: { fast: { default: 9, kind: 'int', min: 1 }, slow: { default: 21, kind: 'int', min: 1 } },
+  setup({ inputs, plot, state, log }) {
+    if (inputs.fast >= inputs.slow) log.warning('fast is not shorter than slow')
+    const fast = ta.ema(inputs.fast)
+    const slow = ta.ema(inputs.slow)
+    const line = plot('Fast')
+    const above = state.var(false)
+    return (bar) => {
+      const f = line.set(fast(bar.close))
+      const s = slow(bar.close)
+      if (f > s !== above.value) log.info((f > s ? 'up' : 'down') + ' at ' + bar.close)
+      above.value = f > s
+    }
+  },
+})
+
+const id = chart.addIndicator('crosses')
+const lines = chart.getIndicatorOutput(id)?.meta?.logs ?? []
+// [{ bar: 212, time: 1767262800000, level: 'info', message: 'up at 101.4' }, …]`}</code></pre>
 
 <h2>更高周期</h2>
 <p>

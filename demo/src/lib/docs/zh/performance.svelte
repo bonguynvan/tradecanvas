@@ -26,7 +26,7 @@
 
 <h2>实时 tick：增量计算指标</h2>
 <p>
-  一次 tick 只会改变正在形成的K线，因此自带 <code>update()</code> 的指标只需重新计算这一根K线：ATR, Bollinger Bands, Chande Kroll Stop, DEMA, EMA, Envelope, KAMA, MACD, MA Cross, McGinley Dynamic, OBV, RSI, SMA, SMMA, Stochastic, Ulcer Index, Volume Oscillator, VWMA, WMA。另有 31 个指标基于 <code>PointwiseIndicator</code>，同样从最后一根K线继续计算；读取其他指标线的指标也会继续计算。当指标记住的K线不再一致时，会回退为完整重算。BB + EMA + RSI + MACD 的数据如下：
+  一次 tick 只会改变正在形成的K线，因此自带 <code>update()</code> 的指标只需重新计算这一根K线：ATR, Bollinger Bands, Chande Kroll Stop, DEMA, EMA, Envelope, KAMA, MACD, MA Cross, McGinley Dynamic, OBV, RSI, SMA, SMMA, Stochastic, Ulcer Index, Volume Oscillator, VWMA, WMA。另有 31 个指标基于 <code>PointwiseIndicator</code>，同样从最后一根K线继续计算。另有 33 个指标由某根K线之前固定数量的K线算出（最高价、总和、简单或加权平均：Donchian Channel、CCI、Williams %R、Aroon、Hull MA、Know Sure Thing、各组移动平均线和均线带等），tick 到来时只计算序列的末尾：在 100,000 根K线上为 0.002 到 0.025 ms，而把每根K线都重算一遍需要 2 到 35 ms。另有 20 个指标把一个总和或平均值从一根K线带到下一根（Accumulation/Distribution、Anchored VWAP 和 Session VWAP、Keltner Channel、Parabolic SAR、Supertrend、Triple EMA、TRIX、True Strength Index、Volume Delta 等）：它们各自保留最后一根K线之前的状态，tick 到来时重新处理这根K线，结果连最后一位数字都相同。另有 21 个带着平滑平均值或某条线最近若干个值的指标也是如此（ADX、Alligator、Connors RSI、Fisher Transform、Guppy、Klinger、Schaff Trend Cycle、Stochastic RSI 等），Ichimoku Cloud 则只计算序列的末尾：在 100,000 根K线上每个 tick 为 0.001 到 0.005 ms，而把每根K线都重算一遍需要 1 到 40 ms。ZigZag 从最后一根K线之前的波段状态出发重新处理这根K线，Volume Profile 把它加到之前K线的各行上，除非这个 tick 改变了划分各行所依据的最高价或最低价。读取其他指标线的指标也会继续计算。当指标记住的K线不再一致时，会回退为完整重算。BB + EMA + RSI + MACD 的数据如下：
 </p>
 <table>
   <thead><tr><th>历史数据</th><th>完整重算</th><th>增量 <code>update()</code></th></tr></thead>
