@@ -235,7 +235,7 @@ calculate(data, config, context) {
     모양(<code>shape</code>: <code>'dot'</code>, <code>'triangleUp'</code>, <code>'arrowUp'</code>, <code>'cross'</code>,
     <code>'labelUp'</code>…)을 그 값의 위치나, 패널의 맨 위나 맨 아래, 또는 가격 패널에서는 봉의 위나 아래
     (<code>position</code>)에 그리며, <code>text</code>를 그 옆에, 레이블이면 그 안에 쓰고(<code>textColor</code>),
-    사용자가 직접 크기를 정하기 전까지 각각 <code>size</code> px 너비로(2에서 40까지) 그립니다. 또는
+    사용자가 직접 크기를 정하기 전까지 각각 <code>size</code> px 너비로(2에서 40까지) 그립니다. <code>char: 'B'</code>를 주면 도형 대신 그 글자를 그립니다(이때 <code>size</code>는 글자의 높이입니다). 또는
     <code>'background'</code>로, 값이 있는 봉마다 그 뒤로 패널 높이 전체를 봉과 레벨 뒤에 플롯의
     <code>opacity</code>(따로 정하지 않으면 0.1)로 칠합니다. <code>'area'</code>는 선 아래에서 0까지의 공간을 칠한
     선입니다. <code>'barColor'</code>는 값이 있는 봉에서 가격 봉을 플롯의 색으로 칠하며, 캔들과 OHLC 봉 위, 모든 선
@@ -278,7 +278,10 @@ calculate(data, config, context) {
     <code>{'{'} kind: 'table', position: 'top-right', columns, rows, cells {'}'}</code>는 봉 위, 패널의 정해진 자리에
     놓이며, 범례와 다른 지표의 표를 피합니다. 가격 패널에서는 레이블도 범례를 피합니다: 범례 뒤에 놓이게 되면
     레이블은 점의 반대쪽으로, 그래도 안 되면 점 옆으로 갑니다. 점 자체가 범례 뒤에 있으면 레이블은 그 점의 봉에서
-    범례 아래로 가고 가리키는 꼬리가 없습니다: 그곳에서는 레이블의 높이가 그 값이 아니기 때문입니다. 이것들은 사용자의 그림이 아닙니다: 선택하거나
+    범례 아래로 가고 가리키는 꼬리가 없습니다: 그곳에서는 레이블의 높이가 그 값이 아니기 때문입니다.
+    레이블과 셀의 글자는 <code>font: 'monospace'</code>, <code>bold</code>, <code>italic</code>을 받고, 박스의 글자는
+    <code>textFont</code>, <code>textBold</code>, <code>textItalic</code>을 받으며, <code>textWrap: true</code>인 박스는
+    글자를 자기 너비를 넘지 않는 줄로 나눕니다. 이것들은 사용자의 그림이 아닙니다: 선택하거나
     옮기거나 저장할 수 없고, 지표와 함께 보이고 숨겨집니다.</li>
   <li><strong>알림을 받을 시점</strong>: <code>alertConditions</code>는 조건(교차, 신호)이 성립하는 봉에서 1이고
     나머지 봉에서 0인 출력 필드를 가리키며, 각각 <code>title</code>과 <code>message</code>가 있습니다. 위젯의 알림

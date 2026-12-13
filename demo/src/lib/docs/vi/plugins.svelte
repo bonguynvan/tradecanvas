@@ -236,7 +236,7 @@ calculate(data, config, context) {
     (<code>shape</code>: <code>'dot'</code>, <code>'triangleUp'</code>, <code>'arrowUp'</code>, <code>'cross'</code>,
     <code>'labelUp'</code>…) trên các nến mà trường
     có giá trị, đặt tại giá trị đó, ở đỉnh hoặc đáy của pane, hoặc, trên pane giá, phía trên hay phía dưới nến
-    (<code>position</code>), kèm <code>text</code> của nó bên cạnh hoặc, với một label, bên trong (<code>textColor</code>), mỗi hình rộng <code>size</code> px (2 đến 40) cho đến khi người xem tự đặt kích thước riêng, hoặc <code>'background'</code>, toàn bộ chiều cao của pane phía sau mỗi nến có giá trị, vẽ
+    (<code>position</code>), kèm <code>text</code> của nó bên cạnh hoặc, với một label, bên trong (<code>textColor</code>), mỗi hình rộng <code>size</code> px (2 đến 40) cho đến khi người xem tự đặt kích thước riêng, một ký tự thay cho hình với <code>char: 'B'</code> (khi đó <code>size</code> là chiều cao của nó), hoặc <code>'background'</code>, toàn bộ chiều cao của pane phía sau mỗi nến có giá trị, vẽ
     phía sau các nến và các mức, với <code>opacity</code> của plot (0,1 nếu không đặt), <code>'area'</code>, một đường có
     vùng bên dưới được tô xuống đến mức 0, hoặc <code>'barColor'</code>, các nến giá được tô bằng màu của nó ở những nến
     mà nó có giá trị, trên biểu đồ nến và bar OHLC và nằm dưới mọi đường (loại biểu đồ khác, thang bên trái, pane
@@ -277,7 +277,10 @@ calculate(data, config, context) {
     <code>{'{'} kind: 'table', position: 'top-right', columns, rows, cells {'}'}</code>, đứng ở một vị trí của pane
     phía trên các nến, tránh legend và bảng của các chỉ báo khác. Trên pane giá, nhãn cũng tránh
     legend: nếu nằm sau legend, nhãn chuyển sang phía bên kia của điểm, nếu không được thì sang bên cạnh. Khi chính điểm đó nằm sau
-    legend, nhãn nằm dưới legend tại nến của điểm, không có mũi chỉ: ở đó chiều cao của nó không phải giá trị của nó. Chúng không phải hình vẽ của người xem: không gì chọn,
+    legend, nhãn nằm dưới legend tại nến của điểm, không có mũi chỉ: ở đó chiều cao của nó không phải giá trị của nó.
+    Chữ của một nhãn và của một ô nhận <code>font: 'monospace'</code>, <code>bold</code> và <code>italic</code>, chữ của một
+    hộp nhận <code>textFont</code>, <code>textBold</code> và <code>textItalic</code>, và một hộp có
+    <code>textWrap: true</code> ngắt chữ của nó thành các dòng không rộng hơn chính nó. Chúng không phải hình vẽ của người xem: không gì chọn,
     di chuyển hay lưu chúng, và chúng hiện và ẩn cùng chỉ báo.</li>
   <li><strong>Thời điểm cần được báo</strong>: <code>alertConditions</code> nêu tên các trường output bằng 1 ở các nến
     mà một điều kiện thoả (một lần cắt, một tín hiệu) và bằng 0 ở các nến khác, mỗi trường kèm một <code>title</code> và một

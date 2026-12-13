@@ -147,7 +147,7 @@ run.output.plots[0].values`}</code></pre>
   <li><code>plot(title, {'{'} kind: 'dots', join: true {'}'})</code>는 점들을 잇는 선도 그리며, 값이 없는 봉에서는 선이 끊깁니다.</li>
   <li><code>plot(title, {'{'} trackPrice: true {'}'})</code>는 플롯의 마지막 값 위치에 패널을 가로지르는 점선을 그 지점의 색으로 그립니다.</li>
   <li><code>plot(title, {'{'} offset: 26 {'}'})</code>는 플롯을 값을 설정한 봉에서 26개 봉 이후에 그리며, 마지막 봉 이후에도 그립니다(<code>-26</code>: 이전으로. 어느 쪽이든 최대 500). 그러면 어떤 봉에서의 플롯 값은 그 봉에 그려진 값입니다. <code>last: 20</code>은 마지막 20개 봉이 설정한 것만 그립니다. <code>shape</code>와 <code>bgcolor</code>도 둘 다 받습니다.</li>
-  <li><code>shape(title, {'{'} text: 'Buy' {'}'})</code>는 각 표시 옆에 글자를 씁니다. <code>shape: 'labelUp'</code>과 <code>'labelDown'</code>은 그 글자를 담는 말풍선입니다. <code>.set(true, color)</code>는 한 봉의 표시에 따로 색을 줍니다. <code>size: 16</code>은 사용자가 직접 크기를 정하기 전까지 각 표시를 16 px 너비로(2에서 40까지) 그립니다. 없으면 표시의 너비는 봉이 허용하는 만큼입니다.</li>
+  <li><code>shape(title, {'{'} text: 'Buy' {'}'})</code>는 각 표시 옆에 글자를 씁니다. <code>shape: 'labelUp'</code>과 <code>'labelDown'</code>은 그 글자를 담는 말풍선입니다. <code>.set(true, color)</code>는 한 봉의 표시에 따로 색을 줍니다. <code>size: 16</code>은 사용자가 직접 크기를 정하기 전까지 각 표시를 16 px 너비로(2에서 40까지) 그립니다. 없으면 표시의 너비는 봉이 허용하는 만큼입니다. <code>char: 'B'</code>는 도형 대신 그 글자를 각 표시로 그리며, 표시의 색으로, <code>size</code> px 높이로(없으면 차트 글자와 같은 높이로) 그립니다. 표시의 글자는 그 바깥에 씁니다. 사용자가 다른 도형을 고르면 그 도형이 그려집니다.</li>
   <li><code>barcolor()</code>는 가격 위에 그리는 스크립트에서, 캔들이나 OHLC 봉 차트의 봉을 칠합니다. <code>barcolor({'{'} offset: -2 {'}'})</code>는 칠하라고 한 봉에서 두 봉 이전의 봉을 칠하고(마지막 봉 이후의 봉은 캔들이 없으므로 칠하지 않습니다), <code>last: 20</code>은 마지막 20개 봉이 칠하라고 한 것만 칠합니다.</li>
   <li><code>candles(title)</code>는 스크립트 자체의 캔들을 그립니다: 봉마다 <code>.set(open, high, low, close, color)</code>를 호출합니다(패널에 그리는 하이킨아시, 스프레드의 캔들). 넷 중 하나라도 숫자가 아닌 봉에는 캔들이 없습니다. 패널은 고가와 저가에 맞춰지고, 값은 종가입니다. 플롯처럼 <code>offset</code>과 <code>last</code>를 받습니다.</li>
   <li><code>hline(70, {'{'} color: '#ef4444', lineStyle: 'solid', width: 2 {'}'})</code>는 자체 색, 선 종류, 두께(1에서 10 px까지)로 레벨을 그립니다. 없으면 흐린 점선이고 두께는 1픽셀입니다.</li>
@@ -181,11 +181,22 @@ run.output.plots[0].values`}</code></pre>
   밝히지 않은 것은 그대로 유지합니다) <code>clear()</code>가 셀을 비웁니다. 표는 범례를 피하고, 가격 패널의 레이블도
   마찬가지입니다: 레이블은 점의 반대쪽이나, 점 옆이나, 범례 아래로 갑니다.
 </p>
+<p>
+  레이블과 셀의 글자는 차트의 글꼴로 쓰입니다. <code>font: 'monospace'</code>라고 하면 고정폭이 되어 숫자가 줄마다
+  나란히 맞고, <code>bold</code>나 <code>italic</code>이라고 하면 굵게 또는 기울여 씁니다. 박스의 글자도 같으며
+  <code>textFont</code>, <code>textBold</code>, <code>textItalic</code>을 씁니다. <code>textWrap: true</code>인 박스는 글자를
+  자기 너비를 넘지 않는 줄로, 빈칸에서 나누고(박스보다 넓은 단어는 글자에서), 확대·축소로 박스가 넓어지거나 좁아지면
+  다시 나눕니다.
+</p>
 <pre><code>{`setup({ drawings }) {
   const draw = drawings({ maxLabels: 20 })
   return (bar) => {
     if (bar.close > bar.open * 1.02) {
-      draw.label({ at: { bar: bar.index, value: bar.high }, text: '+2%' })
+      draw.label({ at: { bar: bar.index, value: bar.high }, text: '+2%', bold: true })
+      draw.box({
+        from: { bar: bar.index - 5, value: bar.high }, to: { bar: bar.index, value: bar.low },
+        text: 'Up 2% on the bar', textWrap: true, textFont: 'monospace',
+      })
     }
   }
 }`}</code></pre>

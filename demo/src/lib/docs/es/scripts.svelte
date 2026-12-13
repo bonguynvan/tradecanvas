@@ -148,7 +148,7 @@ run.output.plots[0].values`}</code></pre>
   <li><code>plot(title, {'{'} kind: 'dots', join: true {'}'})</code> dibuja además una línea que une los puntos, cortada donde una barra no tiene valor.</li>
   <li><code>plot(title, {'{'} trackPrice: true {'}'})</code> dibuja una línea punteada a lo ancho del panel en el último valor del plot, en el color que tiene ahí.</li>
   <li><code>plot(title, {'{'} offset: 26 {'}'})</code> dibuja un plot 26 barras más adelante de las barras en las que se fija, también más allá de la última barra (<code>-26</code>: hacia atrás; 500 como máximo en cada sentido). Su valor en una barra es entonces el que se dibuja ahí. <code>last: 20</code> dibuja solo lo que fijan las últimas 20 barras. <code>shape</code> y <code>bgcolor</code> aceptan los dos.</li>
-  <li><code>shape(title, {'{'} text: 'Buy' {'}'})</code> escribe palabras junto a cada marca; <code>shape: 'labelUp'</code> y <code>'labelDown'</code> son burbujas que las contienen. <code>.set(true, color)</code> da a la marca de una barra su propio color. <code>size: 16</code> dibuja cada marca con 16 px de ancho (de 2 a 40), hasta que el usuario fija un tamaño propio; sin él, una marca es tan ancha como permiten las barras.</li>
+  <li><code>shape(title, {'{'} text: 'Buy' {'}'})</code> escribe palabras junto a cada marca; <code>shape: 'labelUp'</code> y <code>'labelDown'</code> son burbujas que las contienen. <code>.set(true, color)</code> da a la marca de una barra su propio color. <code>size: 16</code> dibuja cada marca con 16 px de ancho (de 2 a 40), hasta que el usuario fija un tamaño propio; sin él, una marca es tan ancha como permiten las barras. <code>char: 'B'</code> dibuja ese carácter como cada marca en lugar de la forma, en el color de la marca y con <code>size</code> px de alto (tan alto como las palabras del gráfico si no se indica); sus palabras van más allá de él. Si el usuario elige otra forma, se dibuja la forma.</li>
   <li><code>barcolor()</code> pinta la vela de una barra, en un script dibujado sobre los precios, en un gráfico de velas o de barras OHLC. <code>barcolor({'{'} offset: -2 {'}'})</code> pinta la barra que está dos barras antes de la que lo dice (una barra posterior a la última no tiene vela, y no se pinta), y <code>last: 20</code> solo lo que dicen las últimas 20 barras.</li>
   <li><code>candles(title)</code> dibuja velas propias del script: <code>.set(open, high, low, close, color)</code> en cada barra (Heikin-Ashi en un panel, las velas de un spread). Una barra en la que alguno de los cuatro no es un número no tiene vela. Su panel se ajusta a los máximos y los mínimos, y su valor es el cierre. Acepta <code>offset</code> y <code>last</code> como un plot.</li>
   <li><code>hline(70, {'{'} color: '#ef4444', lineStyle: 'solid', width: 2 {'}'})</code> dibuja un nivel con un color, un trazo y un grosor propios (de 1 a 10 px); sin ellos es tenue, discontinuo y de un píxel de grosor.</li>
@@ -183,11 +183,22 @@ run.output.plots[0].values`}</code></pre>
   conserva lo que no se indica) y <code>clear()</code> las vacía. Una tabla se mantiene apartada de la leyenda, y también una etiqueta
   en el panel de precio: pasa al otro lado de su punto, o a su lado, o debajo de la leyenda.
 </p>
+<p>
+  El texto de una etiqueta y el de una celda se escriben con la tipografía del gráfico salvo que indiquen <code>font: 'monospace'</code>, con la que
+  las cifras quedan alineadas de una línea a la siguiente, y en <code>bold</code> o <code>italic</code> cuando lo indican; el de una
+  caja, igual, con <code>textFont</code>, <code>textBold</code> y <code>textItalic</code>. Una caja con
+  <code>textWrap: true</code> parte su texto en líneas no más anchas que ella, por los espacios (una palabra más ancha que la
+  caja, por sus caracteres), y lo vuelve a partir cuando un zoom hace la caja más ancha o más estrecha.
+</p>
 <pre><code>{`setup({ drawings }) {
   const draw = drawings({ maxLabels: 20 })
   return (bar) => {
     if (bar.close > bar.open * 1.02) {
-      draw.label({ at: { bar: bar.index, value: bar.high }, text: '+2%' })
+      draw.label({ at: { bar: bar.index, value: bar.high }, text: '+2%', bold: true })
+      draw.box({
+        from: { bar: bar.index - 5, value: bar.high }, to: { bar: bar.index, value: bar.low },
+        text: 'Up 2% on the bar', textWrap: true, textFont: 'monospace',
+      })
     }
   }
 }`}</code></pre>

@@ -144,7 +144,7 @@ run.output.plots[0].values`}</code></pre>
   <li><code>plot(title, {'{'} kind: 'dots', join: true {'}'})</code> 还会画一条穿过各点的线，在没有值的K线处断开。</li>
   <li><code>plot(title, {'{'} trackPrice: true {'}'})</code> 在这条线的最后一个值处画一条横贯窗格的点线，颜色取它在那里的颜色。</li>
   <li><code>plot(title, {'{'} offset: 26 {'}'})</code> 把线画在设置它的K线往后 26 根的位置，也会画到最后一根K线之后（<code>-26</code>：往回；两个方向最多 500 根）。这时它在某根K线上的值就是画在那里的值。<code>last: 20</code> 只画出最后 20 根K线所设置的内容。<code>shape</code> 和 <code>bgcolor</code> 两者都接受。</li>
-  <li><code>shape(title, {'{'} text: 'Buy' {'}'})</code> 在每个标记旁写上文字；<code>shape: 'labelUp'</code> 和 <code>'labelDown'</code> 是把文字装在里面的气泡。<code>.set(true, color)</code> 为某根K线的标记指定它自己的颜色。<code>size: 16</code> 把每个标记画成 16 px 宽（2 到 40），直到查看者自行设定大小；不设置时，标记的宽度取K线所允许的最大值。</li>
+  <li><code>shape(title, {'{'} text: 'Buy' {'}'})</code> 在每个标记旁写上文字；<code>shape: 'labelUp'</code> 和 <code>'labelDown'</code> 是把文字装在里面的气泡。<code>.set(true, color)</code> 为某根K线的标记指定它自己的颜色。<code>size: 16</code> 把每个标记画成 16 px 宽（2 到 40），直到查看者自行设定大小；不设置时，标记的宽度取K线所允许的最大值。<code>char: 'B'</code> 把这个字符画成每个标记，代替形状，使用标记的颜色，高 <code>size</code> px（不设置时与图表文字一样高）；它的文字写在字符之外。查看者选了别的形状时，画的就是那个形状。</li>
   <li><code>barcolor()</code> 为K线的蜡烛着色，适用于绘制在价格上的脚本，以及蜡烛图或 OHLC 柱状图。<code>barcolor({'{'} offset: -2 {'}'})</code> 为设置颜色的那根K线往回数第二根的K线着色（最后一根K线之后的位置没有蜡烛，不会被着色），<code>last: 20</code> 则只画出最后 20 根K线所设置的颜色。</li>
   <li><code>candles(title)</code> 绘制脚本自己的蜡烛：在每根K线上调用 <code>.set(open, high, low, close, color)</code>（窗格中的 Heikin-Ashi、价差的蜡烛）。四个值中任何一个不是数字的K线没有蜡烛。它的窗格按最高价和最低价来适配，它的数值是收盘价。它和线一样接受 <code>offset</code> 和 <code>last</code>。</li>
   <li><code>hline(70, {'{'} color: '#ef4444', lineStyle: 'solid', width: 2 {'}'})</code> 以自己的颜色、线型和宽度（1 到 10 px）绘制一条水平线；不指定时它是淡色的虚线，宽一个像素。</li>
@@ -179,11 +179,21 @@ run.output.plots[0].values`}</code></pre>
   没有提到的内容保持不变），<code>clear()</code> 清空所有单元格。表格会避开图例，价格窗格上的标签也一样：
   它会移到所在点的另一侧，或移到点的旁边，或移到图例下方。
 </p>
+<p>
+  标签和单元格的文字使用图表的字体，除非写明 <code>font: 'monospace'</code>，这时各行的数字上下对齐；写明
+  <code>bold</code> 或 <code>italic</code> 时为粗体或斜体。方框的文字也一样，使用 <code>textFont</code>、<code>textBold</code>
+  和 <code>textItalic</code>。带有 <code>textWrap: true</code> 的方框会把文字折成不超过自身宽度的若干行，在空格处折行
+  （比方框还宽的词在字符处折行），缩放使方框变宽或变窄时会重新折行。
+</p>
 <pre><code>{`setup({ drawings }) {
   const draw = drawings({ maxLabels: 20 })
   return (bar) => {
     if (bar.close > bar.open * 1.02) {
-      draw.label({ at: { bar: bar.index, value: bar.high }, text: '+2%' })
+      draw.label({ at: { bar: bar.index, value: bar.high }, text: '+2%', bold: true })
+      draw.box({
+        from: { bar: bar.index - 5, value: bar.high }, to: { bar: bar.index, value: bar.low },
+        text: 'Up 2% on the bar', textWrap: true, textFont: 'monospace',
+      })
     }
   }
 }`}</code></pre>
