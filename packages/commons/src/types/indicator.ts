@@ -117,6 +117,15 @@ export interface IndicatorPlot {
   /** Their colour; unset: the chart's text colour, or one that reads on a label's bubble. */
   textColor?: string;
   /**
+   * For `kind: 'markers'`: its words coloured bar by bar, in colours of
+   * their own: an output field that holds, at each bar, the index into the
+   * output's `palette` the words by that bar's mark are written in. A bar
+   * without it, or with no colour at that index, has `textColor`, or what
+   * words have with none. Words given a colour are written by a mark that
+   * is not seen too; words in a colour that is not seen are not written.
+   */
+  textPaletteBy?: string;
+  /**
    * For `kind: 'markers'`: its marks, in CSS pixels across (2 to 40), until
    * the viewer sets a size of their own; unset: as wide as the bars allow,
    * 4 to 8 px. A label with words is as large as its words.

@@ -113,6 +113,8 @@ export interface ShapeOutput extends ShapeDeclaration {
   readonly on: Uint8Array;
   /** Each bar's colour: 0 for the mark's own. */
   readonly colors: BarColors;
+  /** The colour of each bar's words: 0 for the mark's text colour. */
+  readonly textColors: BarColors;
 }
 
 /** A candle a bar: NaN in any of the four where a bar has none. */
@@ -209,6 +211,7 @@ interface ShapeSlot {
   declaration: ShapeDeclaration;
   on: Column<Uint8Array>;
   colors: Column<Uint16Array>;
+  textColors: Column<Uint16Array>;
 }
 
 interface CandleSlot {
@@ -247,6 +250,7 @@ export class Outputs {
       for (const shape of this.shapes) {
         shape.on.set(bar, 0);
         shape.colors.set(bar, 0);
+        shape.textColors.set(bar, 0);
       }
       for (const candle of this.candleSlots) {
         for (const price of candle.prices) price.set(bar, Number.NaN);
@@ -329,12 +333,15 @@ export class Outputs {
       },
       on: flagColumn(),
       colors: colorColumn(),
+      textColors: colorColumn(),
     };
     this.shapes.push(slot);
     return {
-      set: (on, color) => {
+      set: (on, color, textColor) => {
         slot.on.set(this.scope.bar, on ? 1 : 0);
         slot.colors.set(this.scope.bar, on && color !== undefined ? this.colorIndex(color) : 0);
+        // A shape with no words has none to colour: its bars keep no colour for them.
+        slot.textColors.set(this.scope.bar, on && textColor !== undefined && options.text ? this.colorIndex(textColor) : 0);
         return on;
       },
     };
@@ -446,7 +453,7 @@ export class Outputs {
     return {
       length,
       plots: this.plots.map((p) => ({ ...p.declaration, values: p.values.view(length), colors: p.colors.view(length) })),
-      shapes: this.shapes.map((s) => ({ ...s.declaration, on: s.on.view(length), colors: s.colors.view(length) })),
+      shapes: this.shapes.map((s) => ({ ...s.declaration, on: s.on.view(length), colors: s.colors.view(length), textColors: s.textColors.view(length) })),
       candles: this.candleSlots.map(({ declaration, prices: [open, high, low, close], colors }) => ({
         ...declaration, open: open.view(length), high: high.view(length), low: low.view(length), close: close.view(length), colors: colors.view(length),
       })),

@@ -140,6 +140,16 @@ export function colorAtBar(item: BarColoring, style: Pick<ResolvedIndicatorStyle
   return own;
 }
 
+/** The colour a markers plot's words have at a point, by its `textPaletteBy`: none where the bar gives them none; undefined for a plot whose words are not coloured bar by bar. */
+function wordsColorOf(plot: IndicatorPlot, palette: readonly string[] | undefined): ((val: IndicatorValue) => string | undefined) | undefined {
+  const field = plot.textPaletteBy;
+  if (field === undefined || !palette) return undefined;
+  return (val) => {
+    const index = val[field];
+    return isIndex(index, palette.length) ? palette[index] : undefined;
+  };
+}
+
 /** The colour `plot` is drawn in at `val`: the one its `paletteBy` or `colorBy` names, or its down colour on a down bar of a two-tone plot. */
 export function plotColor(plot: IndicatorPlot, style: ResolvedIndicatorStyle, val: IndicatorValue | null, palette?: readonly string[]): string {
   if (isColoredByBar(plot)) return colorAtBar(plot, style, palette, val);
@@ -386,6 +396,7 @@ function drawPlots(
       const labels = kind === 'markers' && drawnAsLabels(plot, style.plots?.[plot.key], viewport);
       const passes = labels ? [{ color: style.colors[plot.color] ?? style.colors[0], take: null }] : plotPasses(plot, style, output.palette, series, from, to);
       const colorOf = (val: IndicatorValue) => plotColor(plot, style, val, output.palette);
+      const inkOf = kind === 'markers' ? wordsColorOf(plot, output.palette) : undefined;
       for (const { color, take } of passes) {
         const every = take ?? EVERY;
         if (kind === 'histogram') drawHistogram(ctx, series, plot.key, from, to, viewport, toY, color, every, baseOf(plot));
@@ -394,7 +405,7 @@ function drawPlots(
           if (plot.join) drawPath(ctx, series, plot.key, from, to, viewport, toY, color, width, false, take, dash, breaks);
           drawDots(ctx, series, plot.key, from, to, viewport, toY, color, every);
         }
-        else if (kind === 'markers') drawMarks({ ctx, output, series, plot, own: style.plots?.[plot.key], from, to, viewport, toY, color, colorOf, take: every, position: markerPosition(plot, pricePane), words });
+        else if (kind === 'markers') drawMarks({ ctx, output, series, plot, own: style.plots?.[plot.key], from, to, viewport, toY, color, colorOf, inkOf, take: every, position: markerPosition(plot, pricePane), words });
         else if (kind === 'barColor') drawBarColors(ctx, series, plot.key, from, to, viewport, color, every, barShape);
         else if (kind === 'candles') {
           if (plot.candle) drawCandles(ctx, series, plot.key, plot.candle, from, to, viewport, toY, color, every);
