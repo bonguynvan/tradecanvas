@@ -1,4 +1,4 @@
-import type { IndicatorChartColors, IndicatorInputSpec, IndicatorMarkerShape, IndicatorSymbol, IndicatorVisibleRange } from '@tradecanvas/commons';
+import type { IndicatorCandleShape, IndicatorChartColors, IndicatorInputSpec, IndicatorMarkerShape, IndicatorSymbol, IndicatorVisibleRange } from '@tradecanvas/commons';
 import type { ScriptArray, ScriptSeries, Var } from './state.js';
 import type { DrawingLimits, ScriptDrawings } from './drawings.js';
 import type { SecurityOptions, SecuritySetup } from './security.js';
@@ -108,6 +108,12 @@ export interface PlotHandle {
 export interface CandleOptions extends ShiftOptions {
   /** Its colour, wick and body alike (`'#rrggbb'`, `'#rrggbbaa'`); unset: the theme's next series colour. */
   color?: string;
+  /**
+   * `'bar'` draws an OHLC bar on each bar in place of a candle: a line from
+   * the low to the high, a tick to its left at the open and one to its
+   * right at the close. Unset: `'candle'`.
+   */
+  shape?: IndicatorCandleShape;
 }
 
 export interface CandleHandle {

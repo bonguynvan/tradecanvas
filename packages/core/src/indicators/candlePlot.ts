@@ -2,7 +2,7 @@ import type { IndicatorCandleFields, IndicatorValue, ViewportState } from '@trad
 import { isDense } from '../charts/denseBars.js';
 import { inDevicePixels } from '../charts/pixelGrid.js';
 import { barIndexToX } from '../viewport/ScaleMapping.js';
-import { paintBars, type PaintedBar } from './barPaint.js';
+import { paintBars, type BarShape, type PaintedBar } from './barPaint.js';
 import { finite } from './values.js';
 
 type Series = readonly (IndicatorValue | null)[];
@@ -18,14 +18,15 @@ export function candleAt(val: IndicatorValue | null | undefined, close: string, 
 }
 
 /**
- * The candles of a plot on bars `from`…`to` that `take` picks, in `color`:
- * in the very rectangles the chart's own candles take, or, zoomed out below
- * a pixel a bar, a line from each one's low to its high.
+ * The candles of a plot on bars `from`…`to` that `take` picks, in `color`,
+ * as candles or as OHLC bars (`shape`): in the very rectangles the chart's
+ * own take, or, zoomed out below a pixel a bar, a line from each one's low
+ * to its high.
  */
 export function drawCandles(
   ctx: CanvasRenderingContext2D, series: Series, close: string, fields: IndicatorCandleFields,
   from: number, to: number, viewport: ViewportState, toY: (v: number) => number, color: string,
-  take: (val: IndicatorValue) => boolean,
+  take: (val: IndicatorValue) => boolean, shape: BarShape = 'candle',
 ): void {
   const picked = (i: number) => {
     const val = series[i];
@@ -41,7 +42,7 @@ export function drawCandles(
     const bar = picked(i);
     if (bar) bars.set(i, bar);
   }
-  paintBars(ctx, (i) => bars.get(i), [...bars.keys()], color, viewport, 'candle');
+  paintBars(ctx, (i) => bars.get(i), [...bars.keys()], color, viewport, shape);
 }
 
 /** Each candle a line from its low to its high, read as it is drawn: zoomed out, a frame may hold a million bars. */

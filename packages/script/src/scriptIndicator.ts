@@ -136,6 +136,7 @@ function drawingOf(declared: ScriptDeclarations): Pick<IndicatorDescriptor, 'plo
     color: colorIndex(candle.color),
     kind: 'candles',
     candle: candleFields(i),
+    ...(candle.shape !== undefined ? { candleShape: candle.shape } : {}),
     paletteBy: colorKey(candleKey(i)),
   }));
   // Drawn behind everything in a pass of their own, so last in the list: the lines keep their places for widths. A bar without a colour has no background.

@@ -10,6 +10,7 @@ import type {
 import { MAX_MARK_CHAR, MAX_MARK_TEXT, isMarkChar } from '../outputs.js';
 
 const PLACEMENTS = ['overlay', 'panel'] as const;
+const CANDLE_SHAPES = ['candle', 'bar'] as const;
 const PLOT_KINDS = ['line', 'histogram', 'dots', 'step', 'markers', 'background', 'area', 'barColor', 'candles'] as const;
 const MARKER_SHAPES = ['dot', 'triangleUp', 'triangleDown', 'arrowUp', 'arrowDown', 'square', 'diamond', 'cross', 'xCross', 'labelUp', 'labelDown'] as const;
 const MARKER_POSITIONS = ['value', 'aboveBar', 'belowBar', 'top', 'bottom'] as const;
@@ -62,7 +63,7 @@ function shape<T>(fields: { [K in keyof T]-?: Read<NonNullable<T[K]>> }, needed:
   };
 }
 
-type ScriptPlot = Pick<IndicatorPlot, 'key' | 'title' | 'color' | 'kind' | 'shape' | 'position' | 'width' | 'paletteBy' | 'opacity' | 'char' | 'text' | 'textColor' | 'size' | 'candle' | 'base' | 'join' | 'trackPrice'>;
+type ScriptPlot = Pick<IndicatorPlot, 'key' | 'title' | 'color' | 'kind' | 'shape' | 'position' | 'width' | 'paletteBy' | 'opacity' | 'char' | 'text' | 'textColor' | 'size' | 'candle' | 'candleShape' | 'base' | 'join' | 'trackPrice'>;
 type ScriptFill = Pick<IndicatorFill, 'between' | 'color' | 'opacity' | 'paletteBy' | 'where' | 'acrossGaps'>;
 type ScriptDescriptor = Pick<
   IndicatorDescriptor,
@@ -72,6 +73,7 @@ type ScriptDescriptor = Pick<
 const plot = shape<ScriptPlot>({
   key: text, title: text, color: place, kind: one(PLOT_KINDS), shape: one(MARKER_SHAPES), position: one(MARKER_POSITIONS), width: number, paletteBy: text, opacity: number, char: glyph, text: words, textColor: text, size: number, base: number, join: flag, trackPrice: flag,
   candle: shape<IndicatorCandleFields>({ open: text, high: text, low: text }, ['open', 'high', 'low']),
+  candleShape: one(CANDLE_SHAPES),
 }, ['key', 'title', 'color']);
 
 const between: Read<readonly [string, string]> = (value, at) => {
