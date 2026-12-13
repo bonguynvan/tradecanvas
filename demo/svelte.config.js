@@ -1,10 +1,11 @@
 import adapter from '@sveltejs/adapter-static';
 import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
+import { wrapPoints } from './src/lib/docs/wrapPoints.js';
 
 const dev = process.env.NODE_ENV !== 'production';
 
 export default {
-  preprocess: vitePreprocess(),
+  preprocess: [wrapPoints(), vitePreprocess()],
   kit: {
     adapter: adapter({
       pages: 'build',
