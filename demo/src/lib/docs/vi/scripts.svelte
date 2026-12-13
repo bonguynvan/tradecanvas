@@ -148,7 +148,7 @@ run.output.plots[0].values`}</code></pre>
   <li><code>plot(title, {'{'} kind: 'dots', join: true {'}'})</code> vẽ thêm một đường đi qua các chấm, đứt ở chỗ bar không có giá trị.</li>
   <li><code>plot(title, {'{'} trackPrice: true {'}'})</code> vẽ một đường chấm ngang qua pane tại giá trị cuối cùng của plot, theo màu plot có tại đó.</li>
   <li><code>plot(title, {'{'} offset: 26 {'}'})</code> vẽ plot ở sau các bar đặt giá trị cho nó 26 bar, kể cả sau bar cuối (<code>-26</code>: ở trước; tối đa 500 mỗi chiều). Giá trị của nó tại một bar khi đó là giá trị được vẽ ở bar đó. <code>last: 20</code> chỉ vẽ những gì 20 bar cuối đặt. <code>shape</code> và <code>bgcolor</code> nhận cả hai tuỳ chọn này.</li>
-  <li><code>shape(title, {'{'} text: 'Buy' {'}'})</code> viết chữ cạnh mỗi dấu đánh dấu; <code>shape: 'labelUp'</code> và <code>'labelDown'</code> là các bong bóng chứa chữ đó. <code>.set(true, color)</code> cho dấu đánh dấu của một bar màu riêng. <code>size: 16</code> vẽ mỗi dấu đánh dấu rộng 16 px (2 đến 40), cho đến khi người xem tự đặt kích thước riêng; nếu không có, dấu đánh dấu rộng hết mức các bar cho phép.</li>
+  <li><code>shape(title, {'{'} text: 'Buy' {'}'})</code> viết chữ cạnh mỗi dấu đánh dấu; <code>shape: 'labelUp'</code> và <code>'labelDown'</code> là các bong bóng chứa chữ đó. <code>.set(true, color)</code> cho dấu đánh dấu của một bar màu riêng. <code>size: 16</code> vẽ mỗi dấu đánh dấu rộng 16 px (2 đến 40), cho đến khi người xem tự đặt kích thước riêng; nếu không có, dấu đánh dấu rộng hết mức các bar cho phép. <code>char: 'B'</code> vẽ ký tự đó làm mỗi dấu đánh dấu thay cho hình, theo màu của dấu, cao <code>size</code> px (không có thì cao bằng chữ của biểu đồ); chữ của nó nằm phía ngoài ký tự. Người xem chọn một hình khác thì được hình đó.</li>
   <li><code>barcolor()</code> tô màu nến của một bar, với script vẽ đè lên giá, trên biểu đồ nến hoặc bar OHLC. <code>barcolor({'{'} offset: -2 {'}'})</code> tô bar đứng trước bar đặt màu hai bar (bar nằm sau bar cuối không có nến, nên không được tô), và <code>last: 20</code> chỉ tô những gì 20 bar cuối đặt.</li>
   <li><code>candles(title)</code> vẽ các nến của riêng script: <code>.set(open, high, low, close, color)</code> trên mỗi bar (Heikin-Ashi trong một pane, nến của một spread). Bar mà một trong bốn giá trị không phải là số thì không có nến. Pane của nó được co giãn vừa theo các giá high và low, và giá trị của nó là giá close. Nó nhận <code>offset</code> và <code>last</code> như một plot.</li>
   <li><code>hline(70, {'{'} color: '#ef4444', lineStyle: 'solid', width: 2 {'}'})</code> vẽ một level với màu, kiểu nét và độ dày riêng (1 đến 10 px); nếu không có, nó mờ, nét đứt và dày một pixel.</li>
@@ -183,11 +183,22 @@ run.output.plots[0].values`}</code></pre>
   giữ những gì không được nêu) và <code>clear()</code> xoá trống các ô. Bảng tránh legend, và nhãn
   trên pane giá cũng vậy: nó chuyển sang phía bên kia của điểm, hoặc sang bên cạnh điểm, hoặc xuống dưới legend.
 </p>
+<p>
+  Chữ của một nhãn và của một ô được viết bằng kiểu chữ của biểu đồ, trừ khi nó ghi <code>font: 'monospace'</code>, khi đó
+  các chữ số thẳng hàng từ dòng này sang dòng khác, và in <code>bold</code> hoặc <code>italic</code> khi nó ghi vậy; chữ của một
+  hộp cũng thế với <code>textFont</code>, <code>textBold</code> và <code>textItalic</code>. Một hộp có
+  <code>textWrap: true</code> ngắt chữ của nó thành các dòng không rộng hơn chính nó, tại các khoảng trắng (một từ rộng hơn
+  hộp thì ngắt tại các ký tự), và ngắt lại khi thu phóng làm hộp rộng ra hay hẹp lại.
+</p>
 <pre><code>{`setup({ drawings }) {
   const draw = drawings({ maxLabels: 20 })
   return (bar) => {
     if (bar.close > bar.open * 1.02) {
-      draw.label({ at: { bar: bar.index, value: bar.high }, text: '+2%' })
+      draw.label({ at: { bar: bar.index, value: bar.high }, text: '+2%', bold: true })
+      draw.box({
+        from: { bar: bar.index - 5, value: bar.high }, to: { bar: bar.index, value: bar.low },
+        text: 'Up 2% on the bar', textWrap: true, textFont: 'monospace',
+      })
     }
   }
 }`}</code></pre>

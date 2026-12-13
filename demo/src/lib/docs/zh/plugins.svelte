@@ -229,7 +229,7 @@ calculate(data, config, context) {
     <code>'histogram'</code>、<code>'dots'</code>（以点绘制的线）、<code>'markers'</code>：在该字段有值的K线上画一个形状
     （<code>shape</code>：<code>'dot'</code>、<code>'triangleUp'</code>、<code>'arrowUp'</code>、<code>'cross'</code>、
     <code>'labelUp'</code>…），位于该值处、窗格的顶部或底部，或在主图上位于K线上方或下方
-    （<code>position</code>），旁边带有它的 <code>text</code>，在标签中则写在标签里面（<code>textColor</code>），每个形状宽 <code>size</code> px（2 到 40），直到查看者自行设定大小；或 <code>'background'</code>：每根有值的K线背后窗格的整个高度，画在
+    （<code>position</code>），旁边带有它的 <code>text</code>，在标签中则写在标签里面（<code>textColor</code>），每个形状宽 <code>size</code> px（2 到 40），直到查看者自行设定大小；用 <code>char: 'B'</code> 可以用一个字符代替形状（这时 <code>size</code> 是它的高度）；或 <code>'background'</code>：每根有值的K线背后窗格的整个高度，画在
     K线和水平线之后，使用该线条的 <code>opacity</code>（未设置时为 0.1）；<code>'area'</code>：一条线，
     其下方直到零的区域被着色；或 <code>'barColor'</code>：在它有值的K线上把价格K线涂成它的颜色，
     画在蜡烛和 OHLC 柱之上、每条线之下（其他图表类型、左侧坐标、独立的窗格，
@@ -268,7 +268,10 @@ calculate(data, config, context) {
     <code>{'{'} kind: 'table', position: 'top-right', columns, rows, cells {'}'}</code> 位于窗格的某个位置，
     在K线之上，避开图例和其他指标的表格。在主图上，标签也会避开
     图例：被图例遮住时，标签移到该点的另一侧，否则移到它旁边。点本身被
-    图例遮住时，标签移到图例下方、该点所在的K线处，不带指向尖角：在那里它的高度并不代表它的数值。它们不是查看者的画线：没有任何东西会选中、
+    图例遮住时，标签移到图例下方、该点所在的K线处，不带指向尖角：在那里它的高度并不代表它的数值。
+    标签和单元格的文字可以使用 <code>font: 'monospace'</code>、<code>bold</code> 和 <code>italic</code>，方框的文字使用
+    <code>textFont</code>、<code>textBold</code> 和 <code>textItalic</code>；带有 <code>textWrap: true</code> 的方框会把文字
+    折成不超过自身宽度的若干行。它们不是查看者的画线：没有任何东西会选中、
     移动或保存它们，它们随指标一起显示和隐藏。</li>
   <li><strong>值得提醒的时刻</strong>：<code>alertConditions</code> 指明一些输出字段，它们在条件成立的K线上
     （一次交叉、一个信号）为 1，在其他K线上为 0，每个都带有 <code>title</code> 和

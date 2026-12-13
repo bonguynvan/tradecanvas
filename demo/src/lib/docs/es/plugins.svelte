@@ -237,7 +237,7 @@ calculate(data, config, context) {
     (<code>shape</code>: <code>'dot'</code>, <code>'triangleUp'</code>, <code>'arrowUp'</code>, <code>'cross'</code>,
     <code>'labelUp'</code>…) en las barras donde el campo
     tiene valor, en él, arriba o abajo del panel o, en el panel de precio, encima o debajo de la barra
-    (<code>position</code>), con su <code>text</code> al lado o, en una etiqueta, dentro de ella (<code>textColor</code>), cada una de <code>size</code> px de ancho (de 2 a 40) hasta que el usuario fija un tamaño propio, o <code>'background'</code>, toda la altura del panel detrás de cada barra con valor, dibujada
+    (<code>position</code>), con su <code>text</code> al lado o, en una etiqueta, dentro de ella (<code>textColor</code>), cada una de <code>size</code> px de ancho (de 2 a 40) hasta que el usuario fija un tamaño propio, un carácter en lugar de la forma con <code>char: 'B'</code> (<code>size</code> es entonces su altura), o <code>'background'</code>, toda la altura del panel detrás de cada barra con valor, dibujada
     detrás de las barras y los niveles, con la <code>opacity</code> del plot (0,1 salvo que se fije), <code>'area'</code>, una línea con
     el espacio hasta el cero sombreado bajo ella, o <code>'barColor'</code>, las barras de precio pintadas en su color en las barras
     en las que tiene valor, sobre velas y barras OHLC y bajo todas las líneas (otro tipo de gráfico, la escala izquierda, un panel
@@ -278,7 +278,10 @@ calculate(data, config, context) {
     <code>{'{'} kind: 'table', position: 'top-right', columns, rows, cells {'}'}</code>, se sitúa en un lugar del panel
     sobre las barras, apartada de la leyenda y de las tablas de otros indicadores. En el panel de precio una etiqueta también se mantiene apartada de la
     leyenda: si queda detrás de ella, la etiqueta pasa al otro lado del punto o, si no, a su lado. Con el propio punto detrás de la
-    leyenda, la etiqueta va debajo de la leyenda en la barra del punto, sin su punta: ahí su altura no es su valor. No son los dibujos del usuario: nada los selecciona,
+    leyenda, la etiqueta va debajo de la leyenda en la barra del punto, sin su punta: ahí su altura no es su valor.
+    El texto de una etiqueta y el de una celda admiten <code>font: 'monospace'</code>, <code>bold</code> e <code>italic</code>, el de una
+    caja <code>textFont</code>, <code>textBold</code> y <code>textItalic</code>, y una caja con
+    <code>textWrap: true</code> parte su texto en líneas no más anchas que ella. No son los dibujos del usuario: nada los selecciona,
     los mueve ni los guarda, y se muestran y se ocultan con el indicador.</li>
   <li><strong>Momentos de los que avisar</strong>: <code>alertConditions</code> nombra campos de la salida que valen 1 en las barras
     en las que se cumple una condición (un cruce, una señal) y 0 en las demás, cada uno con un <code>title</code> y un

@@ -237,7 +237,7 @@ calculate(data, config, context) {
     値があるバーに図形（<code>shape</code>：<code>'dot'</code>、<code>'triangleUp'</code>、<code>'arrowUp'</code>、<code>'cross'</code>、
     <code>'labelUp'</code>…）を描き、その値の位置、ペインの上端か下端、または価格ペインではバーの上か下（<code>position</code>）に
     置きます。<code>text</code> は図形のそばに、ラベルではその中に書かれます（<code>textColor</code>）。図形はそれぞれ幅 <code>size</code> px（2〜40）で、
-    閲覧者が独自のサイズを設定するまでこの値が使われます。<code>'background'</code> は、値があるバーごとに、その背後でペインの高さ全体を塗ります。
+    閲覧者が独自のサイズを設定するまでこの値が使われます。<code>char: 'B'</code> を指定すると、図形の代わりにその文字が描かれます（このとき <code>size</code> は文字の高さです）。<code>'background'</code> は、値があるバーごとに、その背後でペインの高さ全体を塗ります。
     バーとレベルの後ろに、プロットの <code>opacity</code>（指定しなければ 0.1）で描かれます。<code>'area'</code> は線で、
     その下から 0 までが塗られます。<code>'barColor'</code> は、値があるバーで、価格のバーをその色で塗ります。ローソク足と OHLC バーの上、
     すべての線の下に描かれます（別のチャートタイプ、左のスケール、独自のペイン、バー 1 本が 1 ピクセル未満になるズームでは、
@@ -278,7 +278,10 @@ calculate(data, config, context) {
     <code>{'{'} kind: 'table', position: 'top-right', columns, rows, cells {'}'}</code> は、バーの上、ペインの決まった場所に
     置かれ、凡例と他のインジケーターのテーブルを避けます。価格ペインでは、ラベルも凡例を
     避けます：凡例の後ろになるラベルは点の反対側へ、それができなければ点の横へ移ります。点そのものが凡例の後ろにあるときは、
-    ラベルは凡例の下、その点のバーの位置に、点を指す先端なしで置かれます：そこでは、ラベルの高さは値を表しません。これらは閲覧者の描画ではありません：選択も
+    ラベルは凡例の下、その点のバーの位置に、点を指す先端なしで置かれます：そこでは、ラベルの高さは値を表しません。
+    ラベルとセルの文字には <code>font: 'monospace'</code>、<code>bold</code>、<code>italic</code> を、ボックスの文字には
+    <code>textFont</code>、<code>textBold</code>、<code>textItalic</code> を指定できます。<code>textWrap: true</code> のボックスは、
+    文字を自分の幅を超えない行に折り返します。これらは閲覧者の描画ではありません：選択も
     移動も保存もされず、インジケーターと一緒に表示・非表示になります。</li>
   <li><strong>知らせてほしい瞬間</strong>：<code>alertConditions</code> は、条件（クロス、シグナル）が成り立つバーで 1、
     それ以外のバーで 0 になる出力フィールドを指定し、それぞれに <code>title</code> と

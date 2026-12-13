@@ -145,7 +145,7 @@ run.output.plots[0].values`}</code></pre>
   <li><code>plot(title, {'{'} kind: 'dots', join: true {'}'})</code> は、点を通る線も描きます。線は値のないバーで途切れます。</li>
   <li><code>plot(title, {'{'} trackPrice: true {'}'})</code> は、プロットの最後の値の位置に、そこでの色で、ペインを横切る点線を描きます。</li>
   <li><code>plot(title, {'{'} offset: 26 {'}'})</code> は、プロットを、値を設定したバーから 26 本先に描きます。最後のバーより先にも描かれます（<code>-26</code> なら前へ。どちらの向きも最大 500）。このとき、あるバーでのプロットの値は、そこに描かれている値です。<code>last: 20</code> は最後の 20 本のバーが設定した分だけを描きます。<code>shape</code> と <code>bgcolor</code> もこの 2 つを受け取ります。</li>
-  <li><code>shape(title, {'{'} text: 'Buy' {'}'})</code> は各印のそばに文字を書きます。<code>shape: 'labelUp'</code> と <code>'labelDown'</code> は文字を中に入れる吹き出しです。<code>.set(true, color)</code> はバーの印に独自の色を付けます。<code>size: 16</code> は各印を幅 16 px（2〜40）で描き、閲覧者が独自のサイズを設定するまでこの値が使われます。指定しなければ、印はバーの間隔に収まる幅になります。</li>
+  <li><code>shape(title, {'{'} text: 'Buy' {'}'})</code> は各印のそばに文字を書きます。<code>shape: 'labelUp'</code> と <code>'labelDown'</code> は文字を中に入れる吹き出しです。<code>.set(true, color)</code> はバーの印に独自の色を付けます。<code>size: 16</code> は各印を幅 16 px（2〜40）で描き、閲覧者が独自のサイズを設定するまでこの値が使われます。指定しなければ、印はバーの間隔に収まる幅になります。<code>char: 'B'</code> は、図形の代わりにその文字を各印として、印の色で、高さ <code>size</code> px で描きます（指定がなければチャートの文字と同じ高さ）。印の文字はその外側に書かれます。閲覧者が別の図形を選ぶと、その図形が描かれます。</li>
   <li><code>barcolor()</code> は、価格の上に描くスクリプトで、ローソク足または OHLC バーのチャートのバーの色を変えます。<code>barcolor({'{'} offset: -2 {'}'})</code> は、それを設定したバーの 2 本前のバーの色を変え（最後のバーより先のバーにはローソク足がないので、色は付きません）、<code>last: 20</code> は最後の 20 本のバーが設定した分だけ色を変えます。</li>
   <li><code>candles(title)</code> はスクリプト独自のローソク足を描きます：各バーで <code>.set(open, high, low, close, color)</code> を呼びます（ペインに描く平均足、スプレッドのローソク足）。4 つのどれかが数値でないバーにはローソク足がありません。ペインは高値と安値に合わせられ、値は終値です。プロットと同じように <code>offset</code> と <code>last</code> を受け取ります。</li>
   <li><code>hline(70, {'{'} color: '#ef4444', lineStyle: 'solid', width: 2 {'}'})</code> は独自の色、線種、太さ（1〜10 px）でレベルを描きます。指定しなければ薄い破線で、太さは 1 ピクセルです。</li>
@@ -180,11 +180,22 @@ run.output.plots[0].values`}</code></pre>
   指定しなかったものはそのまま残ります）、<code>clear()</code> はセルを空にします。テーブルは凡例を避け、価格ペインのラベルも
   同じです：ラベルは点の反対側か、点の横か、凡例の下に移ります。
 </p>
+<p>
+  ラベルとセルの文字はチャートの書体で書かれます。<code>font: 'monospace'</code> を指定すると等幅になり、数字が行をまたいで
+  縦にそろいます。<code>bold</code> や <code>italic</code> を指定すると太字や斜体になります。ボックスの文字も同じで、
+  <code>textFont</code>、<code>textBold</code>、<code>textItalic</code> を使います。<code>textWrap: true</code> のボックスは、
+  文字を自分の幅を超えない行に、空白の位置で折り返します（ボックスより幅の広い単語は文字の位置で）。ズームでボックスが
+  広くなったり狭くなったりすると、折り返し直します。
+</p>
 <pre><code>{`setup({ drawings }) {
   const draw = drawings({ maxLabels: 20 })
   return (bar) => {
     if (bar.close > bar.open * 1.02) {
-      draw.label({ at: { bar: bar.index, value: bar.high }, text: '+2%' })
+      draw.label({ at: { bar: bar.index, value: bar.high }, text: '+2%', bold: true })
+      draw.box({
+        from: { bar: bar.index - 5, value: bar.high }, to: { bar: bar.index, value: bar.low },
+        text: 'Up 2% on the bar', textWrap: true, textFont: 'monospace',
+      })
     }
   }
 }`}</code></pre>
