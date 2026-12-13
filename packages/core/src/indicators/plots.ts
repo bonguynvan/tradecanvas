@@ -322,7 +322,7 @@ export function renderPlots(
   if (!output.series) return;
   // What is drawn past the last bar is drawn with the bars in view, as one stretch.
   const ahead = aheadInView(output, viewport);
-  drawPlots(ctx, ahead?.output ?? output, ahead?.viewport ?? viewport, style, plots, fills, pricePane, layer, barShape, words);
+  drawPlots(ctx, ahead?.output ?? output, ahead?.viewport ?? viewport, style, plots, fills, pricePane, layer, barShape, words, { output, base: ahead?.base ?? 0 });
   if (layer === undefined || layer === 'front') drawTrackedPrices(ctx, output, viewport, style, plots);
 }
 
@@ -338,6 +338,8 @@ function drawPlots(
   layer: IndicatorLayer | undefined,
   barShape: BarShape | undefined,
   words: MarkWords,
+  /** All the output has, and the place in it of the first bar of `output`: a fill across gaps reaches bars that are not among those drawn. */
+  whole: { output: IndicatorOutput; base: number },
 ): void {
   const series = output.series;
   if (!series) return;
@@ -349,13 +351,20 @@ function drawPlots(
   for (const fill of layer === undefined || layer === 'front' ? fills : []) {
     // A colour see-through of its own stays so, times the fill's strength.
     const shade = (color: string) => fadeBy(color, fill.opacity ?? FILL_OPACITY);
+    const where = fill.where;
+    const shown = where === undefined ? null : (point: Point) => finite(point, where) !== undefined;
+    // Looked for once a fill, not once a colour.
+    const ends = fill.acrossGaps === true ? gapEnds(whole.output, whole.base, fill.between, from, to) : null;
     if (!isColoredByBar(fill)) {
-      drawFill(ctx, series, fill.between, from, to, viewport, toY, shade(colorAtBar(fill, style, undefined, null)), null);
+      drawFill(ctx, series, fill.between, from, to, viewport, toY, shade(colorAtBar(fill, style, undefined, null)), shown, ends);
       continue;
     }
-    const colorAt = (i: number) => colorAtBar(fill, style, output.palette, series[i]);
-    for (const color of colorsIn(from, to, colorAt)) {
-      drawFill(ctx, series, fill.between, from, to, viewport, toY, shade(color), (i) => colorAt(i) === color);
+    const colorOf = (point: Point) => colorAtBar(fill, style, output.palette, point);
+    const colors = colorsIn(from, to, (i) => colorOf(series[i]));
+    // A stretch that leaves the view across a gap takes the colour of the bar it ends on, past the last in view.
+    const beyond = ends?.after ? colorOf(ends.after.point) : null;
+    for (const color of beyond === null || colors.includes(beyond) ? colors : [...colors, beyond]) {
+      drawFill(ctx, series, fill.between, from, to, viewport, toY, shade(color), (point) => colorOf(point) === color && (!shown || shown(point)), ends);
     }
   }
   for (let n = 0; n < plots.length; n++) {
@@ -467,7 +476,7 @@ function drawTrackedPrices(
  * output and a viewport of their own (bars counted from the one before the
  * first in view), when any of it is in view; null otherwise.
  */
-function aheadInView(output: IndicatorOutput, viewport: ViewportState): { output: IndicatorOutput; viewport: ViewportState } | null {
+function aheadInView(output: IndicatorOutput, viewport: ViewportState): { output: IndicatorOutput; viewport: ViewportState; base: number } | null {
   const { series, ahead } = output;
   if (!series || series.length === 0 || !ahead || ahead.length === 0) return null;
   const unit = viewport.barWidth + viewport.barSpacing;
@@ -476,6 +485,7 @@ function aheadInView(output: IndicatorOutput, viewport: ViewportState): { output
   // A stretch into the first bar in view starts on the one before it.
   const base = Math.min(Math.max(0, viewport.visibleRange.from - 1), series.length - 1);
   return {
+    base,
     output: { ...output, series: series.slice(base).concat(ahead.slice(0, last - series.length + 1)), ahead: undefined },
     viewport: {
       ...viewport,
@@ -494,6 +504,8 @@ const BACKGROUND_OPACITY = 0.1;
 const AREA_OPACITY = 0.2;
 
 type Series = readonly (IndicatorValue | null)[];
+/** What a bar holds, or nothing. */
+type Point = IndicatorValue | null | undefined;
 type Take = (val: IndicatorValue) => boolean;
 
 const EVERY: Take = () => true;
@@ -637,18 +649,76 @@ function drawBackground(
   ctx.fill();
 }
 
+/** Whether a bar has a value under both of a fill's fields. */
+function hasBoth(point: Point, between: readonly [string, string]): boolean {
+  return finite(point, between[0]) !== undefined && finite(point, between[1]) !== undefined;
+}
+
 /**
- * The area between two fields, one piece per run of bars that have both.
- * Zoomed out below a pixel per bar, it is filled a pixel column at a time.
+ * How far out of the view a fill drawn across gaps looks for the bar a gap
+ * ends on, each way: a scroll through a plot that never has a value reads
+ * this many bars a frame and no more.
+ */
+const GAP_REACH = 100_000;
+
+/**
+ * A bar a fill drawn across gaps reaches out of those drawn: its place
+ * counted as theirs are, so before the first of them or past the last, and
+ * what it holds.
+ */
+interface GapEnd {
+  i: number;
+  point: Point;
+}
+
+interface GapEnds {
+  /** The last bar with both of its fields before the first in view. */
+  before: GapEnd | null;
+  /** The first with both after the last in view, when that one has not both. */
+  after: GapEnd | null;
+}
+
+/**
+ * Where a fill across gaps comes from into the bars `from` to `to` and where
+ * it goes on to, looked for in all the output has: the bars drawn may be the
+ * end of them only (`base` is the place of the first), and what is drawn past
+ * the last bar goes on further than the view.
+ */
+function gapEnds(all: IndicatorOutput, base: number, between: readonly [string, string], from: number, to: number): GapEnds {
+  const series = all.series ?? [];
+  const ahead = all.ahead ?? [];
+  const at = (place: number): Point => (place < series.length ? series[place] : ahead[place - series.length]);
+  const first = from + base;
+  const last = to + base;
+  let before: GapEnd | null = null;
+  for (let k = first - 1, stop = Math.max(0, first - GAP_REACH); k >= stop && !before; k--) {
+    if (hasBoth(at(k), between)) before = { i: k - base, point: at(k) };
+  }
+  let after: GapEnd | null = null;
+  if (!hasBoth(at(last), between)) {
+    for (let k = last + 1, stop = Math.min(series.length + ahead.length - 1, last + GAP_REACH); k <= stop && !after; k++) {
+      if (hasBoth(at(k), between)) after = { i: k - base, point: at(k) };
+    }
+  }
+  return { before, after };
+}
+
+/**
+ * The area between two fields, one piece per run of bars that have both;
+ * given `ends`, it goes on over the bars that have not, from the last that
+ * has to the next, in the view or out of it. Zoomed out below a pixel per
+ * bar, it is filled a pixel column at a time.
  */
 function drawFill(
   ctx: CanvasRenderingContext2D, series: Series, between: readonly [string, string], from: number, to: number,
   viewport: ViewportState, toY: (v: number) => number, color: string,
-  /** The stretches it shades, by the bar each ends on; null: all. */
-  takeEnd: ((i: number) => boolean) | null,
+  /** The stretches it shades, by what the bar each ends on holds; null: all. */
+  takeEnd: ((point: Point) => boolean) | null,
+  /** Drawn across the bars without a value: the bars it reaches out of the view. Null: it breaks at them. */
+  ends: GapEnds | null,
 ): void {
-  // One more than the bars in view: a stretch may start on the bar before the first.
-  const size = to - from + 2;
+  // Two more than the bars in view: a stretch may start on a bar before the first and, across a gap, end on one after the last.
+  const size = to - from + 3;
   const xs = new Float64Array(size);
   const tops = new Float64Array(size);
   const bottoms = new Float64Array(size);
@@ -656,40 +726,100 @@ function drawFill(
   let count = 0;
   const flush = () => {
     if (count >= 2) {
-      if (dense) fillDenseBand(ctx, xs, tops, bottoms, color, count);
-      else fillPolygon(ctx, xs, tops, bottoms, color, count);
+      if (!dense) fillPolygon(ctx, xs, tops, bottoms, color, count);
+      else if (ends) fillDenseAcrossGaps(ctx, xs, tops, bottoms, color, count, viewport.chartRect);
+      else fillDenseBand(ctx, xs, tops, bottoms, color, count);
     }
     count = 0;
   };
-  const add = (i: number) => {
+  const add = (i: number, point: Point) => {
     xs[count] = barIndexToX(i, viewport);
-    tops[count] = toY(finite(series[i], between[0])!);
-    bottoms[count] = toY(finite(series[i], between[1])!);
+    tops[count] = toY(finite(point, between[0])!);
+    bottoms[count] = toY(finite(point, between[1])!);
     count++;
   };
-  const hasBoth = (i: number) => finite(series[i], between[0]) !== undefined && finite(series[i], between[1]) !== undefined;
-  // The stretch that ends on the first bar in view starts on the one before it, off the left edge.
-  let prev = from > 0 && hasBoth(from - 1) ? from - 1 : -1;
-  for (let i = from; i <= to; i++) {
-    const a = finite(series[i], between[0]);
-    const b = finite(series[i], between[1]);
-    if (a === undefined || b === undefined) {
-      flush();
-      prev = -1;
-      continue;
-    }
+  // The bar a stretch to the next one starts on, when there is one: a stretch that ends on the first bar in view starts off the left edge, on the bar before it or, across a gap, on the last with both.
+  let prev: Point = null;
+  let prevAt = 0;
+  if (ends?.before) {
+    prev = ends.before.point;
+    prevAt = ends.before.i;
+  } else if (!ends && from > 0 && hasBoth(series[from - 1], between)) {
+    prev = series[from - 1];
+    prevAt = from - 1;
+  }
+  if (ends && !takeEnd && prev) add(prevAt, prev);
+  const take = (i: number, point: Point) => {
     if (!takeEnd) {
-      add(i);
-    } else if (prev >= 0 && takeEnd(i)) {
+      add(i, point);
+    } else if (prev && takeEnd(point)) {
       // A stretch starts at the bar before the one it ends on.
-      if (count === 0) add(prev);
-      add(i);
+      if (count === 0) add(prevAt, prev);
+      add(i, point);
     } else {
       flush();
     }
-    prev = i;
+    prev = point;
+    prevAt = i;
+  };
+  for (let i = from; i <= to; i++) {
+    const point = series[i];
+    if (hasBoth(point, between)) {
+      take(i, point);
+    } else if (!ends) {
+      flush();
+      prev = null;
+    }
   }
+  // A band that leaves the view in a gap goes on to the next bar with both.
+  if (ends?.after && prev) take(ends.after.i, ends.after.point);
   flush();
+}
+
+/**
+ * A band across gaps, zoomed out below a pixel a bar: each run of points a
+ * pixel column apart at most as `fillDenseBand` fills it, and the columns of
+ * a gap between two runs. A run starts on its own values: `fillDenseBand`
+ * joins a column to the point before it, which across a gap is its far end.
+ */
+function fillDenseAcrossGaps(
+  ctx: CanvasRenderingContext2D, xs: Float64Array, tops: Float64Array, bottoms: Float64Array, color: string, count: number,
+  rect: { x: number; width: number },
+): void {
+  let start = 0;
+  for (let k = 1; k <= count; k++) {
+    if (k < count && Math.floor(xs[k]) - Math.floor(xs[k - 1]) <= 1) continue;
+    fillDenseBand(ctx, xs.subarray(start, k), tops.subarray(start, k), bottoms.subarray(start, k), color, k - start);
+    start = k;
+  }
+  fillColumnsBetween(ctx, xs, tops, bottoms, color, count, rect);
+}
+
+/**
+ * The pixel columns between each two points of a band that are more than a
+ * column apart, each from the band's top to its bottom there, on the
+ * straight lines between the two: the columns `fillDenseBand` has no point in.
+ */
+function fillColumnsBetween(
+  ctx: CanvasRenderingContext2D, xs: Float64Array, tops: Float64Array, bottoms: Float64Array, color: string, count: number,
+  /** No column is filled outside it: a gap may start or end far out of the view. */
+  rect: { x: number; width: number },
+): void {
+  ctx.beginPath();
+  ctx.fillStyle = color;
+  const first = Math.floor(rect.x);
+  const end = Math.ceil(rect.x + rect.width);
+  for (let k = 1; k < count; k++) {
+    const width = xs[k] - xs[k - 1];
+    for (let col = Math.max(first, Math.floor(xs[k - 1]) + 1), stop = Math.min(end, Math.floor(xs[k])); col < stop; col++) {
+      // Where the column's middle is between the two points.
+      const along = (col + 0.5 - xs[k - 1]) / width;
+      const top = tops[k - 1] + (tops[k] - tops[k - 1]) * along;
+      const bottom = bottoms[k - 1] + (bottoms[k] - bottoms[k - 1]) * along;
+      ctx.rect(col, Math.min(top, bottom), 1, Math.abs(bottom - top));
+    }
+  }
+  ctx.fill();
 }
 
 /** One edge left to right, the other back: a band's outline, filled. */

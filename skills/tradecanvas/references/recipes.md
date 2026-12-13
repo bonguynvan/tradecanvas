@@ -1047,7 +1047,10 @@ drawn in `style.colors[avgColor[i]]`, a bar without one in `color`.
 histogram's columns grow from zero: `base: 50` on either is the value in its
 place, which a histogram's pane keeps in view. `join: true` draws a line
 through a plot of `kind: 'dots'`, and `trackPrice: true` a dotted line across
-the pane at a plot's last value. `kind:
+the pane at a plot's last value. `fills: [{ between: ['upper', 'lower'],
+color: 0 }]` shades between two lines where both have a value: `where:
+'recent'` only on the stretches that end on a bar with a number in the line
+`recent`, and `acrossGaps: true` across the bars where one has none. `kind:
 'barColor'` paints the candles or OHLC bars it has a value at, in its colour;
 `kind: 'candles'` draws a candle a bar from four fields, `key` the close and
 `candle: { open, high, low }` the rest (`{ key: 'haClose', title: 'HA', color:
