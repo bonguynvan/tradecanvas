@@ -85,6 +85,15 @@ const emaCross = defineIndicator({
 
 chart.registerIndicator(emaCross)
 chart.addIndicator('emaCross', { fast: 12 })`}</code></pre>
+<p>
+  <code>chart.replaceIndicator(plugin)</code> は新しいバージョンを登録し、編集して再実行するインジケーターのように、
+  その id を持つチャートのインジケーターが使っているバージョンと置き換えます。各インジケーターは、インスタンス id、ペイン、サイズ、
+  順序、スタイル、レベル、表示状態と、新しいバージョンが引き続き受け取る入力を保ちます。その線に設定したアラートと、
+  線を読むインジケーターは、各線をそのタイトルで追います。新しいバージョンが別の場所に描くもの（<code>placement</code>）は
+  そこへ移り、出力があとから届くもの（<code>pending</code>）は出力が届いた時点で置き換わり、それまでは古いものが
+  描かれます。このとき <code>indicatorChange</code> は <code>'plugin'</code> を伝え、なくなった線は
+  <code>lostLines</code> に入ります。これは元に戻す操作のステップではありません。
+</p>
 <ul>
   <li>
     <strong>入力。</strong>それぞれに <code>default</code> があり、その型が入力の型になります。加えて、設定ダイアログが
@@ -195,24 +204,88 @@ class TurningMacd extends IndicatorBase {
   行われます。どのプロットも指していないフィールド（上の <code>up</code>）は、描画もスケール調整も表示もされません。
   プロットの <code>tone</code> のためにあります。
 </p>
+<p>
+  別のシンボルを読むインジケーターは、インスタンスの入力に対するそれらのシンボルを <code>symbolsOf(config)</code> で示します。
+  チャートはそのバーをアプリに求め（<code>symbolSeriesRequest</code>）、<code>calculate</code> の 3 番目の引数として渡し
+  （<code>context.symbolSeries(symbol)</code>。バーがまだない間は <code>undefined</code>）、バーが届くか変わると
+  インスタンスを再計算します（<code>chart.setSymbolSeries</code>）。<code>update</code> にも
+  同じ <code>context</code> が渡されます。
+</p>
+<pre><code>{`symbolsOf(config) { return [String(config.params.symbol)] },
+calculate(data, config, context) {
+  const other = context?.symbolSeries(String(config.params.symbol))   // its bars, or undefined
+  …
+}`}</code></pre>
+<p>
+  チャートのシンボルまたは別のシンボルの、別の時間足のバーを読むインジケーターは、それらを
+  <code>intervalsOf(config)</code> で示します（それぞれ <code>{'{'} interval, symbol? {'}'}</code>）。チャートはそれらを求め
+  （<code>intervalSeriesRequest</code>）、<code>context.intervalSeries(interval, symbol?)</code> として渡し、
+  <code>chart.setIntervalSeries</code> がそれらを渡すとインスタンスを再計算します。そこから続くバー
+  （<code>chart.updateIntervalSeries</code>。ライブのバーの分）のときは、代わりにチャートの最後のバーで <code>update</code> が呼ばれ、
+  新しいバーは context に入っています：計算に使ったバーと比べ、全体を計算し直してもらうには null を返します。
+</p>
+<pre><code>{`intervalsOf() { return [{ interval: '1m' }] },
+calculate(data, config, context) {
+  const minutes = context?.intervalSeries?.('1m')   // the chart's symbol's minutes, or undefined
+  …
+}`}</code></pre>
 
 <h3 id="descriptor">ディスクリプター</h3>
 <ul>
   <li><strong>プロット</strong>はそれぞれ 1 つのフィールドを描きます：<code>'line'</code>（既定）、<code>'step'</code>、
-    <code>'histogram'</code>、<code>'dots'</code>（点で描く線）、または <code>'markers'</code>。markers はフィールドに
-    値があるバーに図形（<code>shape</code>：<code>'dot'</code>、<code>'triangleUp'</code>、<code>'triangleDown'</code>）を描き、
-    その値の位置か、価格ペインではバーの上または下（<code>position</code>）に置きます。図形はそれぞれ幅 <code>size</code> px（2〜40）で、
-    閲覧者が独自のサイズを設定するまでこの値が使われます。<code>color</code> は
+    <code>'histogram'</code>、<code>'dots'</code>（点で描く線）、<code>'markers'</code> などです。markers はフィールドに
+    値があるバーに図形（<code>shape</code>：<code>'dot'</code>、<code>'triangleUp'</code>、<code>'arrowUp'</code>、<code>'cross'</code>、
+    <code>'labelUp'</code>…）を描き、その値の位置、ペインの上端か下端、または価格ペインではバーの上か下（<code>position</code>）に
+    置きます。<code>text</code> は図形のそばに、ラベルではその中に書かれます（<code>textColor</code>）。図形はそれぞれ幅 <code>size</code> px（2〜40）で、
+    閲覧者が独自のサイズを設定するまでこの値が使われます。<code>'background'</code> は、値があるバーごとに、その背後でペインの高さ全体を塗ります。
+    バーとレベルの後ろに、プロットの <code>opacity</code>（指定しなければ 0.1）で描かれます。<code>'area'</code> は線で、
+    その下から 0 までが塗られます。<code>'barColor'</code> は、値があるバーで、価格のバーをその色で塗ります。ローソク足と OHLC バーの上、
+    すべての線の下に描かれます（別のチャートタイプ、左のスケール、独自のペイン、バー 1 本が 1 ピクセル未満になるズームでは、
+    バーはそのまま表示されます）。<code>'candles'</code> は、4 つのフィールドからなる、バーごとに 1 本のローソク足です：
+    <code>candle: {'{'} open, high, low {'}'}</code> が 3 つを指定し、<code>key</code> が終値です
+    （ペインに描く価格の平均足、スプレッドのローソク足）。4 つがそろわないバーにはローソク足がなく、ペインは
+    高値と安値に合わせられ、凡例に出る値は終値です。<code>color</code> は
     スタイルの色のインデックスです。<code>tone</code> と <code>downColor</code> はプロットを 2 色で描きます。
+    <code>colorBy</code> は、そこで描く色のインデックスをバーごとに持つフィールドを指定し、<code>paletteBy</code> は、出力自身の
+    <code>palette</code>（実行して初めて分かる色）のインデックスを持つフィールドを指定します。線の各区間は、その区間が終わるバーの色になります。
     <code>width</code>、<code>lineStyle</code>、<code>opacity</code>、<code>breakOn</code> は線の見た目を決めます。
-    <code>fills</code> は 2 本のプロットの間を塗ります。</li>
+    <code>base</code> は、histogram の柱が上または下に伸びる起点で、area がそこまで塗られる値です（指定しなければ 0。
+    histogram のペインはこの値を表示範囲に保ちます）。<code>join: true</code> はプロットの点を通る線を描き、
+    <code>trackPrice: true</code> は、プロットの最後の値の位置に、そこでの色で、ペインを横切る点線を描きます。
+    <code>fills</code> は 2 本のプロットの間を塗り、同じようにバーごとに色を付けられます。それ自体が半透明の色
+    （<code>#rrggbbaa</code>）はそのアルファを保ち、それに塗りの <code>opacity</code> が掛けられます。</li>
   <li><strong>入力</strong>は <code>defaultConfig</code> の各入力をどう編集するかを示します：<code>kind</code>、
     <code>label</code>、<code>min</code>、<code>max</code>、<code>step</code>、そして選択肢の <code>options</code>
     （値だけ、またはそれぞれにラベルを付けたもの：<code>{'{ value, label }'}</code>）。<code>{'{ source: true }'}</code>
     を付けると、別の価格や別のインジケーターの線をもとに計算できます。</li>
   <li><strong>ペイン</strong>：<code>scale</code> は範囲を固定するか 0 を表示範囲に保ち、<code>levels</code> は
     閲覧者が編集できる参照線を描きます。</li>
+  <li><strong>最後のバーより先</strong>：出力の <code>ahead</code> は、最後のバーより後のバーでの値を持ち、
+    そこの空いた枠に描かれます（何本か先に描く線）。</li>
+  <li><strong>チャートについて伝えられること</strong>：<code>readsInterval</code> と <code>readsSymbol</code> を指定すると、
+    チャートの時間足（<code>config.interval</code>）やシンボル
+    （<code>config.symbol</code>：ティッカー、最小刻み、通貨…）が変わったときに再計算されます。<code>readsChartColors</code> は、
+    テーマがチャートの色を変えたとき（<code>config.chartColors</code>：背景と文字の色）、
+    <code>readsVisibleRange</code> は、表示の移動が止まって少したったとき（<code>config.visibleRange</code>：
+    表示範囲にある最初と最後のバーの時刻）に再計算させます。再計算されるのは、そう指定したインジケーターだけです。</li>
   <li><strong>見た目</strong>：<code>defaultStyle</code>。スタイル 1 つか、テーマごとに 1 つです（後述）。</li>
+  <li><strong>独自の図形</strong>：出力の <code>drawings</code> は、インジケーターがプロットの上に描くラベル、ライン、ボックス、テーブルで、
+    バー（チャートのバーの中での位置で指定し、最後のバーより先でもかまいません）と、スケール上の値の位置に描かれます：
+    <code>{'{'} kind: 'label', at, text, position, color {'}'}</code>、<code>{'{'} kind: 'line', from, to, extend {'}'}</code>、
+    <code>{'{'} kind: 'box', from, to, fill, text {'}'}</code>、
+    多くの点を通る <code>{'{'} kind: 'polyline', points, curved, closed, fill {'}'}</code>、そして
+    2 本のラインの間のための <code>{'{'} kind: 'lineFill', lines, color {'}'}</code>。テーブル
+    <code>{'{'} kind: 'table', position: 'top-right', columns, rows, cells {'}'}</code> は、バーの上、ペインの決まった場所に
+    置かれ、凡例と他のインジケーターのテーブルを避けます。価格ペインでは、ラベルも凡例を
+    避けます：凡例の後ろになるラベルは点の反対側へ、それができなければ点の横へ移ります。点そのものが凡例の後ろにあるときは、
+    ラベルは凡例の下、その点のバーの位置に、点を指す先端なしで置かれます：そこでは、ラベルの高さは値を表しません。これらは閲覧者の描画ではありません：選択も
+    移動も保存もされず、インジケーターと一緒に表示・非表示になります。</li>
+  <li><strong>知らせてほしい瞬間</strong>：<code>alertConditions</code> は、条件（クロス、シグナル）が成り立つバーで 1、
+    それ以外のバーで 0 になる出力フィールドを指定し、それぞれに <code>title</code> と
+    <code>message</code> を付けます。ウィジェットのアラートフォームはそれぞれを <em>name: title</em> として一覧に出し、ほかには何も尋ねません。
+    アラートは、条件が true になった時点で 1 回発火します。形成中のバーで成り立ち、確定時には成り立たない条件でも
+    発火します：「バー確定時のみ」は確定したバーだけを見ます。<code>defineIndicator</code> では、それらのバーで
+    <code>true</code> を返します。独自のインジケーターでは、それらと並べて <code>plots</code> を宣言します。</li>
 </ul>
 
 <h3>ライブのティック：update と revisesBefore</h3>

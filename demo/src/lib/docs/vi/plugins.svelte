@@ -85,6 +85,15 @@ const emaCross = defineIndicator({
 
 chart.registerIndicator(emaCross)
 chart.addIndicator('emaCross', { fast: 12 })`}</code></pre>
+<p>
+  <code>chart.replaceIndicator(plugin)</code> đăng ký một phiên bản mới và đặt nó vào chỗ của phiên bản mà các
+  chỉ báo có id đó trên biểu đồ đang dùng, như một chỉ báo được sửa rồi chạy lại. Mỗi chỉ báo giữ instance id, pane, kích thước,
+  thứ tự, style, các mức và trạng thái hiện/ẩn của nó, cùng các tham số mà phiên bản mới vẫn nhận; cảnh báo trên các đường của nó và các chỉ báo
+  đọc các đường đó đi theo từng đường bằng title của đường. Chỉ báo mà phiên bản mới vẽ ở chỗ khác (<code>placement</code>) chuyển
+  sang đó, và chỉ báo có output đến sau (<code>pending</code>) vào chỗ khi output đã về, phiên bản cũ vẫn được vẽ
+  đến lúc đó. <code>indicatorChange</code> khi đó báo <code>'plugin'</code>, kèm các đường đã mất trong
+  <code>lostLines</code>. Đây không phải một bước hoàn tác.
+</p>
 <ul>
   <li>
     <strong>Input.</strong> Mỗi tham số có một <code>default</code>, kiểu của nó là kiểu của tham số, và những gì
@@ -194,23 +203,88 @@ class TurningMacd extends IndicatorBase {
   điền theo thứ tự thời gian rẻ hơn nhiều lần, mà mỗi lần đổi mã hoặc khung thời gian đều phải điền lại. Trường không có plot nào nhắc tới
   (<code>up</code> ở trên) không được vẽ, không ảnh hưởng thang và không hiển thị; nó tồn tại để <code>tone</code> của một plot đọc.
 </p>
+<p>
+  Chỉ báo đọc các mã khác nêu tên chúng, theo tham số của một instance, trong <code>symbolsOf(config)</code>.
+  Biểu đồ hỏi ứng dụng các nến của chúng (<code>symbolSeriesRequest</code>), truyền chúng cho <code>calculate</code> qua
+  đối số thứ ba (<code>context.symbolSeries(symbol)</code>, <code>undefined</code> khi chúng chưa có), và
+  tính lại instance khi chúng đến hoặc thay đổi (<code>chart.setSymbolSeries</code>). <code>update</code>
+  nhận cùng <code>context</code> đó.
+</p>
+<pre><code>{`symbolsOf(config) { return [String(config.params.symbol)] },
+calculate(data, config, context) {
+  const other = context?.symbolSeries(String(config.params.symbol))   // its bars, or undefined
+  …
+}`}</code></pre>
+<p>
+  Chỉ báo đọc nến ở các khung thời gian khác, của mã của biểu đồ hoặc mã khác, nêu tên chúng trong
+  <code>intervalsOf(config)</code> (mỗi mục là <code>{'{'} interval, symbol? {'}'}</code>). Biểu đồ hỏi chúng
+  (<code>intervalSeriesRequest</code>), truyền chúng qua <code>context.intervalSeries(interval, symbol?)</code>, và
+  tính lại instance khi <code>chart.setIntervalSeries</code> đưa chúng vào. Các nến nối tiếp chúng
+  (<code>chart.updateIntervalSeries</code>, của nến đang chạy) thì gọi <code>update</code> trên nến cuối của biểu đồ,
+  với các nến mới trong context: hãy so chúng với các nến bạn đã dùng để tính, và trả về null để được tính lại toàn bộ.
+</p>
+<pre><code>{`intervalsOf() { return [{ interval: '1m' }] },
+calculate(data, config, context) {
+  const minutes = context?.intervalSeries?.('1m')   // the chart's symbol's minutes, or undefined
+  …
+}`}</code></pre>
 
 <h3 id="descriptor">Descriptor</h3>
 <ul>
   <li><strong>Plot</strong>: mỗi plot vẽ một trường: <code>'line'</code> (mặc định), <code>'step'</code>,
-    <code>'histogram'</code>, <code>'dots'</code> (đường vẽ bằng các chấm), hoặc <code>'markers'</code>, một hình
-    (<code>shape</code>: <code>'dot'</code>, <code>'triangleUp'</code>, <code>'triangleDown'</code>) trên các nến mà trường
-    có giá trị, đặt tại giá trị đó hoặc, trên pane giá, phía trên hay phía dưới nến (<code>position</code>), mỗi hình rộng <code>size</code> px (2 đến 40) cho đến khi người xem tự đặt kích thước riêng. <code>color</code> là
-    chỉ số trong danh sách màu của style; <code>tone</code> và <code>downColor</code> vẽ một plot bằng hai màu;
+    <code>'histogram'</code>, <code>'dots'</code> (đường vẽ bằng các chấm), <code>'markers'</code>, một hình
+    (<code>shape</code>: <code>'dot'</code>, <code>'triangleUp'</code>, <code>'arrowUp'</code>, <code>'cross'</code>,
+    <code>'labelUp'</code>…) trên các nến mà trường
+    có giá trị, đặt tại giá trị đó, ở đỉnh hoặc đáy của pane, hoặc, trên pane giá, phía trên hay phía dưới nến
+    (<code>position</code>), kèm <code>text</code> của nó bên cạnh hoặc, với một label, bên trong (<code>textColor</code>), mỗi hình rộng <code>size</code> px (2 đến 40) cho đến khi người xem tự đặt kích thước riêng, hoặc <code>'background'</code>, toàn bộ chiều cao của pane phía sau mỗi nến có giá trị, vẽ
+    phía sau các nến và các mức, với <code>opacity</code> của plot (0,1 nếu không đặt), <code>'area'</code>, một đường có
+    vùng bên dưới được tô xuống đến mức 0, hoặc <code>'barColor'</code>, các nến giá được tô bằng màu của nó ở những nến
+    mà nó có giá trị, trên biểu đồ nến và bar OHLC và nằm dưới mọi đường (loại biểu đồ khác, thang bên trái, pane
+    riêng, và mức zoom dưới một pixel mỗi nến thì hiện các nến như vốn có), hoặc <code>'candles'</code>, mỗi nến một cây nến dựng từ
+    bốn trường: <code>candle: {'{'} open, high, low {'}'}</code> nêu tên ba trường và <code>key</code> là giá đóng cửa
+    (Heikin-Ashi của giá trong một pane, nến của một spread). Nến thiếu một trong bốn trường thì không có cây nến, pane của nó được co giãn vừa theo
+    các giá cao và giá thấp, và giá trị của nó trong legend là giá đóng cửa. <code>color</code> là chỉ số trong danh sách màu của style; <code>tone</code> và
+    <code>downColor</code> vẽ một plot bằng hai màu; <code>colorBy</code> nêu tên một trường chứa, theo từng nến,
+    chỉ số của màu để vẽ tại đó, và <code>paletteBy</code> nêu tên một trường chỉ vào <code>palette</code> riêng của output
+    (các màu chỉ biết được khi nó chạy). Đoạn của một đường nhận màu của nến mà nó kết thúc ở đó.
     <code>width</code>, <code>lineStyle</code>, <code>opacity</code> và <code>breakOn</code> đặt kiểu hiển thị của đường.
-    <code>fills</code> tô màu giữa hai plot.</li>
+    <code>base</code> là giá trị mà các cột của histogram mọc lên hoặc xuống từ đó, và là mức một area được tô đến (0 nếu không
+    đặt; pane của histogram luôn giữ nó trong vùng nhìn), <code>join: true</code> vẽ một đường đi qua các chấm của plot, và
+    <code>trackPrice: true</code> vẽ một đường chấm ngang qua pane tại giá trị cuối cùng của plot, theo màu plot có tại đó.
+    <code>fills</code> tô màu giữa hai plot, đổi màu theo từng nến theo cùng cách đó; một màu tự có độ trong suốt
+    (<code>#rrggbbaa</code>) giữ alpha của nó, nhân với <code>opacity</code> của fill.</li>
   <li><strong>Input</strong>: khai báo cách sửa từng tham số trong <code>defaultConfig</code>: <code>kind</code>,
     <code>label</code>, <code>min</code>, <code>max</code>, <code>step</code>, và <code>options</code> của một choice, dạng giá trị thuần hoặc
     kèm nhãn cho từng giá trị (<code>{'{ value, label }'}</code>). <code>{'{ source: true }'}</code> cho phép tính trên một
     giá khác hoặc trên đường của chỉ báo khác.</li>
   <li><strong>Pane</strong>: <code>scale</code> cố định biên của pane hoặc luôn giữ mức 0 trong vùng nhìn, <code>levels</code> vẽ
     các đường tham chiếu mà người xem sửa được.</li>
+  <li><strong>Sau nến cuối</strong>: <code>ahead</code> của một output chứa các giá trị của nó tại các nến sau nến
+    cuối, vẽ vào các ô trống ở đó (một đường được vẽ dịch tới vài nến).</li>
+  <li><strong>Những gì nó được báo về biểu đồ</strong>: <code>readsInterval</code> và <code>readsSymbol</code> khiến nó
+    được tính lại khi khung thời gian của biểu đồ (<code>config.interval</code>) hoặc mã của biểu đồ
+    (<code>config.symbol</code>: ticker, bước giá nhỏ nhất, tiền tệ… của nó) thay đổi. <code>readsChartColors</code> làm vậy
+    khi theme đổi màu của biểu đồ (<code>config.chartColors</code>: nền và chữ của nó), và
+    <code>readsVisibleRange</code> làm vậy một lúc sau khi khung nhìn ngừng di chuyển (<code>config.visibleRange</code>: thời gian của
+    nến đầu tiên và nến cuối cùng đang thấy), chỉ với các chỉ báo có khai báo như vậy.</li>
   <li><strong>Kiểu hiển thị</strong>: <code>defaultStyle</code>, một style hoặc một style cho mỗi theme (xem bên dưới).</li>
+  <li><strong>Hình của riêng nó</strong>: <code>drawings</code> của một output là các nhãn, đường, hộp và bảng mà nó vẽ đè lên
+    các plot của nó, tại một nến (theo vị trí của nến trong các nến của biểu đồ, kể cả sau nến cuối) và một giá trị trên thang của nó:
+    <code>{'{'} kind: 'label', at, text, position, color {'}'}</code>, <code>{'{'} kind: 'line', from, to, extend {'}'}</code>,
+    <code>{'{'} kind: 'box', from, to, fill, text {'}'}</code>,
+    <code>{'{'} kind: 'polyline', points, curved, closed, fill {'}'}</code> đi qua nhiều điểm, và
+    <code>{'{'} kind: 'lineFill', lines, color {'}'}</code> cho vùng giữa hai đường. Một bảng,
+    <code>{'{'} kind: 'table', position: 'top-right', columns, rows, cells {'}'}</code>, đứng ở một vị trí của pane
+    phía trên các nến, tránh legend và bảng của các chỉ báo khác. Trên pane giá, nhãn cũng tránh
+    legend: nếu nằm sau legend, nhãn chuyển sang phía bên kia của điểm, nếu không được thì sang bên cạnh. Khi chính điểm đó nằm sau
+    legend, nhãn nằm dưới legend tại nến của điểm, không có mũi chỉ: ở đó chiều cao của nó không phải giá trị của nó. Chúng không phải hình vẽ của người xem: không gì chọn,
+    di chuyển hay lưu chúng, và chúng hiện và ẩn cùng chỉ báo.</li>
+  <li><strong>Thời điểm cần được báo</strong>: <code>alertConditions</code> nêu tên các trường output bằng 1 ở các nến
+    mà một điều kiện thoả (một lần cắt, một tín hiệu) và bằng 0 ở các nến khác, mỗi trường kèm một <code>title</code> và một
+    <code>message</code>. Form cảnh báo của widget liệt kê mỗi điều kiện dưới dạng <em>name: title</em>, không hỏi gì thêm về nó, và
+    cảnh báo kích hoạt khi điều kiện chuyển thành true, một lần. Điều kiện thoả trên nến đang hình thành mà không thoả khi nến đóng
+    vẫn kích hoạt: "Chỉ khi đóng nến" chỉ xét các nến đã đóng. Với <code>defineIndicator</code>, trả về
+    <code>true</code> ở các nến đó; chỉ báo của riêng bạn khai báo <code>plots</code> bên cạnh chúng.</li>
 </ul>
 
 <h3>Tick thời gian thực: update và revisesBefore</h3>

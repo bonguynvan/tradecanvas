@@ -110,7 +110,17 @@ chart.addIndicator('emaCross', { fast: 12 })`}</code></pre>
 <p>
   Trong <code>setup</code>, <code>chart.timeZone</code> là múi giờ của sàn (<code>'UTC'</code> khi biểu đồ không nêu) và
   <code>chart.interval</code> là interval của biểu đồ (<code>'5m'</code>, null khi chưa biết). Script đọc interval trong
-  <code>setup</code> được chạy lại khi interval đổi.
+  <code>setup</code> được chạy lại khi interval đổi. <code>chart.symbol</code> là những gì đã biết về symbol, null khi
+  chưa biết gì (<code>symbol</code>, <code>minTick</code>, <code>currency</code>, <code>exchange</code>… của nó), được đọc theo cùng
+  cách, và <code>chart.dayStart</code> là phút trong ngày mà ngày giao dịch bắt đầu (0 là nửa đêm).
+  <code>chart.colors</code> là các màu mà biểu đồ được vẽ, <code>{'{'} background, foreground {'}'}</code> lấy từ theme của
+  nó (null khi chưa biết): script đọc nó trong <code>setup</code> được chạy lại khi sang theme mới.
+  <code>chart.visibleRange</code> là thời gian của bar đầu tiên và bar cuối cùng đang thấy, <code>{'{'} from, to {'}'}</code>
+  (null khi chưa biết): script đọc nó trong <code>setup</code> được báo giá trị này khi được thêm vào và một lúc
+  sau khi khung nhìn ngừng di chuyển, rồi được chạy lại khi đó, nên một lần kéo biểu đồ chỉ chạy lại script một lần, khi kéo xong.
+  <code>bar.lastIndex</code> là vị trí của bar cuối cùng hiện có: với các bar đã tải, đó là bar cuối trong số chúng; với bar
+  đến sau, đó là vị trí của chính nó, còn <code>bar.lastTime</code> là thời gian của bar đó. Những gì được vẽ dựa vào nó sẽ được vẽ khác đi khi các bar được
+  tải lại.
 </p>
 
 <h2>Chạy script không cần biểu đồ</h2>
@@ -129,11 +139,18 @@ run.output.plots[0].values`}</code></pre>
 <h2>Màu, vùng tô và nền</h2>
 <ul>
   <li><code>line.set(value, color)</code> cho một bar màu riêng; đoạn đường dẫn tới bar đó sẽ mang màu này.</li>
-  <li><code>fill(plotA, plotB, {'{'} color {'}'})</code> tô vùng giữa hai plot; <code>.set(color)</code> tô màu đoạn của một bar.</li>
+  <li><code>fill(plotA, plotB, {'{'} color {'}'})</code> tô vùng giữa hai plot; <code>.set(color)</code> tô màu đoạn của một bar.
+    <code>last: 20</code> chỉ tô hai mươi bar cuối, còn <code>acrossGaps: true</code> tô tiếp qua các bar
+    mà một trong hai plot không có giá trị, đi thẳng từ bar cuối cùng có cả hai đến bar kế tiếp có cả hai, theo màu của bar kế tiếp đó.</li>
   <li><code>bgcolor()</code> tô nền pane phía sau một bar, nằm dưới các nến và các level.</li>
   <li><code>plot(title, {'{'} kind: 'area' {'}'})</code> tô vùng từ đường xuống đến mức 0.</li>
+  <li><code>plot(title, {'{'} kind: 'histogram', base: 50 {'}'})</code> cho các cột mọc từ mức 50, lên trên và xuống dưới mức đó, thay cho mức 0, và pane luôn giữ mức 50 trong vùng nhìn; một area có <code>base</code> được tô đến mức đó.</li>
+  <li><code>plot(title, {'{'} kind: 'dots', join: true {'}'})</code> vẽ thêm một đường đi qua các chấm, đứt ở chỗ bar không có giá trị.</li>
+  <li><code>plot(title, {'{'} trackPrice: true {'}'})</code> vẽ một đường chấm ngang qua pane tại giá trị cuối cùng của plot, theo màu plot có tại đó.</li>
+  <li><code>plot(title, {'{'} offset: 26 {'}'})</code> vẽ plot ở sau các bar đặt giá trị cho nó 26 bar, kể cả sau bar cuối (<code>-26</code>: ở trước; tối đa 500 mỗi chiều). Giá trị của nó tại một bar khi đó là giá trị được vẽ ở bar đó. <code>last: 20</code> chỉ vẽ những gì 20 bar cuối đặt. <code>shape</code> và <code>bgcolor</code> nhận cả hai tuỳ chọn này.</li>
   <li><code>shape(title, {'{'} text: 'Buy' {'}'})</code> viết chữ cạnh mỗi dấu đánh dấu; <code>shape: 'labelUp'</code> và <code>'labelDown'</code> là các bong bóng chứa chữ đó. <code>.set(true, color)</code> cho dấu đánh dấu của một bar màu riêng. <code>size: 16</code> vẽ mỗi dấu đánh dấu rộng 16 px (2 đến 40), cho đến khi người xem tự đặt kích thước riêng; nếu không có, dấu đánh dấu rộng hết mức các bar cho phép.</li>
   <li><code>barcolor()</code> tô màu nến của một bar, với script vẽ đè lên giá, trên biểu đồ nến hoặc bar OHLC. <code>barcolor({'{'} offset: -2 {'}'})</code> tô bar đứng trước bar đặt màu hai bar (bar nằm sau bar cuối không có nến, nên không được tô), và <code>last: 20</code> chỉ tô những gì 20 bar cuối đặt.</li>
+  <li><code>candles(title)</code> vẽ các nến của riêng script: <code>.set(open, high, low, close, color)</code> trên mỗi bar (Heikin-Ashi trong một pane, nến của một spread). Bar mà một trong bốn giá trị không phải là số thì không có nến. Pane của nó được co giãn vừa theo các giá high và low, và giá trị của nó là giá close. Nó nhận <code>offset</code> và <code>last</code> như một plot.</li>
   <li><code>hline(70, {'{'} color: '#ef4444', lineStyle: 'solid', width: 2 {'}'})</code> vẽ một level với màu, kiểu nét và độ dày riêng (1 đến 10 px); nếu không có, nó mờ, nét đứt và dày một pixel.</li>
 </ul>
 <pre><code>{`setup({ plot, fill, bgcolor, hline }) {
@@ -148,12 +165,23 @@ run.output.plots[0].values`}</code></pre>
   }
 }`}</code></pre>
 
-<h2>Nhãn, đường và hộp</h2>
+<h2>Nhãn, đường, hộp và bảng</h2>
 <p>
   <code>drawings()</code> trong <code>setup</code> cho một danh sách để vẽ lên. Trên một bar, <code>label</code>,
   <code>line</code> và <code>box</code> mỗi hàm trả về một handle để sau này <code>set()</code> hoặc <code>remove()</code>.
   Một điểm là <code>{'{'} bar, value {'}'}</code>, trong đó <code>bar</code> là chỉ số của bar. Khi vượt giới hạn của một loại (50 nếu không
   đặt, tối đa 500), hình cũ nhất bị bỏ. Giữ handle qua các bar trong <code>state.var</code> để một tick khôi phục được nó.
+</p>
+<p>
+  <code>polyline({'{'} points, curved, closed, fill {'}'})</code> là một đường đi qua nhiều điểm (tối đa 10.000;
+  <code>maxPolylines</code>, tối đa 100), và
+  <code>fill(a, b, {'{'} color {'}'})</code> tô vùng giữa hai đường, bám theo chúng.
+  <code>all('label')</code> (hoặc <code>'line'</code>, <code>'box'</code>, <code>'polyline'</code>, <code>'lineFill'</code>,
+  <code>'table'</code>) liệt kê handle của các hình thuộc một loại còn được giữ, cũ nhất trước.
+  <code>table({'{'} position: 'top-right', columns: 2, rows: 3 {'}'})</code> là một bảng ở một vị trí của pane:
+  <code>cell(column, row, {'{'} text, color, textColor, size, align, columnSpan {'}'})</code> đặt một ô (đặt lại thì ô
+  giữ những gì không được nêu) và <code>clear()</code> xoá trống các ô. Bảng tránh legend, và nhãn
+  trên pane giá cũng vậy: nó chuyển sang phía bên kia của điểm, hoặc sang bên cạnh điểm, hoặc xuống dưới legend.
 </p>
 <pre><code>{`setup({ drawings }) {
   const draw = drawings({ maxLabels: 20 })
@@ -261,13 +289,15 @@ const id = chart.addIndicator('crosses')
 const lines = chart.getIndicatorOutput(id)?.meta?.logs ?? []
 // [{ bar: 212, time: 1767262800000, level: 'info', message: 'up at 101.4' }, …]`}</code></pre>
 
-<h2>Interval cao hơn</h2>
+<h2>Interval cao hơn và symbol khác</h2>
 <p>
   <code>request.security(interval, setup)</code> đọc một interval cao hơn của cùng symbol, dựng từ chính các
   bar của biểu đồ, với ngày được cắt theo giờ của sàn. Mỗi bar đọc giá trị của bar cuối cùng thuộc
-  interval cao hơn đã đóng trước bar của nó, giá trị này không bao giờ đổi sau đó. Với
+  interval cao hơn đã đóng trước bar của nó, giá trị này không bao giờ đổi sau đó; với
+  <code>{'{'} atClose: true {'}'}</code>, bar của biểu đồ đóng cùng lúc với bar đó cũng đọc nó, khi bar ấy đã đóng. Với
   <code>{'{'} live: true {'}'}</code>, nó đọc giá trị của bar đang hình thành như tại thời điểm bar đó, nên sẽ repaint.
-  Cả hai cách đều không đọc bar nào nằm sau bar của chính biểu đồ.
+  Cả hai cách đều không đọc bar nào nằm sau bar của chính biểu đồ. Giá trị có thể là một số, một tuple hoặc một object; nó là
+  <code>NaN</code> trước giá trị đầu tiên.
 </p>
 <pre><code>{`setup({ plot, request }) {
   const hourly = request.security('1h', () => {
@@ -279,8 +309,99 @@ const lines = chart.getIndicatorOutput(id)?.meta?.logs ?? []
 }`}</code></pre>
 <p>
   Một interval gồm số lượng và đơn vị: <code>'15m'</code>, <code>'1h'</code>, <code>'4h'</code>, <code>'1d'</code>,
-  <code>'1w'</code>, <code>'1M'</code>. Nó phải cao hơn interval các bar của biểu đồ. Hiện chưa đọc được symbol khác.
+  <code>'1w'</code>, <code>'1M'</code>. Nó phải cao hơn interval các bar của biểu đồ.
 </p>
+<p>
+  <code>{'{'} symbol: 'ETHUSDT' {'}'}</code> đọc một symbol khác: các bar của nó như ứng dụng đưa vào, hoặc được cắt theo
+  interval khi có nêu interval (<code>null</code> lấy chúng nguyên như khi đến). Chúng được khớp với các bar của biểu đồ theo thời gian:
+  một bar của biểu đồ nhận các bar của symbol kia đã kết thúc tính đến lúc nó kết thúc (bar một giờ trên biểu đồ năm phút chỉ được nhận khi
+  giờ đó đã hết, nên không bar nào đọc thứ đến sau nó), và đọc chúng như đọc một interval cao hơn
+  (bar cuối cùng đã đóng trước bar của nó; với <code>atClose</code>, bar đóng cùng lúc với nó; với
+  <code>live</code>, bar đang hình thành). Một bar của symbol kia kết thúc sau lúc bắt đầu đúng một khoảng cách giữa các bar của chính symbol đó, và đóng
+  cùng chu kỳ của nó khi có nêu interval; một khoảng trống trong các bar của nó đọc bar cuối cùng trước khoảng trống, và với hai bar
+  cùng một thời gian thì bar được đưa vào sau được tính. Giá trị là <code>NaN</code> trên mọi bar
+  khi các bar của nó chưa có, và script chạy lại khi chúng đến.
+</p>
+<pre><code>{`inputs: { other: { default: 'ETHUSDT' } },
+setup({ inputs, plot, request }) {
+  const other = request.security(null, () => (bar) => bar.close, { symbol: inputs.other, atClose: true })
+  const ratio = plot('Ratio')
+  return (bar) => { ratio.set(bar.close / other(bar)) }
+}`}</code></pre>
+<p>
+  Biểu đồ biết script đọc những symbol nào từ setup của nó, theo các input, và hỏi ứng dụng các bar của chúng
+  bằng <code>symbolSeriesRequest</code>, như với <a href={href('/docs/api#comparing-symbols')}>các đường so sánh</a>; ứng dụng đưa chúng vào
+  bằng <code>chart.setSymbolSeries(symbol, bars)</code>, và đưa lại khi chúng thay đổi. <code>ChartWidget</code> lấy
+  chúng từ data adapter của nó ở interval của biểu đồ. Một script đọc tối đa 40 symbol khác. Khi chạy trong worker, nó
+  báo các symbol nó đọc khi worker đã chạy nó, và các bar được gửi tới worker cùng với các bar của biểu đồ. Tên của một
+  symbol đến từ script: hãy xử lý nó như xử lý thứ người xem gõ vào ô tìm symbol trước khi đưa nó vào một
+  request.
+</p>
+<p>
+  Các symbol được nêu khi script chạy, không phải trong setup của nó (một danh sách gõ vào một input, được duyệt qua ở mỗi bar), được
+  đọc bằng <code>request.bySymbol(interval, setup, options)</code>: nó cho <code>read(bar, symbol)</code>, hàm này
+  đọc symbol đó như <code>request.security</code> với <code>{'{'} symbol {'}'}</code>, mỗi symbol chạy với
+  các phép tính riêng của nó từ <code>setup</code>. Symbol được nêu lần đầu ở một bar về sau được đọc từ bar đầu tiên của chính nó, và symbol
+  không được nêu ở một số bar thì đọc tiếp từ chỗ nó đang dừng. Biểu đồ hỏi từng symbol khi script đã nêu nó
+  (<code>run.symbols</code> và <code>plugin.symbolsOf(config)</code> liệt kê nó từ lúc đó, cùng các symbol của setup, tối đa
+  40 tất cả), và chạy lại script khi các bar của nó đến; symbol mà biểu đồ đã giữ sẵn thì được đọc ngay. Tên rỗng
+  đọc ra <code>NaN</code>.
+</p>
+<pre><code>{`inputs: { list: { default: 'BTC,ETH,SOL' } },
+setup({ inputs, plot, request }) {
+  const read = request.bySymbol(null, () => (bar) => bar.close)
+  const names = String(inputs.list).split(',')
+  const top = plot('Highest close')
+  return (bar) => {
+    let best = NaN
+    for (const name of names) {
+      const close = read(bar, name + 'USDT')
+      if (close > best || Number.isNaN(best)) best = close
+    }
+    top.set(best)
+  }
+}`}</code></pre>
+
+<h3 id="lower-intervals">Interval thấp hơn</h3>
+<p>
+  <code>request.lower(interval, setup, options)</code> đọc bên trong mỗi bar: các bar của một interval thấp hơn
+  (<code>'1m'</code> trên biểu đồ 15 phút) bắt đầu trong bar đó, theo thứ tự thời gian, mỗi bar được đưa vào các phép tính của <code>setup</code>,
+  các phép tính này chạy lần lượt qua chúng trong một run riêng. Mỗi bar của biểu đồ nhận một danh sách giá trị của chúng: tối đa
+  mười lăm giá trị ở ví dụ đó, không có giá trị nào với bar không chứa bar thấp hơn nào, và không có ở mọi bar khi chưa có bar thấp hơn nào. Một bar
+  từ một ngày trở lên chứa các bar của ngày, tuần hoặc tháng của nó, theo giờ của sàn. <code>{'{'} symbol {'}'}</code> đọc
+  các bar thấp hơn của một symbol khác. Interval cao hơn interval của biểu đồ là lỗi; một script đọc tối đa 8 interval
+  thấp hơn.
+</p>
+<pre><code>{`setup({ plot, request }) {
+  const volumes = request.lower('1m', () => (bar) => bar.volume)
+  const most = plot('Largest minute volume')
+  return (bar) => {
+    const v = volumes(bar)               // one number for each minute inside the bar
+    most.set(v.length > 0 ? Math.max(...v) : NaN)
+  }
+}`}</code></pre>
+<p>
+  Các bar thấp hơn là của ứng dụng, như các bar của symbol khác: biểu đồ hỏi chúng bằng
+  <code>intervalSeriesRequest</code> (<code>{'{'} interval, symbol? {'}'}</code>, không có symbol với symbol của chính biểu đồ) và chạy
+  lại script khi <code>chart.setIntervalSeries(interval, bars, symbol?)</code> đưa chúng vào, và khi nó đưa
+  chúng vào lần nữa. Các bar của symbol của chính biểu đồ bị bỏ khi biểu đồ hiện symbol khác, và được hỏi lại.
+</p>
+<p>
+  Các bar thấp hơn của bar live đến qua <code>chart.updateIntervalSeries(interval, bars, symbol?)</code>: bar còn đang
+  hình thành với các giá trị mới nhất của nó, và các bar sau nó, chúng thay cho các bar đang giữ kể từ thời gian của bar
+  đầu tiên trở đi. Script chỉ chạy lại bar live của biểu đồ, run thấp hơn của nó chạy tiếp từ bar thấp hơn cuối cùng nó đã chạy; một
+  bar thấp hơn nằm trước bar đó mà thay đổi, hoặc một bar thay đổi hay mới đến trong một bar của biểu đồ trước bar live, thì chạy lại script
+  từ đầu. <code>ChartWidget</code> làm cả hai việc từ data
+  adapter của nó: nó lấy các bar lùi về xa bằng các bar của biểu đồ (tối đa 100.000), rồi, khi bar live của biểu đồ
+  còn chuyển động, lấy lại các bar thấp hơn của bar live, nhiều nhất 5 giây một lần. Thị trường yên ắng và replay không lấy gì.
+</p>
+<pre><code>{`chart.on('intervalSeriesRequest', async ({ payload }) => {
+  const symbol = payload.symbol ?? chart.getSymbol()
+  chart.setIntervalSeries(payload.interval, await adapter.fetchHistory(symbol, payload.interval, 5000), payload.symbol)
+})
+chart.getRequiredIntervals()   // what to fetch again
+// the live bar's minutes, as they form: from the last one given on
+chart.updateIntervalSeries('1m', await adapter.fetchHistory(chart.getSymbol(), '1m', 3))`}</code></pre>
 
 <h2>Giới hạn</h2>
 <p>
@@ -288,7 +409,8 @@ const lines = chart.getIndicatorOutput(id)?.meta?.logs ?? []
   (<code>limit: 'loop'</code>, <code>'array'</code> hoặc <code>'time'</code>).
 </p>
 <ul>
-  <li><strong>Số bước lặp.</strong> <code>loop()</code>, gọi một lần mỗi vòng lặp, đếm số bước của một bar; quá một triệu (<code>loopSteps</code>) thì bar đó dừng, nên một vòng lặp không bao giờ kết thúc cũng không làm treo chart.</li>
+  <li><strong>Số bước lặp.</strong> <code>loop()</code>, gọi một lần mỗi vòng lặp, đếm số bước của một bar; quá một triệu (<code>loopSteps</code>) thì bar đó dừng, nên một vòng lặp không bao giờ kết thúc cũng không làm treo chart. <code>loop(n)</code> đếm <code>n</code> bước, cho việc làm một lượt (sắp xếp một danh sách <code>n</code> phần tử). Các phép tính <code>ta</code> đọc một cửa sổ giá trị ở mỗi bar (<code>median</code>, <code>highest</code>, <code>pivothigh</code>, <code>correlation</code>…) đếm số giá trị chúng đọc.</li>
+  <li><strong>Cửa sổ.</strong> Một phép tính <code>ta</code> giữ một cửa sổ giá trị (<code>sma</code>, <code>highest</code>, <code>median</code>, <code>valuewhen</code>…) giữ tối đa 5.000 bar, như của Pine; cửa sổ dài hơn sẽ ném lỗi ngay khi được tạo, trước khi nó chiếm bộ nhớ. Phép tính không giữ cửa sổ nào (<code>ema</code>, <code>rma</code>, <code>atr</code>) nhận độ dài bất kỳ.</li>
   <li><strong>Danh sách.</strong> Một <code>state.array</code> chứa tối đa 100.000 số (<code>arraySize</code>). Danh sách thêm một số mỗi bar mà không bao giờ cắt bớt thì cần <code>arraySize</code> lớn hơn trên chart dài hơn, hoặc một <code>shift()</code> để giữ nó ngắn.</li>
   <li><strong>Thời gian.</strong> Khi đặt <code>runMs</code>, một lần <code>load</code>, <code>tick</code> hoặc <code>next</code> chạy quá chừng ấy ms thì dừng ở bar vừa xong.</li>
 </ul>
@@ -329,13 +451,71 @@ chart.registerIndicator(scriptWorkerIndicator(emaCross, {
 <p>
   Trang gửi các bar một lần, sau đó mỗi tick một bar, và vẽ các điểm worker gửi về; trước câu trả lời đầu
   tiên, chỉ báo không vẽ gì. Worker không trả lời một request trong <code>timeoutMs</code> (5 giây nếu không đặt, tính cả
-  lần load bar đầu tiên) thì bị dừng: script gây treo báo lỗi (<code>limit: 'time'</code>) và chỉ load lại khi đổi input
-  hoặc đổi bar; các script khác load lại trong worker mới. Chỉ báo bị xoá thì run của nó cũng đi theo, và worker dừng khi
+  lần load bar đầu tiên) thì bị dừng: script gây treo báo lỗi (<code>limit: 'time'</code>) và chỉ load lại khi có input khác,
+  hoặc các bar không nối tiếp các bar nó đã treo trên đó (symbol hoặc interval khác), chứ không load lại ở mỗi tick; các script khác load lại trong worker mới. Chỉ báo bị xoá thì run của nó cũng đi theo, và worker dừng khi
   không còn chạy gì. Setup cũng chạy một lần trên trang, để biết script vẽ những gì.
+</p>
+
+<h2>Script tạo từ mã nguồn</h2>
+<p>
+  Dành cho một editor, hoặc một ngôn ngữ của riêng bạn: trang chỉ gửi mã nguồn, và worker tạo script từ đó
+  bằng hàm <code>resolve</code> bạn đưa vào. Setup cũng chạy ở đó, nên không phần nào của script chạy trên trang,
+  và Content Security Policy của trang không cần cho phép <code>eval</code>.
+</p>
+<pre><code>{`// scripts.worker.ts
+import { errorAtLine, serveScripts } from '@tradecanvas/script'
+serveScripts([], { resolve: (source, id) => compile(source, id) }) // a defineScript of yours; throws errorAtLine(error, 12)
+
+// the page
+const spawn = () => new Worker(new URL('./scripts.worker.ts', import.meta.url), { type: 'module' })
+try {
+  chart.replaceIndicator(await scriptFromWorker({ id: 'mine', source, spawn }))
+} catch (error) {
+  if (error instanceof ScriptSourceError) show(error.message, error.line)
+}`}</code></pre>
+<ul>
+  <li>
+    <code>scriptFromWorker</code> hỏi worker xem script vẽ những gì, và reject với một
+    <code>ScriptSourceError</code>: <code>line</code> của nó, và <code>limit: 'time'</code> khi worker không
+    trả lời trong <code>timeoutMs</code>.
+  </li>
+  <li>
+    <code>chart.replaceIndicator</code> đặt nó vào chỗ của phiên bản đã vẽ trước đó
+    (<a href={href('/docs/plugins')}>Plugin</a>), phiên bản cũ vẫn được vẽ cho đến khi giá trị của phiên bản mới về.
+  </li>
+  <li>
+    <code>{`scriptFromWorkerNow({ id, source, descriptor, spawn })`}</code> có ngay lập tức, với
+    <code>descriptor</code> được giữ từ trước (<code>plugin.descriptor</code>, dữ liệu thuần): đăng ký các script đã lưu
+    bằng nó trước khi khôi phục một layout có vẽ chúng. Descriptor không phải của một script sẽ ném
+    <code>TypeError</code>: khi đó hãy hỏi lại <code>scriptFromWorker</code>, và cả khi trình biên dịch là bản mới hơn.
+  </li>
+  <li>
+    <code>errorAtLine(error, line)</code> cho biết lỗi dừng ở dòng nào của mã nguồn, trong
+    <code>resolve</code> hoặc trên một bar; <code>errors</code> báo nó dưới dạng <code>line</code>.
+  </li>
+  <li>
+    Worker chạy code tạo từ văn bản nếu <code>resolve</code> của bạn làm vậy: hãy phục vụ file của worker với một policy
+    riêng (<code>default-src 'none'; script-src 'self' 'unsafe-eval'</code>), policy này cũng giữ script không ra được
+    mạng. Vẫn cần policy đó kể cả khi worker gỡ <code>fetch</code> và những thứ tương tự khỏi scope của nó:
+    <code>import()</code> là cú pháp, không gì trong worker gỡ đi được, và chính policy giữ nó trong phạm vi
+    các file của bạn.
+  </li>
+  <li>
+    Mỗi worker một script: <code>spawn</code> khởi động một worker mới mỗi lần được gọi. Worker dùng chung cho nhiều
+    script sẽ để script này đọc được mã nguồn và các bar gửi cho script khác.
+  </li>
+</ul>
+
+<h3>Trang nhận gì từ worker</h3>
+<p>
+  Trang đọc các câu trả lời của worker như thể chúng có thể do code không phải của nó gửi đi. Nó chỉ nhận câu trả lời cho
+  request cũ nhất đang chờ, của run đó. Một trường sai kiểu, một điểm của bar mà worker không được gửi, số hình vẽ hoặc
+  lỗi nhiều hơn mức một run giữ, hoặc một câu trả lời không ai hỏi sẽ dừng worker và mọi run trong đó (lỗi cho biết vì sao),
+  và các run đó chỉ load lại như run bị treo. Văn bản quá 4.096 ký tự bị cắt, và màu không phải là màu
+  (màu có dấu nháy, dấu hai chấm hoặc <code>url(</code>) bị bỏ ra, nên không gì script vẽ khiến trang tải bất cứ thứ gì.
 </p>
 
 <h2>Những gì chưa có</h2>
 <ul>
-  <li>Symbol khác trong <code>request.security</code>.</li>
   <li>Mã nguồn Pine Script: một trình biên dịch sang các script này đang được lên kế hoạch.</li>
 </ul>

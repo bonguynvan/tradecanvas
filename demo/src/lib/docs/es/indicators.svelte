@@ -61,8 +61,16 @@ const smoothed = chart.addIndicator('sma', { period: 9, source: indicatorSource(
 chart.updateIndicatorStyle(rsi, { colors: ['#f2a93b'], lineWidths: [2] })
 chart.setIndicatorVisible(rsi, false)
 
+await chart.whenIndicatorsReady()   // at once in 3.x; from 4.0, its code the first time one is added
 const series = chart.getIndicatorOutput(rsi)?.series ?? []
 const latest = series[series.length - 1]?.value   // keyed by the line keys below`}</code></pre>
+<p>
+  Los valores están ahí en cuanto se añade un indicador. Desde la 4.0, el código de un indicador integrado se carga la
+  primera vez que se añade uno, o que se carga un diseño que lo tiene, de modo que una página que muestra dos indicadores
+  descarga esos dos: hasta entonces su salida está <code>pending</code>. <code>await chart.whenIndicatorsReady()</code> antes
+  de una lectura, que en 3.x se resuelve de inmediato, mantiene la lectura correcta al pasar a la 4.0;
+  <code>indicatorUpdate</code> se emite a medida que llegan los valores.
+</p>
 <p>
   La leyenda muestra el último valor de cada línea. Para marcarlo también en su eje, con el color de la línea,
   activa <code>features.indicatorValueLabels: true</code> o
@@ -294,6 +302,8 @@ chart.addIndicator('smoothRsi')`}</code></pre>
   <code>config.exchangeTimeZone</code> (la fija el gráfico; sin ella, UTC). Una zona nueva vuelve a
   calcular solo los indicadores que la leen y los que leen sus líneas: uno tuyo que no la lee puede
   decir <code>readsExchangeTimeZone: false</code> en su descriptor y queda como está.
+  La temporalidad del gráfico es <code>config.interval</code> (sin fijar: no se conoce); uno cuyos valores dependen de ella dice
+  <code>readsInterval: true</code>, y se calcula de nuevo cuando cambia.
 </p>
 <p>
   El <code>kind</code> de cada entrada (<code>'int'</code>, <code>'number'</code>, <code>'boolean'</code>,
@@ -315,7 +325,10 @@ chart.addIndicator('smoothRsi')`}</code></pre>
 </p>
 <p>
   El descriptor también dice cómo se ven sus plots, y el gráfico los dibuja así: <code>fills</code> sombrea entre
-  dos plots donde ambos tienen valor, bajo las líneas; el <code>width</code> de un plot lo mantiene en ese grosor
+  dos plots donde ambos tienen valor, bajo las líneas (el <code>where</code> de un relleno nombra un campo, y se sombrea
+  solo en los tramos que terminan en una barra con un número en ese campo: solo las últimas barras, una sesión;
+  <code>acrossGaps: true</code> lo sombrea a través de las barras en las que uno de los plots no tiene valor, en línea recta
+  desde la última barra que tiene ambos hasta la siguiente); el <code>width</code> de un plot lo mantiene en ese grosor
   sea cual sea el del indicador (una línea media fina); <code>lineStyle</code> lo dibuja discontinuo hasta que su
   estilo diga otra cosa, y la configuración muestra y restaura ese trazo; <code>opacity</code> lo atenúa;
   <code>breakOn</code> nombra un campo que numera periodos, y la línea se corta donde cambia. Los canales, las

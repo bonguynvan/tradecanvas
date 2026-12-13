@@ -85,6 +85,14 @@ const emaCross = defineIndicator({
 
 chart.registerIndicator(emaCross)
 chart.addIndicator('emaCross', { fast: 12 })`}</code></pre>
+<p>
+  <code>chart.replaceIndicator(plugin)</code> 注册一个新版本，并让它取代图表上该 id 的指标所用的那个版本，
+  就像指标被编辑后重新运行一样。每个实例都保留自己的实例 id、窗格、大小、
+  顺序、样式、水平线和可见性，以及新版本仍然接受的输入；其线上的提醒和读取这些线的指标
+  按标题跟随每条线。新版本画在别处（<code>placement</code>）的实例会移到那里；输出稍后才到达
+  （<code>pending</code>）的实例，在输出到位后才换上，在此之前仍绘制旧版本。此时 <code>indicatorChange</code>
+  给出 <code>'plugin'</code>，并在 <code>lostLines</code> 中列出已经消失的线。它不是一个撤销步骤。
+</p>
 <ul>
   <li>
     <strong>输入。</strong>每个输入有一个 <code>default</code>，它的类型就是该输入的类型，另有设置对话框显示它所需的内容：
@@ -189,20 +197,85 @@ class TurningMacd extends IndicatorBase {
   <code>Map</code>，而每次切换品种或周期都会这样写入。没有任何线条引用的字段（上例中的 <code>up</code>）
   不会被绘制、不参与坐标计算，也不会显示；它是供线条的 <code>tone</code> 使用的。
 </p>
+<p>
+  读取其他品种的指标，在 <code>symbolsOf(config)</code> 中按实例的输入指明这些品种。
+  图表向应用请求它们的K线（<code>symbolSeriesRequest</code>），把它们作为第三个参数传给 <code>calculate</code>
+  （<code>context.symbolSeries(symbol)</code>，尚未到达时为 <code>undefined</code>），并在它们到达或变化
+  （<code>chart.setSymbolSeries</code>）时重新计算该实例。<code>update</code>
+  会收到同一个 <code>context</code>。
+</p>
+<pre><code>{`symbolsOf(config) { return [String(config.params.symbol)] },
+calculate(data, config, context) {
+  const other = context?.symbolSeries(String(config.params.symbol))   // its bars, or undefined
+  …
+}`}</code></pre>
+<p>
+  读取其他周期K线（图表品种的或另一个品种的）的指标，在
+  <code>intervalsOf(config)</code> 中指明它们（每项为 <code>{'{'} interval, symbol? {'}'}</code>）。图表请求它们
+  （<code>intervalSeriesRequest</code>），以 <code>context.intervalSeries(interval, symbol?)</code> 传入，并在
+  <code>chart.setIntervalSeries</code> 给出它们时重新计算该实例。接着这些K线延续下去的K线
+  （<code>chart.updateIntervalSeries</code>，实时K线的）则改为在图表的最后一根K线上调用 <code>update</code>，
+  新的K线在 context 中：把它们与你计算时所用的K线比较，返回 null 即可改为完整计算。
+</p>
+<pre><code>{`intervalsOf() { return [{ interval: '1m' }] },
+calculate(data, config, context) {
+  const minutes = context?.intervalSeries?.('1m')   // the chart's symbol's minutes, or undefined
+  …
+}`}</code></pre>
 
 <h3 id="descriptor">描述符</h3>
 <ul>
   <li><strong>线条（plots）</strong>各绘制一个字段：<code>'line'</code>（默认）、<code>'step'</code>、
-    <code>'histogram'</code>、<code>'dots'</code>（以点绘制的线），或 <code>'markers'</code>：在该字段有值的K线上画一个形状
-    （<code>shape</code>：<code>'dot'</code>、<code>'triangleUp'</code>、<code>'triangleDown'</code>），位于该值处，或在主图上位于K线上方或下方
-    （<code>position</code>），每个形状宽 <code>size</code> px（2 到 40），直到查看者自行设定大小。<code>color</code> 是样式颜色列表中的索引；<code>tone</code> 和 <code>downColor</code> 让线条以两种颜色绘制；
+    <code>'histogram'</code>、<code>'dots'</code>（以点绘制的线）、<code>'markers'</code>：在该字段有值的K线上画一个形状
+    （<code>shape</code>：<code>'dot'</code>、<code>'triangleUp'</code>、<code>'arrowUp'</code>、<code>'cross'</code>、
+    <code>'labelUp'</code>…），位于该值处、窗格的顶部或底部，或在主图上位于K线上方或下方
+    （<code>position</code>），旁边带有它的 <code>text</code>，在标签中则写在标签里面（<code>textColor</code>），每个形状宽 <code>size</code> px（2 到 40），直到查看者自行设定大小；或 <code>'background'</code>：每根有值的K线背后窗格的整个高度，画在
+    K线和水平线之后，使用该线条的 <code>opacity</code>（未设置时为 0.1）；<code>'area'</code>：一条线，
+    其下方直到零的区域被着色；或 <code>'barColor'</code>：在它有值的K线上把价格K线涂成它的颜色，
+    画在蜡烛和 OHLC 柱之上、每条线之下（其他图表类型、左侧坐标、独立的窗格，
+    以及缩小到每根K线不足一个像素时，K线按原样显示）；或 <code>'candles'</code>：每根K线一根由
+    四个字段构成的蜡烛：<code>candle: {'{'} open, high, low {'}'}</code> 指明其中三个，<code>key</code> 是收盘价
+    （窗格中价格的 Heikin-Ashi、价差的蜡烛）。四个字段不全的K线没有蜡烛，它的窗格按最高价和最低价来适配，
+    它在图例中的数值是收盘价。<code>color</code> 是样式颜色列表中的索引；<code>tone</code> 和
+    <code>downColor</code> 让线条以两种颜色绘制；<code>colorBy</code> 指明一个字段，它逐根K线保存
+    该处绘制所用颜色的索引，<code>paletteBy</code> 指明的字段则索引输出自己的
+    <code>palette</code>（运行时才知道的颜色）。线的每一段采用它终点那根K线的颜色。
     <code>width</code>、<code>lineStyle</code>、<code>opacity</code> 和 <code>breakOn</code> 设定线的外观。
-    <code>fills</code> 为两条线之间着色。</li>
+    <code>base</code> 是柱状图的柱子向上或向下长出的起始值，也是面积线着色所到的值（未设置时为零；
+    柱状图的窗格会让它保持在视野中），<code>join: true</code> 画一条穿过线条各点的线，
+    <code>trackPrice: true</code> 则在线条最后一个值处画一条横贯窗格的点线，颜色取它在那里的颜色。
+    <code>fills</code> 为两条线之间着色，以同样的方式逐根K线上色；本身半透明的颜色
+    （<code>#rrggbbaa</code>）保留它的 alpha，再乘以填充的 <code>opacity</code>。</li>
   <li><strong>输入（inputs）</strong>说明 <code>defaultConfig</code> 中每个输入如何编辑：<code>kind</code>、
     <code>label</code>、<code>min</code>、<code>max</code>、<code>step</code>，以及选项的 <code>options</code>，可以是纯值，
     也可以为每项带上标签（<code>{'{ value, label }'}</code>）。<code>{'{ source: true }'}</code> 让它可以基于另一种价格或另一个指标的线计算。</li>
   <li><strong>窗格</strong>：<code>scale</code> 固定其上下界或让零保持在视野中，<code>levels</code> 绘制查看者可以编辑的参考水平线。</li>
+  <li><strong>最后一根K线之后</strong>：输出的 <code>ahead</code> 保存它在最后一根K线之后各根K线上的值，
+    画在那里的空位中（向后移若干根K线绘制的线）。</li>
+  <li><strong>它得知图表的哪些信息</strong>：<code>readsInterval</code> 和 <code>readsSymbol</code> 让它在图表的周期
+    （<code>config.interval</code>）或品种
+    （<code>config.symbol</code>：它的代码、最小变动价位、货币…）变化时重新计算。<code>readsChartColors</code> 让它在
+    主题改变图表的颜色（<code>config.chartColors</code>：图表的背景和文字）时重新计算，
+    <code>readsVisibleRange</code> 则在视图停止移动片刻之后重新计算（<code>config.visibleRange</code>：视野中
+    第一根和最后一根K线的时间），只针对声明了它的指标。</li>
   <li><strong>外观</strong>：<code>defaultStyle</code>，一个样式，或为每个主题各给一个（见下文）。</li>
+  <li><strong>它自己的图形</strong>：输出的 <code>drawings</code> 是它画在自己线条之上的标签、线段、方框和表格，
+    位于某根K线（按它在图表K线中的位置，也可在最后一根之后）和它坐标上的某个值处：
+    <code>{'{'} kind: 'label', at, text, position, color {'}'}</code>、<code>{'{'} kind: 'line', from, to, extend {'}'}</code>、
+    <code>{'{'} kind: 'box', from, to, fill, text {'}'}</code>、
+    穿过许多点的 <code>{'{'} kind: 'polyline', points, curved, closed, fill {'}'}</code>，以及
+    用于两条线段之间区域的 <code>{'{'} kind: 'lineFill', lines, color {'}'}</code>。表格
+    <code>{'{'} kind: 'table', position: 'top-right', columns, rows, cells {'}'}</code> 位于窗格的某个位置，
+    在K线之上，避开图例和其他指标的表格。在主图上，标签也会避开
+    图例：被图例遮住时，标签移到该点的另一侧，否则移到它旁边。点本身被
+    图例遮住时，标签移到图例下方、该点所在的K线处，不带指向尖角：在那里它的高度并不代表它的数值。它们不是查看者的画线：没有任何东西会选中、
+    移动或保存它们，它们随指标一起显示和隐藏。</li>
+  <li><strong>值得提醒的时刻</strong>：<code>alertConditions</code> 指明一些输出字段，它们在条件成立的K线上
+    （一次交叉、一个信号）为 1，在其他K线上为 0，每个都带有 <code>title</code> 和
+    <code>message</code>。组件的提醒表单以 <em>名称: 标题</em> 列出每一个，不再要求填写别的内容，
+    提醒在条件变为 true 时触发，只触发一次。在正在形成的K线上成立、收盘时却不成立的条件
+    仍会触发：“仅在K线收盘时”只看已收盘的K线。使用 <code>defineIndicator</code> 时，在这些K线上返回
+    <code>true</code>；你自己的指标则在它们旁边声明 <code>plots</code>。</li>
 </ul>
 
 <h3>实时 tick：update 与 revisesBefore</h3>
