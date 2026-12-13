@@ -202,7 +202,8 @@ class TurningMacd extends IndicatorBase {
   <li><strong>Los plots</strong> dibujan un campo cada uno: <code>'line'</code> (por defecto), <code>'step'</code>,
     <code>'histogram'</code>, <code>'dots'</code> (una línea dibujada con puntos) o <code>'markers'</code>, una forma
     (<code>shape</code>: <code>'dot'</code>, <code>'triangleUp'</code>, <code>'triangleDown'</code>) en las barras donde el campo
-    tiene valor, en él o, en el panel de precio, encima o debajo de la barra (<code>position</code>). <code>color</code> es un
+    tiene valor, en él o, en el panel de precio, encima o debajo de la barra (<code>position</code>), cada una de
+    <code>size</code> px de ancho (de 2 a 40) hasta que el usuario fija un tamaño propio. <code>color</code> es un
     índice en los colores del estilo; <code>tone</code> y <code>downColor</code> dibujan un plot en dos colores;
     <code>width</code>, <code>lineStyle</code>, <code>opacity</code> y <code>breakOn</code> fijan el aspecto de una línea.
     <code>fills</code> sombrea entre dos plots.</li>

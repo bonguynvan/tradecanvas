@@ -200,7 +200,7 @@ class TurningMacd extends IndicatorBase {
   <li><strong>Plot</strong>: mỗi plot vẽ một trường: <code>'line'</code> (mặc định), <code>'step'</code>,
     <code>'histogram'</code>, <code>'dots'</code> (đường vẽ bằng các chấm), hoặc <code>'markers'</code>, một hình
     (<code>shape</code>: <code>'dot'</code>, <code>'triangleUp'</code>, <code>'triangleDown'</code>) trên các nến mà trường
-    có giá trị, đặt tại giá trị đó hoặc, trên pane giá, phía trên hay phía dưới nến (<code>position</code>). <code>color</code> là
+    có giá trị, đặt tại giá trị đó hoặc, trên pane giá, phía trên hay phía dưới nến (<code>position</code>), mỗi hình rộng <code>size</code> px (2 đến 40) cho đến khi người xem tự đặt kích thước riêng. <code>color</code> là
     chỉ số trong danh sách màu của style; <code>tone</code> và <code>downColor</code> vẽ một plot bằng hai màu;
     <code>width</code>, <code>lineStyle</code>, <code>opacity</code> và <code>breakOn</code> đặt kiểu hiển thị của đường.
     <code>fills</code> tô màu giữa hai plot.</li>
