@@ -148,6 +148,15 @@ export interface IndicatorPlot {
   /** Their colour; unset: the chart's text colour, or one that reads on a label's bubble. */
   textColor?: string;
   /**
+   * For `kind: 'markers'`: its words coloured bar by bar, in colours of
+   * their own: an output field that holds, at each bar, the index into the
+   * output's `palette` the words by that bar's mark are written in. A bar
+   * without it, or with no colour at that index, has `textColor`, or what
+   * words have with none. Words given a colour are written by a mark that
+   * is not seen too; words in a colour that is not seen are not written.
+   */
+  textPaletteBy?: string;
+  /**
    * For `kind: 'markers'`: its marks, in CSS pixels across (2 to 40), until
    * the viewer sets a size of their own; unset: as wide as the bars allow,
    * 4 to 8 px. A label with words is as large as its words.
@@ -212,6 +221,22 @@ export interface IndicatorPlot {
   breakOn?: string;
 }
 
+/**
+ * A fill shaded from one colour to another, bar by bar: the output fields
+ * that hold, at each bar, the two values it runs between and the index
+ * into the output's `palette` of the colour at each.
+ */
+export interface IndicatorFillGradient {
+  /** The value the first colour is at. */
+  top: string;
+  /** The value the second colour is at. */
+  bottom: string;
+  /** The colour at `top`, and beyond it. */
+  topColor: string;
+  /** The colour at `bottom`, and beyond it. */
+  bottomColor: string;
+}
+
 /** A shaded area between two of an indicator's plots (a channel's band). */
 export interface IndicatorFill {
   /** The keys of the two plots it fills between; only where both have a value. */
@@ -229,6 +254,19 @@ export interface IndicatorFill {
   colorBy?: string;
   /** As a plot's `paletteBy`: an index into the output's `palette` at each bar, over `colorBy`. */
   paletteBy?: string;
+  /**
+   * Shaded from one colour to another, up and down, on the bars that say
+   * so: the stretch that ends on a bar with all four of these fields runs
+   * from its top colour at its top value to its bottom colour at its bottom
+   * value, and is in that colour beyond each, whichever of the two values
+   * is the higher. The values need not be the plots': a band may take the
+   * part of a wider gradient it stands in. A bar without one of the four,
+   * or whose colour is no place in the palette, is shaded plain, as its
+   * `paletteBy`, its `colorBy` or `color` says. Zoomed out below a pixel a
+   * bar, a pixel column is shaded whole, as the last bar in it with the
+   * four says.
+   */
+  gradient?: IndicatorFillGradient;
   /**
    * An output field that says where it is shaded: only the stretches that
    * end on a bar with a number under it (the last bars alone, a session).

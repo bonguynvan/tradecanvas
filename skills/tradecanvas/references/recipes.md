@@ -1050,7 +1050,11 @@ through a plot of `kind: 'dots'`, and `trackPrice: true` a dotted line across
 the pane at a plot's last value. `fills: [{ between: ['upper', 'lower'],
 color: 0 }]` shades between two lines where both have a value: `where:
 'recent'` only on the stretches that end on a bar with a number in the line
-`recent`, and `acrossGaps: true` across the bars where one has none. `kind:
+`recent`, and `acrossGaps: true` across the bars where one has none; `gradient:
+{ top, bottom, topColor, bottomColor }` names four fields, and a bar with all
+four has its stretch shaded from the palette's colour at `topColor`, at the
+value under `top`, to the one at `bottomColor`, at the value under `bottom` (a
+script's `fill(a, b).gradient(top, bottom, topColor, bottomColor)`). `kind:
 'barColor'` paints the candles or OHLC bars it has a value at, in its colour;
 `kind: 'candles'` draws a candle a bar from four fields, `key` the close and
 `candle: { open, high, low }` the rest (`{ key: 'haClose', title: 'HA', color:
@@ -1181,7 +1185,9 @@ To mark some bars (where a line turns, a signal), give them a field and a
 plot of `kind: 'markers'`; leave the field unset on the bars without a mark. `text: 'Buy'` writes
 by each mark, or in it with `shape: 'labelUp'` or `'labelDown'`, and
 `char: 'B'` draws that character as each mark in place of the shape (a
-script's `shape(title, { char: 'B' })` too).
+script's `shape(title, { char: 'B' })` too). `textPaletteBy` names a field
+that holds, on each bar, the place in the output's `palette` of the colour
+its words are written in (a script's `.set(true, color, textColor)`).
 It is drawn as a shape, at the value or above or below the bar on the price
 pane, and is not a value: no legend value, no axis tag, no export column.
 Not `'dots'`, which is a line and gets all of those.

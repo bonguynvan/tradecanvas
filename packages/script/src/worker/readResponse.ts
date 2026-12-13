@@ -47,8 +47,8 @@ const MOST_INTERVAL_TEXT = 12;
 export const MOST_TEXT = 4096;
 /** A colour as a canvas or a style takes one: `#hex`, `rgb(…)`, a name. No quote, colon or `url(`, so it never loads anything. */
 const COLOUR = /^[#a-zA-Z0-9(),.%\s/+-]{1,64}$/;
-/** The keys a bar's point has (`points.ts`): a plot's, a mark's, a background's, a bar colour's, a condition's, a fill's last bars, and their colours; a candle's close, open, high and low, and its wick's and border's colours. */
-const POINT_KEY = /^(?:(?:p|s|bg|bc|a|f)\d{1,5}c?|k\d{1,5}[ohlcwb]?)$/;
+/** The keys a bar's point has (`points.ts`): a plot's, a mark's, a background's, a bar colour's, a condition's, a fill's last bars, and their colours; a mark's words' colour; a fill's gradient, its two values and their colours; a candle's close, open, high and low, and its wick's and border's colours. */
+const POINT_KEY = /^(?:(?:p|s|bg|bc|a|f)\d{1,5}c?|s\d{1,5}t|f\d{1,5}g[tb]c?|k\d{1,5}[ohlcwb]?)$/;
 const LIMITS: readonly ScriptLimit[] = ['loop', 'array', 'time'];
 
 const LABEL_POSITIONS = ['above', 'below', 'left', 'right', 'center'] as const;
