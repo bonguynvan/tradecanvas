@@ -59,8 +59,15 @@ const smoothed = chart.addIndicator('sma', { period: 9, source: indicatorSource(
 chart.updateIndicatorStyle(rsi, { colors: ['#f2a93b'], lineWidths: [2] })
 chart.setIndicatorVisible(rsi, false)
 
+await chart.whenIndicatorsReady()   // at once in 3.x; from 4.0, its code the first time one is added
 const series = chart.getIndicatorOutput(rsi)?.series ?? []
 const latest = series[series.length - 1]?.value   // keyed by the line keys below`}</code></pre>
+<p>
+  Các giá trị có ngay khi chỉ báo được thêm. Từ 4.0, code của một chỉ báo có sẵn được tải ở lần đầu tiên chỉ báo đó được
+  thêm, hoặc khi nạp một layout có nó, để trang hiện hai chỉ báo chỉ tải về hai chỉ báo đó:
+  output của nó là <code>pending</code> cho đến lúc đó. <code>await chart.whenIndicatorsReady()</code> trước khi đọc,
+  resolve ngay trong 3.x, giữ cho việc đọc vẫn đúng khi sang 4.0; <code>indicatorUpdate</code> phát ra khi giá trị về.
+</p>
 <p>
   Legend hiện giá trị mới nhất của từng đường. Để gắn thêm nhãn giá trị trên trục, theo màu của đường, bật
   <code>features.indicatorValueLabels: true</code> hoặc gọi <code>setIndicatorValueLabelsVisible(true)</code> (mặc định tắt).
@@ -284,6 +291,8 @@ chart.addIndicator('smoothRsi')`}</code></pre>
   <code>config.exchangeTimeZone</code> (do biểu đồ đặt; không đặt thì là UTC). Khi đổi múi giờ, biểu đồ chỉ tính lại
   các chỉ báo đọc múi giờ và các chỉ báo đọc đường của chúng: chỉ báo tự viết không đọc múi giờ có thể khai báo
   <code>readsExchangeTimeZone: false</code> trong descriptor để không bị tính lại.
+  Khung thời gian của biểu đồ là <code>config.interval</code> (không đặt: chưa biết); chỉ báo có giá trị phụ thuộc vào nó khai báo
+  <code>readsInterval: true</code>, và được tính lại khi khung thời gian đổi.
 </p>
 <p>
   <code>kind</code> của mỗi tham số (<code>'int'</code>, <code>'number'</code>, <code>'boolean'</code>,
@@ -305,7 +314,10 @@ chart.addIndicator('smoothRsi')`}</code></pre>
 </p>
 <p>
   Descriptor cũng khai báo cách các plot hiển thị, và biểu đồ vẽ đúng như vậy: <code>fills</code> tô màu giữa hai
-  plot ở những chỗ cả hai có giá trị, nằm dưới các đường; <code>width</code> của một plot giữ nó ở độ dày đó bất kể độ dày
+  plot ở những chỗ cả hai có giá trị, nằm dưới các đường (<code>where</code> của một fill nêu tên một trường, và fill chỉ được tô
+  ở những đoạn kết thúc tại nến có một số ở trường đó: chỉ riêng các nến cuối, một phiên;
+  <code>acrossGaps: true</code> tô nó qua các nến mà một trong hai plot không có giá trị, đi thẳng từ
+  nến cuối cùng có cả hai đến nến kế tiếp có cả hai); <code>width</code> của một plot giữ nó ở độ dày đó bất kể độ dày
   của chỉ báo (một đường giữa mảnh); <code>lineStyle</code> vẽ nét đứt cho đến khi style của nó đặt khác, và
   phần cài đặt hiện và khôi phục được kiểu nét đứt đó; <code>opacity</code> làm mờ plot; <code>breakOn</code> chỉ định một trường
   đánh số các giai đoạn, và đường bị ngắt ở chỗ trường đó đổi giá trị. Các kênh, dải, Supertrend và

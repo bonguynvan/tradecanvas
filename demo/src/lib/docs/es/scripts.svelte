@@ -110,7 +110,17 @@ chart.addIndicator('emaCross', { fast: 12 })`}</code></pre>
 <p>
   En <code>setup</code>, <code>chart.timeZone</code> es la zona de la bolsa (<code>'UTC'</code> si el gráfico no da ninguna) y
   <code>chart.interval</code> su intervalo (<code>'5m'</code>, null si no se conoce). Un script que lee el intervalo en
-  <code>setup</code> se ejecuta de nuevo cuando cambia.
+  <code>setup</code> se ejecuta de nuevo cuando cambia. <code>chart.symbol</code> es lo que se sabe del símbolo, null si no se
+  sabe nada (su <code>symbol</code>, <code>minTick</code>, <code>currency</code>, <code>exchange</code>…), y se lee del mismo
+  modo, y <code>chart.dayStart</code> el minuto del día en el que empieza el día de negociación (0 para la medianoche).
+  <code>chart.colors</code> son los colores con los que se dibuja el gráfico, <code>{'{'} background, foreground {'}'}</code> de su
+  tema (null si no se conocen): un script que lo lee en <code>setup</code> se ejecuta de nuevo con un tema nuevo.
+  <code>chart.visibleRange</code> son las horas de la primera y la última barra a la vista, <code>{'{'} from, to {'}'}</code>
+  (null si no se conocen): a un script que lo lee en <code>setup</code> se le comunica cuando se añade y un momento
+  después de que la vista deje de moverse, y se ejecuta de nuevo entonces, así que un desplazamiento lo ejecuta una vez, cuando termina.
+  <code>bar.lastIndex</code> es la posición de la última barra que hay: para las barras cargadas, la última de ellas; para una que
+  llegó después, la suya propia, y <code>bar.lastTime</code> su hora. Lo que se dibuja a partir de él se dibuja de otro modo una vez que las barras se
+  cargan de nuevo.
 </p>
 
 <h2>Ejecutar un script sin gráfico</h2>
@@ -129,11 +139,18 @@ run.output.plots[0].values`}</code></pre>
 <h2>Colores, rellenos y fondos</h2>
 <ul>
   <li><code>line.set(value, color)</code> da a una barra su propio color; el tramo de la línea hasta esa barra lo toma.</li>
-  <li><code>fill(plotA, plotB, {'{'} color {'}'})</code> sombrea entre dos plots; <code>.set(color)</code> colorea el tramo de una barra.</li>
+  <li><code>fill(plotA, plotB, {'{'} color {'}'})</code> sombrea entre dos plots; <code>.set(color)</code> colorea el tramo de una barra.
+    <code>last: 20</code> sombrea solo las últimas veinte barras, y <code>acrossGaps: true</code> sigue a través de las barras
+    en las que uno de los plots no tiene valor, en línea recta desde la última barra que tiene ambos hasta la siguiente, en el color de esa barra.</li>
   <li><code>bgcolor()</code> sombrea el panel detrás de una barra, detrás de las velas y los niveles.</li>
   <li><code>plot(title, {'{'} kind: 'area' {'}'})</code> sombrea el espacio bajo la línea hasta el cero.</li>
+  <li><code>plot(title, {'{'} kind: 'histogram', base: 50 {'}'})</code> hace crecer las columnas desde 50, hacia arriba y hacia abajo, en lugar de desde el cero, y el panel mantiene 50 a la vista; un área con un <code>base</code> se sombrea hasta él.</li>
+  <li><code>plot(title, {'{'} kind: 'dots', join: true {'}'})</code> dibuja además una línea que une los puntos, cortada donde una barra no tiene valor.</li>
+  <li><code>plot(title, {'{'} trackPrice: true {'}'})</code> dibuja una línea punteada a lo ancho del panel en el último valor del plot, en el color que tiene ahí.</li>
+  <li><code>plot(title, {'{'} offset: 26 {'}'})</code> dibuja un plot 26 barras más adelante de las barras en las que se fija, también más allá de la última barra (<code>-26</code>: hacia atrás; 500 como máximo en cada sentido). Su valor en una barra es entonces el que se dibuja ahí. <code>last: 20</code> dibuja solo lo que fijan las últimas 20 barras. <code>shape</code> y <code>bgcolor</code> aceptan los dos.</li>
   <li><code>shape(title, {'{'} text: 'Buy' {'}'})</code> escribe palabras junto a cada marca; <code>shape: 'labelUp'</code> y <code>'labelDown'</code> son burbujas que las contienen. <code>.set(true, color)</code> da a la marca de una barra su propio color. <code>size: 16</code> dibuja cada marca con 16 px de ancho (de 2 a 40), hasta que el usuario fija un tamaño propio; sin él, una marca es tan ancha como permiten las barras.</li>
   <li><code>barcolor()</code> pinta la vela de una barra, en un script dibujado sobre los precios, en un gráfico de velas o de barras OHLC. <code>barcolor({'{'} offset: -2 {'}'})</code> pinta la barra que está dos barras antes de la que lo dice (una barra posterior a la última no tiene vela, y no se pinta), y <code>last: 20</code> solo lo que dicen las últimas 20 barras.</li>
+  <li><code>candles(title)</code> dibuja velas propias del script: <code>.set(open, high, low, close, color)</code> en cada barra (Heikin-Ashi en un panel, las velas de un spread). Una barra en la que alguno de los cuatro no es un número no tiene vela. Su panel se ajusta a los máximos y los mínimos, y su valor es el cierre. Acepta <code>offset</code> y <code>last</code> como un plot.</li>
   <li><code>hline(70, {'{'} color: '#ef4444', lineStyle: 'solid', width: 2 {'}'})</code> dibuja un nivel con un color, un trazo y un grosor propios (de 1 a 10 px); sin ellos es tenue, discontinuo y de un píxel de grosor.</li>
 </ul>
 <pre><code>{`setup({ plot, fill, bgcolor, hline }) {
@@ -148,12 +165,23 @@ run.output.plots[0].values`}</code></pre>
   }
 }`}</code></pre>
 
-<h2>Etiquetas, líneas y cajas</h2>
+<h2>Etiquetas, líneas, cajas y tablas</h2>
 <p>
   <code>drawings()</code> en <code>setup</code> da una lista sobre la que dibujar. En una barra, <code>label</code>,
   <code>line</code> y <code>box</code> devuelven cada uno un handle para hacer <code>set()</code> o <code>remove()</code> más tarde.
   Un punto es <code>{'{'} bar, value {'}'}</code>, siendo <code>bar</code> el índice de una barra. Pasado el límite de un tipo (50 salvo
   que se fije, 500 como máximo) se va el más antiguo. Guarda un handle entre barras en <code>state.var</code>, para que un tick lo restaure.
+</p>
+<p>
+  <code>polyline({'{'} points, curved, closed, fill {'}'})</code> es una línea que pasa por muchos puntos (10.000 como máximo;
+  <code>maxPolylines</code>, 100 como máximo), y
+  <code>fill(a, b, {'{'} color {'}'})</code> rellena el espacio entre dos líneas, siguiéndolas.
+  <code>all('label')</code> (o <code>'line'</code>, <code>'box'</code>, <code>'polyline'</code>, <code>'lineFill'</code>,
+  <code>'table'</code>) lista los handles de las formas de un tipo que aún se guardan, de la más antigua a la más reciente.
+  <code>table({'{'} position: 'top-right', columns: 2, rows: 3 {'}'})</code> es una tabla en un lugar del panel:
+  <code>cell(column, row, {'{'} text, color, textColor, size, align, columnSpan {'}'})</code> fija una celda (fijada de nuevo,
+  conserva lo que no se indica) y <code>clear()</code> las vacía. Una tabla se mantiene apartada de la leyenda, y también una etiqueta
+  en el panel de precio: pasa al otro lado de su punto, o a su lado, o debajo de la leyenda.
 </p>
 <pre><code>{`setup({ drawings }) {
   const draw = drawings({ maxLabels: 20 })
@@ -262,13 +290,15 @@ const id = chart.addIndicator('crosses')
 const lines = chart.getIndicatorOutput(id)?.meta?.logs ?? []
 // [{ bar: 212, time: 1767262800000, level: 'info', message: 'up at 101.4' }, …]`}</code></pre>
 
-<h2>Intervalos superiores</h2>
+<h2>Intervalos superiores y otros símbolos</h2>
 <p>
   <code>request.security(interval, setup)</code> lee un intervalo superior del mismo símbolo, hecho con las
   barras propias del gráfico, con los días cortados según el reloj de la bolsa. Cada barra lee el valor de la última barra del
-  intervalo superior que cerró antes que la suya, que ya no cambia después. Con
+  intervalo superior que cerró antes que la suya, que ya no cambia después; con
+  <code>{'{'} atClose: true {'}'}</code> la barra del gráfico que la cierra también la lee, una vez que esa barra ha cerrado. Con
   <code>{'{'} live: true {'}'}</code> lee el valor de la barra en formación tal como era en esa barra, lo que redibuja el pasado.
-  Ninguno de los dos lee una barra posterior a la del gráfico.
+  Ninguno de los dos lee una barra posterior a la del gráfico. El valor puede ser un número, o una tupla o un objeto; es
+  <code>NaN</code> antes del primero.
 </p>
 <pre><code>{`setup({ plot, request }) {
   const hourly = request.security('1h', () => {
@@ -280,8 +310,99 @@ const lines = chart.getIndicatorOutput(id)?.meta?.logs ?? []
 }`}</code></pre>
 <p>
   Un intervalo es una cantidad y una unidad: <code>'15m'</code>, <code>'1h'</code>, <code>'4h'</code>, <code>'1d'</code>,
-  <code>'1w'</code>, <code>'1M'</code>. Debe ser superior a las barras del gráfico. Otros símbolos aún no se leen.
+  <code>'1w'</code>, <code>'1M'</code>. Debe ser superior a las barras del gráfico.
 </p>
+<p>
+  <code>{'{'} symbol: 'ETHUSDT' {'}'}</code> lee otro símbolo: sus barras tal como las da la app, o cortadas en el
+  intervalo cuando se nombra uno (<code>null</code> las toma como llegan). Se alinean con las barras del gráfico por hora:
+  una barra del gráfico recibe las barras del otro que han terminado para cuando ella termina (una barra de una hora en un gráfico de cinco minutos solo cuando
+  la hora ha pasado, así que ninguna barra lee lo que llegó después de ella), y las lee como lee un intervalo superior
+  (la última que cerró antes que la suya; con <code>atClose</code>, la que cierra con ella; con
+  <code>live</code>, la que está en formación). Una barra del otro termina una de sus propias separaciones después de empezar, y cierra
+  con su periodo cuando se nombra un intervalo; un hueco en sus barras lee su última barra antes del hueco, y de dos barras
+  con la misma hora cuenta la que se dio después. El valor es <code>NaN</code> en todas las barras
+  mientras sus barras no están, y el script se ejecuta de nuevo cuando llegan.
+</p>
+<pre><code>{`inputs: { other: { default: 'ETHUSDT' } },
+setup({ inputs, plot, request }) {
+  const other = request.security(null, () => (bar) => bar.close, { symbol: inputs.other, atClose: true })
+  const ratio = plot('Ratio')
+  return (bar) => { ratio.set(bar.close / other(bar)) }
+}`}</code></pre>
+<p>
+  El gráfico sabe qué símbolos lee un script por su setup, para sus entradas, y pide sus barras a la app
+  con <code>symbolSeriesRequest</code>, como hace para las <a href={href('/docs/api#comparing-symbols')}>líneas de comparación</a>; la app las da
+  con <code>chart.setSymbolSeries(symbol, bars)</code>, y de nuevo cuando cambian. <code>ChartWidget</code> las obtiene
+  de su adaptador de datos en el intervalo del gráfico. Un script lee como mucho otros 40 símbolos. Ejecutado en un worker,
+  dice los símbolos que lee una vez que el worker lo ha ejecutado, y las barras van al worker con las del gráfico. El nombre de un
+  símbolo viene del script: trátalo como tratas lo que un usuario escribe en una búsqueda de símbolos antes de que entre en una
+  petición.
+</p>
+<p>
+  Los símbolos que se nombran mientras el script se ejecuta, no en su setup (una lista escrita en una entrada, recorrida en cada barra), se
+  leen con <code>request.bySymbol(interval, setup, options)</code>: da <code>read(bar, symbol)</code>, que
+  lee ese símbolo como lo hace <code>request.security</code> con <code>{'{'} symbol {'}'}</code>, cada símbolo ejecutado con
+  sus propios cálculos de <code>setup</code>. Un símbolo nombrado por primera vez en una barra posterior se lee desde su propia primera barra, y uno
+  que no se nombra en algunas barras sigue leyendo desde donde estaba. El gráfico pide cada símbolo una vez que el script lo ha nombrado
+  (<code>run.symbols</code> y <code>plugin.symbolsOf(config)</code> lo listan entonces, con los del setup, 40 como máximo
+  en total), y ejecuta de nuevo el script cuando llegan sus barras; uno que ya tiene se lee de inmediato. Un nombre vacío
+  lee <code>NaN</code>.
+</p>
+<pre><code>{`inputs: { list: { default: 'BTC,ETH,SOL' } },
+setup({ inputs, plot, request }) {
+  const read = request.bySymbol(null, () => (bar) => bar.close)
+  const names = String(inputs.list).split(',')
+  const top = plot('Highest close')
+  return (bar) => {
+    let best = NaN
+    for (const name of names) {
+      const close = read(bar, name + 'USDT')
+      if (close > best || Number.isNaN(best)) best = close
+    }
+    top.set(best)
+  }
+}`}</code></pre>
+
+<h3 id="lower-intervals">Intervalos inferiores</h3>
+<p>
+  <code>request.lower(interval, setup, options)</code> lee dentro de cada barra: las barras de un intervalo inferior
+  (<code>'1m'</code> en un gráfico de 15 minutos) que empiezan en ella, en orden temporal, cada una dada a los cálculos de <code>setup</code>,
+  que las recorren una tras otra en una ejecución propia. Cada barra del gráfico recibe una lista de sus valores: hasta
+  quince en ese caso, ninguno para una barra sin barras inferiores dentro, ninguno en todas las barras mientras no hay ninguna. Una barra de
+  días o más larga contiene las de su día, su semana o su mes, según el reloj de la bolsa. <code>{'{'} symbol {'}'}</code> lee
+  las barras inferiores de otro símbolo. Un intervalo superior al del gráfico es un error; un script lee como mucho 8 intervalos
+  inferiores.
+</p>
+<pre><code>{`setup({ plot, request }) {
+  const volumes = request.lower('1m', () => (bar) => bar.volume)
+  const most = plot('Largest minute volume')
+  return (bar) => {
+    const v = volumes(bar)               // one number for each minute inside the bar
+    most.set(v.length > 0 ? Math.max(...v) : NaN)
+  }
+}`}</code></pre>
+<p>
+  Las barras inferiores son de la app, como las de otro símbolo: el gráfico las pide con
+  <code>intervalSeriesRequest</code> (<code>{'{'} interval, symbol? {'}'}</code>, sin símbolo para el propio del gráfico) y ejecuta
+  de nuevo el script cuando <code>chart.setIntervalSeries(interval, bars, symbol?)</code> las da, y cuando las da
+  otra vez. Las del símbolo propio del gráfico se van cuando este muestra otro, y se piden de nuevo.
+</p>
+<p>
+  Las barras inferiores de la barra en vivo llegan con <code>chart.updateIntervalSeries(interval, bars, symbol?)</code>: la barra aún
+  en formación con sus últimos valores, y las posteriores a ella, que ocupan el lugar de las barras guardadas desde la hora de la
+  primera en adelante. El script ejecuta de nuevo solo la barra en vivo del gráfico, y su ejecución inferior continúa desde la última barra inferior que ejecutó; una
+  barra inferior anterior a esa que cambió, o una que cambió o llegó en una barra del gráfico anterior a la barra en vivo, lo ejecuta
+  desde el principio. <code>ChartWidget</code> hace las dos cosas desde su adaptador de
+  datos: obtiene las barras tan atrás como llegan las barras del gráfico (100.000 como máximo) y luego, mientras la barra en vivo del gráfico
+  se mueve, de nuevo las barras inferiores de la barra en vivo, como mucho cada 5 segundos. Un mercado quieto y una repetición no obtienen nada.
+</p>
+<pre><code>{`chart.on('intervalSeriesRequest', async ({ payload }) => {
+  const symbol = payload.symbol ?? chart.getSymbol()
+  chart.setIntervalSeries(payload.interval, await adapter.fetchHistory(symbol, payload.interval, 5000), payload.symbol)
+})
+chart.getRequiredIntervals()   // what to fetch again
+// the live bar's minutes, as they form: from the last one given on
+chart.updateIntervalSeries('1m', await adapter.fetchHistory(chart.getSymbol(), '1m', 3))`}</code></pre>
 
 <h2>Límites</h2>
 <p>
@@ -289,7 +410,8 @@ const lines = chart.getIndicatorOutput(id)?.meta?.logs ?? []
   (<code>limit: 'loop'</code>, <code>'array'</code> o <code>'time'</code>).
 </p>
 <ul>
-  <li><strong>Pasos de bucle.</strong> <code>loop()</code>, llamado una vez en cada vuelta de un bucle, cuenta los pasos de una barra; pasado un millón (<code>loopSteps</code>) la barra se detiene, así que un bucle que nunca termina no cuelga el gráfico.</li>
+  <li><strong>Pasos de bucle.</strong> <code>loop()</code>, llamado una vez en cada vuelta de un bucle, cuenta los pasos de una barra; pasado un millón (<code>loopSteps</code>) la barra se detiene, así que un bucle que nunca termina no cuelga el gráfico. <code>loop(n)</code> cuenta <code>n</code> pasos, para un trabajo hecho de una vez (una lista de <code>n</code> ordenada). Los cálculos de <code>ta</code> que leen una ventana de valores en cada barra (<code>median</code>, <code>highest</code>, <code>pivothigh</code>, <code>correlation</code>…) cuentan los valores que leen.</li>
+  <li><strong>Ventanas.</strong> Un cálculo de <code>ta</code> que guarda una ventana de valores (<code>sma</code>, <code>highest</code>, <code>median</code>, <code>valuewhen</code>…) guarda como mucho 5.000 barras, como en Pine; uno más largo lanza un error al crearse, antes de ocupar su memoria. Uno que no guarda ninguna (<code>ema</code>, <code>rma</code>, <code>atr</code>) acepta cualquier longitud.</li>
   <li><strong>Listas.</strong> Un <code>state.array</code> guarda como mucho 100.000 números (<code>arraySize</code>). Una lista que recibe un número en cada barra y nunca se recorta necesita un <code>arraySize</code> mayor en un gráfico más largo, o un <code>shift()</code> para mantenerla corta.</li>
   <li><strong>Tiempo.</strong> Con <code>runMs</code> definido, un <code>load</code>, <code>tick</code> o <code>next</code> que pasa de esos ms se detiene en la barra recién terminada.</li>
 </ul>
@@ -331,13 +453,72 @@ chart.registerIndicator(scriptWorkerIndicator(emaCross, {
   La página envía las barras una vez y luego una barra por tick, y dibuja los puntos que devuelve el worker; hasta
   la primera respuesta el indicador no dibuja nada. Un worker que no responde a una petición en <code>timeoutMs</code> (5
   segundos si no se define, incluida la primera carga de las barras) se detiene: el script en el que se colgó lo indica
-  (<code>limit: 'time'</code>) y vuelve a cargarse solo con otras entradas u otras barras; los demás vuelven a cargarse en un
+  (<code>limit: 'time'</code>) y vuelve a cargarse solo con otras entradas, o con barras que no continúan aquellas en las que se
+  colgó (otro símbolo u otro intervalo), no en cada tick; los demás vuelven a cargarse en un
   worker nuevo. La ejecución de un indicador eliminado se va con él, y el worker cuando ya no ejecuta nada. El setup también
   se ejecuta una vez en la página, para saber qué dibuja el script.
 </p>
 
+<h2>Scripts creados a partir de un código fuente</h2>
+<p>
+  Para un editor, o un lenguaje propio: la página envía solo el código fuente, y el worker crea el script a partir de él
+  con el <code>resolve</code> que le das. El setup también se ejecuta allí, así que nada del script se ejecuta en la página,
+  cuya Content Security Policy no necesita permitir <code>eval</code>.
+</p>
+<pre><code>{`// scripts.worker.ts
+import { errorAtLine, serveScripts } from '@tradecanvas/script'
+serveScripts([], { resolve: (source, id) => compile(source, id) }) // a defineScript of yours; throws errorAtLine(error, 12)
+
+// the page
+const spawn = () => new Worker(new URL('./scripts.worker.ts', import.meta.url), { type: 'module' })
+try {
+  chart.replaceIndicator(await scriptFromWorker({ id: 'mine', source, spawn }))
+} catch (error) {
+  if (error instanceof ScriptSourceError) show(error.message, error.line)
+}`}</code></pre>
+<ul>
+  <li>
+    <code>scriptFromWorker</code> pregunta al worker qué dibuja el script, y rechaza con un
+    <code>ScriptSourceError</code>: su <code>line</code>, y <code>limit: 'time'</code> cuando el worker no
+    respondió en <code>timeoutMs</code>.
+  </li>
+  <li>
+    <code>chart.replaceIndicator</code> lo pone en el lugar de la versión dibujada antes
+    (<a href={href('/docs/plugins')}>Plugins</a>), que se sigue dibujando hasta que llegan los valores de la nueva.
+  </li>
+  <li>
+    <code>{`scriptFromWorkerNow({ id, source, descriptor, spawn })`}</code> está disponible de inmediato, con el
+    <code>descriptor</code> guardado de antes (<code>plugin.descriptor</code>, datos planos): registra con él los scripts
+    guardados antes de que se restaure un diseño que los dibuja. Un descriptor que no es el de un script lanza un
+    <code>TypeError</code>: pregunta entonces de nuevo a <code>scriptFromWorker</code>, y también cuando el compilador es uno más nuevo.
+  </li>
+  <li>
+    <code>errorAtLine(error, line)</code> dice en qué línea del código fuente se detuvo un error, en
+    <code>resolve</code> o en una barra; <code>errors</code> la da como <code>line</code>.
+  </li>
+  <li>
+    Un worker ejecuta código hecho de texto si tu <code>resolve</code> lo hace: sirve el archivo del worker con una política
+    propia (<code>default-src 'none'; script-src 'self' 'unsafe-eval'</code>), que además mantiene al script fuera de la
+    red. La política hace falta incluso cuando el worker quita <code>fetch</code> y similares de su ámbito:
+    <code>import()</code> es sintaxis, que nada en el worker puede quitar, y la política es lo que lo limita a
+    tus propios archivos.
+  </li>
+  <li>
+    Un script por worker: <code>spawn</code> arranca un worker nuevo cada vez que se llama. Un worker dado a varios
+    scripts dejaría que uno leyera los códigos fuente y las barras enviados para otro.
+  </li>
+</ul>
+
+<h3>Lo que la página acepta de un worker</h3>
+<p>
+  La página lee las respuestas de un worker como si las hubiera podido enviar código que ella no escribió. Acepta solo la respuesta a la
+  petición más antigua en espera, de esa ejecución. Un campo de otro tipo, un punto de una barra que no se le envió, más dibujos o
+  errores de los que guarda una ejecución, o una respuesta que nadie pidió detienen el worker y todas las ejecuciones que hay en él (el error dice por qué),
+  y estas vuelven a cargarse solo como lo hace una que se colgó. El texto que pasa de 4.096 caracteres se corta, y un color que no es un color
+  (uno con una comilla, dos puntos o <code>url(</code>) se omite, así que nada de lo que dibuja un script hace que la página cargue algo.
+</p>
+
 <h2>Lo que aún no está</h2>
 <ul>
-  <li>Otros símbolos en <code>request.security</code>.</li>
   <li>Código fuente de Pine Script: está previsto un compilador a estos scripts.</li>
 </ul>
