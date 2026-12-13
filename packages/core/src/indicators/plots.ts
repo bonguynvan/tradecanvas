@@ -411,7 +411,8 @@ function drawPlots(
         else if (kind === 'markers') drawMarks({ ctx, output, series, plot, own: style.plots?.[plot.key], from, to, viewport, toY, color, colorOf, inkOf, take: every, position: markerPosition(plot, pricePane), words });
         else if (kind === 'barColor') drawBarColors(ctx, series, plot.key, from, to, viewport, color, every, barShape);
         else if (kind === 'candles') {
-          if (plot.candle) drawCandles(ctx, series, plot.key, plot.candle, from, to, viewport, toY, color, every);
+          // A shape it does not know is a candle.
+          if (plot.candle) drawCandles(ctx, series, plot.key, plot.candle, from, to, viewport, toY, color, every, plot.candleShape === 'bar' ? 'bar' : 'candle');
         }
         else if (kind === 'area') {
           drawArea(ctx, series, plot.key, from, to, viewport, toY, fadeBy(color, plot.opacity ?? AREA_OPACITY), take, breaks, baseOf(plot));

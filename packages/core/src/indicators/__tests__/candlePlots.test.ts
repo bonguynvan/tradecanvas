@@ -51,6 +51,35 @@ describe('a candles plot', () => {
     expect(body.w).toBeGreaterThan(wick.w);
   });
 
+  it('draws bars in place of candles when asked: a stem, a tick to the left at the open and one to the right at the close', () => {
+    const { ctx, fills } = recorder();
+    renderPlots(ctx, out([candle(50, 70, 30, 60), { o: 50, h: 70, l: 30 }, null, candle(60, 80, 40, 45)]), viewport, style, [{ ...plot, candleShape: 'bar' }]);
+    const rects = fills.filter((f) => f.color === '#base').flatMap((f) => f.rects);
+    // Bars 0 and 3: a stem and two ticks each.
+    expect(rects).toHaveLength(6);
+    const [stem, open, close] = rects;
+    expect(stem).toMatchObject({ y: 30, h: 40 });
+    // The ticks are as thick as the stem, the open's (y 50) ending where the stem starts and the close's (y 40) starting where it ends.
+    expect(open.h).toBe(stem.w);
+    expect(close.h).toBe(stem.w);
+    expect(open.x + open.w).toBe(stem.x);
+    expect(close.x).toBe(stem.x + stem.w);
+    // On the pixel row of its price.
+    expect(open.y).toBe(50);
+    expect(close.y).toBe(40);
+    // No body: nothing as wide as a candle's.
+    const candles = recorder();
+    renderPlots(candles.ctx, out([candle(50, 70, 30, 60)]), viewport, style, [plot]);
+    const body = candles.fills.flatMap((f) => f.rects)[1];
+    expect(Math.max(...rects.map((r) => r.w))).toBeLessThan(body.w);
+  });
+
+  it('draws candles for a shape it does not know', () => {
+    const { ctx, fills } = recorder();
+    renderPlots(ctx, out([candle(50, 70, 30, 60)]), viewport, style, [{ ...plot, candleShape: 'hollow' as 'bar' }]);
+    expect(fills.flatMap((f) => f.rects)).toHaveLength(2);
+  });
+
   it('is coloured bar by bar as any plot is', () => {
     const { ctx, fills } = recorder();
     const toned: IndicatorPlot = { ...plot, colorBy: 'k' };
@@ -74,6 +103,15 @@ describe('a candles plot', () => {
     const { ctx, fills } = recorder();
     const far = { ...viewport, barWidth: 0.3, barSpacing: 0.1 } as ViewportState;
     renderPlots(ctx, out([candle(50, 70, 30, 60), candle(60, 80, 40, 45)]), far, style, [plot]);
+    const rects = fills.flatMap((f) => f.rects);
+    expect(rects).toHaveLength(2);
+    expect(rects[0]).toMatchObject({ y: 30, h: 40 });
+  });
+
+  it('is the same line from low to high zoomed far out when its bars are OHLC bars', () => {
+    const { ctx, fills } = recorder();
+    const far = { ...viewport, barWidth: 0.3, barSpacing: 0.1 } as ViewportState;
+    renderPlots(ctx, out([candle(50, 70, 30, 60), candle(60, 80, 40, 45)]), far, style, [{ ...plot, candleShape: 'bar' }]);
     const rects = fills.flatMap((f) => f.rects);
     expect(rects).toHaveLength(2);
     expect(rects[0]).toMatchObject({ y: 30, h: 40 });

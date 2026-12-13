@@ -1,4 +1,4 @@
-import type { IndicatorDrawing, IndicatorMarkerShape, LineStyle } from '@tradecanvas/commons';
+import type { IndicatorCandleShape, IndicatorDrawing, IndicatorMarkerShape, LineStyle } from '@tradecanvas/commons';
 import type { ScriptDrawings } from './drawings.js';
 import type { ScriptLimit } from './limits.js';
 import { colorColumn, flagColumn, floatColumn, type Column } from './Column.js';
@@ -54,6 +54,8 @@ export interface ShapeDeclaration extends ShiftDeclaration {
 export interface CandleDeclaration extends ShiftDeclaration {
   readonly title: string;
   readonly color?: string;
+  /** `'bar'` for OHLC bars; left out for candles. */
+  readonly shape?: IndicatorCandleShape;
 }
 
 export interface LevelDeclaration {
@@ -384,8 +386,9 @@ export class Outputs {
 
   candles(title: string, options: CandleOptions = {}): CandleHandle {
     this.declaring('candles');
+    if (options.shape !== undefined && options.shape !== 'candle' && options.shape !== 'bar') throw new RangeError("candles: its shape is 'candle' or 'bar'");
     const slot: CandleSlot = {
-      declaration: { title, ...(options.color ? { color: options.color } : {}), ...shiftOf('candles', options) },
+      declaration: { title, ...(options.color ? { color: options.color } : {}), ...(options.shape === 'bar' ? { shape: 'bar' } : {}), ...shiftOf('candles', options) },
       prices: [floatColumn(), floatColumn(), floatColumn(), floatColumn()],
       colors: colorColumn(),
     };

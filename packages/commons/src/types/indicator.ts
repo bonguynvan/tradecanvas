@@ -79,6 +79,13 @@ export interface IndicatorCandleFields {
 }
 
 /**
+ * What a candles plot draws on each bar: a candle, or an OHLC bar (a line
+ * from the low to the high, a tick to its left at the open and one to its
+ * right at the close).
+ */
+export type IndicatorCandleShape = 'candle' | 'bar';
+
+/**
  * One series an indicator draws from a field of its output: a line, a
  * histogram, dots. Fields of the output that no plot names are not drawn
  * (flags, running state) and are left out of scales, legends and labels.
@@ -94,6 +101,13 @@ export interface IndicatorPlot {
   kind?: IndicatorPlotKind;
   /** For `kind: 'candles'`: the output fields of each candle's open, high and low; `key` is its close. */
   candle?: IndicatorCandleFields;
+  /**
+   * For `kind: 'candles'`: `'bar'` draws an OHLC bar on each bar in place
+   * of a candle, as the chart draws its own bars; default `'candle'`.
+   * Zoomed out below a pixel a bar, either is a line from the low to the
+   * high.
+   */
+  candleShape?: IndicatorCandleShape;
   /** For `kind: 'markers'`: the shape of its marks; default `'dot'`. */
   shape?: IndicatorMarkerShape;
   /** For `kind: 'markers'`: where a mark goes on its bar; default `'value'`. */

@@ -39,6 +39,30 @@ describe('candles a script draws', () => {
     ]);
   });
 
+  it('are bars to the chart when the script asks, and candles when it does not say', () => {
+    const bars = defineScript({
+      id: 'ohlc',
+      name: 'OHLC',
+      setup({ candles }) {
+        const drawn = candles('Bars', { shape: 'bar' });
+        const plain = candles('Candles', { shape: 'candle' });
+        return (bar) => {
+          drawn.set(bar.open, bar.high, bar.low, bar.close);
+          plain.set(bar.open, bar.high, bar.low, bar.close);
+        };
+      },
+    });
+    const [drawn, plain] = scriptIndicator(bars).descriptor.plots!;
+    expect(drawn).toMatchObject({ key: 'k0', kind: 'candles', candleShape: 'bar' });
+    expect(plain).not.toHaveProperty('candleShape');
+    expect(scriptIndicator(heikinAshi).descriptor.plots![0]).not.toHaveProperty('candleShape');
+  });
+
+  it('refuse a shape that is neither', () => {
+    const odd = defineScript({ id: 'odd', name: 'Odd', setup: ({ candles }) => { candles('C', { shape: 'hollow' as 'bar' }); return () => {}; } });
+    expect(() => scriptIndicator(odd)).toThrow(/candles: its shape is 'candle' or 'bar'/);
+  });
+
   it('give each bar its four values and its colour', () => {
     const output = scriptIndicator(heikinAshi).calculate(BARS, config);
     const point = output.series?.[50];
@@ -128,6 +152,8 @@ describe('candles a script draws', () => {
     expect(() => readDescriptor({ ...base, plots: [{ ...plot, candle: { open: 'k0o', high: 7, low: 'k0l' } }] }, 'ha')).toThrow(/candle\.high/);
     expect(() => readDescriptor({ ...base, plots: [{ ...plot, candle: { open: 'k0o', high: 'k0h' } }] }, 'ha')).toThrow(/candle\.low/);
     expect(() => readDescriptor({ ...base, plots: [{ ...plot, candle: undefined }] }, 'ha')).toThrow(/candle/);
+    expect(readDescriptor({ ...base, plots: [{ ...plot, candleShape: 'bar' }] }, 'ha').plots?.[0]).toMatchObject({ candleShape: 'bar' });
+    expect(() => readDescriptor({ ...base, plots: [{ ...plot, candleShape: 'hollow' }] }, 'ha')).toThrow(/candleShape/);
   });
 
   it('are drawn from a worker as on the page, loaded and fed a tick and a bar at a time', () => {
