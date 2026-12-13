@@ -1,6 +1,6 @@
 import { getContext, setContext } from 'svelte';
 import { base } from '$app/paths';
-import { localizePath } from './paths';
+import { localizePath, pagePath } from './paths';
 import { siteLanguage, type SiteLanguage } from './languages';
 import type { SiteMessages } from './messages';
 
@@ -18,8 +18,11 @@ export class SiteI18n {
     return siteLanguage(this.lang);
   }
 
-  /** A link to `path` (from the site root, e.g. `/docs/api`) in the page's language, base path included. */
-  href = (path: string): string => base + localizePath(this.lang, path.endsWith('/') ? path : `${path}/`);
+  /**
+   * A link to `path` (from the site root, e.g. `/docs/api` or `/docs/api#dock`) in the page's
+   * language, base path included.
+   */
+  href = (path: string): string => base + localizePath(this.lang, pagePath(path));
 }
 
 const KEY = Symbol('site-i18n');

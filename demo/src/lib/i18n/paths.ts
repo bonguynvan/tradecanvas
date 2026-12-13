@@ -10,6 +10,23 @@ export function localizePath(lang: string, path: string): string {
   return clean === '/' ? `/${lang}/` : `/${lang}${clean}`;
 }
 
+/** Where a path's query or section starts: what comes after belongs to no folder. */
+const AFTER_PATH = /[?#]/;
+
+/**
+ * `path` as the site serves its pages: ending with a slash. The slash goes
+ * before a query or a section (`/docs/api#dock` is `/docs/api/#dock`): after
+ * them it would be part of the section's name, and no heading has that id.
+ * A path that is only a section (`#top`) is left as it is.
+ */
+export function pagePath(path: string): string {
+  const end = path.search(AFTER_PATH);
+  const page = end < 0 ? path : path.slice(0, end);
+  const rest = end < 0 ? '' : path.slice(end);
+  if (page === '' || page.endsWith('/')) return path;
+  return `${page}/${rest}`;
+}
+
 /** The language a site path (without the base path) is in, and the path without it. */
 export function splitLang(path: string): { lang: string; path: string } {
   const match = /^\/([^/]+)(\/.*)?$/.exec(path);

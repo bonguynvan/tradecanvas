@@ -39,6 +39,7 @@
   --transition: 150ms ease;
 
   --nav-height: 56px;
+  --section-gap: 24px;
   --section-pad: 88px;
   --docs-sidebar-width: 248px;
   --page-max: 1320px;
@@ -69,7 +70,8 @@ body.light {
   color-scheme: light;
 }
 
-html { scroll-behavior: smooth; }
+/* A section a link names stops below the navigation, with air above its heading. */
+html { scroll-behavior: smooth; scroll-padding-top: calc(var(--nav-height) + var(--section-gap)); }
 /* Lenis drives scrolling on the landing page; native smoothing would fight it. */
 html.lenis { scroll-behavior: auto; }
 

@@ -17,6 +17,12 @@
 const REVEAL = { y: 28, duration: 0.9, stagger: 0.08, ease: 'power3.out' } as const;
 /** Where a reveal or count-up starts, as a share of the viewport height. */
 const TRIGGER_LINE = 0.88;
+/** How long a page opened at a section is kept at it while what is above still takes its height. */
+const FOLLOW_SECTION_MS = 4000;
+/** How far from its section, as a share of the window's height, a page is the reader's doing. */
+const READER_MOVE_SHARE = 0.5;
+/** What a reader does to move the page: after one, the page is theirs to place. */
+const READER_MOVES = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const;
 /** GSAP's default lag smoothing, restored on cleanup. */
 const DEFAULT_LAG = [500, 33] as const;
 
@@ -28,6 +34,103 @@ function isChartSurface(node: HTMLElement): boolean {
 /** On screen or already scrolled past: animating it now would only blink it. */
 function alreadyReached(el: Element): boolean {
   return el.getBoundingClientRect().top < window.innerHeight * TRIGGER_LINE;
+}
+
+/** The id of the section an address names (`#lab-title`), or null when it names none. */
+export function sectionId(hash: string): string | null {
+  const raw = hash.replace(/^#/, '');
+  if (raw === '') return null;
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    // An escape cut short names no section.
+    return null;
+  }
+}
+
+/** Where the page is scrolled to, and where a section then is in the document, in pixels. */
+export interface PagePlace {
+  scroll: number;
+  offset: number;
+}
+
+/**
+ * Whether the page was moved by its reader since the follower left it at
+ * `left`. When what is above a section changes height the browser moves the
+ * page with it, or leaves the page and the section moves: either way the two
+ * differ by little. A page that went further from its section than that
+ * (`READER_MOVE_SHARE` of the window) was taken there, by a drag of the
+ * scrollbar for one, which no pointer event tells of.
+ */
+export function readerMovedPage(left: PagePlace | null, now: PagePlace, windowHeight: number): boolean {
+  if (left === null) return false;
+  const drift = now.scroll - left.scroll - (now.offset - left.offset);
+  return Math.abs(drift) > windowHeight * READER_MOVE_SHARE;
+}
+
+/** A length of a computed style in pixels, 0 when it is `auto` or not a length. */
+function pixels(length: string): number {
+  const value = Number.parseFloat(length);
+  return Number.isNaN(value) ? 0 : value;
+}
+
+/**
+ * Where the page is and where `section` is in the document. Read off the page
+ * as it is now: the browser moves the page itself when what is above changes
+ * height, and the smooth scroller hears of it a frame late.
+ */
+function placeOf(section: HTMLElement): PagePlace {
+  return { scroll: window.scrollY, offset: section.getBoundingClientRect().top + window.scrollY };
+}
+
+/**
+ * Where the page is scrolled to for `section` to stand below the navigation,
+ * with the room the page and the section ask for above it, as the browser
+ * places it.
+ */
+function sectionTop(section: HTMLElement, offset: number): number {
+  const room = pixels(getComputedStyle(document.documentElement).scrollPaddingTop) + pixels(getComputedStyle(section).scrollMarginTop);
+  return Math.max(0, offset - room);
+}
+
+/**
+ * Keeps a page opened at a section (`/#lab-title`) at that section while it
+ * settles: the charts above it take their heights after the page has scrolled,
+ * and the section would be left off screen. It ends when the reader moves the
+ * page themselves (an event of theirs, or a page found far from where it was
+ * left), after `FOLLOW_SECTION_MS`, or with `signal`. Till then the
+ * function it gives takes the page to the section once more, for a move of the
+ * page that changed no height.
+ */
+function followSection(scrollTo: (top: number) => void, signal: AbortSignal): () => void {
+  const id = sectionId(window.location.hash);
+  const section = id === null ? null : document.getElementById(id);
+  if (!section) return () => {};
+  const following = new AbortController();
+  const stop = () => following.abort();
+  let left: PagePlace | null = null;
+  const toSection = () => {
+    if (following.signal.aborted) return;
+    const now = placeOf(section);
+    if (readerMovedPage(left, now, window.innerHeight)) {
+      stop();
+      return;
+    }
+    scrollTo(sectionTop(section, now.offset));
+    left = placeOf(section);
+  };
+  const sizes = new ResizeObserver(toSection);
+  const timer = setTimeout(stop, FOLLOW_SECTION_MS);
+  following.signal.addEventListener('abort', () => {
+    sizes.disconnect();
+    clearTimeout(timer);
+  });
+  signal.addEventListener('abort', stop, { once: true });
+  for (const type of READER_MOVES) window.addEventListener(type, stop, { once: true, passive: true, signal: following.signal });
+  toSection();
+  // The whole page, not the landing alone: what is above it changes height too.
+  sizes.observe(document.body);
+  return toSection;
 }
 
 export async function initLandingMotion(root: HTMLElement): Promise<() => void> {
@@ -49,7 +152,10 @@ export async function initLandingMotion(root: HTMLElement): Promise<() => void> 
     prevent: isChartSurface,
   });
   const tick = (time: number) => lenis.raf(time * 1000);
+  /** Ends the following of the section the page was opened at. */
+  const moves = new AbortController();
   const cleanup = () => {
+    moves.abort();
     gsap.ticker.remove(tick);
     gsap.ticker.lagSmoothing(...DEFAULT_LAG);
     lenis.destroy();
@@ -59,6 +165,11 @@ export async function initLandingMotion(root: HTMLElement): Promise<() => void> 
     gsap.ticker.add(tick);
     gsap.ticker.lagSmoothing(0);
     lenis.on('scroll', ScrollTrigger.update);
+
+    // A page opened at a section was on its way there when the smooth scroller
+    // took the page over, and stopped short: go the rest, before the reveals
+    // are set up, so that what is then on screen is left as it is.
+    const toSection = followSection((top) => lenis.scrollTo(top, { immediate: true, force: true }), moves.signal);
 
     const ctx = gsap.context(() => {
       for (const el of gsap.utils.toArray<HTMLElement>('[data-reveal]', root)) {
@@ -106,7 +217,11 @@ export async function initLandingMotion(root: HTMLElement): Promise<() => void> 
     }, root);
 
     // Web fonts change heights after first layout: re-measure the triggers.
-    void document.fonts?.ready.then(() => ScrollTrigger.refresh());
+    // The measuring scrolls the page and puts it back where it had read it.
+    void document.fonts?.ready.then(() => {
+      ScrollTrigger.refresh();
+      toSection();
+    });
 
     return () => {
       ctx.revert();
