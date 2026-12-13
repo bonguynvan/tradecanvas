@@ -246,7 +246,8 @@ calculate(data, config, context) {
     the highs and the lows, and its value in the legend is the close. <code>color</code> is an index into the style's colours; <code>tone</code> and
     <code>downColor</code> draw a plot in two colours; <code>colorBy</code> names a field that holds, bar by bar,
     the index of the colour to draw in there, and <code>paletteBy</code> one that indexes the output's own
-    <code>palette</code> (colours known only as it runs). A line's stretch takes the colour of the bar it ends on.
+    <code>palette</code> (colours known only as it runs); a markers plot's <code>textPaletteBy</code> names one
+    for the colour of each bar's words, over its <code>textColor</code>. A line's stretch takes the colour of the bar it ends on.
     <code>width</code>, <code>lineStyle</code>, <code>opacity</code> and <code>breakOn</code> set a line's look.
     <code>base</code> is the value a histogram's columns grow from, up or down, and an area is shaded to (zero unless
     set; a histogram's pane keeps it in view), <code>join: true</code> draws a line through a plot's dots, and

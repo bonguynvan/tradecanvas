@@ -62,7 +62,7 @@ function shape<T>(fields: { [K in keyof T]-?: Read<NonNullable<T[K]>> }, needed:
   };
 }
 
-type ScriptPlot = Pick<IndicatorPlot, 'key' | 'title' | 'color' | 'kind' | 'shape' | 'position' | 'width' | 'paletteBy' | 'opacity' | 'char' | 'text' | 'textColor' | 'size' | 'candle' | 'base' | 'join' | 'trackPrice'>;
+type ScriptPlot = Pick<IndicatorPlot, 'key' | 'title' | 'color' | 'kind' | 'shape' | 'position' | 'width' | 'paletteBy' | 'textPaletteBy' | 'opacity' | 'char' | 'text' | 'textColor' | 'size' | 'candle' | 'base' | 'join' | 'trackPrice'>;
 type ScriptFill = Pick<IndicatorFill, 'between' | 'color' | 'opacity' | 'paletteBy' | 'where' | 'acrossGaps'>;
 type ScriptDescriptor = Pick<
   IndicatorDescriptor,
@@ -70,7 +70,7 @@ type ScriptDescriptor = Pick<
 > & { defaultStyle?: { colors?: string[] } };
 
 const plot = shape<ScriptPlot>({
-  key: text, title: text, color: place, kind: one(PLOT_KINDS), shape: one(MARKER_SHAPES), position: one(MARKER_POSITIONS), width: number, paletteBy: text, opacity: number, char: glyph, text: words, textColor: text, size: number, base: number, join: flag, trackPrice: flag,
+  key: text, title: text, color: place, kind: one(PLOT_KINDS), shape: one(MARKER_SHAPES), position: one(MARKER_POSITIONS), width: number, paletteBy: text, textPaletteBy: text, opacity: number, char: glyph, text: words, textColor: text, size: number, base: number, join: flag, trackPrice: flag,
   candle: shape<IndicatorCandleFields>({ open: text, high: text, low: text }, ['open', 'high', 'low']),
 }, ['key', 'title', 'color']);
 

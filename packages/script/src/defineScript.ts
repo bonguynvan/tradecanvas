@@ -151,8 +151,14 @@ export interface ShapeOptions extends ShiftOptions {
 }
 
 export interface ShapeHandle {
-  /** Whether this bar is marked, and a colour for this bar only; returns whether. */
-  set(on: boolean, color?: string): boolean;
+  /**
+   * Whether this bar is marked, a colour for this bar's mark only, and one
+   * for its words only (over the shape's `textColor`, and for a shape with
+   * a `text`: one without has no words); returns whether. Words with a
+   * colour of their own are written by a mark that is not seen too: a
+   * `'transparent'` mark leaves its words alone on the bar.
+   */
+  set(on: boolean, color?: string, textColor?: string): boolean;
 }
 
 export interface FillOptions {

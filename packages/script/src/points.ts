@@ -15,6 +15,8 @@ export const backgroundKey = (i: number) => `bg${i}`;
 export const barColorKey = (i: number) => `bc${i}`;
 /** The field that holds a bar's colour, by its place in the output's palette. */
 export const colorKey = (key: string) => `${key}c`;
+/** The field that holds the colour of a marked bar's words, by its place in the output's palette. */
+export const textColorKey = (key: string) => `${key}t`;
 export const fillColorKey = (i: number) => `f${i}c`;
 /** The field that marks the bars a fill kept to its last bars is shaded on. */
 export const fillKey = (i: number) => `f${i}`;
@@ -50,6 +52,7 @@ export function pointAt(output: ScriptOutput, i: number): IndicatorValue | null 
     if (from < 0 || shape.on[from] !== 1) return;
     point[shapeKey(k)] = MARKED;
     withColor(point, colorKey(shapeKey(k)), shape.colors, from);
+    withColor(point, textColorKey(shapeKey(k)), shape.textColors, from);
   });
   output.candles.forEach((candle, k) => {
     const from = sourceAt(candle, i, length);

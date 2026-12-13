@@ -62,6 +62,8 @@ export interface MarksDraw {
   color: string;
   /** A point's own colour, for marks drawn one at a time. */
   colorOf: (val: IndicatorValue) => string;
+  /** A point's own colour for its words, where its plot's bars give them one (`textPaletteBy`). */
+  inkOf?: (val: IndicatorValue) => string | undefined;
   /** The points this pass draws. */
   take: (val: IndicatorValue) => boolean;
   position: IndicatorMarkerPosition;
@@ -267,8 +269,23 @@ function writeRows(ctx: CanvasRenderingContext2D, rows: readonly string[], x: nu
 /** The widest of the rows. */
 const widest = (ctx: CanvasRenderingContext2D, rows: readonly string[]): number => rows.reduce((most, text) => Math.max(most, ctx.measureText(text).width), 0);
 
-/** The words by each mark, on the side away from its bar (inside the pane at its edges). */
-function drawWords(d: MarksDraw, rows: readonly string[], places: readonly Place[], half: number): void {
+/**
+ * The colour of the words at `val`: their bar's own, else the plot's, else
+ * `fallback`; none for words nobody would see, which are not written. With
+ * no `fallback` the words go with their mark: those given no colour are
+ * not written.
+ */
+function inkAt(d: MarksDraw, val: IndicatorValue, fallback: string | undefined): string | undefined {
+  const ink = d.inkOf?.(val) ?? d.plot.textColor ?? fallback;
+  return ink === undefined || isClear(ink) ? undefined : ink;
+}
+
+/**
+ * The words by each mark, on the side away from its bar (inside the pane at
+ * its edges). `seen` says whether their marks are: words by a mark that is
+ * not seen are written only where they have a colour of their own.
+ */
+function drawWords(d: MarksDraw, rows: readonly string[], places: readonly Place[], half: number, seen: boolean): void {
   const { ctx, position, words, viewport } = d;
   const row = words.fontSize * ROW_HEIGHT;
   const tall = rows.length * row;
@@ -277,11 +294,13 @@ function drawWords(d: MarksDraw, rows: readonly string[], places: readonly Place
   const asked = position === 'top' || (position === 'aboveBar' && inverted) || (position === 'belowBar' && !inverted);
   const reach = half + MARKER_GAP + tall / 2;
   const { y: top } = viewport.chartRect;
-  ctx.fillStyle = d.plot.textColor ?? words.ink;
   ctx.lineWidth = GROUND_UNDER_WORDS * 2;
   ctx.lineJoin = 'round';
   if (words.ground) ctx.strokeStyle = words.ground;
-  for (const { x, y } of places) {
+  for (const { x, y, val } of places) {
+    const ink = inkAt(d, val, seen ? words.ink : undefined);
+    if (ink === undefined) continue;
+    ctx.fillStyle = ink;
     // Over a value at the pane's top, they go under it.
     const under = asked || (position === 'value' && y - reach - tall / 2 < top);
     writeRows(ctx, rows, insideX(x, width, viewport), under ? y + reach : y - reach, row, words.ground !== undefined);
@@ -312,8 +331,10 @@ function drawLabels(d: MarksDraw, shape: LabelShape, rows: readonly string[], si
       ctx.fillStyle = color;
       ctx.fill();
     }
-    if (rows.length === 0 || (clear && !d.plot.textColor)) continue;
-    ctx.fillStyle = d.plot.textColor ?? inkOn(color, LIGHT_INK, DARK_INK);
+    if (rows.length === 0) continue;
+    const ink = inkAt(d, val, clear ? undefined : inkOn(color, LIGHT_INK, DARK_INK));
+    if (ink === undefined) continue;
+    ctx.fillStyle = ink;
     writeRows(ctx, rows, middle, up ? y + POINTER_LENGTH / 2 : y - POINTER_LENGTH / 2, row, false);
   }
 }
@@ -330,7 +351,7 @@ function drawChars(d: MarksDraw, char: string, rows: readonly string[]): void {
     for (const { x, y } of places) ctx.fillText(char, x, y);
     ctx.font = `${words.fontSize}px ${words.fontFamily}`;
   }
-  if (rows.length > 0 && !(clear && !d.plot.textColor)) drawWords(d, rows, places, size / 2);
+  if (rows.length > 0) drawWords(d, rows, places, size / 2, !clear);
 }
 
 /** Whether a markers plot is drawn as labels, each with its own words, not a shape a pass. */
@@ -373,7 +394,7 @@ export function drawMarks(d: MarksDraw): void {
     const drawn = shape === 'labelUp' ? 'triangleUp' : shape === 'labelDown' ? 'triangleDown' : shape;
     for (const { x, y } of places) traceMark(ctx, drawn, x, y, size / 2);
     ctx.fill();
-    if (rows.length > 0 && !(isClear(d.color) && !d.plot.textColor)) drawWords(d, rows, places, size / 2);
+    if (rows.length > 0) drawWords(d, rows, places, size / 2, !isClear(d.color));
   } finally {
     if (written) ctx.restore();
   }
