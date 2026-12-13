@@ -45,7 +45,7 @@ function cellsOf(table: IndicatorTableDrawing, d: Draw): Cell[] {
     const row = Math.floor(cell.row);
     const size = cell.size !== undefined && cell.size > 0 ? Math.min(MOST_SIZE, cell.size) : d.fontSize;
     const lines = cell.text ? linesOf(cell.text) : [];
-    const words = lines.length > 0 ? wordsSize(d, lines, size) : { width: 0, height: 0 };
+    const words = lines.length > 0 ? wordsSize(d, lines, size, cell) : { width: 0, height: 0 };
     const { width, height } = d.viewport.chartRect;
     places.set(row * columns + column, {
       cell, column, row, lines, size,
@@ -154,7 +154,7 @@ function drawCell({ cell, lines, size }: Cell, box: Rect, d: Draw, background: s
   const x = align === 'left' ? box.x + PAD_X * scale : align === 'right' ? box.x + box.width - PAD_X * scale : box.x + box.width / 2;
   const half = wordsHeight(lines, size) / 2 + PAD_Y * scale;
   const y = cell.verticalAlign === 'top' ? box.y + half : cell.verticalAlign === 'bottom' ? box.y + box.height - half : box.y + box.height / 2;
-  writeWords(d, lines, x, y, size, align, ink);
+  writeWords(d, lines, x, y, size, align, ink, cell);
 }
 
 /** A table; the box it took, null with nothing in it. */

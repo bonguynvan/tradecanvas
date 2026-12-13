@@ -184,11 +184,22 @@ run.output.plots[0].values`}</code></pre>
   keeps what is not said) and <code>clear()</code> empties them. A table keeps clear of the legend, and so does a label
   on the price pane: it goes to the other side of its point, or beside it, or under the legend.
 </p>
+<p>
+  A label's and a cell's text is written in the chart's face unless it says <code>font: 'monospace'</code>, in which
+  figures line up from one line to the next, and in <code>bold</code> or <code>italic</code> when it says so; a
+  box's the same with <code>textFont</code>, <code>textBold</code> and <code>textItalic</code>. A box with
+  <code>textWrap: true</code> breaks its text into lines no wider than itself, at the spaces (a word wider than the
+  box, at its glyphs), and breaks it again as a zoom makes the box wider or narrower.
+</p>
 <pre><code>{`setup({ drawings }) {
   const draw = drawings({ maxLabels: 20 })
   return (bar) => {
     if (bar.close > bar.open * 1.02) {
-      draw.label({ at: { bar: bar.index, value: bar.high }, text: '+2%' })
+      draw.label({ at: { bar: bar.index, value: bar.high }, text: '+2%', bold: true })
+      draw.box({
+        from: { bar: bar.index - 5, value: bar.high }, to: { bar: bar.index, value: bar.low },
+        text: 'Up 2% on the bar', textWrap: true, textFont: 'monospace',
+      })
     }
   }
 }`}</code></pre>
