@@ -40,14 +40,36 @@ export function gradientAt(fields: IndicatorFillGradient, palette: readonly stri
   };
 }
 
-/** What a shape is filled in: the gradient straight down from `y0` to `y1`, or the first colour where the two are one line. */
+/** What a stretch neither of whose colours can be read is filled in: nothing that shows. */
+const NO_PAINT = 'rgba(0, 0, 0, 0)';
+
+/** Whether `gradient` took `color` at `at`: a browser throws on a colour it can't read, where a plain fill leaves it out. */
+function tookStop(gradient: CanvasGradient, at: number, color: string): boolean {
+  try {
+    gradient.addColorStop(at, color);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * What a shape is filled in: the gradient straight down from `y0` to `y1`,
+ * or the first colour where the two are one line. A colour that is no colour
+ * (one a worker refused, a misspelt name) leaves the other one alone, so one
+ * bad colour in a script costs its stretch the gradient instead of throwing,
+ * or, set as a plain fill, leaving the colour of the shape before in place.
+ */
 function paintOf(ctx: CanvasRenderingContext2D, y0: number, y1: number, first: string, second: string): string | CanvasGradient {
-  // A gradient from a line to itself paints nothing.
-  if (y0 === y1) return first;
+  // A gradient between places that are not on the canvas throws as well.
+  if (!Number.isFinite(y0) || !Number.isFinite(y1)) return NO_PAINT;
+  // The gradient reads both colours, the one line's too, which then paints nothing and is not used.
   const gradient = ctx.createLinearGradient(0, y0, 0, y1);
-  gradient.addColorStop(0, first);
-  gradient.addColorStop(1, second);
-  return gradient;
+  const hasFirst = tookStop(gradient, 0, first);
+  const hasSecond = tookStop(gradient, 1, second);
+  if (hasFirst && hasSecond && y0 !== y1) return gradient;
+  if (hasFirst) return first;
+  return hasSecond ? second : NO_PAINT;
 }
 
 /** The paths of a pass, a gradient each: shapes shaded alike, one after another, are one path and one fill. */

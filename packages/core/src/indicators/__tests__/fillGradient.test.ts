@@ -9,7 +9,7 @@ const PALETTE = ['#ff0000', '#0000ff', '#00ff0080'];
 const RED = fadeBy('#ff0000', 1);
 const BLUE = fadeBy('#0000ff', 1);
 const OWN = fadeBy('#112233', 1);
-const out = (series: (IndicatorValue | null)[]): IndicatorOutput => ({ values: new Map(), series, palette: PALETTE });
+const out = (series: (IndicatorValue | null)[], palette: string[] = PALETTE): IndicatorOutput => ({ values: new Map(), series, palette });
 
 // 10 px a bar, its middle 4 px in; values 0 to 100 over y 100 to 0.
 const viewport = {
@@ -47,9 +47,15 @@ function recorder() {
       columns = [];
     },
     createLinearGradient: (x0: number, y0: number, x1: number, y1: number) => {
+      // As a browser does with a place that is not one.
+      if (![x0, y0, x1, y1].every(Number.isFinite)) throw new TypeError('a gradient between places that are not on the canvas');
       const gradient: Gradient & { addColorStop: (at: number, color: string) => void } = {
         x0, y0, x1, y1, stops: [],
-        addColorStop(at, color) { gradient.stops.push([at, color]); },
+        addColorStop(at, color) {
+          // As a browser does: a colour it can't read is refused with an error, not left out.
+          if (!/^(#|rgba?\()/.test(color)) throw new DOMException(`${color} is no colour`, 'SyntaxError');
+          gradient.stops.push([at, color]);
+        },
       };
       return gradient;
     },
@@ -58,6 +64,8 @@ function recorder() {
   const ctx = new Proxy(state, {
     get: (target, key) => (typeof key === 'string' && key in methods ? methods[key] : key in target ? target[key] : () => {}),
     set: (target, key, value) => {
+      // As a browser does: a colour it can't read leaves the one before in place.
+      if (key === 'fillStyle' && typeof value === 'string' && !/^(#|rgba?\()/.test(value)) return true;
       target[key] = value;
       return true;
     },
@@ -65,9 +73,9 @@ function recorder() {
   return { ctx, shades };
 }
 
-function shaded(series: (IndicatorValue | null)[], fill: IndicatorFill = band, at: ViewportState = viewport) {
+function shaded(series: (IndicatorValue | null)[], fill: IndicatorFill = band, at: ViewportState = viewport, palette: string[] = PALETTE) {
   const got = recorder();
-  renderPlots(got.ctx, out(series), at, style, plots, [fill]);
+  renderPlots(got.ctx, out(series, palette), at, style, plots, [fill]);
   return got;
 }
 const isGradient = (paint: string | Gradient): paint is Gradient => typeof paint !== 'string';
@@ -194,6 +202,26 @@ describe('a fill shaded from one colour to another', () => {
     const gradients = shades.filter((s) => isGradient(s.paint));
     expect(gradients.flatMap(stretches)).toEqual([barIndexToX(0, at), barIndexToX(200, at)]);
     expect(gradients.flatMap((s) => s.columns)).toEqual([columnOf(200, at)]);
+  });
+
+  it('shades a stretch one of whose colours is no colour in the other, and one whose two are none in nothing', () => {
+    // A worker hands on a colour it refuses as '', and a misspelt name gets through as it is.
+    const palette = ['#ff0000', '', 'blu'];
+    const { shades } = shaded([bar(80, 60, { gtc: 0, gbc: 1 }), bar(80, 60, { gtc: 0, gbc: 1 }), bar(80, 60, { gtc: 2, gbc: 1 })], band, viewport, palette);
+    expect(shades.map((s) => s.paint)).toEqual([RED, 'rgba(0, 0, 0, 0)']);
+  });
+
+  it('shades a stretch from a line to itself in the colour that can be read, not in the one before it', () => {
+    const palette = ['#ff0000', '#0000ff', ''];
+    const { shades } = shaded([bar(), bar(70, 70, { gtc: 1, gbc: 1 }), bar(75, 75, { gtc: 2, gbc: 0 })], band, viewport, palette);
+    expect(shades.map((s) => s.paint)).toEqual([BLUE, RED]);
+  });
+
+  it('shades nothing, and does not throw, where a value is too far off the scale to have a place', () => {
+    // 1e308 over a scale 1e-300 high is past the largest number: no place on the canvas at all.
+    const tiny = { ...viewport, priceRange: { min: 0, max: 1e-300 } } as ViewportState;
+    const { shades } = shaded([bar(1e308, 0), bar(1e308, 0)], band, tiny);
+    expect(shades.map((s) => s.paint)).toEqual(['rgba(0, 0, 0, 0)']);
   });
 
   it('is a plain fill for one that names no gradient', () => {
