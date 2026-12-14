@@ -21,10 +21,13 @@ import type { LevelDeclaration, ScriptDeclarations } from './outputs.js';
 import { limitsOf, type ScriptLimits } from './limits.js';
 import { ScriptRun, type ScriptRunOptions } from './ScriptRun.js';
 import { alertsToTell, marketKey, type ScriptAlert } from './alerts.js';
-import { aheadOf, backgroundKey, barColorKey, candleFields, candleInkFields, candleKey, colorKey, conditionKey, fillColorKey, fillGradientKeys, fillKey, firstChanged, plotKey, pointAt, reachBack, shapeKey, textColorKey } from './points.js';
+import { aheadOf, arrowKey, arrowMarkKeys, backgroundKey, barColorKey, candleFields, candleInkFields, candleKey, colorKey, conditionKey, fillColorKey, fillGradientKeys, fillKey, firstChanged, plotKey, pointAt, reachBack, shapeKey, textColorKey } from './points.js';
 
 /** The colours of plots that name none, in order. */
 const FALLBACK_COLORS = ['#2962ff', '#ff6d00', '#00bfa5', '#d500f9', '#ffd600', '#ef5350', '#26a69a', '#8d6e63'];
+
+/** The colours of arrows that name none: up, and down. */
+const ARROW_COLORS = { up: '#26a69a', down: '#ef5350' };
 
 /** How faint a fill that names no colour is: its first plot's colour at this strength. */
 const FILL_STRENGTH = 0.15;
@@ -132,6 +135,23 @@ function drawingOf(declared: ScriptDeclarations): Pick<IndicatorDescriptor, 'plo
     ...(shape.textColor !== undefined ? { textColor: shape.textColor } : {}),
     ...(shape.size !== undefined ? { size: shape.size } : {}),
   }));
+  // Two sets of marks an `arrows()`, on one scale: both read their lengths from its values.
+  const arrows: IndicatorPlot[] = declared.arrows.flatMap((arrow, i) => {
+    const keys = arrowMarkKeys(i);
+    const shared = {
+      kind: 'markers',
+      paletteBy: colorKey(arrowKey(i)),
+      length: {
+        by: arrowKey(i),
+        ...(arrow.minLength !== undefined ? { min: arrow.minLength } : {}),
+        ...(arrow.maxLength !== undefined ? { max: arrow.maxLength } : {}),
+      },
+    } as const;
+    return [
+      { key: keys.up, title: `${arrow.title} up`, color: colorIndex(arrow.upColor ?? ARROW_COLORS.up), shape: 'arrowUp', position: markPosition('belowBar', declared.overlay), ...shared },
+      { key: keys.down, title: `${arrow.title} down`, color: colorIndex(arrow.downColor ?? ARROW_COLORS.down), shape: 'arrowDown', position: markPosition('aboveBar', declared.overlay), ...shared },
+    ];
+  });
   const candles: IndicatorPlot[] = declared.candles.map((candle, i) => ({
     key: candleKey(i),
     title: candle.title,
@@ -174,7 +194,7 @@ function drawingOf(declared: ScriptDeclarations): Pick<IndicatorDescriptor, 'plo
     kind: 'barColor',
     paletteBy: colorKey(barColorKey(i)),
   }));
-  return { plots: [...lines, ...candles, ...marks, ...backgrounds, ...barColors], fills, colors };
+  return { plots: [...lines, ...candles, ...marks, ...arrows, ...backgrounds, ...barColors], fills, colors };
 }
 
 /** The indicator a script is to the chart: its id, inputs, plots, fills and levels, known from its setup. */
