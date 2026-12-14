@@ -4,6 +4,7 @@ import { createIcon } from './icons.js';
 import { logoSrc } from './symbolCatalog.js';
 import type { SymbolInfo } from '@tradecanvas/commons';
 import { MAX_PRICE_DECIMALS, smallValueDecimals } from '@tradecanvas/commons';
+import { fixedText, numberText } from './numberText.js';
 
 /**
  * Watchlist sidebar: the shown list's symbols, a line each: the ticker (its
@@ -412,7 +413,7 @@ export class WidgetWatchlist {
       // No move is neither up nor down: no sign and the text's own colour, where +0.00% in green read as a gain.
       const sign = diff > 0 ? '+' : diff < 0 ? '-' : '';
       const tone = diff > 0 ? ' tcw-up' : diff < 0 ? ' tcw-down' : '';
-      const pctText = Math.abs(pct).toLocaleString(this.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const pctText = fixedText(Math.abs(pct), this.locale, PERCENT_DECIMALS);
       if (ref.moveEl) {
         ref.moveEl.textContent = `${sign}${formatMove(Math.abs(diff), entry.lastPrice, this.locale, decimals)}`;
         ref.moveEl.className = `tcw-watchlist-move${tone}`;
@@ -555,26 +556,33 @@ function formatSymbol(symbol: string): string {
   return ticker;
 }
 
+/** Decimals of a row's change in percent. */
+const PERCENT_DECIMALS = 2;
+/** Decimals of a price from 1,000 up that has none of its own. */
+const LARGE_PRICE_DECIMALS = 2;
+/** Decimals of a price from 1 to 1,000 that has none of its own, and of a move beside a price of nothing. */
+const PRICE_DECIMALS = 4;
+
 /** A price at `decimals` (the symbol's own), or by its size without them: 2 from 1,000, 4 from 1, four figures under 1. */
 function formatPrice(v: number, locale: string | undefined, decimals?: number): string {
-  if (decimals !== undefined) return v.toLocaleString(locale, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+  if (decimals !== undefined) return fixedText(v, locale, decimals);
   if (v === 0) return '0';
   const abs = Math.abs(v);
-  if (abs >= 1000) return v.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  if (abs >= 1) return v.toLocaleString(locale, { minimumFractionDigits: 4, maximumFractionDigits: 4 });
+  if (abs >= 1000) return fixedText(v, locale, LARGE_PRICE_DECIMALS);
+  if (abs >= 1) return fixedText(v, locale, PRICE_DECIMALS);
   // Four significant figures, in as many decimals as they take: a coin priced in billionths keeps them.
-  return v.toLocaleString(locale, { maximumFractionDigits: smallValueDecimals(v) });
+  return numberText(v, locale, smallValueDecimals(v));
 }
 
 /** A move in the price's own decimals: 956.12 beside 73,843.88, 0.0000003 beside 0.0000068. */
 function formatMove(move: number, price: number, locale: string | undefined, own?: number): string {
-  if (own !== undefined) return move.toLocaleString(locale, { minimumFractionDigits: own, maximumFractionDigits: own });
+  if (own !== undefined) return fixedText(move, locale, own);
   const abs = Math.abs(price);
-  if (abs >= 1000) return move.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  if (abs >= 1) return move.toLocaleString(locale, { minimumFractionDigits: 4, maximumFractionDigits: 4 });
+  if (abs >= 1000) return fixedText(move, locale, LARGE_PRICE_DECIMALS);
+  if (abs >= 1) return fixedText(move, locale, PRICE_DECIMALS);
   // A price under 1 shows four significant figures: the move goes as far down.
-  const decimals = abs > 0 ? smallValueDecimals(abs) : 4;
-  return move.toLocaleString(locale, { maximumFractionDigits: decimals });
+  const decimals = abs > 0 ? smallValueDecimals(abs) : PRICE_DECIMALS;
+  return numberText(move, locale, decimals);
 }
 
 function drawSparkline(canvas: HTMLCanvasElement, samples: number[], ref: number): void {
