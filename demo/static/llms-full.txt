@@ -2997,7 +2997,7 @@ Coming from TradingView's charting library or Lightweight Charts? Keep your data
 
 ## What's in the box
 
-| | |
+| Area | What you get |
 |---|---|
 | **Chart** | 25 chart types, from candles and Heikin-Ashi to Renko, Kagi, Point & Figure, range bars and footprint. 138 indicators, which stack on each other. 76 drawing tools, with alerts on lines. Undo and redo. |
 | **Trade** | Positions with live P&L. Orders, stops and brackets you drag. An order ticket, a depth ladder and an account panel. A paper broker, or your own. |
