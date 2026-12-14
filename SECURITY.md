@@ -6,9 +6,10 @@ Fixes go into the latest release of each `@tradecanvas/*` package. Please check 
 
 | Packages | Supported |
 |---|---|
-| The latest 2.x release of `chart`, `core`, `commons`, `analytics` and `mcp` | Yes |
-| The latest 2.x release of `react`, `vue` and `svelte` | Yes |
-| Earlier releases, 1.x among them | No, please upgrade |
+| The latest 3.x release of `chart`, `core`, `commons`, `analytics` and `mcp` | Yes |
+| The latest 0.x release of `script` | Yes |
+| The latest 2.0.x release of `react`, `vue` and `svelte` | Yes |
+| Earlier releases (2.x of `chart`, `core`, `commons`, `analytics` and `mcp`, and 1.x) | No, please upgrade |
 
 ## Reporting a vulnerability
 

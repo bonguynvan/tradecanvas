@@ -40,7 +40,7 @@ Es un motor de gráficos que es tuyo: licencia MIT, se instala desde npm y se si
 
 - **25 tipos de gráfico, 138 indicadores, 76 herramientas de dibujo**, indicadores sobre indicadores, alertas en líneas, deshacer y rehacer.
 - **Trading en el gráfico**: posiciones con P&L en vivo, órdenes y stops que arrastras, un bróker simulado o el tuyo.
-- **Datos en vivo** de Binance, Bybit, Coinbase y Kraken, o tu propio feed en unas veinte líneas.
+- **Datos en vivo** de Binance, Bybit, Coinbase, Kraken y Upbit, o tu propio feed en unas veinte líneas.
 - **Rápido**: un millón de barras desplazadas a 60 fps con WebGL; un tick en vivo en un microsegundo, más o menos; diez minutos de 30.000 operaciones por segundo sobre un millón de barras sin que crezca la memoria ([prueba](benchmarks/2026-11-03.md)).
 - **Un espacio de trabajo**: cuadrículas de gráficos, diseños, repetición de barras, backtesting.
 - **Veintidós gráficos más** para las páginas que rodean al gráfico: profundidad, curva de equity, cascada, mapa de calor y mapa de sectores, barras, donut, dispersión, histograma, calendario, matriz de correlación, indicador de aguja, sparkline, el payoff de opciones, curvas (sonrisa de volatilidad, estructura temporal), diagrama de caja, radar, sunburst, áreas apiladas, una superficie 3D que se gira arrastrando (superficie de volatilidad, profundidad en el tiempo), barras 3D y un panel de resultados de backtest.
@@ -65,7 +65,7 @@ Es un motor de gráficos que es tuyo: licencia MIT, se instala desde npm y se si
     </td>
     <td width="50%" valign="top">
       <img src=".github/assets/clips/looks.webp" alt="Un gráfico que cambia entre los aspectos Graphite, Terminal, Capsule y Studio, oscuro y claro">
-      <br><b>Tu aspecto</b>: Print (papel y tinta, en la proporción áurea), Studio, Terminal, Capsule, Desk (una ventana de plataforma de escritorio), claro u oscuro, o tus propios tokens.
+      <br><b>Tu aspecto</b>: Graphite (el predeterminado), Modern, Print (papel y tinta, en la proporción áurea), Studio, Terminal, Capsule, Desk (una ventana de plataforma de escritorio), claro u oscuro, o tus propios tokens.
     </td>
   </tr>
   <tr>
@@ -134,11 +134,11 @@ Tres proyectos pequeños de Vite + TypeScript para clonar y ejecutar en un minut
 
 [Primeros pasos](https://tradecanvas.dev/es/docs/getting-started/) · [Desde TradingView](https://tradecanvas.dev/es/docs/from-tradingview/) · [API](https://tradecanvas.dev/es/docs/api/) · [Indicadores](https://tradecanvas.dev/es/docs/indicators/) · [Herramientas de dibujo](https://tradecanvas.dev/es/docs/drawing-tools/) · [Tiempo real](https://tradecanvas.dev/es/docs/realtime/) · [Trading](https://tradecanvas.dev/es/docs/trading/) · [Estilos](https://tradecanvas.dev/es/docs/styling/) · [Frameworks](https://tradecanvas.dev/es/docs/frameworks/) · [Plugins](https://tradecanvas.dev/es/docs/plugins/) · [Móviles y apps](https://tradecanvas.dev/es/docs/embed/#mobile-app) · [Rendimiento](https://tradecanvas.dev/es/docs/performance/)
 
-La documentación está en English, Tiếng Việt, 简体中文, 日本語, 한국어 y Español. Las mediciones, los límites y cómo se prueba están en la [auditoría del sistema](https://tradecanvas.dev/es/audit/).
+La documentación está escrita en inglés; la mayoría de las páginas también están en Tiếng Việt, 简体中文, 日本語, 한국어 y Español, y una página aún sin traducir se muestra en inglés. Las mediciones, los límites y cómo se prueba están en la [auditoría del sistema](https://tradecanvas.dev/es/audit/).
 
 ## Más
 
-- **Paquetes**: [`@tradecanvas/chart`](https://www.npmjs.com/package/@tradecanvas/chart) (el gráfico y el widget), [`react`](https://www.npmjs.com/package/@tradecanvas/react) · [`vue`](https://www.npmjs.com/package/@tradecanvas/vue) · [`svelte`](https://www.npmjs.com/package/@tradecanvas/svelte), y [`analytics`](https://www.npmjs.com/package/@tradecanvas/analytics) para backtests, y [`mcp`](https://www.npmjs.com/package/@tradecanvas/mcp) para agentes de programación.
+- **Paquetes**: [`@tradecanvas/chart`](https://www.npmjs.com/package/@tradecanvas/chart) (el gráfico y el widget), [`react`](https://www.npmjs.com/package/@tradecanvas/react) · [`vue`](https://www.npmjs.com/package/@tradecanvas/vue) · [`svelte`](https://www.npmjs.com/package/@tradecanvas/svelte), y [`analytics`](https://www.npmjs.com/package/@tradecanvas/analytics) para backtests, [`script`](https://www.npmjs.com/package/@tradecanvas/script) para indicadores escritos barra a barra, y [`mcp`](https://www.npmjs.com/package/@tradecanvas/mcp) para agentes de programación.
 - **Versiones preliminares**: cada pull request y cada commit en `main` está en [pkg.pr.new](https://pkg.pr.new/~/bonguynvan/tradecanvas), instalable antes de publicarse.
 - **Navegadores**: Chrome 80+, Edge 80+, Firefox 80+, Safari 14+.
 - **Licencia**: MIT, una sola licencia para todos, sea un proyecto personal o el producto de una empresa: ningún logo que mostrar, nada que solicitar.

@@ -36,6 +36,8 @@ answer that only the fix lets pass).
    `getExchangeTimeZone`, `EXCHANGE_TIME_ZONE` and `SymbolInfo.timeZone`.
    The older names still work, marked deprecated. Task 10 has a right answer
    in the new spelling, and keeps the one in the old.
+   *Since 2.0.0* the older names are gone ("One spelling" in the changelog),
+   and task 10's right answers use the new spelling only.
 5. **A market's zone isn't the chart's.** `MARKET_HOSE` carries
    `timeZone: 'Asia/Ho_Chi_Minh'`, but `setMarket(MARKET_HOSE)` leaves the
    axis in the browser's zone; the zone has to be set again. (Task 10.)

@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- **The MCP server's guide to an indicator of your own covers scripts** (`@tradecanvas/mcp`): `custom_indicator` gives the bar-by-bar way too (`@tradecanvas/script`: `defineScript`, `scriptIndicator`, `scriptWorkerIndicator`), names what the chart reads off a descriptor (`readsSymbol`, `symbolsOf`, `intervalsOf`, `readsChartColors`, `readsVisibleRange`), `ahead` and `host.alert`, and maps a custom study being moved over (`custom_indicators_getter`) to a `defineScript` script or an indicator plugin. It offered a gradient, a candle's wick and border colours and a mark's word colours on `defineIndicator`, which gives no `palette` for them: they are shown on an `IndicatorBase` that returns one.
+
+### Fixed
+
+- **A gradient fill with a colour that is no colour, on WebGL** (`@tradecanvas/core`): with `renderer: 'webgl'` a stop in a colour that could not be read was kept and painted as nothing, so a band whose one colour was a misspelt name, or one a script's worker refused, faded out to nothing where Canvas 2D fills it in the colour that can be read. The GPU now takes and refuses a gradient's colours and places as the browser does, and draws such a band as Canvas 2D does.
+
 ## 3.14.0 (2026-12-14)
 
 ### Added

@@ -4,7 +4,7 @@ Where TradeCanvas is, and where it is going. This is a direction, not a
 promise of dates: what ships is in the [changelog](./CHANGELOG.md), and what
 a release is checked against is in [AGENTS.md](./AGENTS.md).
 
-Last reviewed for 3.13 (December 2026).
+Last reviewed for 3.14 (December 2026).
 
 ## Where it is
 
@@ -24,7 +24,7 @@ have shipped. What the library has today:
   languages, seven looks, a touch layout for phones, and grids of charts.
 - **Around the chart**: twenty-two finance charts, and the price chart drawn
   with no page, in Node or a worker.
-- **Scripts**: `@tradecanvas/script`, indicators written bar by bar, at 0.12.
+- **Scripts**: `@tradecanvas/script`, indicators written bar by bar, at 0.13.
 - **Wrappers** for React, Vue and Svelte.
 - **For coding agents**: a skill, an MCP server, the docs in one file, and
   evals that measure what an agent needs to get a task right
