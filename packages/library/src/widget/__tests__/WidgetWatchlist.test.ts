@@ -309,6 +309,143 @@ describe('WidgetWatchlist rows, one line of figures', () => {
     titled.destroy();
   });
 
+  describe('sparklines', () => {
+    /** What a canvas was asked to draw: a line begun, its points, a line drawn. */
+    interface Drawn { strokes: number; points: number[][] }
+    let other: HTMLDivElement;
+    let spark: WidgetWatchlist;
+    let drawn: Map<HTMLCanvasElement, Drawn>;
+    let sizeReads: number;
+    let ratio: PropertyDescriptor | undefined;
+    /** This block's own stand-ins, put back after each test: the file's others are left as they are. */
+    let standIns: { mockRestore: () => void }[];
+
+    const frame = () => new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
+    const canvasOf = (symbol: string) => other.querySelector<HTMLCanvasElement>(`.tcw-watchlist-row[data-symbol="${symbol}"] canvas`)!;
+    const of = (symbol: string) => drawn.get(canvasOf(symbol)) ?? { strokes: 0, points: [] };
+
+    beforeEach(() => {
+      drawn = new Map();
+      sizeReads = 0;
+      ratio = Object.getOwnPropertyDescriptor(window, 'devicePixelRatio');
+      standIns = [];
+      standIns.push(vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (this: HTMLCanvasElement) {
+        const canvas = this;
+        const mine = drawn.get(canvas) ?? { strokes: 0, points: [] };
+        drawn.set(canvas, mine);
+        return {
+          clearRect: () => { mine.points = []; },
+          beginPath: () => {},
+          moveTo: (x: number, y: number) => { mine.points.push([x, y]); },
+          lineTo: (x: number, y: number) => { mine.points.push([x, y]); },
+          stroke: () => { mine.strokes++; },
+        } as unknown as CanvasRenderingContext2D;
+      } as typeof HTMLCanvasElement.prototype.getContext));
+      // jsdom lays nothing out: a size read is counted, and is the canvas's own 64 by 22.
+      standIns.push(vi.spyOn(Element.prototype, 'clientWidth', 'get').mockImplementation(() => { sizeReads++; return 64; }));
+      standIns.push(vi.spyOn(Element.prototype, 'clientHeight', 'get').mockImplementation(() => { sizeReads++; return 22; }));
+      other = document.createElement('div');
+      document.body.appendChild(other);
+      spark = new WidgetWatchlist(other, calls, LABELS, { sparkline: true });
+      spark.setLists(lists, 'a');
+    });
+
+    afterEach(() => {
+      spark.destroy();
+      other.remove();
+      for (const standIn of standIns) standIn.mockRestore();
+      vi.unstubAllGlobals();
+      if (ratio) Object.defineProperty(window, 'devicePixelRatio', ratio);
+      else delete (window as { devicePixelRatio?: number }).devicePixelRatio;
+    });
+
+    it('are drawn once a frame, with the last prices, however many ticks came in', async () => {
+      for (let tick = 0; tick < 50; tick++) {
+        spark.setEntry('BTCUSDT', { lastPrice: 100 + tick, refPrice: 100, sparkline: [100, 101, 100 + tick] });
+        spark.setEntry('ETHUSDT', { lastPrice: 10 + tick, refPrice: 10, sparkline: [10, 10 + tick] });
+      }
+      // A tick writes the row's figures at once, and reads no size: that read lays the widget out again.
+      expect(other.querySelector('.tcw-watchlist-row[data-symbol="BTCUSDT"] .tcw-watchlist-price')!.textContent).toBe('149.0000');
+      expect(sizeReads).toBe(0);
+      expect(of('BTCUSDT').strokes).toBe(0);
+      await frame();
+      expect(of('BTCUSDT')).toMatchObject({ strokes: 1 });
+      expect(of('BTCUSDT').points).toHaveLength(3);
+      expect(of('ETHUSDT')).toMatchObject({ strokes: 1 });
+      expect(of('ETHUSDT').points).toHaveLength(2);
+      expect(of('SOLUSDT').strokes).toBe(0);
+      // Nothing new: the next frame draws nothing.
+      await frame();
+      expect(of('BTCUSDT').strokes).toBe(1);
+    });
+
+    it('are drawn again in a later frame for a later tick', async () => {
+      spark.setEntry('BTCUSDT', { lastPrice: 101, refPrice: 100, sparkline: [100, 101] });
+      await frame();
+      spark.setEntry('BTCUSDT', { lastPrice: 102, refPrice: 100, sparkline: [100, 101, 102] });
+      await frame();
+      expect(of('BTCUSDT').strokes).toBe(2);
+      expect(of('BTCUSDT').points).toHaveLength(3);
+    });
+
+    it('are drawn again when the list shows', async () => {
+      spark.setEntry('BTCUSDT', { lastPrice: 101, refPrice: 100, sparkline: [100, 101] });
+      await frame();
+      spark.redraw();
+      await frame();
+      expect(of('BTCUSDT').strokes).toBe(2);
+    });
+
+    it('are not drawn for a row taken away before its frame, nor after the list is gone', async () => {
+      spark.setEntry('BTCUSDT', { lastPrice: 101, refPrice: 100, sparkline: [100, 101] });
+      spark.setEntry('ETHUSDT', { lastPrice: 11, refPrice: 10, sparkline: [10, 11] });
+      const gone = canvasOf('ETHUSDT');
+      spark.setLists([{ id: 'a', name: 'Crypto', symbols: ['BTCUSDT'] }], 'a');
+      await frame();
+      expect(of('BTCUSDT').strokes).toBe(1);
+      expect(drawn.get(gone)?.strokes ?? 0).toBe(0);
+
+      // The list takes its rows with it: the canvas is looked at, not looked up.
+      const kept = canvasOf('BTCUSDT');
+      const cancelled = vi.spyOn(window, 'cancelAnimationFrame');
+      standIns.push(cancelled);
+      spark.setEntry('BTCUSDT', { lastPrice: 102, refPrice: 100, sparkline: [100, 102] });
+      spark.destroy();
+      // The frame it asked for is given back, not left to find nothing to draw.
+      expect(cancelled).toHaveBeenCalledTimes(1);
+      await frame();
+      expect(drawn.get(kept)!.strokes).toBe(1);
+    });
+
+    it('are drawn on the tick where there are no frames to ask for', () => {
+      // A page that is not a browser's (a test's window with no frames): a quote draws, as it did, and throws nothing.
+      vi.stubGlobal('requestAnimationFrame', undefined);
+      spark.setEntry('BTCUSDT', { lastPrice: 101, refPrice: 100, sparkline: [100, 101] });
+      expect(of('BTCUSDT').strokes).toBe(1);
+      spark.setEntry('BTCUSDT', { lastPrice: 102, refPrice: 100, sparkline: [100, 101, 102] });
+      expect(of('BTCUSDT')).toMatchObject({ strokes: 2 });
+      expect(of('BTCUSDT').points).toHaveLength(3);
+    });
+
+    it('keep a canvas at its size between frames, where a screen’s pixels are not whole', async () => {
+      Object.defineProperty(window, 'devicePixelRatio', { configurable: true, value: 1.5 });
+      standIns.push(vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(65));
+      const canvas = canvasOf('BTCUSDT');
+      let width = canvas.width;
+      let sized = 0;
+      // A canvas given its width again is cleared and made again, the same width or not.
+      Object.defineProperty(canvas, 'width', { configurable: true, get: () => width, set: (to: number) => { width = to; sized++; } });
+      for (let tick = 0; tick < 3; tick++) {
+        spark.setEntry('BTCUSDT', { lastPrice: 101 + tick, refPrice: 100, sparkline: [100, 101 + tick] });
+        await frame();
+      }
+      expect(of('BTCUSDT').strokes).toBe(3);
+      // 65 CSS px at 1.5 is 97.5 device px: 98, set once.
+      expect(width).toBe(98);
+      expect(sized).toBe(1);
+    });
+  });
+
   it('writes a row’s ticks with the formatters it has, making none for a tick', () => {
     const RealFormat = Intl.NumberFormat;
     let made = 0;

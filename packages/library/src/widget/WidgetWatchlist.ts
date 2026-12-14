@@ -88,6 +88,10 @@ export class WidgetWatchlist {
   private headEl: HTMLDivElement | null;
   private rowMap = new Map<string, RowRef>();
   private entries = new Map<string, WatchlistEntry>();
+  /** The rows whose sparkline is drawn in the frame asked for. */
+  private readonly sparksDue = new Set<string>();
+  /** The frame asked for, or 0 while none is. */
+  private sparkFrame = 0;
   private lists: WatchlistList[] = [];
   private activeList = '';
   private active: string | null = null;
@@ -205,6 +209,9 @@ export class WidgetWatchlist {
   }
 
   destroy(): void {
+    if (this.sparkFrame) cancelAnimationFrame(this.sparkFrame);
+    this.sparkFrame = 0;
+    this.sparksDue.clear();
     this.closeMenu();
     this.el.remove();
     this.rowMap.clear();
@@ -303,8 +310,8 @@ export class WidgetWatchlist {
     if (this.options.sparkline) {
       sparkCanvas = document.createElement('canvas');
       sparkCanvas.className = 'tcw-watchlist-spark';
-      sparkCanvas.width = 64;
-      sparkCanvas.height = 22;
+      sparkCanvas.width = SPARK_WIDTH;
+      sparkCanvas.height = SPARK_HEIGHT;
       this.place(sparkCanvas, 'spark');
       row.appendChild(sparkCanvas);
     }
@@ -425,9 +432,49 @@ export class WidgetWatchlist {
       ref.changeEl.textContent = '';
     }
 
-    if (ref.sparkCanvas && entry.sparkline && entry.sparkline.length >= 2) {
-      drawSparkline(ref.sparkCanvas, entry.sparkline, entry.refPrice ?? entry.sparkline[0]);
+    if (ref.sparkCanvas && entry.sparkline && entry.sparkline.length >= 2) this.drawSparkSoon(symbol);
+  }
+
+  /**
+   * A row's sparkline is drawn in the next frame, once, with what the row holds then. Drawn on the
+   * tick, it read its canvas's size right after the row's figures were written, and the browser laid
+   * the widget out again for every tick: near a millisecond each, with a hundred rows. So a sparkline
+   * is a frame behind its row's figures, which are written on the tick.
+   */
+  private drawSparkSoon(symbol: string): void {
+    this.sparksDue.add(symbol);
+    // No frames to ask for (a window that is not a browser's): drawn on the tick, as it was.
+    if (typeof requestAnimationFrame !== 'function') {
+      this.drawSparks();
+      return;
     }
+    if (this.sparkFrame) return;
+    this.sparkFrame = requestAnimationFrame(() => {
+      this.sparkFrame = 0;
+      this.drawSparks();
+    });
+  }
+
+  private drawSparks(): void {
+    const dpr = window.devicePixelRatio || 1;
+    // Every size is read before a canvas is drawn on: one given a new size would have the next read lay out again.
+    const due: { canvas: HTMLCanvasElement; samples: number[]; ref: number; width: number; height: number }[] = [];
+    for (const symbol of this.sparksDue) {
+      const canvas = this.rowMap.get(symbol)?.sparkCanvas;
+      const entry = this.entries.get(symbol);
+      // Taken away, or given no prices, since it was asked for.
+      if (!canvas || !entry?.sparkline || entry.sparkline.length < 2) continue;
+      due.push({
+        canvas,
+        samples: entry.sparkline,
+        ref: entry.refPrice ?? entry.sparkline[0],
+        // Whole device pixels: at a ratio of 1.5 a width that is not whole never equalled the canvas's own, and it was made again every time.
+        width: Math.round((canvas.clientWidth || SPARK_WIDTH) * dpr),
+        height: Math.round((canvas.clientHeight || SPARK_HEIGHT) * dpr),
+      });
+    }
+    this.sparksDue.clear();
+    for (const one of due) drawSparkline(one.canvas, one.samples, one.ref, one.width, one.height, dpr);
   }
 
   // --- The lists menu ---
@@ -585,16 +632,17 @@ function formatMove(move: number, price: number, locale: string | undefined, own
   return numberText(move, locale, decimals);
 }
 
-function drawSparkline(canvas: HTMLCanvasElement, samples: number[], ref: number): void {
+/** A sparkline's canvas in CSS px, until it is laid out. */
+const SPARK_WIDTH = 64;
+const SPARK_HEIGHT = 22;
+
+/** `samples` as a line over a canvas `w` by `h` device px, in the colour of the last one against `ref`. */
+function drawSparkline(canvas: HTMLCanvasElement, samples: number[], ref: number, w: number, h: number, dpr: number): void {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
-  const dpr = window.devicePixelRatio || 1;
-  if (canvas.width !== canvas.clientWidth * dpr) {
-    canvas.width = (canvas.clientWidth || 64) * dpr;
-    canvas.height = (canvas.clientHeight || 22) * dpr;
-  }
-  const w = canvas.width;
-  const h = canvas.height;
+  // A canvas given its size again is cleared and made again: only when it changed.
+  if (canvas.width !== w) canvas.width = w;
+  if (canvas.height !== h) canvas.height = h;
 
   let lo = Infinity, hi = -Infinity;
   for (const v of samples) {
