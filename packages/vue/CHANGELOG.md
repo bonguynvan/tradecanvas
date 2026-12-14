@@ -1,5 +1,31 @@
 # @tradecanvas/vue
 
+## 2.0.47
+
+### Patch Changes
+
+- Updated dependencies [e0e98d6]
+- Updated dependencies [7d9dcfd]
+- Updated dependencies [fbbdefe]
+- Updated dependencies [701fcc1]
+- Updated dependencies [a112318]
+- Updated dependencies [c56117f]
+- Updated dependencies [8d7292e]
+- Updated dependencies [a8bad54]
+- Updated dependencies [15b3293]
+- Updated dependencies [5cf688c]
+- Updated dependencies [3d30b36]
+- Updated dependencies [9915de9]
+- Updated dependencies [489665b]
+- Updated dependencies [8222fc2]
+- Updated dependencies [77da9d5]
+- Updated dependencies [89227f1]
+- Updated dependencies [5e717d6]
+- Updated dependencies [3fb3e1d]
+- Updated dependencies [148475a]
+- Updated dependencies [e45feb0]
+  - @tradecanvas/chart@3.14.0
+
 ## 2.0.46
 
 ### Patch Changes

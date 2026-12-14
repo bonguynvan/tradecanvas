@@ -1,5 +1,98 @@
 # @tradecanvas/core
 
+## 3.14.0
+
+### Minor Changes
+
+- e0e98d6: Arrows as long as a value. A script's `arrows(title, { upColor, downColor, minLength, maxLength })` draws an arrow on each bar it is set on, `.set(value, color)`: up under the bar where the value is over 0, down over it where it is under, none at 0. The longest among the bars in view is `maxLength` px long (60 unless set) and the others in proportion, none under `minLength` (5 unless set), so the lengths change as the view moves. An indicator of one's own says the same on a markers plot of arrows in its descriptor: `length: { by, min, max }`, where `by` names the output field that holds each bar's measure; two plots that name one field are on one scale.
+
+  `ScriptOutput` and `ScriptDeclarations` gain `arrows`.
+
+- fbbdefe: A candle's wick and border in colours of their own. A script's candles take `wickColor` and `borderColor`, for every candle (`candles(title, { wickColor, borderColor })`) or for one bar (`.set(open, high, low, close, color, wickColor, borderColor)`): the wick is drawn over and under the body in its colour, and the border a pixel wide round the body, so a clear body with a border is a hollow candle. An indicator of one's own says the same in its plot's `candle` fields: `wickColor` and `borderColor` name the output fields that hold, on each bar, the place in the output's `palette` of each colour. A bar with neither is drawn as before.
+
+  `CandleOutput` gains `wickColors` and `borderColors`, once a bar has one.
+
+- 701fcc1: Candles of an indicator's own drawn as OHLC bars. A script's `candles(title, { shape: 'bar' })` draws a bar on each bar in place of a candle: a line from the low to the high, a tick to its left at the open and one to its right at the close, as the chart draws its own bars. An indicator of one's own says the same on a candles plot of its descriptor (`candleShape: 'bar'`). Colours, a bar's own colour, `offset` and `last` are as a candle's.
+- a112318: The text an indicator draws can be monospaced, bold or italic, and a box's text can wrap. A label and a table's cell take `font: 'monospace'` (figures line up from one line to the next), `bold` and `italic`; a box takes `textFont`, `textBold` and `textItalic`, and with `textWrap: true` breaks its text into lines no wider than itself, at the spaces, and again as a zoom changes its width. In a script they go to `draw.label`, `draw.box` and a table's `cell`, and come from a worker as they do on the page.
+- c56117f: A fill shaded from one colour to another. A script's fill takes a gradient on a bar, `fill(a, b).gradient(top, bottom, topColor, bottomColor)`: that bar's stretch is shaded up and down from `topColor` at the value `top` to `bottomColor` at the value `bottom`, and in each colour beyond its value. The two values need not be the plots', so a band can take the part of a wider gradient it stands in (an RSI's shade that fades out from 100 down to 70). A bar that asks for none is shaded plain, as before. An indicator of one's own says the same on a fill of its descriptor: `gradient: { top, bottom, topColor, bottomColor }` names the output fields that hold, on each bar, the two values and the places in the output's `palette` of the two colours.
+
+  `FillOutput` gains `gradient`, once a bar asks for one.
+
+- 8d7292e: A fill on the last bars only, and across the bars without a value. A script's `fill(a, b, { last: 20 })` shades the last twenty bars only and moves on as bars come; `fill(a, b, { acrossGaps: true })` goes on across the bars where one of its plots has no value, straight from the last bar that has both to the next one that does, in that bar's colour. An indicator of one's own says the same on a fill of its descriptor: `where` names an output field, and the fill is shaded only on the stretches that end on a bar with a number under it; `acrossGaps: true` shades across the gaps.
+- a8bad54: A chart tells the alerts its indicators send themselves. The `indicatorAlert` event comes for each alert a script on the chart sends with `alert()`: `{ instanceId, id, name, time, message, title?, symbol?, timeframe? }`, once the bars that sent it have run, from a script run in a worker too. `ChartWidget` says each in a toast, and with its alert sound or notification when those are on.
+
+  - None comes with the `alerts` feature off, in a replay, or on a chart type whose bars are not the market's own (Renko and the like). When many bars come at once (a reconnect's, a backfill's), only the last two tell theirs, and of many told at once the widget's first three sound or notify.
+  - A script calculated again (a new theme, other inputs, bars that came late) does not send once a bar twice for the live bar. A run of your own made in another's place is told when that one sent: `new ScriptRun(script, params, { alertsSentAt: before.alertsSentAt })`.
+  - An indicator of your own sends them through its host: keep the host `connect(host)` gives, and call `host.alert?.(config, [{ time, message, title? }])`.
+
+- 5cf688c: An indicator sets how wide a level is drawn and how large a markers plot's marks are. In a script, `hline(70, { width: 2 })` draws the level 2 px wide (1 to 10) and `shape(title, { size: 16 })` draws each mark 16 px across (2 to 40). An indicator of your own says the same in its descriptor: `levelLooks: [{ price: 70, width: 2 }]`, and `size` on a plot of `kind: 'markers'`. A size the viewer sets in the indicator's settings is over the one declared; `'auto'` there is the declared one, or as wide as the bars allow with none.
+- 3d30b36: A mark that is a character. A script's `shape(title, { char: 'B' })` draws that character on each marked bar in place of the shape, in the mark's colour; `size` is its height in px, and without one it is as high as the chart's words. The mark's `text` goes beyond it as before. An indicator of one's own says the same on a markers plot of its descriptor (`char`). In the indicator's settings the plot's own shape is named by the character; a viewer who picks another shape gets that shape.
+- 9915de9: A mark's words in a colour of their own on each bar. A script's shape takes a third value on a bar, `.set(true, color, textColor)`: the words by that bar's mark, or in its label, are written in it, over the shape's `textColor`; a bar given none keeps that one. Words given a colour are written by a mark that is not seen too, so a `'transparent'` mark leaves its words alone on the bar. An indicator of one's own says the same on a markers plot of its descriptor: `textPaletteBy` names the output field that holds, on each bar, the place in the output's `palette` of its words' colour.
+
+  `ShapeOutput` gains `textColors`, each bar's words' colour.
+
+- 8222fc2: A plot's base, its joined dots and a line at its last value. A script's `plot(title, { kind: 'histogram', base: 50 })` grows its columns from 50, up from it and down from it, in place of zero, and its pane keeps 50 in view where it kept zero; an `'area'` with a `base` is shaded to it. `plot(title, { kind: 'dots', join: true })` draws a line through the dots too, broken where a bar has no value; the widget's indicator settings give that line a dash, as any line. `plot(title, { trackPrice: true })` draws a dotted line across the pane at the plot's last value, in the colour it has there: the last that has one among the last 500 places it draws, those past the last bar counted, and none when that value is off the pane.
+
+  An indicator of your own declares them on a plot the same way: `IndicatorPlot` gains `base`, `join` and `trackPrice`. `paneValueRange` and `paneLogRange` take `keep`, values kept in view as zero is, and `plotBases(plots)` names what a list's histograms grow from.
+
+### Patch Changes
+
+- 1fb8c55: The price scale's labels give way to each tag on the axis by its whole height. One that sat just under the last price's tag, under the countdown's strip hung below it, showed in part behind them, as a label next to a value tag could.
+- 7d9dcfd: Bars stay in time order, and a few states no longer outlive what they belong to:
+
+  - `appendBar`, `appendBars` and `updateLastBar` place a bar by its time, as a stream's bar is placed. A bar at the last bar's time is that bar again, a later one is a new bar, and an older one is left out, price and all. Correct an older bar with `updateBar`. Give `updateLastBar` the forming bar at its own time, the time it opened: one stamped with each trade's time is now a new bar each time (a trade goes in with `updateLastBarFromTick`).
+  - `setData` given bars out of order puts them in time order, one per time; of two at the same time it keeps the one given last.
+  - A stream switched to another symbol or interval takes no bar or trade until the new series' history is in. Before, one the old series sent meanwhile was put on the end of the new one.
+  - `setSymbol` takes back the session phase that was said for the last symbol, as a stream's symbol change does.
+  - An alert that fired once, or ran out, stays done when its indicator is replaced and the alert moves to the new one; it keeps its id.
+  - A `pricePrecision` that is not a whole number of decimals from 0 to 16 (from a symbol or a market) is rounded into that range, where it threw from every price written.
+  - A script that names a symbol first on a bar a stream started (`request.bySymbol`) has that symbol asked for (`symbolSeriesRequest`).
+  - An equity curve with a time no date can be draws, with no date written for it.
+
+- f663a89: A fill shaded from one colour to another no longer throws while the chart is drawn when one of its colours is no colour, such as a name misspelt in a script or one a worker refused: the stretch is filled in the colour that can be read, and in nothing when neither can, as a plain fill leaves a bad colour out.
+- 15b3293: ZigZag and Volume Profile no longer go through every bar on a live tick. They were the last two: each of the 138 built-in indicators now has a tick of its own. What still computes all the bars again is a setting or a tick that leaves no other way: a moving-average set given exponential averages, a Moving Average Channel drawn some bars back, a Volume Profile when the tick moves the highest or the lowest price, any of them when a bar before the last one was corrected.
+
+  ZigZag keeps the swing as it was before the last bar and takes that bar again from there; the swing points the bar settled or left open are taken back and made again, wherever they are. Volume Profile keeps the rows of the bars before the last and adds the last bar to them. Its rows are cut between the lowest and the highest price of all the bars, so a tick that moves either computes all the bars again, as before.
+
+  On 100,000 bars a tick of ZigZag took 0.4 ms and one of Volume Profile 0.7 ms; each takes 0.0006 ms now. The values are the same to the last digit.
+
+- 489665b: Nothing is left running when a chart, a widget or a grid is used after `destroy()`:
+
+  - `ChartWidgetGrid.setLayout` builds no charts, and `setActive`, `setTheme`, `setUI`, `setSync`, `setFeatures` and `restoreLayout` do nothing.
+  - `ChartWidget.setSymbol` and `setTimeframe` open no connection.
+  - `Chart.connect` and `Chart.connectExecution` connect to nothing.
+
+  A `ChartWidget` given no container throws before it adds its stylesheet to the page. An adapter connected again without a disconnect closes its first socket: this covers `WebSocketAdapter` and the adapters built on it, and `BinanceAdapter`.
+
+- 89227f1: A live tick no longer recomputes every bar of 20 more built-in indicators, the ones that carry a total or an average from each bar to the next: Accumulation/Distribution, Accumulative Swing Index, Anchored VWAP, Chaikin Oscillator, Elder Ray, Force Index, Keltner Channel, Negative and Positive Volume Index, Parabolic SAR, Percentage Price Oscillator, Price Volume Trend, Session VWAP, Smoothed Rate of Change, Supertrend, Triple EMA, TRIX, True Strength Index, Volume Delta and Williams A/D. Each keeps its state as it was before the last bar, and a tick takes that bar again from there: the steps all the bars take, so the same values to the last digit.
+
+  On 100,000 bars a tick of one of them took 1.6 to 8 ms and takes 0.0005 to 0.004 ms now; the saving grows with the history. What all the bars compute is unchanged, and takes as long as it did. A bar corrected before the last one is computed in full, as before.
+
+  `@tradecanvas/commons` exports `DAILY_SPACING_BARS`, the count of a series' first bars that `barsAreDaily` reads.
+
+- 5e717d6: A live tick no longer recomputes every bar of 22 more built-in indicators. Twenty-one carry a smoothed average, a trailing stop or the last values of a line from each bar to the next: Alligator, Average Directional Index, Binary Wave, Chaikin Volatility, Chandelier Exit, Chop Zone, Connors RSI, Fisher Transform, Guppy Multiple Moving Average, Klinger Oscillator, Mass Index, MTF Moving Average, Pretty Good Oscillator, Relative Momentum Index, Relative Volatility Index, Schaff Trend Cycle, SMI Ergodic, Sonar, Stochastic Momentum Index, Stochastic RSI and Volatility Index. Each keeps its state as it was before the last bar, and a tick takes that bar again from there: the steps all the bars take, so the same values to the last digit. Ichimoku Cloud computes the end of the series alone, the lagging span of the bar the displacement back with it.
+
+  On 100,000 bars a tick of one of them took 1 to 40 ms and takes 0.001 to 0.005 ms now (Ichimoku 0.03 ms); the saving grows with the history. What all the bars compute is unchanged. Computed in full on those bars, the 22 take 239 ms between them where they took 281: Average Directional Index, Alligator, Relative Volatility Index, Binary Wave and Guppy are faster, and six are slower by 0.4 to 3.4 ms (Stochastic RSI the most, 12.2 to 15.6 ms). A bar corrected before the last one is computed in full, as before.
+
+- e45feb0: A live tick no longer recomputes every bar of 33 more built-in indicators. Each is made of a fixed number of bars before a bar (a highest high, a sum, a simple or weighted average), so a tick now computes the end of the series alone, and gives the values all the bars give: Accelerator Oscillator, Aroon, Awesome Oscillator, Balance of Power, Chaikin Money Flow, Chande Momentum, Choppiness Index, Commodity Channel Index, Coppock Curve, Detrended Price Oscillator, Disparity Index, Donchian Channel, Ease of Movement, Hull Moving Average, Know Sure Thing, Linear Regression Channel, Money Flow Index, Moving Average Channel, Moving Average Double, Triple, Rainbow and Ribbon, Pivot Points, Price Oscillator, Qstick, Rate of Change, Relative Vigor Index, Standard Deviation, Standard Error Bands, Ultimate Oscillator, Volume Rate of Change, Vortex Indicator and Williams %R.
+
+  On 100,000 bars a tick of one of them took 2 to 35 ms and takes 0.002 to 0.025 ms now; the saving grows with the history, and is small on a few thousand bars. The moving-average sets, ribbon and rainbow set to exponential averages, and a Moving Average Channel drawn some bars back, are computed in full on a tick as before.
+
+- Updated dependencies [e0e98d6]
+- Updated dependencies [7d9dcfd]
+- Updated dependencies [fbbdefe]
+- Updated dependencies [701fcc1]
+- Updated dependencies [a112318]
+- Updated dependencies [c56117f]
+- Updated dependencies [8d7292e]
+- Updated dependencies [a8bad54]
+- Updated dependencies [5cf688c]
+- Updated dependencies [3d30b36]
+- Updated dependencies [9915de9]
+- Updated dependencies [8222fc2]
+- Updated dependencies [89227f1]
+  - @tradecanvas/commons@3.14.0
+
 ## 3.13.0
 
 ### Patch Changes

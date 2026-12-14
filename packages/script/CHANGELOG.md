@@ -1,5 +1,74 @@
 # @tradecanvas/script
 
+## 0.13.0
+
+### Minor Changes
+
+- e0e98d6: Arrows as long as a value. A script's `arrows(title, { upColor, downColor, minLength, maxLength })` draws an arrow on each bar it is set on, `.set(value, color)`: up under the bar where the value is over 0, down over it where it is under, none at 0. The longest among the bars in view is `maxLength` px long (60 unless set) and the others in proportion, none under `minLength` (5 unless set), so the lengths change as the view moves. An indicator of one's own says the same on a markers plot of arrows in its descriptor: `length: { by, min, max }`, where `by` names the output field that holds each bar's measure; two plots that name one field are on one scale.
+
+  `ScriptOutput` and `ScriptDeclarations` gain `arrows`.
+
+- 7fe7399: `barcolor()` takes `offset` and `last`, as a plot, a shape and a background do: `barcolor({ offset: -2 })` paints the bar two bars back of the one that says so, and `barcolor({ last: 20 })` only what the last 20 bars say. A bar past the last has no candle, and is not painted.
+
+  `ScriptDeclarations` and `ScriptOutput` gain `barColorShifts`, which says which bars each `barcolor()` paints.
+
+- fbbdefe: A candle's wick and border in colours of their own. A script's candles take `wickColor` and `borderColor`, for every candle (`candles(title, { wickColor, borderColor })`) or for one bar (`.set(open, high, low, close, color, wickColor, borderColor)`): the wick is drawn over and under the body in its colour, and the border a pixel wide round the body, so a clear body with a border is a hollow candle. An indicator of one's own says the same in its plot's `candle` fields: `wickColor` and `borderColor` name the output fields that hold, on each bar, the place in the output's `palette` of each colour. A bar with neither is drawn as before.
+
+  `CandleOutput` gains `wickColors` and `borderColors`, once a bar has one.
+
+- 701fcc1: Candles of an indicator's own drawn as OHLC bars. A script's `candles(title, { shape: 'bar' })` draws a bar on each bar in place of a candle: a line from the low to the high, a tick to its left at the open and one to its right at the close, as the chart draws its own bars. An indicator of one's own says the same on a candles plot of its descriptor (`candleShape: 'bar'`). Colours, a bar's own colour, `offset` and `last` are as a candle's.
+- a112318: The text an indicator draws can be monospaced, bold or italic, and a box's text can wrap. A label and a table's cell take `font: 'monospace'` (figures line up from one line to the next), `bold` and `italic`; a box takes `textFont`, `textBold` and `textItalic`, and with `textWrap: true` breaks its text into lines no wider than itself, at the spaces, and again as a zoom changes its width. In a script they go to `draw.label`, `draw.box` and a table's `cell`, and come from a worker as they do on the page.
+- c56117f: A fill shaded from one colour to another. A script's fill takes a gradient on a bar, `fill(a, b).gradient(top, bottom, topColor, bottomColor)`: that bar's stretch is shaded up and down from `topColor` at the value `top` to `bottomColor` at the value `bottom`, and in each colour beyond its value. The two values need not be the plots', so a band can take the part of a wider gradient it stands in (an RSI's shade that fades out from 100 down to 70). A bar that asks for none is shaded plain, as before. An indicator of one's own says the same on a fill of its descriptor: `gradient: { top, bottom, topColor, bottomColor }` names the output fields that hold, on each bar, the two values and the places in the output's `palette` of the two colours.
+
+  `FillOutput` gains `gradient`, once a bar asks for one.
+
+- 8d7292e: A fill on the last bars only, and across the bars without a value. A script's `fill(a, b, { last: 20 })` shades the last twenty bars only and moves on as bars come; `fill(a, b, { acrossGaps: true })` goes on across the bars where one of its plots has no value, straight from the last bar that has both to the next one that does, in that bar's colour. An indicator of one's own says the same on a fill of its descriptor: `where` names an output field, and the fill is shaded only on the stretches that end on a bar with a number under it; `acrossGaps: true` shades across the gaps.
+- a8bad54: A chart tells the alerts its indicators send themselves. The `indicatorAlert` event comes for each alert a script on the chart sends with `alert()`: `{ instanceId, id, name, time, message, title?, symbol?, timeframe? }`, once the bars that sent it have run, from a script run in a worker too. `ChartWidget` says each in a toast, and with its alert sound or notification when those are on.
+
+  - None comes with the `alerts` feature off, in a replay, or on a chart type whose bars are not the market's own (Renko and the like). When many bars come at once (a reconnect's, a backfill's), only the last two tell theirs, and of many told at once the widget's first three sound or notify.
+  - A script calculated again (a new theme, other inputs, bars that came late) does not send once a bar twice for the live bar. A run of your own made in another's place is told when that one sent: `new ScriptRun(script, params, { alertsSentAt: before.alertsSentAt })`.
+  - An indicator of your own sends them through its host: keep the host `connect(host)` gives, and call `host.alert?.(config, [{ time, message, title? }])`.
+
+- 5cf688c: An indicator sets how wide a level is drawn and how large a markers plot's marks are. In a script, `hline(70, { width: 2 })` draws the level 2 px wide (1 to 10) and `shape(title, { size: 16 })` draws each mark 16 px across (2 to 40). An indicator of your own says the same in its descriptor: `levelLooks: [{ price: 70, width: 2 }]`, and `size` on a plot of `kind: 'markers'`. A size the viewer sets in the indicator's settings is over the one declared; `'auto'` there is the declared one, or as wide as the bars allow with none.
+- 3d30b36: A mark that is a character. A script's `shape(title, { char: 'B' })` draws that character on each marked bar in place of the shape, in the mark's colour; `size` is its height in px, and without one it is as high as the chart's words. The mark's `text` goes beyond it as before. An indicator of one's own says the same on a markers plot of its descriptor (`char`). In the indicator's settings the plot's own shape is named by the character; a viewer who picks another shape gets that shape.
+- 9915de9: A mark's words in a colour of their own on each bar. A script's shape takes a third value on a bar, `.set(true, color, textColor)`: the words by that bar's mark, or in its label, are written in it, over the shape's `textColor`; a bar given none keeps that one. Words given a colour are written by a mark that is not seen too, so a `'transparent'` mark leaves its words alone on the bar. An indicator of one's own says the same on a markers plot of its descriptor: `textPaletteBy` names the output field that holds, on each bar, the place in the output's `palette` of its words' colour.
+
+  `ShapeOutput` gains `textColors`, each bar's words' colour.
+
+- 8222fc2: A plot's base, its joined dots and a line at its last value. A script's `plot(title, { kind: 'histogram', base: 50 })` grows its columns from 50, up from it and down from it, in place of zero, and its pane keeps 50 in view where it kept zero; an `'area'` with a `base` is shaded to it. `plot(title, { kind: 'dots', join: true })` draws a line through the dots too, broken where a bar has no value; the widget's indicator settings give that line a dash, as any line. `plot(title, { trackPrice: true })` draws a dotted line across the pane at the plot's last value, in the colour it has there: the last that has one among the last 500 places it draws, those past the last bar counted, and none when that value is off the pane.
+
+  An indicator of your own declares them on a plot the same way: `IndicatorPlot` gains `base`, `join` and `trackPrice`. `paneValueRange` and `paneLogRange` take `keep`, values kept in view as zero is, and `plotBases(plots)` names what a list's histograms grow from.
+
+- 33591ce: Alerts a script sends itself: `alert({ title, frequency })` in `setup` gives a handle whose `.send(message)` on a bar sends an alert in the script's own words, once a bar (`'bar'`, unless set), only as the bar closes (`'close'`), or on each tick that asks (`'all'`). The bars loaded send none. `run.alerts` of a `ScriptRun` is what its last `tick`, `next` or `update` sent, each `{ bar, time, message, title? }`, so a script that draws on a chart sends from a server too. A chart does not send them on yet: there, `alertCondition` names a moment a viewer sets an alert on.
+- 1a9f831: `log` in a script's `setup` writes lines for whoever is writing it: `log.info(message)`, `log.warning(message)` and `log.error(message)`, on a bar or in the setup itself. A run keeps each bar's lines as its last run wrote them, so the live bar's are replaced on each tick, not added to; the bars loaded write theirs too, and a bar that threw keeps what it wrote on the way. A run holds its latest 1,000 lines, each cut at 4,096 characters.
+
+  Read them in `run.logs` (`ScriptRun`), each `{ bar, time, level, message }`, oldest first; a line of the setup has `bar: -1` (`SETUP_BAR`). On a chart they are in the indicator's output, `meta.logs`, beside `meta.errors`, from `scriptWorkerIndicator` too, where a tick is sent its bar's lines and not every line again. Nothing is drawn of them.
+
+### Patch Changes
+
+- 87ba94b: A script's candles are drawn from a worker: a script that draws `candles()` and is run in a worker (`scriptWorkerIndicator`) drew nothing, because the page took the worker's first answer for one that broke the protocol (it did not know a candle's keys among a bar's values) and stopped the script. It reads them now and draws the candles as the same script does on the page.
+- Updated dependencies [e0e98d6]
+- Updated dependencies [1fb8c55]
+- Updated dependencies [7d9dcfd]
+- Updated dependencies [fbbdefe]
+- Updated dependencies [701fcc1]
+- Updated dependencies [a112318]
+- Updated dependencies [c56117f]
+- Updated dependencies [8d7292e]
+- Updated dependencies [f663a89]
+- Updated dependencies [a8bad54]
+- Updated dependencies [15b3293]
+- Updated dependencies [5cf688c]
+- Updated dependencies [3d30b36]
+- Updated dependencies [9915de9]
+- Updated dependencies [489665b]
+- Updated dependencies [8222fc2]
+- Updated dependencies [89227f1]
+- Updated dependencies [5e717d6]
+- Updated dependencies [e45feb0]
+  - @tradecanvas/core@3.14.0
+  - @tradecanvas/commons@3.14.0
+
 ## 0.12.0
 
 ### Minor Changes
