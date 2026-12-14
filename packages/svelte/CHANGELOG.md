@@ -1,5 +1,11 @@
 # @tradecanvas/svelte
 
+## 2.0.48
+
+### Patch Changes
+
+- @tradecanvas/chart@3.14.1
+
 ## 2.0.47
 
 ### Patch Changes
