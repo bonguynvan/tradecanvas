@@ -6,7 +6,7 @@
     {
       "name": "tradecanvas",
       "source": "./skills",
-      "description": "Teaches the TradeCanvas API: the widget and the headless chart, 134 indicators, drawings, live feeds, orders and positions, alerts, replay, React, Vue and Svelte.",
+      "description": "Teaches the TradeCanvas API: the widget and the headless chart, 138 indicators, drawings, live feeds, orders and positions, alerts, replay, scripts, order flow and finance charts, React, Vue and Svelte.",
       "homepage": "https://tradecanvas.dev/",
       "repository": "https://github.com/bonguynvan/tradecanvas",
       "license": "MIT",

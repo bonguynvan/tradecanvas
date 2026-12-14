@@ -40,7 +40,7 @@
 
 - **25 种图表、138 个指标、76 种画线工具**，指标叠加指标、画线预警、撤销与重做。
 - **在图表上交易**：实时盈亏的持仓、可拖动的委托和止损止盈，模拟经纪商或你自己的接口。
-- **实时数据**：内置 Binance、Bybit、Coinbase 和 Kraken，自己的数据源约二十行即可接入。
+- **实时数据**：内置 Binance、Bybit、Coinbase、Kraken 和 Upbit，自己的数据源约二十行即可接入。
 - **快**：WebGL 下百万根 K 线 60 fps 平移；一次实时 tick 约一微秒；百万根 K 线上每秒 30,000 笔成交持续十分钟，内存不增长（[测试](benchmarks/2026-11-03.md)）。
 - **工作区**：多图网格、布局、K 线回放、回测。
 - **另有二十二种图表**，用于行情图周围的页面：深度图、权益曲线、瀑布图、热力图与板块图、柱状图、环形图、散点图、直方图、日历图、相关性矩阵、仪表盘、迷你走势图、期权到期损益图、曲线图（波动率微笑、期限结构）、箱线图、雷达图、旭日图、堆叠面积图、可拖动旋转的三维曲面图（波动率曲面、随时间变化的深度）、三维柱状图，以及回测结果面板。
@@ -65,7 +65,7 @@
     </td>
     <td width="50%" valign="top">
       <img src=".github/assets/clips/looks.webp" alt="同一图表在 Graphite、Terminal、Capsule 和 Studio 外观之间切换，深色与浅色">
-      <br><b>你的外观</b>：Print（纸与墨，按黄金比例）、Studio、Terminal、Capsule、Desk（桌面交易软件的窗口），浅色或深色，或你自己的 token。
+      <br><b>你的外观</b>：Graphite（默认）、Modern、Print（纸与墨，按黄金比例）、Studio、Terminal、Capsule、Desk（桌面交易软件的窗口），浅色或深色，或你自己的 token。
     </td>
   </tr>
   <tr>
@@ -134,11 +134,11 @@ claude mcp add tradecanvas -- npx -y @tradecanvas/mcp
 
 [快速开始](https://tradecanvas.dev/zh/docs/getting-started/) · [从 TradingView 迁移](https://tradecanvas.dev/zh/docs/from-tradingview/) · [API](https://tradecanvas.dev/zh/docs/api/) · [指标](https://tradecanvas.dev/zh/docs/indicators/) · [画线工具](https://tradecanvas.dev/zh/docs/drawing-tools/) · [实时数据](https://tradecanvas.dev/zh/docs/realtime/) · [交易](https://tradecanvas.dev/zh/docs/trading/) · [样式](https://tradecanvas.dev/zh/docs/styling/) · [框架](https://tradecanvas.dev/zh/docs/frameworks/) · [插件](https://tradecanvas.dev/zh/docs/plugins/) · [手机与应用](https://tradecanvas.dev/zh/docs/embed/#mobile-app) · [性能](https://tradecanvas.dev/zh/docs/performance/)
 
-文档提供 English、Tiếng Việt、简体中文、日本語、한국어 和 Español 版本。测量数据、限制和测试方式见[系统审计](https://tradecanvas.dev/zh/audit/)。
+文档以英文撰写，大部分页面也有 Tiếng Việt、简体中文、日本語、한국어 和 Español 版本，尚未翻译的页面以英文显示。测量数据、限制和测试方式见[系统审计](https://tradecanvas.dev/zh/audit/)。
 
 ## 更多
 
-- **包**：[`@tradecanvas/chart`](https://www.npmjs.com/package/@tradecanvas/chart)（图表与组件）、[`react`](https://www.npmjs.com/package/@tradecanvas/react) · [`vue`](https://www.npmjs.com/package/@tradecanvas/vue) · [`svelte`](https://www.npmjs.com/package/@tradecanvas/svelte)，用于回测的 [`analytics`](https://www.npmjs.com/package/@tradecanvas/analytics)，以及供编程 agent 使用的 [`mcp`](https://www.npmjs.com/package/@tradecanvas/mcp)。
+- **包**：[`@tradecanvas/chart`](https://www.npmjs.com/package/@tradecanvas/chart)（图表与组件）、[`react`](https://www.npmjs.com/package/@tradecanvas/react) · [`vue`](https://www.npmjs.com/package/@tradecanvas/vue) · [`svelte`](https://www.npmjs.com/package/@tradecanvas/svelte)，用于回测的 [`analytics`](https://www.npmjs.com/package/@tradecanvas/analytics)，逐根 K 线编写指标的 [`script`](https://www.npmjs.com/package/@tradecanvas/script)，以及供编程 agent 使用的 [`mcp`](https://www.npmjs.com/package/@tradecanvas/mcp)。
 - **预览构建**：每个 pull request 和 `main` 上的每个提交都发布在 [pkg.pr.new](https://pkg.pr.new/~/bonguynvan/tradecanvas)，发布前即可安装。
 - **浏览器**：Chrome 80+、Edge 80+、Firefox 80+、Safari 14+。
 - **许可证**：MIT，对所有人都是同一份许可证，无论个人项目还是公司产品：无需展示标志，无需申请。

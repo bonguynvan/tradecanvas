@@ -40,7 +40,7 @@
 
 - **25가지 차트, 138개 지표, 76가지 드로잉 도구**, 지표 위의 지표, 선에 거는 알림, 실행 취소와 다시 실행.
 - **차트 위 거래**: 손익이 실시간으로 바뀌는 포지션, 끌어서 옮기는 주문과 손절, 모의 브로커 또는 직접 연결.
-- **실시간 데이터**: Binance, Bybit, Coinbase, Kraken 내장, 직접 만든 피드는 스무 줄 남짓.
+- **실시간 데이터**: Binance, Bybit, Coinbase, Kraken, Upbit 내장, 직접 만든 피드는 스무 줄 남짓.
 - **빠름**: WebGL로 봉 100만 개를 60 fps로 이동, 실시간 틱 하나에 약 1마이크로초, 봉 100만 개 위에서 초당 30,000건 체결을 10분 동안 받아도 메모리가 늘지 않음([측정](benchmarks/2026-11-03.md)).
 - **작업 공간**: 차트 그리드, 레이아웃, 봉 리플레이, 백테스트.
 - **차트 스물두 가지 더**: 차트 주변 페이지를 위한 뎁스, 에쿼티 커브, 워터폴, 히트맵과 섹터 맵, 막대, 도넛, 산점도, 히스토그램, 캘린더, 상관 행렬, 게이지, 스파크라인, 옵션 손익 구조, 커브(변동성 스마일, 기간 구조), 박스 플롯, 레이더, 선버스트, 누적 영역, 드래그로 돌려 보는 3D 서피스(변동성 서피스, 시간에 따른 뎁스), 3D 막대, 백테스트 결과 대시보드.
@@ -65,7 +65,7 @@
     </td>
     <td width="50%" valign="top">
       <img src=".github/assets/clips/looks.webp" alt="한 차트가 Graphite, Terminal, Capsule, Studio 룩과 다크·라이트를 오감">
-      <br><b>나만의 룩</b>: Print(종이와 잉크, 황금비로), Studio, Terminal, Capsule, Desk(데스크톱 트레이딩 프로그램 창), 라이트 또는 다크, 또는 직접 만든 토큰.
+      <br><b>나만의 룩</b>: Graphite(기본), Modern, Print(종이와 잉크, 황금비로), Studio, Terminal, Capsule, Desk(데스크톱 트레이딩 프로그램 창), 라이트 또는 다크, 또는 직접 만든 토큰.
     </td>
   </tr>
   <tr>
@@ -134,11 +134,11 @@ TradingView의 charting library나 Lightweight Charts에서 앱을 옮겨 오나
 
 [시작하기](https://tradecanvas.dev/ko/docs/getting-started/) · [TradingView에서 옮겨오기](https://tradecanvas.dev/ko/docs/from-tradingview/) · [API](https://tradecanvas.dev/ko/docs/api/) · [지표](https://tradecanvas.dev/ko/docs/indicators/) · [드로잉 도구](https://tradecanvas.dev/ko/docs/drawing-tools/) · [실시간](https://tradecanvas.dev/ko/docs/realtime/) · [거래](https://tradecanvas.dev/ko/docs/trading/) · [스타일](https://tradecanvas.dev/ko/docs/styling/) · [프레임워크](https://tradecanvas.dev/ko/docs/frameworks/) · [플러그인](https://tradecanvas.dev/ko/docs/plugins/) · [휴대폰과 앱](https://tradecanvas.dev/ko/docs/embed/#mobile-app) · [성능](https://tradecanvas.dev/ko/docs/performance/)
 
-문서는 English, Tiếng Việt, 简体中文, 日本語, 한국어, Español으로 제공됩니다. 측정값, 한계, 테스트 방법은 [시스템 점검](https://tradecanvas.dev/ko/audit/)에 있습니다.
+문서는 영어로 쓰이며, 대부분의 페이지는 Tiếng Việt, 简体中文, 日本語, 한국어, Español으로도 제공되고, 아직 번역되지 않은 페이지는 영어로 보입니다. 측정값, 한계, 테스트 방법은 [시스템 점검](https://tradecanvas.dev/ko/audit/)에 있습니다.
 
 ## 더 보기
 
-- **패키지**: [`@tradecanvas/chart`](https://www.npmjs.com/package/@tradecanvas/chart)(차트와 위젯), [`react`](https://www.npmjs.com/package/@tradecanvas/react) · [`vue`](https://www.npmjs.com/package/@tradecanvas/vue) · [`svelte`](https://www.npmjs.com/package/@tradecanvas/svelte), 백테스트용 [`analytics`](https://www.npmjs.com/package/@tradecanvas/analytics), 코딩 에이전트용 [`mcp`](https://www.npmjs.com/package/@tradecanvas/mcp).
+- **패키지**: [`@tradecanvas/chart`](https://www.npmjs.com/package/@tradecanvas/chart)(차트와 위젯), [`react`](https://www.npmjs.com/package/@tradecanvas/react) · [`vue`](https://www.npmjs.com/package/@tradecanvas/vue) · [`svelte`](https://www.npmjs.com/package/@tradecanvas/svelte), 백테스트용 [`analytics`](https://www.npmjs.com/package/@tradecanvas/analytics), 봉 단위로 지표를 작성하는 [`script`](https://www.npmjs.com/package/@tradecanvas/script), 코딩 에이전트용 [`mcp`](https://www.npmjs.com/package/@tradecanvas/mcp).
 - **미리 보기**: 모든 pull request와 `main`의 모든 커밋이 [pkg.pr.new](https://pkg.pr.new/~/bonguynvan/tradecanvas)에 올라가 릴리스 전에 설치할 수 있습니다.
 - **브라우저**: Chrome 80+, Edge 80+, Firefox 80+, Safari 14+.
 - **라이선스**: MIT. 개인 프로젝트든 회사 제품이든 모두에게 같은 라이선스입니다. 표시할 로고도, 신청할 것도 없습니다.

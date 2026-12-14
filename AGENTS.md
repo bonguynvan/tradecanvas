@@ -18,7 +18,7 @@ the library gives a coding agent is:
   chart.
 - **The types**: every option, event and style key is typed and documented
   in the published `.d.ts`.
-- **What was measured**: [`evals`](evals/README.md) runs agents on 24 tasks
+- **What was measured**: [`evals`](evals/README.md) runs agents on 25 tasks
   with and without the skill; the runs are in `evals/baselines`.
 
 ## The repo
@@ -38,7 +38,7 @@ A pnpm workspace, TypeScript strict, no runtime dependencies in any package.
 | `benchmarks` | Those two measured on one machine, by date: what a change to the engine is compared with. |
 | `evals` | Coding agents given tasks with and without the skill (`pnpm eval`); the runs to compare with in `evals/baselines`, and what they turned up in `evals/FINDINGS.md`; `pnpm eval:probe` asks, naming no library, which one a model would pick for a trading chart. |
 | `skills/tradecanvas` | The agent skill users install. Its code examples are type-checked. |
-| `scripts` | Docs generated from the code, and their checks; `bench-render.mjs` (`pnpm bench:render`) times the chart's frames in Chrome, `soak.mjs` (`pnpm soak`) leaves the widget on a million bars and a busy feed (`scripts/soak`) for minutes and reads its memory, nodes and frames, `size-report.mjs` (`pnpm size`) what a page downloads for each entry; a release has no version pull request: the Publish workflow releases every changeset merged since its last run, on Mondays at 01:00 UTC, or when run by hand for a fix that cannot wait. `release-version.mjs` is its version step (CI only): with changesets waiting on main it sets their versions, heads the root changelog's *Unreleased* section with the version and the day, and commits that to main; `publish-packages.mjs` is its publish step (CI only): it publishes the versions not on npm, one at a time, each after the ones it depends on and once they are live, through npm trusted publishing, from tarballs another job built (the job that publishes installs nothing), then tags the commit that set each version and makes one GitHub release for the versions one version commit set (`v2.12.1`, the chart's version, with the root changelog's section and each package's version), a version set on its own getting its own; a prerelease goes out under its own npm tag (`beta` while `.changeset/pre.json` is in pre mode). Run by hand on the `3.0` branch, the workflow versions and releases that branch, prereleases only: it refuses a branch other than main that is not in pre mode. The Publish workflow runs both, and run by hand also finishes a release that stopped part way. A new package is published by hand once and given a trusted publisher on npmjs.com (this repo, `publish.yml`, `npm publish` allowed) before CI can publish it; `redirects.mjs` sends the old GitHub Pages addresses on to tradecanvas.dev; `record-clips.mjs` records the README clips (`.github/assets/clips`) from the scenes in `scripts/clips`, and with `--web <dir>` an MP4 and a poster of each for a web page; `audit-scenes.mjs` (`pnpm audit:scenes`) shoots the chart's states in `scripts/audit` and checks them. `audit-finance.mjs` (`pnpm audit:finance`) does it for the finance charts: each of the twenty-two and the dashboard, and the states that broke before, with every canvas checked against its box and its pixels and a pointer or a finger given a readout. |
+| `scripts` | Docs generated from the code, and their checks; `bench-render.mjs` (`pnpm bench:render`) times the chart's frames in Chrome, `soak.mjs` (`pnpm soak`) leaves the widget on a million bars and a busy feed (`scripts/soak`) for minutes and reads its memory, nodes and frames, `size-report.mjs` (`pnpm size`) what a page downloads for each entry; a release has no version pull request: the Publish workflow releases every changeset merged since its last run, on Mondays at 01:00 UTC, or when run by hand for a fix that cannot wait. `release-version.mjs` is its version step (CI only): with changesets waiting on main it sets their versions, heads the root changelog's *Unreleased* section with the version and the day, and commits that to main; `publish-packages.mjs` is its publish step (CI only): it publishes the versions not on npm, one at a time, each after the ones it depends on and once they are live, through npm trusted publishing, from tarballs another job built (the job that publishes installs nothing), then tags the commit that set each version and makes one GitHub release for the versions one version commit set (`v2.12.1`, the chart's version, with the root changelog's section and each package's version), a version set on its own getting its own; a prerelease goes out under its own npm tag (`beta` for `2.0.0-beta.0`), never `latest`. Run by hand on a release branch other than main, the workflow versions and releases that branch's prereleases only: the version step refuses such a branch unless `.changeset/pre.json` puts it in pre mode. The Publish workflow runs both, and run by hand also finishes a release that stopped part way. A new package is published by hand once and given a trusted publisher on npmjs.com (this repo, `publish.yml`, `npm publish` allowed) before CI can publish it; `redirects.mjs` sends the old GitHub Pages addresses on to tradecanvas.dev; `record-clips.mjs` records the README clips (`.github/assets/clips`) from the scenes in `scripts/clips`, and with `--web <dir>` an MP4 and a poster of each for a web page; `audit-scenes.mjs` (`pnpm audit:scenes`) shoots the chart's states in `scripts/audit` and checks them. `audit-finance.mjs` (`pnpm audit:finance`) does it for the finance charts: each of the twenty-two and the dashboard, and the states that broke before, with every canvas checked against its box and its pixels and a pointer or a finger given a readout. |
 
 ## Commands
 
@@ -48,7 +48,8 @@ pnpm build                     # every package; run it before typecheck, tests o
 pnpm typecheck
 TZ=UTC pnpm test               # CI runs in UTC; date and session tests assume it
 pnpm docs:check                # generated docs are current, skill examples type-check
-pnpm test:scripts              # after pnpm build: the GitHub Pages redirects and the MCP catalog
+pnpm test:scripts              # after pnpm build: the tests in scripts/*.test.mjs (redirects, MCP catalog, README counts, release scripts…) and the eval harness
+pnpm eval:check                # each eval task's reference answer passes its grader and its wrong answers fail it; runs no agent
 pnpm --filter @tradecanvas/demo check   # when you touched demo/
 pnpm --filter @tradecanvas/demo test
 ```
@@ -160,7 +161,7 @@ These fail CI, often far from the line that caused them.
   `WidgetReplay`, `WidgetCompares`, `WidgetWatchlists`, `WidgetAlerts`,
   `WidgetTrading`, `WidgetMenus`, `WidgetLegendView`, `WidgetCommands`,
   `WidgetLayouts`, `WidgetDockArea`, `WidgetChartSettings`,
-  `WidgetDrawingEdit` and `WidgetIntervals`. Each reads the widget only
+  `WidgetDrawingEdit`, `WidgetIntervals` and `WidgetMarks`. Each reads the widget only
   through the host interface it is given (`ReplayHost`, `ComparesHost`…),
   which lists what it uses, typed from the widget's members. Add code to
   the area it belongs to; a public method stays on `ChartWidget` and hands

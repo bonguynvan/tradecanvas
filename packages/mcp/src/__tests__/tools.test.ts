@@ -16,10 +16,17 @@ describe('tools', () => {
   it('custom_indicator gives the guide to writing one, with code that is type-checked', () => {
     const guide = call('custom_indicator').data as { guide: string; source: string };
     expect(guide.source).toContain('recipes.md');
-    for (const part of ['IndicatorBase', 'calculate', 'update', 'revisesBefore', 'render', 'defaultStyle', "kind: 'markers'", 'plugins:', 'The CSV export']) {
+    for (const part of ['defineIndicator', 'IndicatorBase', 'calculate', 'update', 'revisesBefore', 'render', 'defaultStyle', "kind: 'markers'", 'plugins:', 'The CSV export', 'palette', 'readsSymbol']) {
       expect(guide.guide, part).toContain(part);
     }
     expect(guide.guide).not.toContain('## An overlay of your own');
+  });
+
+  it('custom_indicator also covers an indicator written bar by bar, with @tradecanvas/script', () => {
+    const { guide } = call('custom_indicator').data as { guide: string };
+    for (const part of ['## An indicator written bar by bar', '@tradecanvas/script', 'defineScript', 'scriptIndicator', 'scriptWorkerIndicator', 'loopSteps']) {
+      expect(guide, part).toContain(part);
+    }
   });
 
   it('get_indicator points to custom_indicator for an id that is not built in', () => {

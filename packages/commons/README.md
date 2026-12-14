@@ -34,13 +34,15 @@ All TypeScript interfaces and types used across the library:
 import { DARK_THEME, LIGHT_THEME } from '@tradecanvas/commons'
 ```
 
-19 customizable properties: `background`, `text`, `candleUp`, `candleDown`, `grid`, `crosshair`, `volumeUp`, `volumeDown`, and more.
+Also `GRAPHITE_DARK_THEME` / `GRAPHITE_LIGHT_THEME`, `MODERN_DARK_THEME` / `MODERN_LIGHT_THEME` and `DARK_TERMINAL`.
+
+A `Theme` has 19 required fields (`name`, `background`, `text`, `candleUp`, `candleDown`, `grid`, `crosshair`, `volumeUp`, `volumeDown`, `font` and more) and optional ones (`shape`, `priceLimits`, `valueTagsOutlined`, `crosshairChange`).
 
 ### Constants
 
 - Default chart options and feature flags
-- Market presets: `MARKET_HOSE`, `MARKET_HNX`, `MARKET_UPCOM`, `MARKET_CRYPTO`, `MARKET_NYSE`
-- Vietnamese stock market color schemes
+- Market presets: `MARKET_HOSE`, `MARKET_HOSE_ETF`, `MARKET_HNX`, `MARKET_UPCOM`, `MARKET_VN30F`, `MARKET_KRX`, `MARKET_NXT`, `MARKET_UPBIT_KRW`, `MARKET_CRYPTO`, `MARKET_NYSE`
+- Vietnamese and Korean stock market color schemes (`VN_COLORS`, `KR_COLORS`)
 
 ### Utilities
 

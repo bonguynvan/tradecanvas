@@ -1,6 +1,6 @@
 # v1 Frozen Contracts (Phase 0)
 
-> **A record from 1.0 (July 2026), kept as written.** The two adapter interfaces below read in 2.x as they do here, with members added since (`DataAdapter.supportedTimeframes` and `ExecutionAdapter.reversePosition` among them). The published types and the [docs](https://tradecanvas.dev/docs/getting-started/) are what to code against: where this page and the types differ, the types are right.
+> **A record from 1.0 (July 2026), kept as written.** The two adapter interfaces below read in 3.x as they do here, with members added since (`DataAdapter.supportedTimeframes` and `ExecutionAdapter.reversePosition` among them; 3.0 added `placeOrder(intent, context?)`, whose `OrderContext` carries the multiplier of the chart the order comes from, and an optional `ExecutionAdapter.setMultiplier`). The published types and the [docs](https://tradecanvas.dev/docs/getting-started/) are what to code against: where this page and the types differ, the types are right.
 
 > These are the interfaces TradeCanvas commits to at `1.0.0` and will not break under 1.x. Everything else (new chart types, indicators, adapters, plugins) is additive and can ship any time. Get **these** right once.
 

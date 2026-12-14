@@ -40,7 +40,7 @@
 
 - **25 種類のチャート、138 のインジケーター、76 の描画ツール**。インジケーターの重ね掛け、ラインへのアラート、元に戻す・やり直し。
 - **チャート上で取引**：損益がリアルタイムに動くポジション、ドラッグできる注文と損切り、ペーパーブローカーまたは自前の接続。
-- **ライブデータ**：Binance、Bybit、Coinbase、Kraken を内蔵。独自のフィードも約 20 行で。
+- **ライブデータ**：Binance、Bybit、Coinbase、Kraken、Upbit を内蔵。独自のフィードも約 20 行で。
 - **速い**：WebGL で 100 万本のバーを 60 fps でパン。ライブのティックは約 1 マイクロ秒。100 万本の足で毎秒 30,000 件の約定を 10 分間受けてもメモリは増えません（[計測](benchmarks/2026-11-03.md)）。
 - **ワークスペース**：チャートのグリッド、レイアウト、バーリプレイ、バックテスト。
 - **ほかにも二十二のチャート**：メインのチャートまわりのページ向けに、デプス、エクイティカーブ、ウォーターフォール、ヒートマップとセクターマップ、棒、ドーナツ、散布図、ヒストグラム、カレンダー、相関マトリックス、ゲージ、スパークライン、オプションのペイオフ、カーブ（ボラティリティスマイル、タームストラクチャー）、箱ひげ図、レーダー、サンバースト、積み上げエリア、ドラッグで回せる3Dサーフェス（ボラティリティサーフェス、時間ごとのデプス）、3D棒、バックテストのダッシュボード。
@@ -65,7 +65,7 @@
     </td>
     <td width="50%" valign="top">
       <img src=".github/assets/clips/looks.webp" alt="1 つのチャートが Graphite、Terminal、Capsule、Studio のルックとダーク・ライトを切り替える">
-      <br><b>あなたのルック</b>：Print（紙とインク、黄金比で）、Studio、Terminal、Capsule、Desk（デスクトップ取引ソフトの画面）、ライトかダーク、または独自のトークン。
+      <br><b>あなたのルック</b>：Graphite（デフォルト）、Modern、Print（紙とインク、黄金比で）、Studio、Terminal、Capsule、Desk（デスクトップ取引ソフトの画面）、ライトかダーク、または独自のトークン。
     </td>
   </tr>
   <tr>
@@ -134,11 +134,11 @@ TradingView の charting library や Lightweight Charts からアプリを移し
 
 [はじめに](https://tradecanvas.dev/ja/docs/getting-started/) · [TradingView からの移行](https://tradecanvas.dev/ja/docs/from-tradingview/) · [API](https://tradecanvas.dev/ja/docs/api/) · [インジケーター](https://tradecanvas.dev/ja/docs/indicators/) · [描画ツール](https://tradecanvas.dev/ja/docs/drawing-tools/) · [リアルタイム](https://tradecanvas.dev/ja/docs/realtime/) · [取引](https://tradecanvas.dev/ja/docs/trading/) · [スタイル](https://tradecanvas.dev/ja/docs/styling/) · [フレームワーク](https://tradecanvas.dev/ja/docs/frameworks/) · [プラグイン](https://tradecanvas.dev/ja/docs/plugins/) · [スマートフォンとアプリ](https://tradecanvas.dev/ja/docs/embed/#mobile-app) · [パフォーマンス](https://tradecanvas.dev/ja/docs/performance/)
 
-ドキュメントは English、Tiếng Việt、简体中文、日本語、한국어、Español で読めます。計測値、制限、テストの方法は[システム監査](https://tradecanvas.dev/ja/audit/)にあります。
+ドキュメントは英語で書かれています。ほとんどのページは Tiếng Việt、简体中文、日本語、한국어、Español でも読め、まだ翻訳されていないページは英語で表示されます。計測値、制限、テストの方法は[システム監査](https://tradecanvas.dev/ja/audit/)にあります。
 
 ## その他
 
-- **パッケージ**：[`@tradecanvas/chart`](https://www.npmjs.com/package/@tradecanvas/chart)（チャートとウィジェット）、[`react`](https://www.npmjs.com/package/@tradecanvas/react) · [`vue`](https://www.npmjs.com/package/@tradecanvas/vue) · [`svelte`](https://www.npmjs.com/package/@tradecanvas/svelte)、バックテスト用の [`analytics`](https://www.npmjs.com/package/@tradecanvas/analytics)、コーディングエージェント用の [`mcp`](https://www.npmjs.com/package/@tradecanvas/mcp)。
+- **パッケージ**：[`@tradecanvas/chart`](https://www.npmjs.com/package/@tradecanvas/chart)（チャートとウィジェット）、[`react`](https://www.npmjs.com/package/@tradecanvas/react) · [`vue`](https://www.npmjs.com/package/@tradecanvas/vue) · [`svelte`](https://www.npmjs.com/package/@tradecanvas/svelte)、バックテスト用の [`analytics`](https://www.npmjs.com/package/@tradecanvas/analytics)、バーごとにインジケーターを書く [`script`](https://www.npmjs.com/package/@tradecanvas/script)、コーディングエージェント用の [`mcp`](https://www.npmjs.com/package/@tradecanvas/mcp)。
 - **プレビュー**：すべての pull request と `main` のコミットが [pkg.pr.new](https://pkg.pr.new/~/bonguynvan/tradecanvas) に公開され、リリース前にインストールできます。
 - **ブラウザー**：Chrome 80 以降、Edge 80 以降、Firefox 80 以降、Safari 14 以降。
 - **ライセンス**：MIT。個人のプロジェクトでも企業の製品でも、すべての人に同じライセンスです。表示すべきロゴも申請もありません。

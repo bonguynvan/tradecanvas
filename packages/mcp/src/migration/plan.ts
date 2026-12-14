@@ -28,7 +28,7 @@ const TRADINGVIEW: MigrationPlan = {
     "Calls: for each widget or activeChart() call, migration_lookup with kind 'method'. Studies: kind 'study' gives the indicator id, then get_indicator gives its params and line keys. Shapes: kind 'drawing' gives the type, list_drawing_tools its anchors. TradingView points take time in seconds; TradeCanvas anchors take milliseconds.",
     "Saving: save_load_adapter and charts_storage_url become the layouts option, layouts: { storage }, with a LayoutStorage of your own (list, load, save, remove). Charts saved in TradingView's format do not load: users start new layouts.",
     "Trading: a broker becomes an ExecutionAdapter; order, position and execution lines become chart.setOrders / setPositions and the orderPlace, orderModify, orderCancel and positionClose events. migration_lookup kind 'broker' maps each member.",
-    'Custom indicators (custom_indicators_getter): rewrite each as an IndicatorPlugin, or use the built-in one migration_lookup finds.',
+    'Custom indicators (custom_indicators_getter, PineJS): rewrite each as a defineScript script (@tradecanvas/script: bar by bar, ta sums, request.security for another symbol) registered with scriptIndicator, or as an IndicatorPlugin; or use the built-in one migration_lookup finds. custom_indicator has the guide.',
     'Run validate_options on the final options, start the app, and compare the chart with the old one: symbol, timeframe, colours, studies, drawings, trading lines.',
   ],
   search: [
@@ -41,7 +41,7 @@ const TRADINGVIEW: MigrationPlan = {
     { pattern: 'createShape|createMultipointShape|getAllShapes|removeAllShapes', what: 'drawings', then: "migration_lookup kind 'drawing', then list_drawing_tools" },
     { pattern: 'createOrderLine|createPositionLine|createExecutionShape|broker_factory|broker_config', what: 'trading', then: "migration_lookup kind 'broker' or 'method'" },
     { pattern: 'save_load_adapter|charts_storage_url|saved_data|load_last_chart|\\.save\\(|\\.load\\(', what: 'saving and loading charts', then: "migration_lookup kind 'option' / 'method'" },
-    { pattern: 'custom_indicators_getter|PineJS', what: 'custom indicators', then: 'IndicatorPlugin, or the built-in one migration_lookup finds' },
+    { pattern: 'custom_indicators_getter|PineJS', what: 'custom indicators', then: 'a defineScript script (@tradecanvas/script) or an IndicatorPlugin, as custom_indicator shows; or the built-in one migration_lookup finds' },
   ],
   checks: [
     'No import or global of the old library is left (search the patterns again).',
