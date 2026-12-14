@@ -59,9 +59,8 @@ In this order.
    - Fixes for the major before the current one, for a time this file names
      once it is decided.
    - This file reviewed with each minor release.
-3. **Scripts to 1.0, and a way in from Pine Script.** `@tradecanvas/script`
-   with its interface frozen, and a converter from a Pine script to one of
-   ours, under the same MIT licence as the rest.
+3. **Scripts to 1.0.** `@tradecanvas/script` with its interface frozen:
+   a script written for 1.0 runs unchanged on every 1.x.
 4. **Data beyond crypto.** The built-in feeds are five crypto exchanges; a
    stock chart is fed from a CSV or a server of your own. Feeds for stock and
    forex data that people already pay for.
