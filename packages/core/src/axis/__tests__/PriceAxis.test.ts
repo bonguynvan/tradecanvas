@@ -53,6 +53,21 @@ describe('PriceAxis — other tags on the axis', () => {
     expect(texts).not.toContain('84,000');
     expect(texts).toContain('84,600');
   });
+
+  it('skips the labels a tag covers by its whole height, as the last price with the countdown under it', () => {
+    const texts: string[] = [];
+    const ctx = new Proxy({} as Record<string, unknown>, {
+      get: (_t, key) => (key === 'fillText' ? (t: string) => texts.push(t) : vi.fn()),
+      set: () => true,
+    }) as unknown as CanvasRenderingContext2D;
+    // The last price at y 210: its tag from 200 to 220 and the countdown's strip to 236, so a span centred
+    // at 218, 18 each way. 83,800 at y 240 sits 22 px from that centre, its text reaching up into the strip.
+    new PriceAxis().render(ctx, viewport, DARK_THEME, 'right', [{ y: 218, half: 18 }]);
+    expect(texts).not.toContain('84,000');
+    expect(texts).not.toContain('83,800');
+    expect(texts).toContain('83,600');
+    expect(texts).toContain('84,200');
+  });
 });
 
 function labelsOn(axis: PriceAxis, priceRange: { min: number; max: number }): string[] {

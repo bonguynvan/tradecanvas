@@ -329,7 +329,8 @@ export class FrameRenderer {
     // price, high/low, orders), and the scale's labels give way to them all.
     const fixedTags = axisTags.fixed;
     const valueTags = ctx.indicatorValueLabels !== false ? this.overlayValueTags(ctx, fixedTags) : [];
-    ctx.priceAxis?.render(c, viewport, theme, 'right', [...fixedTags.map((t) => t.y), ...valueTags.map((t) => t.y)]);
+    // Each by its whole height: the last price's tag spans the countdown's strip under it as well.
+    ctx.priceAxis?.render(c, viewport, theme, 'right', [...fixedTags, ...valueTags.map((t) => ({ y: t.y, half: AXIS_LABEL_HEIGHT / 2 }))]);
     drawAxisValueLabels(c, valueTags, viewport.chartRect.x + viewport.chartRect.width, viewport.priceAxisWidth ?? PRICE_AXIS_WIDTH, theme);
     if (ctx.leftViewport) {
       ctx.leftPriceAxis?.render(c, ctx.leftViewport, theme, 'left');
