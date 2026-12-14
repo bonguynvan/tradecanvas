@@ -1,3 +1,4 @@
+import { StrictMode } from 'react';
 import { render, cleanup } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -270,3 +271,34 @@ describe('<TradeCanvas> (react)', () => {
   });
 });
 
+describe('<TradeCanvas> under StrictMode', () => {
+  /** A chart of its own for each construction, as the real class gives: StrictMode makes two. */
+  function ownCharts() {
+    ChartCtor.mockImplementation(() => ({ ...chart, connect: vi.fn(), on: vi.fn(), off: vi.fn(), destroy: vi.fn() }));
+    return () => ChartCtor.mock.results.map((r) => r.value as typeof chart);
+  }
+  afterEach(() => ChartCtor.mockImplementation(() => chart));
+
+  it('destroys the first chart of a double mount and keeps the second, with its stream and listener', () => {
+    const charts = ownCharts();
+    const onReady = vi.fn();
+    const onCrosshairMove = vi.fn();
+    render(<StrictMode><TradeCanvas symbol="BTCUSDT" onReady={onReady} onCrosshairMove={onCrosshairMove} /></StrictMode>);
+
+    const [first, second] = charts();
+    expect(charts()).toHaveLength(2);
+    expect(first.destroy).toHaveBeenCalledTimes(1);
+    expect(second.destroy).not.toHaveBeenCalled();
+    // The chart left on the page is the one that streams and tells the crosshair.
+    expect(second.connect).toHaveBeenCalledTimes(1);
+    expect(second.on).toHaveBeenCalledWith('crosshairMove', onCrosshairMove);
+    expect(onReady.mock.calls.map(([c]) => c)).toEqual([first, second]);
+  });
+
+  it('leaves no chart alive once unmounted', () => {
+    const charts = ownCharts();
+    const { unmount } = render(<StrictMode><TradeCanvas data={[BAR]} indicators={['rsi']} /></StrictMode>);
+    unmount();
+    for (const made of charts()) expect(made.destroy).toHaveBeenCalledTimes(1);
+  });
+});
