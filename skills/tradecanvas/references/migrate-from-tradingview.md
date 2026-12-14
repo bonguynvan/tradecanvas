@@ -70,7 +70,10 @@ UDF has no push, so `udfFeed` asks `/history` and `/quotes` again every
   becomes `layouts: { storage }` with a `LayoutStorage` of your own.
 - **Studies** are built-in indicators with short ids (`'rsi'`, `'bb'`);
   `migration_lookup` with `kind: 'study'` gives the id, `get_indicator` its
-  params. A custom indicator becomes an `IndicatorPlugin`.
+  params. A custom indicator (`custom_indicators_getter`, PineJS) becomes a
+  `defineScript` script (`@tradecanvas/script`: bar by bar, `ta` sums,
+  `request.security` for another symbol), registered with `scriptIndicator`,
+  or an `IndicatorPlugin`.
 
 ```ts
 import { resolutionToTimeframe, timeframeToResolution, type Chart } from '@tradecanvas/chart';

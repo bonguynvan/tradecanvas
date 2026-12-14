@@ -12,7 +12,9 @@ describe('the MCP server', () => {
       id: 1,
       result: { protocolVersion: '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'tradecanvas', version: '9.9.9' } },
     });
-    expect((reply as { result: { instructions: string } }).result.instructions).toMatch(/validate_options/);
+    const { instructions } = (reply as { result: { instructions: string } }).result;
+    expect(instructions).toMatch(/validate_options/);
+    expect(instructions).toMatch(/@tradecanvas\/script/);
   });
 
   it('offers its latest protocol version for one it does not know', () => {

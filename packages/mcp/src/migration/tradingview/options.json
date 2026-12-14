@@ -346,7 +346,7 @@
           "api": "chart.registerIndicator(plugin)"
         }
       ],
-      "note": "Register each one as an IndicatorPlugin. The custom study constructors must be rewritten."
+      "note": "The custom study constructors must be rewritten: each as a defineScript script (@tradecanvas/script: bar by bar, ta sums, request.security), registered as scriptIndicator(script), or as an IndicatorPlugin. custom_indicator has the guide."
     },
     {
       "kind": "option",

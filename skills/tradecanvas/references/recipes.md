@@ -388,6 +388,75 @@ Switching the interval mid-replay keeps the time: the replay waits for the new
 bars and goes on there, fetching the new interval's finer bars itself. Switching the symbol ends a
 replay the paper account trades, since its orders are of the old symbol.
 
+## A real broker behind ChartWidget
+
+Your broker goes in as an `ExecutionAdapter` (`chart.connectExecution(adapter)`): its
+`placeOrder` resolves with the order or rejects with why, and answers a repeat of a
+`clientOrderId` with the order already made, so a press sent twice is one order. The widget
+then keeps orders safe with these options:
+
+- `confirmOrders` (on unless `false`): a trade made in one press (a position closed or
+  reversed, an order from the right-click menu or the depth ladder) asks first, saying side,
+  quantity, price and symbol. The ticket's Place is its own confirmation.
+- `feedQuietAfter` (seconds, 60 unless set): a connected feed that tells nothing for that long
+  no longer counts as live; the status bar says so and the ticket sends no market order. A
+  feed that is not connected also holds back one-press orders and a confirmed bracket or draft.
+- `orderRules` (and `widget.setOrderRules` as the symbol or the session changes): the broker's
+  kinds of order by the exchange's names, its times in force and its lot. The exchange's name
+  goes with the order as `exchangeType`.
+- `ticketPlace`: the order ticket in the dock (`'dock'`, the default) or a dialog (`'dialog'`).
+
+```ts
+import { BinanceAdapter, type ExecutionAdapter } from '@tradecanvas/chart';
+import { ChartWidget } from '@tradecanvas/chart/widget';
+
+declare const broker: ExecutionAdapter; // yours, over the broker's API
+
+const widget = new ChartWidget(document.getElementById('chart')!, {
+  symbol: 'BTCUSDT',
+  timeframe: '1m',
+  adapter: new BinanceAdapter(),
+  confirmOrders: true,
+  feedQuietAfter: 30,
+  ticketPlace: 'dock',
+  orderRules: { orderKinds: [{ code: 'LO', label: 'Limit', type: 'limit' }, { code: 'MP', type: 'market' }], timesInForce: ['day'], lot: 100 },
+  onReady: (chart) => chart.connectExecution(broker),
+});
+
+// The closing auction takes only its own kind of order:
+widget.setOrderRules({ orderKinds: [{ code: 'ATC', type: 'market' }], timesInForce: ['day'], lot: 100 });
+```
+
+The widget sets the chart's order gate and position guard itself. On a `Chart` of your own,
+set them: `setOrderGate` is asked before a bracket or a draft order confirmed on the plot is
+sent (false: nothing is sent), `setPositionGuard` before a button on a position's line closes
+or reverses it (call `send` to go ahead), and `getFeedTime()` says when the stream last told
+anything (ms, null with bars set by hand). Set on `widget.getChart()`, they replace the
+widget's own.
+
+```ts
+import type { Chart, ExecutionAdapter } from '@tradecanvas/chart';
+
+declare const chart: Chart;
+declare const broker: ExecutionAdapter;
+declare function confirmWithTrader(text: string): Promise<boolean>;
+
+/** How long the stream may tell nothing before its price no longer counts as live. */
+const QUIET_MS = 30_000;
+
+chart.connectExecution(broker);
+chart.setOrderGate(() => {
+  const told = chart.getFeedTime();
+  return told !== null && Date.now() - told < QUIET_MS;
+});
+chart.setPositionGuard((action, positionId, send) => {
+  const what = action === 'positionClose' ? 'Close' : 'Reverse';
+  void confirmWithTrader(`${what} position ${positionId}?`).then((yes) => {
+    if (yes) send();
+  });
+});
+```
+
 ## Another symbol's change beside yours, in percent
 
 ETH's line on BTC's chart, each reading its change since the first bar on
@@ -1050,21 +1119,16 @@ through a plot of `kind: 'dots'`, and `trackPrice: true` a dotted line across
 the pane at a plot's last value. `fills: [{ between: ['upper', 'lower'],
 color: 0 }]` shades between two lines where both have a value: `where:
 'recent'` only on the stretches that end on a bar with a number in the line
-`recent`, and `acrossGaps: true` across the bars where one has none; `gradient:
-{ top, bottom, topColor, bottomColor }` names four fields, and a bar with all
-four has its stretch shaded from the palette's colour at `topColor`, at the
-value under `top`, to the one at `bottomColor`, at the value under `bottom` (a
-script's `fill(a, b).gradient(top, bottom, topColor, bottomColor)`). `kind:
+`recent`, and `acrossGaps: true` across the bars where one has none. `kind:
 'barColor'` paints the candles or OHLC bars it has a value at, in its colour;
 `kind: 'candles'` draws a candle a bar from four fields, `key` the close and
 `candle: { open, high, low }` the rest (`{ key: 'haClose', title: 'HA', color:
 0, kind: 'candles', candle: { open: 'haOpen', high: 'haHigh', low: 'haLow' } }`);
 `candleShape: 'bar'` draws OHLC bars in the candles' place (a script's
-`candles(title, { shape: 'bar' })`). `candle: { open, high, low, wickColor,
-borderColor }`: the last two name the fields that hold, on each bar, the place
-in the output's `palette` of the colour of the wick and of the border round
-the body (a script's `candles(title, { wickColor, borderColor })`, or
-`.set(open, high, low, close, color, wickColor, borderColor)` for one bar).
+`candles(title, { shape: 'bar' })`). Colours picked bar by bar from a list
+the indicator makes as it computes (a gradient fill, a wick's or a border's
+own colour) need an output `palette`, which `defineIndicator` does not return:
+see "Colours known only as it computes" below.
 An indicator of your own (`IndicatorBase`) can also return `drawings` with its
 output: labels, lines, boxes and polylines at `{ bar, value }` points (`bar`
 is the place among the chart's bars), `lineFill` between two lines, and tables
@@ -1185,10 +1249,7 @@ To mark some bars (where a line turns, a signal), give them a field and a
 plot of `kind: 'markers'`; leave the field unset on the bars without a mark. `text: 'Buy'` writes
 by each mark, or in it with `shape: 'labelUp'` or `'labelDown'`, and
 `char: 'B'` draws that character as each mark in place of the shape (a
-script's `shape(title, { char: 'B' })` too). `textPaletteBy` names a field
-that holds, on each bar, the place in the output's `palette` of the colour
-its words are written in (a script's `.set(true, color, textColor)`).
-`length: { by: 'move', min: 5, max: 60 }` on a plot of arrows (`'arrowUp'`,
+script's `shape(title, { char: 'B' })` too). `length: { by: 'move', min: 5, max: 60 }` on a plot of arrows (`'arrowUp'`,
 `'arrowDown'`) draws each as long as its bar's `move`, read without its
 sign: the largest among the bars in view is `max` px and the others in
 proportion (a script's `arrows(title).set(value)` does both ways at once).
@@ -1388,6 +1449,68 @@ const themedLook: Pick<IndicatorDescriptor, 'defaultStyle'> = {
 };
 ```
 
+### Colours known only as it computes: `palette`
+
+`colorBy` picks from the style's colours, which the viewer can change. An
+indicator whose colours come out of its sums (a gradient, a script's colours)
+returns them as `palette: string[]` beside its values, and names a field that
+holds, on each bar, a place in that list. That needs a class of your own
+(`IndicatorBase`): `defineIndicator` returns no palette. The field goes in:
+
+- a plot's or a fill's `paletteBy`: the colour it is drawn in at that bar,
+  over `colorBy`;
+- a fill's `gradient: { top, bottom, topColor, bottomColor }`: four fields,
+  and a bar with all four has its stretch shaded from the colour at
+  `topColor`, at the value under `top`, to the one at `bottomColor`, at the
+  value under `bottom`;
+- a candles plot's `candle: { open, high, low, wickColor, borderColor }`: the
+  colour of each candle's wick and of the border round its body;
+- a markers plot's `textPaletteBy`: the colour its words are written in.
+
+A bar with no place, or one past the end of the list, is drawn as if the
+field were not there.
+
+```ts
+import { IndicatorBase, IndicatorValueMap } from '@tradecanvas/chart';
+import type { DataSeries, IndicatorDescriptor, IndicatorOutput, IndicatorValue } from '@tradecanvas/chart';
+
+/** Red to green: the colours its bars pick from. */
+const SHADES = ['#ef4444', '#f59e0b', '#eab308', '#84cc16', '#22c55e'];
+const LOOKBACK = 20;
+
+/** The close, each bar in a shade of where it sits in the last 20 bars' range. */
+class ShadedClose extends IndicatorBase {
+  descriptor: IndicatorDescriptor = {
+    id: 'shadedClose',
+    name: 'Shaded close',
+    placement: 'overlay',
+    defaultConfig: {},
+    plots: [{ key: 'value', title: 'Close', color: 0, paletteBy: 'shade' }],
+  };
+
+  calculate(data: DataSeries): IndicatorOutput {
+    const values = new IndicatorValueMap();
+    const series: (IndicatorValue | null)[] = data.map((bar, i) => {
+      const window = data.slice(Math.max(0, i - LOOKBACK + 1), i + 1);
+      const hi = Math.max(...window.map((b) => b.high));
+      const lo = Math.min(...window.map((b) => b.low));
+      const share = hi > lo ? (bar.close - lo) / (hi - lo) : 0.5;
+      const point = { value: bar.close, shade: Math.round(share * (SHADES.length - 1)) };
+      values.set(bar.time, point);
+      return point;
+    });
+    return { values, series, palette: SHADES };
+  }
+}
+
+export const shadedClose = new ShadedClose();
+```
+
+A script (`@tradecanvas/script`, below) makes its palette by itself: its
+`fill(a, b).gradient(top, bottom, topColor, bottomColor)`, `candles(title, {
+wickColor, borderColor })` and a shape's `.set(true, color, textColor)` come
+out as these fields.
+
 ### Registered before a saved layout is read
 
 A saved layout names indicators by id: one that isn't registered when the
@@ -1428,6 +1551,23 @@ new ChartWidget(document.getElementById('chart')!, {
   listed together under `label`, before the built-in kinds, and a search for
   the label finds them.
 - **Another indicator** can read its lines, the same plots, as a source.
+
+What else the chart hands an indicator, each only when it asks: `readsSymbol:
+true` in the descriptor gives it the chart's symbol as `config.symbol` (ticker,
+exchange, price step, point value) and computes it again when that changes;
+`readsChartColors: true` gives `config.chartColors` (`{ background, foreground }`)
+and computes again on a new theme; `readsVisibleRange: true` gives
+`config.visibleRange` (`{ from, to }`, times) a moment after the view stops
+moving. On the plugin, `symbolsOf(config)` names other symbols it reads (the
+chart asks the app for them with `symbolSeriesRequest` and hands them to
+`calculate` as `context.symbolSeries(symbol)`), and `intervalsOf(config)` names
+bars at other intervals (`intervalSeriesRequest`, then
+`context.intervalSeries(interval, symbol?)`). Values past the last bar (a line
+drawn some bars on) go in the output's `ahead`, the first a bar after the last.
+A plugin with `connect(host)` sends alerts of its own with
+`host.alert?.(config, [{ time, message, title? }])`, told as the
+`indicatorAlert` event; call it with `?.`, as a chart older than the plugin has
+none.
 
 ```ts
 import type { IndicatorDescriptor, IndicatorGroup } from '@tradecanvas/chart';
@@ -1596,6 +1736,33 @@ async function runSource(source: string): Promise<string | null> {
     return error instanceof ScriptSourceError ? `line ${error.line ?? '?'}: ${error.message}` : String(error);
   }
 }
+```
+
+A script you have as code, but did not write or that may run long, goes to a
+worker through `scriptWorkerIndicator`: a bar that never returns cannot hang
+the page. The worker's module calls `serveScripts([script])`; the page sends
+the bars once, then a bar a tick, and draws what comes back. A request left
+unanswered for `timeoutMs` (5 seconds unless set) stops the worker and the
+script it hung on. `limits` hold in each run: `loopSteps` (the steps one bar
+takes, each counted by a `loop()` call; a million unless set), `arraySize`
+(the numbers one `state.array` holds) and `runMs` (how long one load or tick
+may run). `scriptIndicator(script, { limits })` takes the same on the page's
+own thread, where only a worker stops a bar that never returns.
+
+```ts
+import type { Chart } from '@tradecanvas/chart';
+import { scriptWorkerIndicator, type Script, type ScriptInputs } from '@tradecanvas/script';
+
+declare const chart: Chart;
+declare const emaCross: Script<ScriptInputs>; // a defineScript, imported by the worker's module too
+
+// scripts.worker.ts: import { serveScripts } from '@tradecanvas/script'; serveScripts([emaCross]);
+chart.registerIndicator(scriptWorkerIndicator(emaCross, {
+  spawn: () => new Worker(new URL('./scripts.worker.ts', import.meta.url), { type: 'module' }), // a new worker each call
+  timeoutMs: 5000,
+  limits: { loopSteps: 100_000, runMs: 200 },
+}));
+chart.addIndicator('emaCross');
 ```
 
 A script sends alerts of its own with `alert()` in its setup: `.send(message)`

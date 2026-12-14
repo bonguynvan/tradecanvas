@@ -1,6 +1,6 @@
 ---
 name: tradecanvas
-description: Build trading and financial charts with TradeCanvas (@tradecanvas/chart) — candlesticks and 24 other chart types, 138 indicators, drawing tools, live exchange data, orders and positions on the chart, signals and trade zones, alerts, replay, a full trading widget. Use when a project imports @tradecanvas/*, or when asked to add a price, candlestick or trading chart to a web app (vanilla TS/JS, React, Vue, Svelte).
+description: Build trading and financial charts with TradeCanvas (@tradecanvas/chart) — candlesticks and 24 other chart types, 138 indicators, drawing tools, live exchange data, orders and positions on the chart, signals and trade zones, alerts, replay, a full trading widget, a real broker behind it; order flow (footprint, tape, the book), finance charts, pictures and PDF, a chart drawn with no page, and indicators written bar by bar (@tradecanvas/script). Use when a project imports @tradecanvas/*, or when asked to add a price, candlestick or trading chart to a web app (vanilla TS/JS, React, Vue, Svelte).
 ---
 
 # TradeCanvas
@@ -32,9 +32,11 @@ also works on a widget.
    in `useEffect` / `onMounted` / `onMount`, importing it there with
    `await import('@tradecanvas/chart')` if the module is also loaded on the server.
 3. **Call `destroy()`** when the element goes away (component unmount).
-4. **Bars** are `{ time, open, high, low, close, volume }`, ascending by time.
-   `time` may be milliseconds or seconds (values up to 1e12 are read as seconds).
-   Keep one unit per series.
+4. **Bars** are `{ time, open, high, low, close, volume }`. `setData` puts them
+   in time order, one per time (of two at a time, the last given is kept).
+   `time` may be milliseconds or seconds: the unit is decided once per series
+   from its newest bar (from 1e11 up it is milliseconds, below it seconds), so
+   keep one unit per series.
 5. **Indicator ids are short** — `'rsi'`, `'bb'`, `'psar'`, `'stochastic'` — see
    [references/indicators.md](references/indicators.md). The types know them
    too: `BuiltInIndicators` (from `@tradecanvas/chart`) has each one's inputs
@@ -60,7 +62,8 @@ also works on a widget.
    `list_drawing_tools`, the charts that are not a trading chart with
    `list_finance_charts`, how to write an indicator of your own with
    `custom_indicator`, and an options object through `validate_options`
-   before it goes to `new ChartWidget`, `new Chart` or a finance chart. Not connected? It is
+   before it goes to `new ChartWidget`, `new Chart`, `new ChartWidgetGrid`, a finance chart
+   or `renderPriceChart`. Not connected? It is
    one command: `claude mcp add tradecanvas -- npx -y @tradecanvas/mcp`.
 9. **The time zone is `timeZone`**, as in `Intl.DateTimeFormat`: the option,
    `setTimeZone` / `getEffectiveTimeZone`, `SymbolInfo.timeZone` and
@@ -189,6 +192,15 @@ chart.removeAll('indicators'); // or 'drawings', or 'all': everything of that ki
   listed before the built-in kinds, that keeps your app's indicators together. One that groups bars by day reads the
   exchange's zone as `config.exchangeTimeZone`; one that reads no zone can say
   `readsExchangeTimeZone: false`, so a new zone leaves it as it is.
+- Indicators written bar by bar: `@tradecanvas/script`. `defineScript({ id, name, inputs, setup })`
+  makes one (its `ta` sums made once in `setup`, values kept between bars in `state.var`), and
+  `chart.registerIndicator(scriptIndicator(script))` registers it. Prefer it to `defineIndicator`
+  when a bar's value depends on the bar before, when it reads another symbol or interval
+  (`request.security`, `request.lower`), or when it sends alerts of its own. For a script you did
+  not write, or a heavy one, `scriptWorkerIndicator(script, { spawn, timeoutMs, limits })` runs it
+  in a worker (`limits: { loopSteps, runMs }`), so a bar that never returns cannot hang the page.
+  Before 1.0 its API can change between minor versions. Recipe: "An indicator written bar by bar"
+  in [references/recipes.md](references/recipes.md).
 
 ## Drawings, alerts and orders
 
@@ -425,12 +437,33 @@ dock with `addDockPage({ id, label, icon, element })` (the `onPanelChange` optio
 the `chartMenuItems` / `drawingMenuItems` / `indicatorMenuItems` options. Style the widget with your
 own CSS through `--tcw-*` variables and `[data-tcw-part~="name"]` (changed only in a major release, with a migration note).
 
+## Order flow, other charts, pictures, a real broker
+
+Each has a worked example in [references/recipes.md](references/recipes.md); these are the names to look for.
+
+- **Order flow**: `chartType: 'footprint'` (what sold at the bid and bought at the ask at each price of
+  a bar, from a feed's trades, or `chart.addTrades` / `setFootprint`); the tape, `tape: true` on
+  `ChartWidget`, and the trades themselves through `chart.followTrades()` and the `trades` event; the
+  book on the plot, `features.depth` with `setDepthData`, or a numbered stream with `setBookSnapshot`
+  and `applyBookDelta` (`bookGap` asks for a new snapshot).
+- **Charts that are not a trading chart** (bars, donut, depth, equity curve, payoff, market map,
+  gauge, 3D surface…): a class each, `new EquityCurveChart(element, options)`. `list_finance_charts`
+  in the MCP server names them all.
+- **Pictures and paper**: `chart.screenshot()`, `screenshotDataURL`, `screenshotBlob`, `copyScreenshot`,
+  `toCanvas({ width, height })`, `print()`, `toPdf()`, and `chartsToPdf([...charts])` for one page each.
+- **No page** (Node with a canvas library, a worker): `renderPriceChart(ctx, options, size)` draws the
+  price chart's frame, the same picture `Chart` draws; `renderFinanceChart` draws a finance chart.
+- **A real broker behind the widget**: `chart.connectExecution(adapter)` with an `ExecutionAdapter` of
+  your own, and the options that keep its orders safe (`confirmOrders`, `feedQuietAfter`, `orderRules`,
+  `ticketPlace`; on a bare `Chart`, `setOrderGate`, `setPositionGuard` and `getFeedTime`): the recipe
+  "A real broker behind ChartWidget".
+
 ## When something looks wrong
 
 | Symptom | Check |
 |---|---|
 | Blank chart | The container has no height (check its computed size) |
-| Garbled candles, wrong dates on the axis | Bars not ascending by time: `setData` does not sort them |
+| A live bar never shows, or each tick makes a new bar | `appendBar` and `updateLastBar` leave out a bar older than the last; give `updateLastBar` the forming bar at the time it opened, not each trade's time |
 | Dates in 1970 | `time` in seconds treated as ms (or the reverse) mixed in one series |
 | `addIndicator` returns `null` | `features.indicators` is off, or `features.indicatorIds` leaves it out |
 | Indicator line missing at the start | Warm-up: no value until its period has enough bars |
@@ -445,5 +478,5 @@ own CSS through `--tcw-*` variables and `[data-tcw-part~="name"]` (changed only 
 - [references/events.md](references/events.md) — every chart event, its payload and when it comes (generated from the code).
 - [references/api.md](references/api.md) — every public method of `Chart`, `ChartWidget` and `ChartWidgetGrid`, with what it does (generated from the code).
 - [references/migrate-from-tradingview.md](references/migrate-from-tradingview.md) — moving an app from TradingView's charting library or Lightweight Charts: the MCP tools that map its names and options, its datafeed kept as it is (`feedFromJsApi`, `udfFeed`), and what differs.
-- [references/recipes.md](references/recipes.md) — worked examples: custom data feeds, frameworks, indicators on indicators, a custom indicator, indicators on a long history computed in a worker (`indicatorWorker`), multi-chart layouts.
+- [references/recipes.md](references/recipes.md) — worked examples: custom data feeds, frameworks, indicators on indicators, a custom indicator, an indicator written bar by bar (`@tradecanvas/script`), indicators on a long history computed in a worker (`indicatorWorker`), a paper account and a real broker behind the widget, order flow (footprint, tape, the book), the finance charts, pictures and PDF, a chart drawn with no page (`renderPriceChart`), multi-chart layouts.
 - Docs site: https://tradecanvas.dev/ · API: https://tradecanvas.dev/docs/api

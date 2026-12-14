@@ -262,15 +262,22 @@ function readOptions(root) {
 
 /** Where the guide to writing an indicator is: the skill's recipe, whose code CI type-checks. */
 const CUSTOM_INDICATOR_SOURCE = 'skills/tradecanvas/references/recipes.md';
-const CUSTOM_INDICATOR_HEADING = '## A custom indicator';
+/** The recipe's sections the guide is made of: the chart's own ways, then a script's (`@tradecanvas/script`). */
+const CUSTOM_INDICATOR_HEADINGS = ['## A custom indicator', '## An indicator written bar by bar'];
 
-/** The recipe's "A custom indicator" section, up to the next section of its level. */
+/** One section of the recipe, from its heading up to the next section of its level. */
+function recipeSection(text, heading) {
+  const start = text.indexOf(`${heading}\n`);
+  if (start < 0) throw new Error(`mcp catalog: no "${heading}" in ${CUSTOM_INDICATOR_SOURCE}`);
+  const next = text.indexOf('\n## ', start + heading.length);
+  return text.slice(start, next < 0 ? undefined : next).trim();
+}
+
+/** The guide to writing an indicator: the recipe's sections, in the order named. */
 function readCustomIndicatorGuide(root) {
   const text = readFileSync(join(root, CUSTOM_INDICATOR_SOURCE), 'utf8').replace(/\r\n/g, '\n');
-  const start = text.indexOf(`${CUSTOM_INDICATOR_HEADING}\n`);
-  if (start < 0) throw new Error(`mcp catalog: no "${CUSTOM_INDICATOR_HEADING}" in ${CUSTOM_INDICATOR_SOURCE}`);
-  const next = text.indexOf('\n## ', start + CUSTOM_INDICATOR_HEADING.length);
-  return { source: CUSTOM_INDICATOR_SOURCE, guide: text.slice(start, next < 0 ? undefined : next).trim() };
+  const guide = CUSTOM_INDICATOR_HEADINGS.map((heading) => recipeSection(text, heading)).join('\n\n');
+  return { source: CUSTOM_INDICATOR_SOURCE, guide };
 }
 
 /** Everything the server answers from, as one JSON-ready object. */

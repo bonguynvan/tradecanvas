@@ -151,7 +151,7 @@ export const TOOLS: readonly ToolDefinition[] = [
   {
     name: 'custom_indicator',
     title: 'Write an indicator of your own',
-    description: 'How to write and register an indicator of your own (an IndicatorPlugin, usually a class extending IndicatorBase): the descriptor (plots and their kinds, markers among them; inputs and labelled choices; scale, levels, category, defaultStyle by theme), calculate, the incremental update and when revisesBefore is needed, render, registering it before a saved layout is read (ChartWidget plugins), and what the legend, the axis, the CSV export and the settings take from the descriptor. Markdown with TypeScript that is type-checked against the published packages.',
+    description: 'How to write and register an indicator of your own: defineIndicator (inputs, plots and one calculate over the bars, with ta sums) first; a class extending IndicatorBase for live ticks computed incrementally (update, revisesBefore), drawing of its own (render) or colours it computes (palette); and defineScript from @tradecanvas/script for logic written bar by bar (state kept between bars, request.security for another symbol, alerts of its own, a worker for untrusted or heavy scripts). Also the descriptor (plots and their kinds, markers among them; inputs and labelled choices; scale, levels, category, defaultStyle by theme), what the chart hands an indicator (its symbol, other symbols and intervals, the colours, the bars in view), registering it before a saved layout is read (ChartWidget plugins), and what the legend, the axis, the CSV export and the settings take from the descriptor. Markdown with TypeScript that is type-checked against the published packages.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     run(_args, catalog) {
       return ok(catalog.customIndicator);
@@ -179,7 +179,7 @@ export const TOOLS: readonly ToolDefinition[] = [
   {
     name: 'list_finance_charts',
     title: 'List the finance charts',
-    description: 'Lists the charts of @tradecanvas/chart that are not the trading chart: bars, donut, scatter, histogram, calendar, correlation matrix, heatmap and sector map, depth, equity curve, waterfall, gauge, sparkline, an options payoff, curves (a volatility smile, a term structure), box plot, radar, sunburst, stacked area, a 3D surface (a volatility surface, depth over time), 3D bars, and a backtest dashboard. Each with its class name and what it is for; list_options with that name gives its options. Search by words of the name or the purpose.',
+    description: 'Lists the charts of @tradecanvas/chart that are not the trading chart: bars, donut, scatter, histogram, calendar, correlation matrix, heatmap and sector map, a counter-clockwise price and volume cycle, depth, equity curve, waterfall, gauge, sparkline, an options payoff, curves (a volatility smile, a term structure), box plot, radar, sunburst, stacked area, a 3D surface (a volatility surface, depth over time), 3D bars, and a backtest dashboard. Each with its class name and what it is for; list_options with that name gives its options. Search by words of the name or the purpose.',
     inputSchema: {
       type: 'object',
       properties: { query: { type: 'string', description: 'Words to find in the name or the purpose, e.g. "order book" or "returns".' } },

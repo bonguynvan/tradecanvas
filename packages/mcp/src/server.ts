@@ -24,7 +24,8 @@ const INSTRUCTIONS = [
   'list_options for the options of each entry point; list_widget_features and list_style_keys for feature switches and style keys.',
   'For a chart that is not a trading chart (bars, a donut, an order book\'s depth, an equity curve, a market map, a gauge), list_finance_charts names the classes, and list_options takes a class name.',
   'For a chart drawn with no page (a picture made in Node or a worker), list_options takes renderPriceChart. Before handing an options object to new ChartWidget, new Chart, new ChartWidgetGrid, a finance chart or renderPriceChart, run it through validate_options.',
-  'To write an indicator of your own (a plugin), custom_indicator has the guide and type-checked code.',
+  'To write an indicator of your own (defineIndicator, or a class extending IndicatorBase), custom_indicator has the guide and type-checked code.',
+  'For an indicator written bar by bar, with state kept between bars (as a Pine script is), @tradecanvas/script has defineScript and scriptIndicator: custom_indicator covers it too.',
 ].join(' ');
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
