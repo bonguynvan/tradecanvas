@@ -1,9 +1,20 @@
-/** A gradient made on the recording context. */
+import { readColor } from './glColor.js';
+
+/**
+ * A gradient made on the recording context. It refuses what a browser's
+ * refuses, with the same errors, so chart code that leans on them (a gradient
+ * fill falls back to the colour that can be read) draws on the GPU as on
+ * Canvas 2D: a stop in a colour that can't be read was kept, and painted as
+ * nothing.
+ */
 export class RecordedGradient {
   readonly stops: { offset: number; color: string }[] = [];
-  constructor(readonly x0: number, readonly y0: number, readonly x1: number, readonly y1: number) {}
+  constructor(readonly x0: number, readonly y0: number, readonly x1: number, readonly y1: number) {
+    if (![x0, y0, x1, y1].every(Number.isFinite)) throw new TypeError('a gradient takes finite coordinates');
+  }
   addColorStop(offset: number, color: string): void {
     if (!(offset >= 0 && offset <= 1)) throw new RangeError('offset out of range');
+    if (!readColor(color)) throw new DOMException(`'${color}' could not be read as a colour`, 'SyntaxError');
     this.stops.push({ offset, color });
   }
 }
