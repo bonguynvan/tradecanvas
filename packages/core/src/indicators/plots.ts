@@ -17,6 +17,7 @@ import { LinePen, fillDenseBand, isDenseSlots } from './linePen.js';
 import { breaksBetween } from './periods.js';
 import { paintBars, type BarShape } from './barPaint.js';
 import { drawMarks, drawnAsLabels, type MarkWords } from './marks.js';
+import { lengthsInView } from './markLength.js';
 import { drawCandles, type CandleInks } from './candlePlot.js';
 import { anyShaded, drawGradientFill, gradientAt, hasGradient, type BarGradient } from './fillGradient.js';
 import { finite, isIndex } from './values.js';
@@ -412,6 +413,8 @@ function drawPlots(
       const passes = labels ? [{ color: style.colors[plot.color] ?? style.colors[0], take: null }] : plotPasses(plot, style, output.palette, series, from, to);
       const colorOf = (val: IndicatorValue) => plotColor(plot, style, val, output.palette);
       const inkOf = kind === 'markers' ? wordsColorOf(plot, output.palette) : undefined;
+      // Measured once a plot, not once a colour: its arrows are on one scale.
+      const lengthOf = kind === 'markers' ? lengthsInView(plot.length, series, from, to) : undefined;
       for (const { color, take } of passes) {
         const every = take ?? EVERY;
         if (kind === 'histogram') drawHistogram(ctx, series, plot.key, from, to, viewport, toY, color, every, baseOf(plot));
@@ -420,7 +423,7 @@ function drawPlots(
           if (plot.join) drawPath(ctx, series, plot.key, from, to, viewport, toY, color, width, false, take, dash, breaks);
           drawDots(ctx, series, plot.key, from, to, viewport, toY, color, every);
         }
-        else if (kind === 'markers') drawMarks({ ctx, output, series, plot, own: style.plots?.[plot.key], from, to, viewport, toY, color, colorOf, inkOf, take: every, position: markerPosition(plot, pricePane), words });
+        else if (kind === 'markers') drawMarks({ ctx, output, series, plot, own: style.plots?.[plot.key], from, to, viewport, toY, color, colorOf, inkOf, lengthOf, take: every, position: markerPosition(plot, pricePane), words });
         else if (kind === 'barColor') drawBarColors(ctx, series, plot.key, from, to, viewport, color, every, barShape);
         else if (kind === 'candles') {
           // A shape it does not know is a candle.

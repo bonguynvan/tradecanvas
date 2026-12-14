@@ -173,6 +173,26 @@ export interface ShapeHandle {
   set(on: boolean, color?: string, textColor?: string): boolean;
 }
 
+export interface ArrowOptions extends ShiftOptions {
+  /** The colour of the arrows up (`'#rrggbb'`, `'#rrggbbaa'`); unset: green. */
+  upColor?: string;
+  /** The colour of the arrows down; unset: red. */
+  downColor?: string;
+  /** The shortest an arrow is drawn, in px from its tip to its tail (drawn from 2 to 200); unset: 5, or `maxLength` when that is less. */
+  minLength?: number;
+  /** How long the arrow of the largest value in view is, in px (to 200), no less than `minLength`; unset: 60. */
+  maxLength?: number;
+}
+
+export interface ArrowHandle {
+  /**
+   * This bar's value, and a colour for this bar's arrow only; returns the
+   * value. Over 0 it is an arrow up under the bar, under 0 an arrow down
+   * over it; at 0, or where it is not a number, the bar has none.
+   */
+  set(value: number, color?: string): number;
+}
+
 export interface FillOptions {
   /** Its colour, for the bars given none; a colour with an alpha of its own (`'#3b82f633'`) is shaded at that alpha. Unset: the first plot's, faint. */
   color?: string;
@@ -293,6 +313,16 @@ export interface ScriptSetup<V> {
   plot(title: string, options?: PlotOptions): PlotHandle;
   /** A mark over or under the bars it is set on, or at the top or the bottom of the pane. */
   shape(title: string, options?: ShapeOptions): ShapeHandle;
+  /**
+   * An arrow a bar as long as a value of the script's: up under the bar
+   * where the value is over 0, down over it where it is under (a move, a
+   * change in volume, a signal's strength). The longest among the bars in
+   * view is `maxLength` long and the others in proportion, none under
+   * `minLength`, so the lengths change as the view moves. In a pane of its
+   * own the arrows up are at its bottom and those down at its top. The
+   * chart lists them as two sets of marks, "<title> up" and "<title> down".
+   */
+  arrows(title: string, options?: ArrowOptions): ArrowHandle;
   /**
    * A candle a bar of four values of the script's own (Heikin-Ashi of the
    * prices in a pane, a spread's candles), its pane fitted to their highs and

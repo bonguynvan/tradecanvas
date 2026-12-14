@@ -96,6 +96,24 @@ export interface IndicatorCandleFields {
 }
 
 /**
+ * How long a markers plot's arrows are, bar by bar: each as long as its
+ * bar's measure against the largest among the bars in view.
+ */
+export interface IndicatorMarkLength {
+  /**
+   * The output field that holds each bar's measure, read without its sign.
+   * The largest is looked for on every bar in view that has the field,
+   * marked by this plot or not: two plots that name one field (arrows up
+   * and arrows down) are on one scale.
+   */
+  by: string;
+  /** The shortest an arrow is drawn, in CSS pixels from its tip to its tail (2 to 200); default 5, or `max` when that is less. */
+  min?: number;
+  /** How long the arrow of the largest measure in view is, in CSS pixels (to 200, no less than a `min` that is set); default 60. */
+  max?: number;
+}
+
+/**
  * What a candles plot draws on each bar: a candle, or an OHLC bar (a line
  * from the low to the high, a tick to its left at the open and one to its
  * right at the close).
@@ -162,6 +180,23 @@ export interface IndicatorPlot {
    * 4 to 8 px. A label with words is as large as its words.
    */
   size?: number;
+  /**
+   * For `kind: 'markers'` drawn as arrows (`'arrowUp'`, `'arrowDown'`):
+   * each arrow as long as its bar's measure, the largest in view `max`
+   * long and the others in proportion, none under `min`. Its head stays as
+   * wide as a mark, and it is placed as a mark of its length: over or
+   * under its bar, the end by the bar a gap from it and the other away; on
+   * an inverted scale it turns over with its side, and points at its bar
+   * still. A bar without a measure has an arrow the size of a mark. The
+   * lengths are for the marks drawn as arrows, the plot's shape or the
+   * viewer's pick: another shape, or a `char`, is drawn as without them.
+   * The lengths change as the view moves: they compare the bars in view,
+   * and zoomed out below a pixel a bar the longest of a pixel column is
+   * the one drawn.
+   * An arrow longer than the room its pane has for it is cut at the pane's
+   * edge.
+   */
+  length?: IndicatorMarkLength;
   /**
    * Two-tone: drawn bar by bar in `color` or `downColor`, by the value's
    * sign (`'sign'`, zero counts as up) or by another output field that is

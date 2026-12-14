@@ -3,6 +3,8 @@ import type { ScriptDrawings } from './drawings.js';
 import type { ScriptLimit } from './limits.js';
 import { colorColumn, flagColumn, floatColumn, type Column } from './Column.js';
 import type {
+  ArrowHandle,
+  ArrowOptions,
   BarColorHandle,
   BarColorOptions,
   AlertConditionHandle,
@@ -51,6 +53,14 @@ export interface ShapeDeclaration extends ShiftDeclaration {
   readonly size?: number;
 }
 
+export interface ArrowDeclaration extends ShiftDeclaration {
+  readonly title: string;
+  readonly upColor?: string;
+  readonly downColor?: string;
+  readonly minLength?: number;
+  readonly maxLength?: number;
+}
+
 export interface CandleDeclaration extends ShiftDeclaration {
   readonly title: string;
   readonly color?: string;
@@ -89,6 +99,7 @@ export interface ScriptDeclarations {
   readonly overlay: boolean;
   readonly plots: readonly PlotDeclaration[];
   readonly shapes: readonly ShapeDeclaration[];
+  readonly arrows: readonly ArrowDeclaration[];
   readonly candles: readonly CandleDeclaration[];
   readonly levels: readonly LevelDeclaration[];
   readonly fills: readonly FillDeclaration[];
@@ -117,6 +128,14 @@ export interface ShapeOutput extends ShapeDeclaration {
   readonly colors: BarColors;
   /** The colour of each bar's words: 0 for the mark's text colour. */
   readonly textColors: BarColors;
+}
+
+/** An arrow a bar, by its value: NaN where a bar has none. */
+export interface ArrowOutput extends ArrowDeclaration {
+  /** Over 0 for an arrow up, under 0 for one down; 0 and NaN for none. */
+  readonly values: Float64Array;
+  /** Each bar's colour: 0 for its side's own. */
+  readonly colors: BarColors;
 }
 
 /** A candle a bar: NaN in any of the four where a bar has none. */
@@ -175,6 +194,7 @@ export interface ScriptOutput {
   readonly length: number;
   readonly plots: readonly PlotOutput[];
   readonly shapes: readonly ShapeOutput[];
+  readonly arrows: readonly ArrowOutput[];
   readonly candles: readonly CandleOutput[];
   readonly levels: readonly LevelDeclaration[];
   readonly fills: readonly FillOutput[];
@@ -232,6 +252,12 @@ interface ShapeSlot {
   textColors: Column<Uint16Array>;
 }
 
+interface ArrowSlot {
+  declaration: ArrowDeclaration;
+  values: Column<Float64Array>;
+  colors: Column<Uint16Array>;
+}
+
 interface CandleSlot {
   declaration: CandleDeclaration;
   prices: readonly [Column<Float64Array>, Column<Float64Array>, Column<Float64Array>, Column<Float64Array>];
@@ -271,6 +297,7 @@ export class Outputs {
   private readonly plots: PlotSlot[] = [];
   private readonly handles = new Map<PlotHandle, number>();
   private readonly shapes: ShapeSlot[] = [];
+  private readonly arrowSlots: ArrowSlot[] = [];
   private readonly candleSlots: CandleSlot[] = [];
   private readonly fills: FillSlot[] = [];
   private readonly backgrounds: ColorSlot<BackgroundDeclaration>[] = [];
@@ -292,6 +319,10 @@ export class Outputs {
         shape.on.set(bar, 0);
         shape.colors.set(bar, 0);
         shape.textColors.set(bar, 0);
+      }
+      for (const arrow of this.arrowSlots) {
+        arrow.values.set(bar, Number.NaN);
+        arrow.colors.set(bar, 0);
       }
       for (const candle of this.candleSlots) {
         for (const price of candle.prices) price.set(bar, Number.NaN);
@@ -389,6 +420,36 @@ export class Outputs {
         // A shape with no words has none to colour: its bars keep no colour for them.
         slot.textColors.set(this.scope.bar, on && textColor !== undefined && options.text ? this.colorIndex(textColor) : 0);
         return on;
+      },
+    };
+  }
+
+  arrows(title: string, options: ArrowOptions = {}): ArrowHandle {
+    this.declaring('arrows');
+    const { minLength, maxLength } = options;
+    if (minLength !== undefined && !isLength(minLength)) throw new RangeError('arrows: its minLength is a number of pixels above 0');
+    if (maxLength !== undefined && !isLength(maxLength)) throw new RangeError('arrows: its maxLength is a number of pixels above 0');
+    if (minLength !== undefined && maxLength !== undefined && maxLength < minLength) throw new RangeError('arrows: its maxLength is no less than its minLength');
+    const slot: ArrowSlot = {
+      declaration: {
+        title,
+        ...(options.upColor ? { upColor: options.upColor } : {}),
+        ...(options.downColor ? { downColor: options.downColor } : {}),
+        ...(minLength !== undefined ? { minLength } : {}),
+        ...(maxLength !== undefined ? { maxLength } : {}),
+        ...shiftOf('arrows', options),
+      },
+      values: floatColumn(),
+      colors: colorColumn(),
+    };
+    this.arrowSlots.push(slot);
+    return {
+      set: (value, color) => {
+        // A bar at 0 has no arrow, and so no colour to keep.
+        const drawn = Number.isFinite(value) && value !== 0;
+        slot.values.set(this.scope.bar, Number.isFinite(value) ? value : Number.NaN);
+        slot.colors.set(this.scope.bar, drawn && color !== undefined ? this.colorIndex(color) : 0);
+        return value;
       },
     };
   }
@@ -507,6 +568,7 @@ export class Outputs {
       overlay,
       plots: this.plots.map((p) => p.declaration),
       shapes: this.shapes.map((s) => s.declaration),
+      arrows: this.arrowSlots.map((a) => a.declaration),
       candles: this.candleSlots.map((c) => c.declaration),
       levels: [...this.levels],
       fills: this.fills.map((f) => f.declaration),
@@ -522,6 +584,7 @@ export class Outputs {
       length,
       plots: this.plots.map((p) => ({ ...p.declaration, values: p.values.view(length), colors: p.colors.view(length) })),
       shapes: this.shapes.map((s) => ({ ...s.declaration, on: s.on.view(length), colors: s.colors.view(length), textColors: s.textColors.view(length) })),
+      arrows: this.arrowSlots.map((a) => ({ ...a.declaration, values: a.values.view(length), colors: a.colors.view(length) })),
       candles: this.candleSlots.map(({ declaration, prices: [open, high, low, close], colors, wickColors, borderColors }) => ({
         ...declaration, open: open.view(length), high: high.view(length), low: low.view(length), close: close.view(length), colors: colors.view(length),
         ...(wickColors ? { wickColors: wickColors.view(length) } : {}),

@@ -1691,6 +1691,10 @@ by each mark, or in it with `shape: 'labelUp'` or `'labelDown'`, and
 script's `shape(title, { char: 'B' })` too). `textPaletteBy` names a field
 that holds, on each bar, the place in the output's `palette` of the colour
 its words are written in (a script's `.set(true, color, textColor)`).
+`length: { by: 'move', min: 5, max: 60 }` on a plot of arrows (`'arrowUp'`,
+`'arrowDown'`) draws each as long as its bar's `move`, read without its
+sign: the largest among the bars in view is `max` px and the others in
+proportion (a script's `arrows(title).set(value)` does both ways at once).
 It is drawn as a shape, at the value or above or below the bar on the price
 pane, and is not a value: no legend value, no axis tag, no export column.
 Not `'dots'`, which is a line and gets all of those.

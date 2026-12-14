@@ -10,6 +10,7 @@ import type {
 import { inkOn } from '@tradecanvas/commons';
 import { barIndexToX } from '../viewport/ScaleMapping.js';
 import { isDenseSlots } from './linePen.js';
+import type { LengthOf } from './markLength.js';
 import { finite } from './values.js';
 
 /** A mark's size across, in CSS pixels, before it is fitted to the bars. */
@@ -64,6 +65,8 @@ export interface MarksDraw {
   colorOf: (val: IndicatorValue) => string;
   /** A point's own colour for its words, where its plot's bars give them one (`textPaletteBy`). */
   inkOf?: (val: IndicatorValue) => string | undefined;
+  /** A point's own length for an arrow, where its plot's bars give them one (`length`). */
+  lengthOf?: LengthOf;
   /** The points this pass draws. */
   take: (val: IndicatorValue) => boolean;
   position: IndicatorMarkerPosition;
@@ -76,10 +79,22 @@ interface Place {
   x: number;
   /** The middle of the mark. */
   y: number;
-  /** A label's tip is up. */
+  /** A label's tip is up, or an arrow with a length of its own points up. */
   up: boolean;
   val: IndicatorValue;
+  /** How long the mark is from its top to its bottom, where it has a length of its own. */
+  length?: number;
 }
+
+/** The arrows of a plot that gives them lengths: each bar's, and the way they point as declared. */
+interface OwnLengths {
+  lengthOf: LengthOf;
+  up: boolean;
+}
+
+type ArrowShape = 'arrowUp' | 'arrowDown';
+
+const isArrow = (shape: IndicatorMarkerShape): shape is ArrowShape => shape === 'arrowUp' || shape === 'arrowDown';
 
 const isLabel = (shape: IndicatorMarkerShape): shape is LabelShape => shape === 'labelUp' || shape === 'labelDown';
 
@@ -137,6 +152,31 @@ function traceCross(ctx: CanvasRenderingContext2D, x: number, y: number, half: n
   });
 }
 
+/**
+ * An arrow's outline, its middle at (x, y), `length` from its tip to its
+ * tail: a head `half` each side and as long, on a shaft down the rest. One
+ * no longer than a head is a head alone.
+ */
+function traceArrow(ctx: CanvasRenderingContext2D, up: boolean, x: number, y: number, half: number, length: number): void {
+  // From the middle to the tip.
+  const dir = up ? -1 : 1;
+  const shaft = half * SHAFT_WIDTH;
+  const tip = y + (dir * length) / 2;
+  const tail = y - (dir * length) / 2;
+  // From the middle, so that a mark's own arrow has it there to the last digit.
+  const neck = length > half ? y + dir * (length / 2 - half) : tail;
+  ctx.moveTo(x, tip);
+  ctx.lineTo(x + half, neck);
+  if (neck !== tail) {
+    ctx.lineTo(x + shaft, neck);
+    ctx.lineTo(x + shaft, tail);
+    ctx.lineTo(x - shaft, tail);
+    ctx.lineTo(x - shaft, neck);
+  }
+  ctx.lineTo(x - half, neck);
+  ctx.closePath();
+}
+
 /** One mark's outline, centred at (x, y), `half` its half size, added to the path. */
 function traceMark(ctx: CanvasRenderingContext2D, shape: IndicatorMarkerShape, x: number, y: number, half: number): void {
   if (shape === 'dot') {
@@ -157,17 +197,10 @@ function traceMark(ctx: CanvasRenderingContext2D, shape: IndicatorMarkerShape, x
     ctx.lineTo(x + half, y);
     ctx.lineTo(x, y + half);
     ctx.lineTo(x - half, y);
-  } else if (shape === 'arrowUp' || shape === 'arrowDown') {
+  } else if (isArrow(shape)) {
     // A head over the near half, a shaft down the far one.
-    const dir = shape === 'arrowUp' ? -1 : 1;
-    const shaft = half * SHAFT_WIDTH;
-    ctx.moveTo(x, y + dir * half);
-    ctx.lineTo(x + half, y);
-    ctx.lineTo(x + shaft, y);
-    ctx.lineTo(x + shaft, y - dir * half);
-    ctx.lineTo(x - shaft, y - dir * half);
-    ctx.lineTo(x - shaft, y);
-    ctx.lineTo(x - half, y);
+    traceArrow(ctx, shape === 'arrowUp', x, y, half, half * 2);
+    return;
   } else {
     const tip = shape === 'triangleUp' ? -half : half;
     ctx.moveTo(x, y + tip);
@@ -202,15 +235,17 @@ function traceLabel(ctx: CanvasRenderingContext2D, up: boolean, x: number, tip: 
  * (`viewport.data`), which the chart gives the price pane only, and only a
  * bar the output has a value at (same time) is read; any other mark is at
  * its value, or, past the last bar, has no place. Zoomed out, one per pixel
- * column.
+ * column. An arrow with a length of its own (`own`) is placed as a mark
+ * that high, and with its side it turns over on an inverted scale, so it
+ * points at its bar still; of the bars in a pixel column, the longest is
+ * the one drawn.
  */
-function placesOf(d: MarksDraw, height: number, tip: LabelShape | null): Place[] {
+function placesOf(d: MarksDraw, height: number, tip: LabelShape | null, own?: OwnLengths): Place[] {
   const { viewport, position, toY } = d;
   const bars = viewport.data as readonly MarkerBar[] | undefined;
   // On an inverted scale a bar's high is drawn below its low: above and below follow the screen.
   const away = viewport.invertScale ? -1 : 1;
   const dense = isDenseSlots(viewport);
-  const reach = MARKER_GAP + height / 2;
   const byBar = position === 'aboveBar' || position === 'belowBar';
   const { y: top, height: tall } = viewport.chartRect;
   const places: Place[] = [];
@@ -221,14 +256,20 @@ function placesOf(d: MarksDraw, height: number, tip: LabelShape | null): Place[]
     if (v === undefined || !d.take(val!)) continue;
     if (byBar && bars && i >= bars.length) continue;
     const x = barIndexToX(i, viewport);
+    const length = own?.lengthOf(val!);
     if (dense) {
       const col = Math.floor(x);
-      if (col === lastCol) continue;
+      if (col === lastCol) {
+        // The first bar of a column is its mark, unless a later one has a longer arrow.
+        if (length === undefined || length <= (places[places.length - 1].length ?? 0)) continue;
+        places.pop();
+      }
       lastCol = col;
     }
     const bar = bars?.[i];
     const aligned = bar !== undefined && d.output.values.has(bar.time);
-    let up = tip === 'labelUp';
+    const reach = MARKER_GAP + (length ?? height) / 2;
+    let up = own ? own.up : tip === 'labelUp';
     let y = toY(v);
     if (position === 'top') y = top + reach;
     else if (position === 'bottom') y = top + tall - reach;
@@ -243,7 +284,7 @@ function placesOf(d: MarksDraw, height: number, tip: LabelShape | null): Place[]
       if (up ? y + height > top + tall && y - height >= top : y - height < top && y + height <= top + tall) up = !up;
       y += up ? height / 2 : -height / 2;
     }
-    places.push({ x, y, up, val: val! });
+    places.push(length === undefined ? { x, y, up, val: val! } : { x, y, up, val: val!, length });
   }
   return places;
 }
@@ -292,15 +333,16 @@ function drawWords(d: MarksDraw, rows: readonly string[], places: readonly Place
   const width = widest(ctx, rows);
   const inverted = viewport.invertScale === true;
   const asked = position === 'top' || (position === 'aboveBar' && inverted) || (position === 'belowBar' && !inverted);
-  const reach = half + MARKER_GAP + tall / 2;
   const { y: top } = viewport.chartRect;
   ctx.lineWidth = GROUND_UNDER_WORDS * 2;
   ctx.lineJoin = 'round';
   if (words.ground) ctx.strokeStyle = words.ground;
-  for (const { x, y, val } of places) {
+  for (const { x, y, val, length } of places) {
     const ink = inkAt(d, val, seen ? words.ink : undefined);
     if (ink === undefined) continue;
     ctx.fillStyle = ink;
+    // Past the mark's own end, which an arrow with a length of its own has further out.
+    const reach = (length === undefined ? half : length / 2) + MARKER_GAP + tall / 2;
     // Over a value at the pane's top, they go under it.
     const under = asked || (position === 'value' && y - reach - tall / 2 < top);
     writeRows(ctx, rows, insideX(x, width, viewport), under ? y + reach : y - reach, row, words.ground !== undefined);
@@ -388,11 +430,17 @@ export function drawMarks(d: MarksDraw): void {
       drawChars(d, char, rows);
       return;
     }
-    const places = placesOf(d, size, null);
+    const drawn = shape === 'labelUp' ? 'triangleUp' : shape === 'labelDown' ? 'triangleDown' : shape;
+    // Only an arrow has a length to draw a measure by.
+    const own = isArrow(drawn) && d.lengthOf ? { lengthOf: d.lengthOf, up: drawn === 'arrowUp' } : undefined;
+    const places = placesOf(d, size, null, own);
     ctx.beginPath();
     ctx.fillStyle = d.color;
-    const drawn = shape === 'labelUp' ? 'triangleUp' : shape === 'labelDown' ? 'triangleDown' : shape;
-    for (const { x, y } of places) traceMark(ctx, drawn, x, y, size / 2);
+    for (const { x, y, up, length } of places) {
+      // A bar with no measure has an arrow the size of a mark, turned as the others are.
+      if (own) traceArrow(ctx, up, x, y, size / 2, length ?? size);
+      else traceMark(ctx, drawn, x, y, size / 2);
+    }
     ctx.fill();
     if (rows.length > 0) drawWords(d, rows, places, size / 2, !isClear(d.color));
   } finally {
