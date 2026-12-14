@@ -124,8 +124,22 @@ export function stepTicks(min: number, max: number, step: number): number[] {
 
 /** Tick labels this close (px) to the last-price tag's centre are hidden under it. */
 const TAG_CLEARANCE_PX = 12;
-/** Tick labels this close (px) to any other tag on the axis give way to it. */
+/** Tick labels this close (px) to any other tag on the axis give way to it, when only its centre is given. */
 const AVOID_CLEARANCE_PX = 14;
+/** Room (px) kept between a tick label's text and a tag it gives way to. */
+const TAG_GAP_PX = 1;
+
+/** A tag on the price axis: its centre and half its height (px), the countdown's strip under the last price's tag included. */
+export interface PriceAxisTagSpan {
+  y: number;
+  half: number;
+}
+
+/** Whether a tag covers the tick label centred at `y`, whose text reaches `halfText` each way. */
+function covers(tag: number | PriceAxisTagSpan, y: number, halfText: number): boolean {
+  if (typeof tag === 'number') return Math.abs(y - tag) < AVOID_CLEARANCE_PX;
+  return Math.abs(y - tag.y) < tag.half + halfText + TAG_GAP_PX;
+}
 
 export class PriceAxis {
   private locale = 'en-US';
@@ -256,8 +270,11 @@ export class PriceAxis {
     viewport: ViewportState,
     theme: Theme,
     side: 'right' | 'left' = 'right',
-    /** Centres of tags on this axis (value tags, high/low, orders): labels under them are skipped. */
-    avoid: readonly number[] = [],
+    /**
+     * Tags on this axis (value tags, high/low, orders, the last price): labels under them are skipped.
+     * A span skips every label its height covers; a bare centre, those within a value tag's height of it.
+     */
+    avoid: readonly (number | PriceAxisTagSpan)[] = [],
   ): void {
     const { chartRect, priceRange } = viewport;
     const left = side === 'left';
@@ -295,7 +312,7 @@ export class PriceAxis {
       const y = toY(price);
       if (y < top || y > bottom) continue;
       if (reservedY !== null && Math.abs(y - reservedY) < TAG_CLEARANCE_PX) continue;
-      if (avoid.some((a) => Math.abs(y - a) < AVOID_CLEARANCE_PX)) continue;
+      if (avoid.some((a) => covers(a, y, halfText))) continue;
       labels.push({ y, text: priceScaleText(price, viewport, decimals, this.locale) });
     }
 

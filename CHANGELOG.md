@@ -48,6 +48,8 @@
 
 ### Fixed
 
+- **The price scale's labels clear of the tags on the axis** (`@tradecanvas/core`): a label gives way to each tag by its whole height. One just under the last price's tag, under the countdown's strip hung below it, showed in part behind them, as one beside a value tag could.
+
 - **A gradient fill with a colour that is no colour** (`@tradecanvas/core`): a fill shaded from one colour to another threw an error while the chart was drawn when one of its colours could not be read, such as a name misspelt in a script or one a worker refused. The stretch is now filled in the colour that can be read, and in nothing when neither can.
 
 - **A script's candles are drawn from a worker** (`@tradecanvas/script`): a script that draws `candles()` and is run in a worker (`scriptWorkerIndicator`) drew nothing: the page took the worker's first answer for one that broke the protocol, as it did not know a candle's keys among a bar's values, and stopped the script. It reads them now, the close, the open, the high, the low and the colour, and draws the candles as the same script does on the page. Other scripts in a worker were not touched by it.
