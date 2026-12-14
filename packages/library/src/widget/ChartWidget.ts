@@ -79,6 +79,7 @@ import { type CompareWay } from './widgetCompare.js';
 import { WidgetTooltip } from './WidgetTooltip.js';
 import { WidgetIndicatorLegend } from './WidgetIndicatorLegend.js';
 import { formatIndicatorValue } from './legendValues.js';
+import { fixedText, numberText } from './numberText.js';
 import { RANGE_PRESETS, SYMBOL_INDICATOR_IDS, adapterFromFeed, downloadBlob, fileNamePart, imageFileName, indicatorCategory, indicatorGroup, isCrosshairCursor, isMarkerPlot, sourceParam, valuePlots } from '@tradecanvas/core';
 import type { BracketSize } from '@tradecanvas/core';
 import { WidgetBracketBar } from './WidgetBracketBar.js';
@@ -3468,7 +3469,7 @@ export class ChartWidget {
   private formatTapeSize(size: number, decimals: number): string {
     if (size >= TAPE_SHORT_FROM) return this.formatVolume(size);
     const locale = this.chartSettings.settingsState.numberLocale || undefined;
-    return size.toLocaleString(locale, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+    return fixedText(size, locale, decimals);
   }
 
   /** A volume as the data window shows it: in 만, 억 and 조 when the chart's numbers are Korean. */
@@ -3480,7 +3481,7 @@ export class ChartWidget {
   /** A plain figure to `decimals`, in the number locale. */
   private formatNumber(value: number, decimals: number): string {
     const locale = this.chartSettings.settingsState.numberLocale || undefined;
-    return value.toLocaleString(locale, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+    return fixedText(value, locale, decimals);
   }
 
   /**
@@ -3497,7 +3498,7 @@ export class ChartWidget {
     const abs = Math.abs(scale);
     const digits = abs >= 1000 ? 2 : abs >= 1 ? 4 : 6;
     const locale = this.chartSettings.settingsState.numberLocale || undefined;
-    return price.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: digits });
+    return numberText(price, locale, digits, 2);
   }
 
   /**

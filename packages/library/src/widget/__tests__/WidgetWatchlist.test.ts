@@ -308,4 +308,33 @@ describe('WidgetWatchlist rows, one line of figures', () => {
     expect(other.querySelector('.tcw-watchlist-list')!.contains(other.querySelector('.tcw-watchlist-columns'))).toBe(true);
     titled.destroy();
   });
+
+  it('writes a row’s ticks with the formatters it has, making none for a tick', () => {
+    const RealFormat = Intl.NumberFormat;
+    let made = 0;
+    class Counted extends RealFormat {
+      constructor(locales?: string | string[], options?: Intl.NumberFormatOptions) {
+        super(locales, options);
+        made++;
+      }
+    }
+    wl.setLocale('en-US');
+    // The first tick of each size of price makes what the row needs.
+    for (const price of [64_000, 12.5, 0.004821]) wl.setEntry('BTCUSDT', { lastPrice: price * 1.01, refPrice: price });
+    Intl.NumberFormat = Counted as unknown as typeof Intl.NumberFormat;
+    // `toLocaleString` makes one inside the engine, where no count sees it.
+    const oneOff = vi.spyOn(Number.prototype, 'toLocaleString');
+    try {
+      for (let tick = 0; tick < 50; tick++) {
+        for (const price of [64_000, 12.5, 0.004821]) wl.setEntry('BTCUSDT', { lastPrice: price * (1 + tick / 1000), refPrice: price });
+      }
+      expect(oneOff).not.toHaveBeenCalled();
+    } finally {
+      Intl.NumberFormat = RealFormat;
+      oneOff.mockRestore();
+    }
+    expect(made).toBe(0);
+    const figures = [...rows()[0].querySelectorAll('.tcw-watchlist-price, .tcw-watchlist-move, .tcw-watchlist-change')].map((el) => el.textContent);
+    expect(figures).toEqual(['0.005057', '+0.000236', '+4.90%']);
+  });
 });
