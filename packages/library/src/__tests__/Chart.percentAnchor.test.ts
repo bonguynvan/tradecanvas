@@ -17,6 +17,12 @@ let chart: Chart;
 
 const state = () => (chart as unknown as { viewport: { getState(): ViewportState } }).viewport.getState();
 const pan = () => (chart as unknown as { interactionManager: { panHandler: PanHandler } }).interactionManager.panHandler;
+/** The price the compare line is drawn at, at bar `i`. */
+const drawnAt = (i: number): number => {
+  const lines = (chart as unknown as { compareRenderer: CompareRenderer }).compareRenderer;
+  const at = lines as unknown as { line(sym: unknown, data: DataSeries, vp: ViewportState): { priceAt(i: number): number | null } | null };
+  return at.line(lines.getSymbols()[0], chart.getData(), state())!.priceAt(i)!;
+};
 /** One bar's width on screen. */
 const barUnit = () => state().barWidth + state().barSpacing;
 /** Drag the chart by `bars` bars' widths, a few px a move. */
@@ -121,5 +127,33 @@ describe('the percent baseline while the chart is dragged', () => {
     chart.scrollBars(-10);
     const now = state().visibleRange.from;
     expect(state().scaleBaseline).toBe(main[now].close);
+  });
+});
+
+describe('a compare line under a drag, as its price scale reads it', () => {
+  it('holds still at a bar through a drag on a percentage scale, and moves once it is over', () => {
+    const at = state().visibleRange.from + 50;
+    const before = drawnAt(at);
+    pan().onPointerDown({ x: 600, y: 200 });
+    dragBy(10);
+    expect(drawnAt(at)).toBe(before);
+    dragBy(-20);
+    expect(drawnAt(at)).toBe(before);
+    vi.advanceTimersByTime(300);
+    pan().onPointerUp();
+    // Rebased on the first bar on screen now, ten bars on.
+    expect(drawnAt(at)).not.toBe(before);
+  });
+
+  it('is at its own close on a scale of prices, before, through and after a drag', () => {
+    chart.setScaleMode('regular');
+    const at = state().visibleRange.from + 50;
+    expect(drawnAt(at)).toBe(other[at].close);
+    pan().onPointerDown({ x: 600, y: 200 });
+    dragBy(10);
+    expect(drawnAt(at)).toBe(other[at].close);
+    vi.advanceTimersByTime(300);
+    pan().onPointerUp();
+    expect(drawnAt(at)).toBe(other[at].close);
   });
 });
