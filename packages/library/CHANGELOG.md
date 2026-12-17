@@ -1,5 +1,18 @@
 # @tradecanvas/chart
 
+## 3.15.0
+
+### Minor Changes
+
+- 5574ea9: Compare lines follow the price scale: at their own prices on a regular or logarithmic scale, the chart's first, and rebased on a percentage or indexed-to-100 scale. A line added with `chart.addCompareSymbol` on a regular scale was rebased onto the chart's own price, and turning % off after a percent compare in ChartWidget left it so, which read on the price axis as a price the other symbol never had. `setCompareMode('percent')` keeps the rebased line on a price scale, until the scale changes. The MCP server's migration note for an extra line says so.
+
+### Patch Changes
+
+- 4336908: A percent price scale keeps its baseline while the chart is dragged. The baseline was the first bar on screen at every frame, so each time a bar crossed the left edge the percent labels, the percent compare lines and a pane in percent stepped to a new start, and the compare lines jumped about against the bars. It now stays at the bar it was on until the drag is over, a flick's coasting included, and then moves to the first bar on screen once. `PanHandler` takes an `onEnd` hook and gives `isPanning()`; `ViewportState.scaleBaseIndex` and `Viewport.setScaleBaseline(price, index)` name the bar the baseline is at, which `CompareRenderer` rebases on.
+- Updated dependencies [4336908]
+  - @tradecanvas/core@3.15.0
+  - @tradecanvas/commons@3.15.0
+
 ## 3.14.1
 
 ### Patch Changes
