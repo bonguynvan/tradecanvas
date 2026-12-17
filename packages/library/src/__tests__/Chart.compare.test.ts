@@ -281,6 +281,7 @@ describe('percent compares on a percent scale', () => {
     const long = Array.from({ length: 300 }, (_, i) => bar(T0 + i * HOUR, 100 + i));
     chart.setData(long);
     // Falling fast: its line goes well under the bars on screen.
+    chart.setCompareMode('percent');
     chart.addCompareSymbol('b', 'B', long.map((b, i) => bar(b.time, 1000 - 3 * i)), '#f00');
     chart.scrollBars(-150);
     const range = lines().getPriceRange(chart.getData(), state())!;
@@ -447,17 +448,28 @@ describe('compare lines and a change of the price scale', () => {
     expect(lines().getMode()).toBe('absolute');
   });
 
-  it('keeps a mode set by setCompareMode until the scale changes', () => {
+  it('starts in the way its scale reads, and keeps a mode set by setCompareMode until the scale changes', () => {
     chart.addCompareSymbol('b', 'B', other, '#f00');
-    // A chart that never changes its scale draws as it did: rebased.
-    expect(lines().getMode()).toBe('percent');
+    // A regular scale reads prices: the line is at B's.
+    expect(drawnAt().price).toBe(drawnAt().close);
+    chart.setCompareMode('percent');
     chart.setScaleMode('regular');
     expect(lines().getMode()).toBe('percent');
-    chart.setCompareMode('absolute');
     chart.setScaleMode('percentage');
     expect(lines().getMode()).toBe('percent');
     chart.setCompareMode('absolute');
     chart.setScaleMode('percentage');
     expect(lines().getMode()).toBe('absolute');
+    chart.setScaleMode('regular');
+    expect(lines().getMode()).toBe('absolute');
   });
+
+  it('starts at the prices on a log scale given at the start', () => {
+    chart.destroy();
+    chart = new Chart(host, { logScale: true });
+    chart.setData(main);
+    chart.addCompareSymbol('b', 'B', other, '#f00');
+    expect(drawnAt().price).toBe(drawnAt().close);
+  });
+
 });

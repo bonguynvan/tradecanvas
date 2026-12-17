@@ -939,6 +939,8 @@ export class Chart {
     if (options.logScale && this.features.logScale) {
       this.viewport.setLogScale(true);
     }
+    // Compare lines read as the scale does from the start: at their own prices on a scale of prices.
+    this.compareRenderer.setMode(compareModeForScale(this.viewport.getScaleMode()));
 
     // Animation
     this.animator = new Animator();
@@ -4658,8 +4660,9 @@ export class Chart {
 
   /**
    * How compare lines are scaled: `'percent'` from the first bar on screen, or
-   * `'absolute'` prices. A change of the price scale sets it again, to the way
-   * that scale reads (`setScaleMode`).
+   * `'absolute'` prices. The chart starts in the way its price scale reads
+   * (`'absolute'` on a regular or log one), and a change of the scale sets it
+   * again (`setScaleMode`).
    */
   setCompareMode(mode: 'percent' | 'absolute'): void {
     this.compareRenderer.setMode(mode);

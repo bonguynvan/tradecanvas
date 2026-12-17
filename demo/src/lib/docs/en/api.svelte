@@ -284,7 +284,7 @@ new ChartWidget(host, { trading: true, priceLimitOrder: ['reference', 'ceiling',
   (<code>symbolsOf</code>); give them again after a timeframe change. <code>correlation</code> (of the closes)
   and <code>correlationlog</code> (of bar-to-bar returns) read the other symbol the same way, from −1 to 1.
 </p>
-<pre><code>{`chart.addCompareSymbol('eth', 'ETHUSDT', ethBars, '#7c4dff')   // percent change, on this scale
+<pre><code>{`chart.addCompareSymbol('eth', 'ETHUSDT', ethBars, '#7c4dff')   // on this scale: its price, or its change on a % scale
 chart.addIndicator('compareSymbol', { symbol: 'ETHUSDT' }, 'bottom', { scale: 'left' })  // own scale
 chart.addIndicator('compareSymbolPane', { symbol: 'ETHUSDT' })                         // own pane, own scale
 chart.addIndicator('spread', { symbol: 'ETHUSDT', mode: 'ratio' })                      // own pane
@@ -307,14 +307,13 @@ chart.setPaneScale(spreadId, { percent: true })     // a pane in percent of its 
   hides a line and leaves it out of the auto scale.
 </p>
 <p>
-  The lines follow a change of the price scale. Set to percentage or indexed to 100, each line is rebased
-  as above; set to regular or logarithmic, each is drawn at its own price on the same axis
-  (<code>setCompareMode('absolute')</code>), so the axis reads the other symbol's real price, not its change
-  put onto this one's. A symbol far from this one's price then flattens this one's bars: to see both at their
-  prices, compare on a scale of its own (<code>compareSymbol</code>). <code>chart.setCompareMode(mode)</code>
-  sets the way by hand until the scale changes again. A chart whose scale has not changed since it was made
-  (one made with <code>logScale: true</code> too) draws its lines rebased, as it always did, until the scale
-  changes: on a log scale from the start, call <code>setCompareMode('absolute')</code>.
+  The lines follow the price scale. On a percentage or indexed-to-100 scale each line is rebased as
+  above; on a regular or logarithmic one, the chart's first, each is drawn at its own price on the same
+  axis (<code>setCompareMode('absolute')</code>), so the axis reads the other symbol's real price, not its
+  change put onto this one's. A symbol far from this one's price then flattens this one's bars: put the scale
+  in percent to compare their changes, or compare on a scale of its own (<code>compareSymbol</code>) to see
+  both at their prices. <code>chart.setCompareMode(mode)</code> sets the way by hand until the scale changes
+  again.
 </p>
 <p>
   Renko, Kagi, Line Break, P&amp;F and Range Bars draw no compare lines: their bars only count on from

@@ -289,16 +289,28 @@ const SCENES = {
   },
 
   /**
-   * A symbol compared in percent on the price pane, and one in a pane of its own.
-   * The made-up feed prices every symbol near the chart's own, so the pane's
-   * values are BTC-like: the layout is what is looked at, not the prices.
+   * A symbol compared in percent on the price pane, the scale held in percent
+   * for it, and one in a pane of its own. The made-up feed prices every symbol
+   * near the chart's own, so the values are BTC-like: the layout is what is
+   * looked at, not the prices.
    */
   async compare() {
+    const s = await widget();
+    await s.widget.addCompareSymbol('ETHUSDT');
+    s.chart.addIndicator('compareSymbolPane', { symbol: 'SOLUSDT' });
+    return s;
+  },
+
+  /**
+   * A symbol far below the chart's price, given to the chart on its regular
+   * scale: its line is at its own prices, at the foot of the axis, not its
+   * change put onto the chart's price (which read as a price it never had).
+   */
+  async compareOnPrices() {
     const s = await widget();
     const bars = s.chart.getData();
     const other = bars.map((b) => ({ ...b, open: b.open / 20, high: b.high / 20, low: b.low / 20, close: (b.close / 20) * (1 + Math.sin(b.time / 3e6) * 0.01) }));
     s.chart.addCompareSymbol('ETH', 'ETHUSDT', other, '#f59e0b');
-    s.chart.addIndicator('compareSymbolPane', { symbol: 'SOLUSDT' });
     return s;
   },
 
