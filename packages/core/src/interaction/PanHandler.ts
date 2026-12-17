@@ -43,15 +43,27 @@ export class PanHandler {
   private momentumId = 0;
   private callback: PanCallback;
   private onStart?: () => void;
+  private onEnd?: () => void;
   private friction = 0.92;
 
-  constructor(callback: PanCallback, onStart?: () => void) {
+  /**
+   * `onStart` is told of each press that starts a drag; `onEnd` once the pan
+   * is over: let go at rest, or done coasting after a flick (a new press
+   * while it coasts carries the pan on).
+   */
+  constructor(callback: PanCallback, onStart?: () => void, onEnd?: () => void) {
     this.callback = callback;
     this.onStart = onStart;
+    this.onEnd = onEnd;
   }
 
   isDragging(): boolean {
     return this.dragging;
+  }
+
+  /** A pan is going on: dragged, or coasting after a flick. */
+  isPanning(): boolean {
+    return this.dragging || this.momentumId !== 0;
   }
 
   onPointerDown(pos: Point): void {
@@ -87,15 +99,23 @@ export class PanHandler {
     const v = this.releaseVelocity(Date.now());
     this.samples = [];
     // Someone who asked for less motion gets the chart where they let go.
-    if (prefersReducedMotion()) return;
-    if (v && Math.hypot(v.x, v.y) > MIN_FLICK_SPEED) {
+    if (!prefersReducedMotion() && v && Math.hypot(v.x, v.y) > MIN_FLICK_SPEED) {
       this.startMomentum(v.x, v.y);
+      return;
     }
+    this.onEnd?.();
   }
 
-  /** Stop any coasting immediately (e.g. a new gesture or a programmatic jump). */
+  /**
+   * Stop any coasting immediately (e.g. a new gesture or a programmatic jump).
+   * The pan is over once the press that stopped it turns out not to drag:
+   * told after the code running now, so a press that goes on to drag
+   * (`onPointerDown` right after) carries the pan on.
+   */
   cancelMomentum(): void {
+    const coasting = this.momentumId !== 0;
     this.stopMomentum();
+    if (coasting && !this.dragging) queueMicrotask(() => { if (!this.isPanning()) this.onEnd?.(); });
   }
 
   /**
@@ -134,6 +154,7 @@ export class PanHandler {
       vy *= decay;
       if (Math.hypot(vx, vy) < 0.5) {
         this.momentumId = 0;
+        this.onEnd?.();
         return;
       }
       this.callback(vx * steps, vy * steps);

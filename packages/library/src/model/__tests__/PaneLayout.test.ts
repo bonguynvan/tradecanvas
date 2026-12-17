@@ -68,6 +68,13 @@ describe('PaneLayout: each pane on its own scale', () => {
     expect(vp.scaleBaseline).toBe(250);
   });
 
+  it('measures a percent scale from the bar the price pane holds its baseline at while dragged', () => {
+    const { layout, panes } = setup({ obv: [100, 200, 300, 400, 500] });
+    layout.setPanelScale('obv', { percent: true });
+    // Bars 3 and 4 on screen, the baseline held at bar 1.
+    expect(panes.panels(() => ({ ...main(3, 4), scaleBaseIndex: 1 }))[0].viewport.scaleBaseline).toBe(200);
+  });
+
   it('leaves price formats to the price pane: a pane holds values, not prices', () => {
     const { panes } = setup({ rsi: [1] });
     const vp = panes.panels(() => main(0, 0))[0].viewport;

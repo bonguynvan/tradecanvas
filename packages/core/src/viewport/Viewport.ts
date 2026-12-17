@@ -109,6 +109,7 @@ export class Viewport {
         logScale: this.state.logScale,
         scaleMode: this.state.scaleMode,
         scaleBaseline: this.state.scaleBaseline,
+        scaleBaseIndex: this.state.scaleBaseIndex,
         invertScale: this.state.invertScale,
         priceAxisWidth: this.state.priceAxisWidth,
         formatPrice: this.state.formatPrice,
@@ -192,9 +193,13 @@ export class Viewport {
     this.invalidate();
   }
 
-  /** Reference price for percentage / indexed-to-100 axis labels. */
-  setScaleBaseline(price: number | undefined): void {
+  /**
+   * Reference price for percentage / indexed-to-100 axis labels, and the bar
+   * it is the close of (unset: the first on screen).
+   */
+  setScaleBaseline(price: number | undefined, index?: number): void {
     this.state.scaleBaseline = price;
+    this.state.scaleBaseIndex = index;
     this.invalidate();
   }
 

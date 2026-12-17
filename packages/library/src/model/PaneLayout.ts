@@ -86,7 +86,7 @@ export class PaneLayout {
           logScale: logRange !== null,
           // In percent: labels only, of its first value on screen.
           scaleMode: panel.config.percentScale ? 'percentage' as const : 'regular' as const,
-          scaleBaseline: panel.config.percentScale ? this.baseline(id, from, to) : undefined,
+          scaleBaseline: panel.config.percentScale ? this.baseline(id, main.scaleBaseIndex ?? from, to) : undefined,
           // A pane's values are its own, not prices.
           formatPrice: undefined,
           pricePrecision: undefined,
@@ -145,14 +145,18 @@ export class PaneLayout {
     this.infos = null;
   }
 
-  /** A pane's first value on screen (its own indicator's first line), the 0% of a percent scale. */
+  /**
+   * A pane's first value from bar `from` (its own indicator's first line), the
+   * 0% of a percent scale: the first bar on screen, or the bar the price
+   * pane's baseline is held at while the chart is dragged, on screen or not.
+   */
   private baseline(paneId: string, from: number, to: number): number | undefined {
     const series = this.sources.peekOutput(paneId)?.series;
     const descriptor = this.sources.getIndicatorDescriptor(paneId);
     if (!series || !descriptor) return undefined;
     // Its first line: marks on some bars are no baseline.
     const key = descriptor.plots ? valuePlots(descriptor.plots)[0]?.key : undefined;
-    for (let i = Math.max(0, from); i <= to && i < series.length; i++) {
+    for (let i = Math.max(0, from); i <= Math.max(to, from) && i < series.length; i++) {
       const point = series[i];
       if (!point) continue;
       const value = key !== undefined ? point[key] : Object.values(point).find((v) => typeof v === 'number' && Number.isFinite(v));

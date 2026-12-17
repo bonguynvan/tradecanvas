@@ -148,7 +148,9 @@ chart.getVisibleTimeRange()             // { from, to }: the first and last bars
   can rebase its labels against the first visible bar — <code>percentage</code>
   shows % change, <code>indexedTo100</code> rebases the baseline to 100. Regular,
   percentage, and indexed share the same linear geometry; only the labels
-  differ. Settable from the chart-settings panel or directly:
+  differ. While the chart is dragged the baseline stays at the bar it was on, so the labels and the
+  lines rebased on it (percent compares, a pane in percent) slide with the bars; it moves to the first
+  visible bar once the drag is over, a flick's coasting too. Settable from the chart-settings panel or directly:
 </p>
 <pre><code>{`chart.setScaleMode('percentage')   // axis labels: +12.34% from first visible bar
 chart.setScaleMode('indexedTo100') // first visible bar reads as 100
@@ -298,7 +300,8 @@ chart.setPaneScale(spreadId, { percent: true })     // a pane in percent of its 
   A percent line starts at the chart's own close on the first bar on screen, the price a percent
   scale reads 0% at, from the other symbol's own first bar there; one whose bars begin later
   starts at 0% too. With the price scale in percent (<code>chart.setScaleMode('percentage')</code>)
-  each line then reads its own change since the first bar on screen, which moves as you pan.
+  each line then reads its own change since the first bar on screen, which moves to the first bar on
+  screen once a drag of the chart is over (during the drag it stays put, and the lines slide with the bars).
   Its label is at its end. <code>chart.getCompareValues(barIndex?)</code> gives each line at a
   bar (the last by default), for a legend of your own: <code>{'{'} id, label, color, visible, close, change, stale {'}'}</code>, where <code>close</code> is the
   other symbol's close at or before the bar and <code>change</code> its change in percent, as

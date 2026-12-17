@@ -170,3 +170,78 @@ describe('PanHandler — momentum by the clock', () => {
   });
 });
 
+
+describe('PanHandler — the end of a pan', () => {
+  let frames: FrameRequestCallback[] = [];
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    frames = [];
+    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => frames.push(cb));
+    vi.stubGlobal('cancelAnimationFrame', () => { frames = []; });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  /** Drag left by `step` px every 16 ms, `count` times. */
+  function drag(h: PanHandler, step: number, count: number): void {
+    h.onPointerDown({ x: 500, y: 100 });
+    for (let i = 1; i <= count; i++) {
+      vi.advanceTimersByTime(16);
+      h.onPointerMove({ x: 500 - step * i, y: 100 });
+    }
+  }
+
+  it('is over when the pointer is let go at rest', () => {
+    const onEnd = vi.fn();
+    const h = new PanHandler(vi.fn(), undefined, onEnd);
+    drag(h, 10, 6);
+    expect(h.isPanning()).toBe(true);
+    vi.advanceTimersByTime(200);
+    h.onPointerUp();
+    expect(h.isPanning()).toBe(false);
+    expect(onEnd).toHaveBeenCalledTimes(1);
+  });
+
+  it('is over once a flick stops coasting, not when the pointer is let go', () => {
+    const onEnd = vi.fn();
+    const h = new PanHandler(vi.fn(), undefined, onEnd);
+    drag(h, 10, 6);
+    h.onPointerUp();
+    expect(h.isPanning()).toBe(true);
+    expect(onEnd).not.toHaveBeenCalled();
+    for (let i = 0; i < 500 && frames.length > 0; i++) frames.shift()!(i * 16);
+    expect(h.isPanning()).toBe(false);
+    expect(onEnd).toHaveBeenCalledTimes(1);
+  });
+
+  it('goes on through a press while it coasts, as the chart presses: coasting stopped, then a drag', async () => {
+    const onEnd = vi.fn();
+    const h = new PanHandler(vi.fn(), undefined, onEnd);
+    drag(h, 10, 6);
+    h.onPointerUp();
+    h.cancelMomentum();
+    h.onPointerDown({ x: 0, y: 0 });
+    await Promise.resolve();
+    expect(onEnd).not.toHaveBeenCalled();
+    expect(h.isPanning()).toBe(true);
+  });
+
+  it('is over when coasting is cancelled by a press that does not drag', async () => {
+    const onEnd = vi.fn();
+    const h = new PanHandler(vi.fn(), undefined, onEnd);
+    drag(h, 10, 6);
+    h.onPointerUp();
+    h.cancelMomentum();
+    expect(h.isPanning()).toBe(false);
+    await Promise.resolve();
+    expect(onEnd).toHaveBeenCalledTimes(1);
+    // Nothing to cancel: no second end.
+    h.cancelMomentum();
+    await Promise.resolve();
+    expect(onEnd).toHaveBeenCalledTimes(1);
+  });
+});

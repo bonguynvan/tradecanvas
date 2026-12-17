@@ -996,7 +996,8 @@ chart.setPositionGuard((action, positionId, send) => {
 ## Another symbol's change beside yours, in percent
 
 ETH's line on BTC's chart, each reading its change since the first bar on
-screen on a percent price scale, and a legend of your own from
+screen on a percent price scale (held at the bar it was on while the chart is
+dragged, moved once the drag is over), and a legend of your own from
 `getCompareValues` (the widget's `addCompareSymbol` does all of this itself).
 Fetch as many bars as the chart has, so the line starts where the chart does.
 The lines follow the price scale: rebased on `'percentage'` and
