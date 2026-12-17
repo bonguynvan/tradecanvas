@@ -284,7 +284,7 @@ new ChartWidget(host, { trading: true, priceLimitOrder: ['reference', 'ceiling',
   (<code>symbolsOf</code>); give them again after a timeframe change. <code>correlation</code> (of the closes)
   and <code>correlationlog</code> (of bar-to-bar returns) read the other symbol the same way, from −1 to 1.
 </p>
-<pre><code>{`chart.addCompareSymbol('eth', 'ETHUSDT', ethBars, '#7c4dff')   // percent change, on this scale
+<pre><code>{`chart.addCompareSymbol('eth', 'ETHUSDT', ethBars, '#7c4dff')   // on this scale: its price, or its change on a % scale
 chart.addIndicator('compareSymbol', { symbol: 'ETHUSDT' }, 'bottom', { scale: 'left' })  // own scale
 chart.addIndicator('compareSymbolPane', { symbol: 'ETHUSDT' })                         // own pane, own scale
 chart.addIndicator('spread', { symbol: 'ETHUSDT', mode: 'ratio' })                      // own pane
@@ -305,6 +305,15 @@ chart.setPaneScale(spreadId, { percent: true })     // a pane in percent of its 
   its line reads. Past the other symbol's last bar (bars you fetched once, the chart streaming
   on) it gives its last close, with <code>stale: true</code>. <code>chart.setCompareVisible(id, false)</code>
   hides a line and leaves it out of the auto scale.
+</p>
+<p>
+  The lines follow the price scale. On a percentage or indexed-to-100 scale each line is rebased as
+  above; on a regular or logarithmic one, the chart's first, each is drawn at its own price on the same
+  axis (<code>setCompareMode('absolute')</code>), so the axis reads the other symbol's real price, not its
+  change put onto this one's. A symbol far from this one's price then flattens this one's bars: put the scale
+  in percent to compare their changes, or compare on a scale of its own (<code>compareSymbol</code>) to see
+  both at their prices. <code>chart.setCompareMode(mode)</code> sets the way by hand until the scale changes
+  again.
 </p>
 <p>
   Renko, Kagi, Line Break, P&amp;F and Range Bars draw no compare lines: their bars only count on from
@@ -331,7 +340,8 @@ chart.setCompareVisible('eth', false)  // hidden, and out of the auto scale`}</c
   ChartWidget puts the price scale in percent while a symbol is compared in percent, and back to
   the scale you had once the last one goes. A logarithmic, percentage or indexed-to-100 scale is
   left as it is, and a scale you pick while comparing (the status bar's % or log, the chart's
-  menu, the settings) stays, also after the last compare goes. The percent scale is never saved:
+  menu, the settings) stays, also after the last compare goes; with % turned off each line is at its own
+  price, and turned back on at its change. The percent scale is never saved:
   a layout and a shared link keep your own. The legend lists each symbol compared in percent
   above the indicators, marked in its line's colour, with its price and its change at the bar under the
   cursor (the last bar otherwise), an eye to hide it and a button to take it off. Its bars are fetched as deep as the

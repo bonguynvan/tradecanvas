@@ -152,6 +152,7 @@ import { indicatorAlertPayload, MOST_INDICATOR_ALERTS } from './model/indicatorA
 import type { IndicatorAlert, IndicatorAlertPayload } from '@tradecanvas/commons';
 import { FootprintFeed, barOfTrade, barSpanOf, footprintRowSize } from './model/FootprintFeed.js';
 import { TradeStream } from './model/TradeStream.js';
+import { compareModeForScale } from './model/compareMode.js';
 import { chartColorsOf, rangeKey, VISIBLE_RANGE_MAX_WAIT_MS, VISIBLE_RANGE_SETTLE_MS, visibleTimesOf } from './model/chartContext.js';
 import { BookFeed, type BookState } from './BookFeed.js';
 import type { BookStep } from './model/SequencedBook.js';
@@ -938,6 +939,8 @@ export class Chart {
     if (options.logScale && this.features.logScale) {
       this.viewport.setLogScale(true);
     }
+    // Compare lines read as the scale does from the start: at their own prices on a scale of prices.
+    this.compareRenderer.setMode(compareModeForScale(this.viewport.getScaleMode()));
 
     // Animation
     this.animator = new Animator();
@@ -4655,7 +4658,12 @@ export class Chart {
     this.eventBus.emit('compareChange', { id, change: 'data' });
   }
 
-  /** How compare lines are scaled: `'percent'` from the first bar on screen, or `'absolute'` prices. */
+  /**
+   * How compare lines are scaled: `'percent'` from the first bar on screen, or
+   * `'absolute'` prices. The chart starts in the way its price scale reads
+   * (`'absolute'` on a regular or log one), and a change of the scale sets it
+   * again (`setScaleMode`).
+   */
   setCompareMode(mode: 'percent' | 'absolute'): void {
     this.compareRenderer.setMode(mode);
     this.updateViewportAndRender();
@@ -4711,7 +4719,9 @@ export class Chart {
   /** Turning it on is ignored when `features.logScale` is false. */
   setLogScale(enabled: boolean): void {
     if (enabled && !this.features.logScale) return;
+    const before = this.viewport.getScaleMode();
     this.viewport.setLogScale(enabled);
+    this.comparesFollowScale(before);
     this.updateViewportAndRender();
   }
 
@@ -4734,12 +4744,28 @@ export class Chart {
   /**
    * Set the price-scale presentation: `regular`, `logarithmic`, `percentage`
    * (axis labels show % change from the first visible bar), or `indexedTo100`
-   * (rebased so the first visible bar reads as 100).
+   * (rebased so the first visible bar reads as 100). Compare lines follow a
+   * change of it: rebased (`setCompareMode('percent')`) on a percentage or
+   * indexed scale, at their own prices (`'absolute'`) on a regular or
+   * logarithmic one, so a line on a price axis reads its symbol's price.
    */
   setScaleMode(mode: import('@tradecanvas/commons').PriceScaleMode): void {
     if (mode === 'logarithmic' && !this.features.logScale) return;
+    const before = this.viewport.getScaleMode();
     this.viewport.setScaleMode(mode);
+    this.comparesFollowScale(before);
     this.updateViewportAndRender();
+  }
+
+  /**
+   * The compare lines read the way the price scale does once it changed from
+   * `before`: a line rebased onto this chart's price, left on a price axis,
+   * would read as a price the other symbol never had. A scale set again as it
+   * was leaves a mode set by `setCompareMode` alone.
+   */
+  private comparesFollowScale(before: import('@tradecanvas/commons').PriceScaleMode): void {
+    const now = this.viewport.getScaleMode();
+    if (now !== before) this.compareRenderer.setMode(compareModeForScale(now));
   }
 
   /** The price scale's mode: `'regular'`, `'logarithmic'`, `'percentage'` or `'indexedTo100'`. */

@@ -3,6 +3,7 @@ import { intervalReadKey, tickerOf, timeframeToMs } from '@tradecanvas/commons';
 import { timeframeLabel } from './widgetTimeframes.js';
 import { barsBefore, comparedEntries, compareWayOptions, isCompareWay, withOlderBars, type CompareWay, type PercentCompare } from './widgetCompare.js';
 import { withResampling } from '@tradecanvas/core';
+import { compareModeForScale } from '../model/compareMode.js';
 import { fill } from './i18n.js';
 import type { ChartWidget } from './ChartWidget.js';
 
@@ -150,13 +151,20 @@ export class WidgetCompares {
       // They come at the interval on screen.
       const timeframe = this.host.state.timeframe;
       const color = COMPARE_COLORS[this.compares.length % COMPARE_COLORS.length];
-      // Each line is its symbol's change from the first bar on screen, so
-      // symbols of any price (BTC beside a $2 coin) read on one percent scale.
-      if (this.compares.length === 0) this.host.chart.setCompareMode('percent');
       // The line is named by its ticker, as the toolbar names a symbol.
       this.host.chart.addCompareSymbol(id, tickerOf(symbol), bars, color);
       this.compares = [...this.compares, { id, symbol, color, bars, timeframe }];
-      if (this.compares.length === 1) this.holdCompareScale(true);
+      if (this.compares.length === 1) {
+        // A regular scale reads in percent for it, where each line is its
+        // symbol's change from the first bar on screen, so symbols of any
+        // price (BTC beside a $2 coin) read on one scale. On a scale of
+        // prices the user keeps (a log one), each line is at its own price.
+        // The chart sets the way when the hold changes its scale; set here
+        // too for a scale the hold leaves as it is (log, percent, indexed,
+        // a chart type that draws no lines), and over one the host set.
+        this.holdCompareScale(true);
+        this.host.chart.setCompareMode(compareModeForScale(this.host.chart.getScaleMode()));
+      }
       this.host.scheduleLegend();
       this.host.refreshObjects();
       this.refreshCompareDialog();

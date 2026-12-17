@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- **Compare lines follow the price scale** (`@tradecanvas/chart`, `@tradecanvas/mcp`): a line added with `chart.addCompareSymbol` is drawn at the other symbol's own prices on a regular or logarithmic scale, which a chart starts on, and rebased on the chart's first bar on screen on a percentage or indexed-to-100 scale; a change of the scale (`setScaleMode`, `setLogScale`, and in ChartWidget the status bar, the settings, a layout or a shared link) moves the lines with it. They were rebased whatever the scale, so on a price axis BTC beside ETH read at ETH's prices, a price BTC never had. ChartWidget's percent compares are as before while the scale is held in percent for them; with % turned off each line is at its own price, and back at its change once % is on again, and one added on a log scale is at its own price. `setCompareMode('percent')` keeps a rebased line on a price scale until the scale changes. The MCP server's migration note for an extra line drops `setCompareMode('absolute')`, no longer needed.
+
 ## 3.14.1 (2026-12-14)
 
 ### Changed
