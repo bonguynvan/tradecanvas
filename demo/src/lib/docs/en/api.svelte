@@ -307,6 +307,16 @@ chart.setPaneScale(spreadId, { percent: true })     // a pane in percent of its 
   hides a line and leaves it out of the auto scale.
 </p>
 <p>
+  The lines follow a change of the price scale. Set to percentage or indexed to 100, each line is rebased
+  as above; set to regular or logarithmic, each is drawn at its own price on the same axis
+  (<code>setCompareMode('absolute')</code>), so the axis reads the other symbol's real price, not its change
+  put onto this one's. A symbol far from this one's price then flattens this one's bars: to see both at their
+  prices, compare on a scale of its own (<code>compareSymbol</code>). <code>chart.setCompareMode(mode)</code>
+  sets the way by hand until the scale changes again. A chart whose scale has not changed since it was made
+  (one made with <code>logScale: true</code> too) draws its lines rebased, as it always did, until the scale
+  changes: on a log scale from the start, call <code>setCompareMode('absolute')</code>.
+</p>
+<p>
   Renko, Kagi, Line Break, P&amp;F and Range Bars draw no compare lines: their bars only count on from
   the first, with no time of their own, so a line there would read the other symbol at the wrong
   bars. On those types the lines stay out of the auto scale, and <code>getCompareValues()</code>
@@ -331,7 +341,8 @@ chart.setCompareVisible('eth', false)  // hidden, and out of the auto scale`}</c
   ChartWidget puts the price scale in percent while a symbol is compared in percent, and back to
   the scale you had once the last one goes. A logarithmic, percentage or indexed-to-100 scale is
   left as it is, and a scale you pick while comparing (the status bar's % or log, the chart's
-  menu, the settings) stays, also after the last compare goes. The percent scale is never saved:
+  menu, the settings) stays, also after the last compare goes; with % turned off each line is at its own
+  price, and turned back on at its change. The percent scale is never saved:
   a layout and a shared link keep your own. The legend lists each symbol compared in percent
   above the indicators, marked in its line's colour, with its price and its change at the bar under the
   cursor (the last bar otherwise), an eye to hide it and a button to take it off. Its bars are fetched as deep as the

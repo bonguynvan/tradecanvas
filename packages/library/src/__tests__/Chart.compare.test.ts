@@ -421,3 +421,43 @@ describe('a compare line’s changes', () => {
     expect(changes).toHaveLength(2);
   });
 });
+
+describe('compare lines and a change of the price scale', () => {
+  const state = () => (chart as unknown as { viewport: { getState(): ViewportState } }).viewport.getState();
+  const lines = () => (chart as unknown as { compareRenderer: CompareRenderer }).compareRenderer;
+  /** The price the compare line is drawn at, at the last bar on screen. */
+  const drawnAt = () => {
+    const at = lines() as unknown as { line(sym: unknown, data: DataSeries, vp: ViewportState): { priceAt(i: number): number | null } | null };
+    const last = Math.min(chart.getData().length - 1, state().visibleRange.to);
+    return { price: at.line(lines().getSymbols()[0], chart.getData(), state())!.priceAt(last)!, close: other.filter((b) => b.time <= main[last].time).at(-1)!.close };
+  };
+
+  it('draws the lines at their own prices on a scale of prices, and rebased on one of change', () => {
+    chart.setScaleMode('percentage');
+    chart.addCompareSymbol('b', 'B', other, '#f00');
+    expect(drawnAt().price).not.toBe(drawnAt().close);
+    chart.setScaleMode('regular');
+    expect(drawnAt().price).toBe(drawnAt().close);
+    chart.setScaleMode('indexedTo100');
+    expect(lines().getMode()).toBe('percent');
+    chart.setLogScale(true);
+    expect(drawnAt().price).toBe(drawnAt().close);
+    chart.setScaleMode('percentage');
+    chart.setLogScale(false);
+    expect(lines().getMode()).toBe('absolute');
+  });
+
+  it('keeps a mode set by setCompareMode until the scale changes', () => {
+    chart.addCompareSymbol('b', 'B', other, '#f00');
+    // A chart that never changes its scale draws as it did: rebased.
+    expect(lines().getMode()).toBe('percent');
+    chart.setScaleMode('regular');
+    expect(lines().getMode()).toBe('percent');
+    chart.setCompareMode('absolute');
+    chart.setScaleMode('percentage');
+    expect(lines().getMode()).toBe('percent');
+    chart.setCompareMode('absolute');
+    chart.setScaleMode('percentage');
+    expect(lines().getMode()).toBe('absolute');
+  });
+});

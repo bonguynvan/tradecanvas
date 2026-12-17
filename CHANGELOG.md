@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **A compare line on a price axis at its own price** (`@tradecanvas/chart`): after a symbol was compared in percent, turning % off (the status bar, the settings, a layout, a shared link or `chart.setScaleMode`) left its line rebased onto the chart's own price, so on the price axis BTC beside ETH read at ETH's prices. Compare lines now follow a change of the price scale: rebased on a percentage or indexed-to-100 scale, at their own prices on a regular or logarithmic one, and back to their change when % is turned on again. In ChartWidget a percent compare added on a log scale is at its own price too. `setCompareMode` sets the way by hand until the scale changes again. A chart whose scale has not changed since it was made (one made with `logScale: true` included) draws the lines it is given as before, rebased unless `setCompareMode('absolute')` says otherwise, until its scale changes.
+
 ## 3.14.1 (2026-12-14)
 
 ### Changed
