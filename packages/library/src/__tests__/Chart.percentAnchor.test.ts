@@ -73,7 +73,8 @@ describe('the percent baseline while the chart is dragged', () => {
     pan().onPointerUp();
     const now = state().visibleRange.from;
     expect(state().scaleBaseline).toBe(main[now].close);
-    expect(state().scaleBaseIndex).toBe(now);
+    // Named only while held.
+    expect(state().scaleBaseIndex).toBeUndefined();
   });
 
   it('follows its bar by time when older bars come in during the drag', () => {

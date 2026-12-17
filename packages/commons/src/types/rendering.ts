@@ -43,9 +43,9 @@ export interface ViewportState {
    */
   scaleBaseline?: number;
   /**
-   * The bar whose close `scaleBaseline` is: the first on screen, or the one
-   * held while the chart is dragged, so the lines rebased on it (percent
-   * compares) keep still until the drag is over. Unset: the first on screen.
+   * The bar whose close `scaleBaseline` is while the chart is dragged and the
+   * baseline held there, so the lines rebased on it (percent compares) keep
+   * still until the drag is over. Unset, at rest: the first bar on screen.
    */
   scaleBaseIndex?: number;
   /** Upside down: higher prices lower on screen. */

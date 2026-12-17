@@ -1148,7 +1148,8 @@ export class Chart {
           },
           () => {
             verticalGate.reset();
-            this.percentBaseline.hold(this.getDisplayData(), this.viewport.getState().scaleBaseIndex);
+            const data = this.getDisplayData();
+            this.percentBaseline.hold(data, this.percentBaseline.indexIn(data, this.viewport.getState().visibleRange.from));
           },
           () => this.releasePercentBaseline(),
         ),
@@ -8311,10 +8312,10 @@ export class Chart {
 
     // Baseline for percentage / indexed-to-100 axis labels and percent
     // compares: the close of the first visible bar, or of the one held while
-    // the chart is dragged. Ignored by other scale modes.
+    // the chart is dragged, named then. Ignored by other scale modes.
     if (displayData.length > 0) {
       const baseIdx = this.percentBaseline.indexIn(displayData, vs.visibleRange.from);
-      this.viewport.setScaleBaseline(displayData[baseIdx]?.close, baseIdx);
+      this.viewport.setScaleBaseline(displayData[baseIdx]?.close, this.percentBaseline.isHeld() ? baseIdx : undefined);
     }
 
     // Fitted on the new baseline: percent compare lines start there.
@@ -8324,11 +8325,15 @@ export class Chart {
 
   /** A drag is over: the percent baseline goes to the first bar on screen, drawn again when that moves it and something reads it. */
   private releasePercentBaseline(): void {
+    const held = this.viewport.getState().scaleBaseIndex;
     this.percentBaseline.release();
-    if (this.disposed || !this.readsPercentBaseline()) return;
-    const data = this.getDisplayData();
+    if (this.disposed) return;
     const vs = this.viewport.getState();
-    if (data.length > 0 && vs.scaleBaseIndex !== this.percentBaseline.indexIn(data, vs.visibleRange.from)) this.updateViewportAndRender();
+    // Named only while held: let go, the frames from now on rebase on the first bar on screen.
+    this.viewport.setScaleBaseline(vs.scaleBaseline, undefined);
+    if (!this.readsPercentBaseline()) return;
+    const data = this.getDisplayData();
+    if (data.length > 0 && held !== this.percentBaseline.indexIn(data, vs.visibleRange.from)) this.updateViewportAndRender();
   }
 
   /** Something on screen reads the percent baseline: the price scale in percent or indexed, percent compare lines, a pane in percent. */

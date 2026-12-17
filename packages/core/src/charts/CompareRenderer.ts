@@ -282,7 +282,7 @@ export class CompareRenderer {
     const to = Math.min(mainData.length - 1, viewport.visibleRange.to);
     const held = viewport.scaleBaseIndex;
     const start = held !== undefined && held >= 0 && held < mainData.length ? held : from;
-    // Held off screen, the line may start past it; on screen, at a bar in view.
+    // Held (it may be off screen), the line may start past the screen; else at a bar in view.
     const last = held === undefined ? to : mainData.length - 1;
     let base = -1;
     for (let i = start; i <= last; i++) {

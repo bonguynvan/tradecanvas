@@ -19,6 +19,11 @@ export class PercentBaseline {
     this.heldTime = data[index]?.time ?? null;
   }
 
+  /** A drag holds the baseline at a bar. */
+  isHeld(): boolean {
+    return this.heldTime !== null;
+  }
+
   /** The drag is over: the baseline goes back to the first bar on screen. */
   release(): void {
     this.heldTime = null;
