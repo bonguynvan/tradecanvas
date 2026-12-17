@@ -3,6 +3,7 @@
 //
 //   pnpm build && node scripts/bench-render.mjs [--dpr=1,2] [--only=S6,S11] [--renderer=webgl] [--json]
 //   node scripts/bench-render.mjs --mobile [--dpr=3] [--cpu=4]   a phone: 390x844, DPR 3, CPU slowed 4x
+//   node scripts/bench-render.mjs --only=S15 --dpr=1.25 --cpu=4   the desktop scenes with the CPU slowed 4x
 //   node scripts/bench-render.mjs --shot=S6 [--dpr=2] [--out=s6.png]   a screenshot of one scene
 //     (saved to the system temp folder unless --out says where)
 //
@@ -26,8 +27,8 @@ const args = Object.fromEntries(process.argv.slice(2).map((a) => {
 }));
 const MOBILE = args.mobile === 'true';
 const DPRS = (args.dpr ?? (MOBILE ? '3' : '1,2')).split(',').map(Number);
-/** How much slower the phone's CPU is than this machine's (Chrome's CPU throttling). */
-const CPU_SLOWDOWN = Number(args.cpu ?? 4);
+/** How much slower the phone's CPU is than this machine's (Chrome's CPU throttling); on the desktop scenes only when given. */
+const CPU_SLOWDOWN = Number(args.cpu ?? (MOBILE ? 4 : 1));
 const RENDERER = args.renderer ?? 'canvas';
 const ONLY = args.shot ? null : args.only ? args.only.split(',') : null;
 
@@ -56,6 +57,10 @@ const DESKTOP_SCENES = [
   { id: 'S12', label: '2560x1400, 2,000 visible, candles only', w: 2560, h: 1400, visible: 2000 },
   { id: 'S13', label: 'zoomed out on 1,000,000 + 4 indicators', n: 1_000_000, zoomOut: true, indicators: ['bb', 'ema', 'rsi', 'macd'] },
   { id: 'S14', label: 'depth heatmap, 240 snapshots x 80 levels', visible: 240, heatmap: true },
+  { id: 'S15', label: '2560x1400, 300 visible, % scale + 2 compares', w: 2560, h: 1400, visible: 300, compares: 2, percent: true },
+  { id: 'S15a', label: '2560x1400, 300 visible, candles only', w: 2560, h: 1400, visible: 300, extra: true },
+  { id: 'S15b', label: '2560x1400, 300 visible + 2 compares', w: 2560, h: 1400, visible: 300, compares: 2, extra: true },
+  { id: 'S15c', label: '2560x1400, 300 visible, % scale', w: 2560, h: 1400, visible: 300, percent: true, extra: true },
   // One indicator at a time on the heaviest view, to see which costs what.
   { id: 'S6a', label: 'zoomed out on 200k + Bollinger', n: 200_000, zoomOut: true, indicators: ['bb'], extra: true },
   { id: 'S6b', label: 'zoomed out on 200k + EMA', n: 200_000, zoomOut: true, indicators: ['ema'], extra: true },
@@ -105,6 +110,14 @@ function feedHeatmap(chart, data, count) {
   chart.setDepthHeatmapConfig({ capacity: count });
   for (let i = Math.max(0, data.length - count); i < data.length; i++) chart.pushDepthSnapshot(depthAround(data[i].close, 40, i + 1), data[i].time);
 }
+/** \`sc.compares\` other symbols on the chart, each its own walk at its own price, and the scale in percent when \`sc.percent\`. */
+function addCompares(chart, sc, n) {
+  for (let k = 0; k < (sc.compares ?? 0); k++) {
+    const other = bars(n).map((b, i) => { const f = (k + 2) * (1 + Math.sin(i / (90 + 40 * k)) * 0.03); return { ...b, open: b.open * f, high: b.high * f, low: b.low * f, close: b.close * f }; });
+    chart.addCompareSymbol('cmp' + k, 'CMP' + k, other, k ? '#22c55e' : '#b552c9');
+  }
+  if (sc.percent) chart.setScaleMode('percentage');
+}
 const pct = (a, p) => { const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(s.length * p))]; };
 async function run(sc) {
   const grid = document.getElementById('grid');
@@ -120,6 +133,7 @@ async function run(sc) {
     c.setData(data);
     for (const id of sc.indicators ?? []) c.addIndicator(id, {});
     if (sc.heatmap) feedHeatmap(c, data, sc.visible);
+    addCompares(c, sc, n);
     if (sc.zoomOut) c.fitContent(); else c.setVisibleRange(data[n - sc.visible].time, data[n - 1].time);
     return c;
   });
@@ -147,7 +161,7 @@ async function run(sc) {
   const gpu = eng.getGpu();
   let t = performance.now();
   for (let i = 0; i < 30; i++) {
-    eng.renderScene(eng.sceneLayer, eng.renderCtx);
+    eng.renderScene(eng.sceneLayer.ctx, eng.renderCtx, gpu);
     eng.sceneLayer.ctx.getImageData(0, 0, 1, 1);
     // Wait for the GPU too: a one-pixel read of its canvas.
     if (gpu) { const gl = gpu.canvas.getContext('webgl2'); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); }
@@ -172,6 +186,7 @@ async function show(sc) {
     c.setData(data);
     for (const id of sc.indicators ?? []) c.addIndicator(id, {});
     if (sc.heatmap) feedHeatmap(c, data, sc.visible);
+    addCompares(c, sc, n);
     if (sc.zoomOut) c.fitContent(); else c.setVisibleRange(data[n - sc.visible].time, data[n - 1].time);
     if (RENDERER !== 'canvas') for (let i = 0; i < 100 && c.getRenderer() !== 'webgl'; i++) await sleep(50);
   }
@@ -265,10 +280,8 @@ async function bench(dpr) {
     await send('Emulation.setDeviceMetricsOverride', MOBILE
       ? { width: 390, height: 844, deviceScaleFactor: dpr, mobile: true }
       : { width: 2600, height: 1500, deviceScaleFactor: dpr, mobile: false });
-    if (MOBILE) {
-      await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
-      await send('Emulation.setCPUThrottlingRate', { rate: CPU_SLOWDOWN });
-    }
+    if (MOBILE) await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+    if (CPU_SLOWDOWN !== 1) await send('Emulation.setCPUThrottlingRate', { rate: CPU_SLOWDOWN });
     await send('Runtime.enable');
     await send('Page.navigate', { url: `${base}/bench.html${args.shot ? `?shot=${args.shot}` : ''}` });
     const renderer = await until(() => evaluate(`(() => { const gl = document.createElement('canvas').getContext('webgl2'); const e = gl && gl.getExtension('WEBGL_debug_renderer_info'); return gl ? (e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)) : 'no WebGL2'; })()`), 20_000, 'the page');
@@ -310,7 +323,7 @@ if (args.shot) {
   console.log(JSON.stringify(runs, null, 2));
 } else {
   for (const { dpr, renderer, result } of runs) {
-    console.log(`\nDPR ${dpr} · ${renderer}${MOBILE ? ` · phone, CPU ${CPU_SLOWDOWN}x slower` : ''}`);
+    console.log(`\nDPR ${dpr} · ${renderer}${MOBILE ? ' · phone' : ''}${CPU_SLOWDOWN !== 1 ? ` · CPU ${CPU_SLOWDOWN}x slower` : ''}`);
     console.log('scene                                         scene ms   frame ms   p95 ms   dropped   canvas MB');
     for (const r of result) {
       console.log(`${(r.id + ' ' + r.label).padEnd(44)} ${String(r.sceneMs).padStart(9)} ${String(r.frameMs).padStart(10)} ${String(r.p95Ms).padStart(8)} ${String(r.dropped).padStart(9)} ${String(r.canvasMB).padStart(11)}`);
