@@ -153,6 +153,7 @@ import type { IndicatorAlert, IndicatorAlertPayload } from '@tradecanvas/commons
 import { FootprintFeed, barOfTrade, barSpanOf, footprintRowSize } from './model/FootprintFeed.js';
 import { TradeStream } from './model/TradeStream.js';
 import { compareModeForScale } from './model/compareMode.js';
+import { PercentBaseline } from './model/PercentBaseline.js';
 import { chartColorsOf, rangeKey, VISIBLE_RANGE_MAX_WAIT_MS, VISIBLE_RANGE_SETTLE_MS, visibleTimesOf } from './model/chartContext.js';
 import { BookFeed, type BookState } from './BookFeed.js';
 import type { BookStep } from './model/SequencedBook.js';
@@ -334,6 +335,8 @@ export class Chart {
   private measureCtx: CanvasRenderingContext2D | null | undefined;
   /** The axis labels' widths as measured on the chart's canvas in the page, kept while panning. */
   private readonly labelWidths = new LabelWidths();
+  /** The bar a percent scale and percent compares start at, held while the chart is dragged. */
+  private readonly percentBaseline = new PercentBaseline();
   private containerSizeCache: { width: number; height: number } | null = null;
   private containerSizeCacheTime = 0;
   // Last-emitted viewport values, used to fire visibleRangeChange /
@@ -1143,7 +1146,12 @@ export class Chart {
 
             this.updateViewportAndRender();
           },
-          () => verticalGate.reset(),
+          () => {
+            verticalGate.reset();
+            const data = this.getDisplayData();
+            this.percentBaseline.hold(data, this.percentBaseline.indexIn(data, this.viewport.getState().visibleRange.from));
+          },
+          () => this.releasePercentBaseline(),
         ),
       );
     }
@@ -8302,16 +8310,38 @@ export class Chart {
 
     const vs = this.viewport.getState();
 
-    // Baseline for percentage / indexed-to-100 axis labels: the close of the
-    // first visible bar. Ignored by other scale modes.
+    // Baseline for percentage / indexed-to-100 axis labels and percent
+    // compares: the close of the first visible bar, or of the one held while
+    // the chart is dragged, named then. Ignored by other scale modes.
     if (displayData.length > 0) {
-      const baseIdx = Math.max(0, Math.min(vs.visibleRange.from, displayData.length - 1));
-      this.viewport.setScaleBaseline(displayData[baseIdx]?.close);
+      const baseIdx = this.percentBaseline.indexIn(displayData, vs.visibleRange.from);
+      this.viewport.setScaleBaseline(displayData[baseIdx]?.close, this.percentBaseline.isHeld() ? baseIdx : undefined);
     }
 
     // Fitted on the new baseline: percent compare lines start there.
     if (this.priceFit.shouldFit()) this.fitPriceScale(displayData, this.viewport.getState());
     return displayData;
+  }
+
+  /** A drag is over: the percent baseline goes to the first bar on screen, drawn again when that moves it and something reads it. */
+  private releasePercentBaseline(): void {
+    const held = this.viewport.getState().scaleBaseIndex;
+    this.percentBaseline.release();
+    if (this.disposed) return;
+    const vs = this.viewport.getState();
+    // Named only while held: let go, the frames from now on rebase on the first bar on screen.
+    this.viewport.setScaleBaseline(vs.scaleBaseline, undefined);
+    if (!this.readsPercentBaseline()) return;
+    const data = this.getDisplayData();
+    if (data.length > 0 && held !== this.percentBaseline.indexIn(data, vs.visibleRange.from)) this.updateViewportAndRender();
+  }
+
+  /** Something on screen reads the percent baseline: the price scale in percent or indexed, percent compare lines, a pane in percent. */
+  private readsPercentBaseline(): boolean {
+    const mode = this.viewport.getScaleMode();
+    return mode === 'percentage' || mode === 'indexedTo100'
+      || (this.compareRenderer.getMode() === 'percent' && this.compareRenderer.getSymbols().length > 0)
+      || this.layoutManager.getPanels().some((p) => p.percentScale);
   }
 
   /** Fit the price scale to the bars on view and what else is on it: see `PriceFit.fit`. */

@@ -37,10 +37,17 @@ export interface ViewportState {
    */
   scaleMode?: PriceScaleMode;
   /**
-   * Reference price for `percentage` / `indexedTo100` axis labels — usually the
-   * close of the first visible bar. Set by the chart each frame.
+   * Reference price for `percentage` / `indexedTo100` axis labels: the close of
+   * the first visible bar, or of the bar held while the chart is dragged
+   * (`scaleBaseIndex`). Set by the chart each frame.
    */
   scaleBaseline?: number;
+  /**
+   * The bar whose close `scaleBaseline` is while the chart is dragged and the
+   * baseline held there, so the lines rebased on it (percent compares) keep
+   * still until the drag is over. Unset, at rest: the first bar on screen.
+   */
+  scaleBaseIndex?: number;
   /** Upside down: higher prices lower on screen. */
   invertScale?: boolean;
   /**

@@ -203,3 +203,56 @@ describe('a compare line’s label', () => {
   });
 });
 
+
+describe('a percent compare line on a baseline held at a bar', () => {
+  /** Bars `from` to `to` on screen, the % scale's baseline held at bar `at` (its main close). */
+  const held = (from: number, to: number, at: number): ViewportState => ({ ...view(from, to, main[at].close), scaleBaseIndex: at });
+  /** Doubles from bar 0: 10, 20, 30… */
+  const c = () => renderer({ id: 'c', data: other(0, (i) => 10 * (i + 1)) });
+
+  it('starts at the held bar, not the first bar on screen', () => {
+    const [value] = c().valuesAt(main, held(5, 9, 3), 9);
+    // Since bar 3 (40): 100 to 40, +150%.
+    expect(value.change).toBeCloseTo(150);
+  });
+
+  it('draws the line across the screen, the bars before the held one too', () => {
+    // Held at bar 3 (main 103, c 40), bars 1 to 9 on screen: c 20 → 100.
+    const range = c().getPriceRange(main, held(1, 9, 3))!;
+    expect(range.min).toBeCloseTo(103 * (20 / 40));
+    expect(range.max).toBeCloseTo(103 * (100 / 40));
+  });
+
+  it('fits only the bars on screen when the held bar has gone off its left edge', () => {
+    // Held at bar 1 (c 20), bars 5 to 9 on screen: c 60 → 100.
+    const range = c().getPriceRange(main, held(5, 9, 1))!;
+    expect(range.min).toBeCloseTo(101 * (60 / 20));
+    expect(range.max).toBeCloseTo(101 * (100 / 20));
+  });
+
+  it('starts past a held bar off screen right where the symbol has no close there', () => {
+    // b from bar 6 on; held at bar 5, bars 0 to 3 on screen: it starts at bar 6 (60).
+    const r = renderer({ id: 'b', data: other(6, (i) => 10 * i) });
+    expect(r.valuesAt(main, held(0, 3, 5), 9)[0].change).toBeCloseTo(50);
+  });
+
+  it('draws no point at a close of 0', () => {
+    const r = renderer({ id: 'z', data: other(0, (i) => (i < 2 ? 0 : 10)) });
+    // Rebased on the first main close on screen, 100; nothing pulled down to 0.
+    expect(r.getPriceRange(main, view(0, 9))).toEqual({ min: 100, max: 100 });
+  });
+
+  it('keeps the line where it was while the view moves on', () => {
+    const r = c();
+    const before = r.getPriceRange(main, held(3, 9, 3))!;
+    const after = r.getPriceRange(main, held(4, 9, 3))!;
+    expect(after.max).toBeCloseTo(before.max);
+  });
+
+  it('starts a symbol with no close at the held bar at its own first bar from there', () => {
+    const r = renderer({ id: 'b', data: other(5, (i) => 10 * i) });
+    // Held at bar 2, where b has no bar: it starts at its first, bar 5 (50), at 0% there.
+    const [value] = r.valuesAt(main, held(0, 9, 2), 5);
+    expect(value.change).toBeCloseTo(0);
+  });
+});
