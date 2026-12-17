@@ -81,16 +81,18 @@ describe('a percent compare when the price scale changes', () => {
     expect(widget.getChart().getScaleMode()).toBe('regular');
     // On prices: BTC's own last close, not its change put onto ETH's price.
     expect(lineEnd()).toBe(BTC_LAST);
-    // The scale spans both prices.
-    const { min, max } = internals().viewport.getState().priceRange;
-    expect(max).toBeGreaterThan(BTC[0].close);
-    expect(min).toBeLessThan(ETH[BARS - 1].close);
+    // On a scale of its own, on the left; the price scale is ETH's alone.
+    expect(widget.getChart().isLeftPriceScaleShown()).toBe(true);
+    expect(widget.getChart().getLeftPriceRange()!.min).toBeGreaterThan(ETH[BARS - 1].close * 10);
+    expect(internals().viewport.getState().priceRange.max).toBeLessThan(BTC[0].close);
     // The legend reads the price the line is drawn at.
     expect(widget.getChart().getCompareValues()[0].close).toBe(BTC_LAST);
 
     percentSwitch().click();
     expect(widget.getChart().getScaleMode()).toBe('percentage');
     expect(lineEnd()).toBeCloseTo(rebased(), 6);
+    // Back on the percent scale with the bars.
+    expect(widget.getChart().isLeftPriceScaleShown()).toBe(false);
   });
 
   it('draws the compared symbol at its own price on a log scale', async () => {

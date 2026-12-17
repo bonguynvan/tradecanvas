@@ -154,6 +154,7 @@ import { FootprintFeed, barOfTrade, barSpanOf, footprintRowSize } from './model/
 import { TradeStream } from './model/TradeStream.js';
 import { compareModeForScale } from './model/compareMode.js';
 import { PercentBaseline } from './model/PercentBaseline.js';
+import { joinSpans, padLeftSpan } from './model/leftScaleRange.js';
 import { chartColorsOf, rangeKey, VISIBLE_RANGE_MAX_WAIT_MS, VISIBLE_RANGE_SETTLE_MS, visibleTimesOf } from './model/chartContext.js';
 import { BookFeed, type BookState } from './BookFeed.js';
 import type { BookStep } from './model/SequencedBook.js';
@@ -199,8 +200,6 @@ function assertTimeZone(tz: TimeZoneSetting): void {
   if (typeof tz === 'number' && !Number.isFinite(tz)) throw new RangeError(`Invalid UTC offset: ${tz}`);
 }
 
-/** Room above and below the left scale's overlays, as a share of their range. */
-const LEFT_SCALE_PADDING = 0.08;
 /** How many of its recent trades a feed is asked for when a footprint starts. */
 const FOOTPRINT_RECENT_TRADES = 1000;
 /** The slot a chart turned into a footprint opens at: a little over the narrowest whose footprint carries both sides' numbers. */
@@ -506,6 +505,10 @@ export class Chart {
   private picturing = false;
   /** The left scale's viewport this frame; null while it is hidden. */
   private leftViewport: ViewportState | null = null;
+  /** Where compare lines at their own prices are read: `setCompareScale`. */
+  private compareScale: OverlayScale = 'left';
+  /** This frame's left scale is fit to compare lines on it, which are drawn and tagged there; set with `leftViewport`. */
+  private leftFitsCompares = false;
   private timeAxis: TimeAxis;
   private options: ChartOptions & { chartType: ChartType };
   private features: Required<FeaturesConfig>;
@@ -1156,13 +1159,14 @@ export class Chart {
       );
     }
     // The time axis sits below the panes; the left scale's strip carries
-    // overlays' labels only, or mirrors the price scale and scales it.
+    // the labels of the overlays or compare lines on it only, or mirrors
+    // the price scale and scales it.
     this.interactionManager.setAxisStrips(() => ({
       plot: this.viewport.getState().chartRect,
       timeAxisTop: this.panes.timeAxisTop(),
       left: {
         width: this.isLeftPriceScaleShown() ? this.leftAxisWidth : 0,
-        scales: !this.indicatorEngine.hasLeftScaleOverlays(),
+        scales: !this.indicatorEngine.hasLeftScaleOverlays() && !this.comparesOnLeft(),
       },
     }));
     if (this.features.zooming) {
@@ -2374,9 +2378,10 @@ export class Chart {
     return this.leftScaleRequested;
   }
 
-  /** Whether the left price scale is on screen: asked for, or carrying an overlay. */
+  /** Whether the left price scale is on screen: asked for, or carrying an overlay or the compare lines. */
   isLeftPriceScaleShown(): boolean {
-    return this.features.priceAxis !== false && (this.leftScaleRequested || this.indicatorEngine.hasLeftScaleOverlays());
+    return this.features.priceAxis !== false
+      && (this.leftScaleRequested || this.indicatorEngine.hasLeftScaleOverlays() || this.comparesOnLeft());
   }
 
   /** The left price scale's range on screen, or null while it is hidden. */
@@ -2385,23 +2390,34 @@ export class Chart {
   }
 
   /**
-   * The left scale's viewport for this frame: fit to the overlays on it over
-   * the visible bars (on a plain linear scale), or the price scale's when
-   * none is.
+   * The left scale's viewport for this frame: fit to the overlays and the
+   * compare lines on it over the visible bars, or the price scale's when
+   * nothing is. Linear and upright, but for compare lines alone, prices of
+   * another symbol, which read as the price scale reads its own: log on a
+   * log one, upside down on an inverted one.
    */
   private computeLeftViewport(): ViewportState | null {
+    this.leftFitsCompares = false;
     if (!this.isLeftPriceScaleShown()) return null;
     const vs = this.viewport.getState();
-    if (!this.indicatorEngine.hasLeftScaleOverlays()) return vs;
-    const range = this.indicatorEngine.getOverlayPriceRange(vs.visibleRange.from, vs.visibleRange.to, 'left');
+    const overlays = this.indicatorEngine.hasLeftScaleOverlays();
+    // Null with no compare line on it, or none with a point on screen.
+    const compares = this.comparesOnLeft() ? this.compareRenderer.getPriceRange(this.getDisplayData(), vs) : null;
+    const range = joinSpans(
+      overlays ? this.indicatorEngine.getOverlayPriceRange(vs.visibleRange.from, vs.visibleRange.to, 'left') : null,
+      compares,
+    );
     if (!range) return vs;
-    const span = range.max - range.min || Math.abs(range.max) || 1;
+    this.leftFitsCompares = compares !== null;
+    // Compare lines alone read as the price scale reads: log, upside down.
+    const alone = !overlays;
+    const log = vs.logScale === true && alone && range.min > 0;
     return {
       ...vs,
-      priceRange: { min: range.min - span * LEFT_SCALE_PADDING, max: range.max + span * LEFT_SCALE_PADDING },
-      logScale: false,
+      priceRange: padLeftSpan(range, log),
+      logScale: log,
       scaleMode: 'regular',
-      invertScale: false,
+      invertScale: alone && vs.invertScale === true,
       // The overlays' own numbers, not the price's format or decimals.
       formatPrice: undefined,
       pricePrecision: undefined,
@@ -4712,6 +4728,35 @@ export class Chart {
    */
   private comparesDrawn(): boolean {
     return this.isTimeAligned();
+  }
+
+  /**
+   * Where compare lines at their own prices are read: `'left'` (default),
+   * on the left price scale, fit to them alone, so a symbol at 1,600 beside
+   * one at 45,000 is not a flat line under its bars and does not squeeze
+   * them; or `'right'`, on the price scale with the bars, for symbols at
+   * the same prices (one market on two exchanges). Lines rebased on a
+   * percent or indexed scale are on that scale whatever this is.
+   */
+  setCompareScale(scale: OverlayScale): void {
+    this.compareScale = scale === 'right' ? 'right' : 'left';
+    this.updateViewportAndRender();
+  }
+
+  /** Where compare lines at their own prices are read: see `setCompareScale`. */
+  getCompareScale(): OverlayScale {
+    return this.compareScale;
+  }
+
+  /** The compare lines are drawn at their own prices on the left scale: some are on screen, at prices, and that is where they are read. */
+  private comparesOnLeft(): boolean {
+    return this.compareScale === 'left'
+      // With no price scales there is no left one to read them on: they stay in the plot's own fit.
+      && this.features.priceAxis !== false
+      && this.features.compareSymbols !== false
+      && this.compareRenderer.getMode() === 'absolute'
+      && this.comparesDrawn()
+      && this.compareRenderer.getSymbols().some((sym) => sym.visible && sym.data.length > 0);
   }
 
   /** Take every compare line off, each told as a `compareChange` of `'remove'`. */
@@ -8348,7 +8393,8 @@ export class Chart {
   private fitPriceScale(displayData: DataSeries, vs: ViewportState): void {
     this.priceFit.fit(this.viewport, displayData, vs, {
       overlayRange: (from, to) => this.indicatorEngine.getOverlayPriceRange(from, to),
-      compareRange: (data, state) => (this.features.compareSymbols && this.comparesDrawn() ? this.compareRenderer.getPriceRange(data, state) : null),
+      // Lines on the left scale have a range of their own there.
+      compareRange: (data, state) => (this.features.compareSymbols && this.comparesDrawn() && !this.comparesOnLeft() ? this.compareRenderer.getPriceRange(data, state) : null),
       volumeRatio: (data, from, to) =>
         (this.features.volume && this.volumeRenderer.isVisible() && hasVolume(data, from, to) ? this.volumeRenderer.getHeightRatio() : null),
       // A footprint's totals stand under its bars.
@@ -8604,6 +8650,7 @@ export class Chart {
       sessionBreaks: this.sessionBreaks,
       sessionShading: this.sessionShading,
       compareRenderer: this.comparesDrawn() ? this.compareRenderer : null,
+      compareViewport: this.leftFitsCompares ? this.leftViewport : null,
       alertManager: this.features.alerts ? this.alertManager : null,
       measureOverlay: this.picturing ? null : this.measureOverlay,
       selectionBoxOverlay: this.picturing ? null : this.selectionBoxOverlay,

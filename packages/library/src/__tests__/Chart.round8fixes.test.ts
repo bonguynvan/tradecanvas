@@ -60,6 +60,8 @@ describe('settings that show at once', () => {
 
   it('fits the auto scale to a compare line as soon as it is added', () => {
     chart.setCompareMode('absolute');
+    // On the price scale with the bars: what it fits there.
+    chart.setCompareScale('right');
     chart.addCompareSymbol('b', 'B', bars.map((b) => ({ ...b, close: b.close + 500 })), '#f00');
     expect(renderCtx().viewport.priceRange.max).toBeGreaterThan(590);
   });

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- **Compare lines at their own prices go on the left price scale** (`@tradecanvas/chart`, `@tradecanvas/core`): on a regular or logarithmic scale a line added with `chart.addCompareSymbol` is read on the left price scale, which shows by itself, fit to the compare lines alone and tagged with each one's latest close, and the price scale keeps to the chart's own bars. A symbol far from the chart's price (ETH at 1,600 beside BTC at 45,000) was a flat line under the bars, which it squeezed into the top, with the scale padded under zero. `chart.setCompareScale('right')` keeps them on the price scale with the bars, for symbols at the same prices; `getCompareScale()` says which. Lines rebased on a percentage or indexed-to-100 scale stay on it. The left scale takes no room under zero when nothing on it is under zero (left-scale overlays too), and, with only compare lines on it, is logarithmic or upside down when the price scale is. `CompareRenderer.render` takes the scale its lines are read on, given by `RenderContext.compareViewport`.
+
 ## 3.15.0 (2026-12-17)
 
 ### Changed

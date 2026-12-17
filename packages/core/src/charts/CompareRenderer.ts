@@ -154,11 +154,18 @@ export class CompareRenderer {
     return min <= max ? { min, max } : null;
   }
 
+  /**
+   * Draw the lines and their names. `lines` is the scale they are read on:
+   * the chart's own (`viewport`) by default, or one of their own beside it
+   * (the left scale: its own price range over the same plot and bars). The
+   * alerts their names keep clear of stay on the chart's own.
+   */
   render(
     ctx: CanvasRenderingContext2D,
     mainData: DataSeries,
     viewport: ViewportState,
     theme: Theme,
+    lines: ViewportState = viewport,
   ): void {
     if (this.symbols.size === 0 || mainData.length === 0) return;
 
@@ -173,7 +180,7 @@ export class CompareRenderer {
     const ends: LineEnd[] = [];
     for (const sym of this.symbols.values()) {
       if (!sym.visible || sym.data.length === 0) continue;
-      const end = this.renderSymbol(ctx, sym, mainData, viewport);
+      const end = this.renderSymbol(ctx, sym, mainData, lines);
       if (end) ends.push({ sym, ...end });
     }
     this.renderLabels(ctx, ends, viewport, theme);

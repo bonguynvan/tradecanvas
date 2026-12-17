@@ -466,7 +466,9 @@ dragged, moved once the drag is over), and a legend of your own from
 Fetch as many bars as the chart has, so the line starts where the chart does.
 The lines follow the price scale: rebased on `'percentage'` and
 `'indexedTo100'`, at their own prices on `'regular'` (the chart's first) and
-`'logarithmic'`, so a line on a price axis reads the other symbol's price.
+`'logarithmic'`, so a line on a price axis reads the other symbol's price;
+there the lines go on the left price scale, fit to them alone, and the price
+scale keeps to the bars (`setCompareScale('right')` shares it instead).
 Hence the `setScaleMode('percentage')` below. `setCompareMode` sets the way by
 hand until the scale changes again.
 Renko, Kagi, line break, point & figure and range bars draw no compare lines;

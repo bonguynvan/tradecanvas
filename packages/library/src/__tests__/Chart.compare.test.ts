@@ -224,6 +224,8 @@ describe('a plugin of the app’s that reads other symbols', () => {
 describe('compare lines and the auto scale', () => {
   it('fits the price scale to the compare lines on it', () => {
     chart.setCompareMode('absolute');
+    // On the price scale with the bars: what it fits there.
+    chart.setCompareScale('right');
     chart.addCompareSymbol('b', 'B', other, '#f00');
     chart.fitContent?.();
     chart.resize();
@@ -269,6 +271,8 @@ describe('percent compares on a percent scale', () => {
 
   it('hides a compare line, and leaves it out of the auto scale', () => {
     chart.setCompareMode('absolute');
+    // On the price scale with the bars: what it fits there.
+    chart.setCompareScale('right');
     chart.addCompareSymbol('b', 'B', other, '#f00');
     chart.setCompareVisible('b', false);
     expect(chart.getCompareValues()[0].visible).toBe(false);
@@ -306,6 +310,8 @@ describe('compares on chart types whose bars carry no time', () => {
 
   it('draws no compare line on bricks, lines or columns, nor fits the scale to one', () => {
     chart.setCompareMode('absolute');
+    // On the price scale with the bars: what it fits there.
+    chart.setCompareScale('right');
     chart.addCompareSymbol('b', 'B', other, '#f00');
     const drawn = drawnWith();
     for (const type of ['renko', 'lineBreak', 'kagi', 'pointAndFigure', 'rangeBars'] as const) {
