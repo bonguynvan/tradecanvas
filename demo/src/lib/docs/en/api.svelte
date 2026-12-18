@@ -318,8 +318,10 @@ chart.setPaneScale(spreadId, { percent: true })     // a pane in percent of its 
   is; one far from them goes on the left price scale, which shows by itself, fit to the lines there alone
   and tagged with each one's latest close, and the price scale is left to the bars: ETH at 1,600 beside
   BTC at 45,000 is drawn across the plot, not as a flat line under BTC's bars squeezed into the top. A line
-  shares the price scale when, on one scale fit to both, it and the bars would each fill at least 40% of
-  its height, and leaves it under 25%, so a scroll near the line does not throw it from scale to scale.
+  shares the price scale when, on one scale fit to it and the bars, the bars would keep at least 40% of
+  its height (a quiet line within their prices always does: it stays the flat line it is, not stretched to
+  the plot's height on a scale of its own), and leaves it under 25%, so a scroll near the line does not
+  throw it from scale to scale.
   That is <code>'auto'</code>, the default; <code>chart.setCompareScale('left')</code> puts every line on
   the left scale, <code>'right'</code> every line on the price scale, and <code>getCompareScale()</code>
   says which. <code>chart.setCompareMode(mode)</code> sets the way by hand until

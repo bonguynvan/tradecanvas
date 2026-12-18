@@ -9,8 +9,8 @@ import type { PriceSpan } from './leftScaleRange.js';
 export type CompareScale = 'auto' | 'left' | 'right';
 
 /**
- * A line joins the price scale when, on one scale fit to both, it and the
- * bars would each fill at least this share of its height: one market on two
+ * A line joins the price scale when, on one scale fit to it and the bars,
+ * the bars would keep at least this share of its height: one market on two
  * exchanges does, a symbol at 1,600 beside one at 45,000 does not.
  */
 export const SHARE_JOIN = 0.4;
@@ -29,19 +29,21 @@ export interface LineSpan {
 }
 
 /**
- * The least share of one scale fit to both spans that either fills: 1 for
- * the same span, 0 for spans far apart. A flat span has nothing to squeeze,
- * so it counts as filling its share, unless both are flat and apart. On a log scale the shares are taken in
- * log terms, as the scale draws them.
+ * The share of one scale fit to the bars and a line that the bars would
+ * keep: 1 when the line is within their prices, 0 for a line far from them.
+ * Only the bars are weighed: a quiet line within their prices stays the
+ * flat line it is beside them, which on a scale of its own would be
+ * stretched to the plot's height and read as a busy one. Bars that are flat
+ * (one price on screen) are weighed by the line instead, as they have no
+ * height to keep. On a log scale the shares are taken in log terms, as the
+ * scale draws them.
  */
-export function sharedFill(a: PriceSpan, b: PriceSpan, log = false): number {
-  const [x, y] = log && a.min > 0 && b.min > 0 ? [logSpan(a), logSpan(b)] : [a, b];
-  const union = Math.max(x.max, y.max) - Math.min(x.min, y.min);
+export function sharedFill(bars: PriceSpan, line: PriceSpan, log = false): number {
+  const [b, l] = log && bars.min > 0 && line.min > 0 ? [logSpan(bars), logSpan(line)] : [bars, line];
+  const union = Math.max(b.max, l.max) - Math.min(b.min, l.min);
   if (!(union > 0)) return 1;
-  // Two flat spans apart: a scale fit to both has each as a dot at its edge.
-  if (!(x.max > x.min) && !(y.max > y.min)) return 0;
-  const fill = (s: PriceSpan): number => (s.max > s.min ? (s.max - s.min) / union : 1);
-  return Math.min(fill(x), fill(y));
+  const height = b.max > b.min ? b.max - b.min : l.max - l.min;
+  return height / union;
 }
 
 function logSpan(s: PriceSpan): PriceSpan {

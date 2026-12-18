@@ -11,20 +11,26 @@ describe('sharedFill', () => {
     expect(sharedFill(BARS, { min: 10_000, max: 10_100 })).toBeLessThan(0.02);
   });
 
-  it('is the share of one scale fit to both that the narrower one fills', () => {
-    // Fit to both: 100 to 250, of which each fills 100.
+  it('is the share of one scale fit to both that the bars keep', () => {
+    // Fit to both: 100 to 250, of which the bars keep 100.
     expect(sharedFill(BARS, shifted(50))).toBeCloseTo(100 / 150);
     // A line much wider than the bars would squeeze them.
     expect(sharedFill(BARS, { min: 0, max: 1_000 })).toBeCloseTo(0.1);
   });
 
-  it('counts a flat span as filling its share: inside the other it squeezes nothing', () => {
+  it('is 1 for a quiet line within the bars\' prices, flat or nearly: beside them it squeezes nothing', () => {
     expect(sharedFill(BARS, { min: 150, max: 150 })).toBe(1);
-    expect(sharedFill({ min: 5, max: 5 }, { min: 5, max: 5 })).toBe(1);
-    // Two dots apart: each sits at an edge of a scale fit to both.
-    expect(sharedFill({ min: 5, max: 5 }, { min: 500, max: 500 })).toBe(0);
-    // Far off, it squeezes the other.
+    // Bars at 44,000 to 46,000 and a line at 45,000 to 45,100: it stays the quiet line it is.
+    expect(sharedFill({ min: 44_000, max: 46_000 }, { min: 45_000, max: 45_100 })).toBe(1);
+    // Far off, flat or not, it squeezes the bars.
     expect(sharedFill(BARS, { min: 1_100, max: 1_100 })).toBeCloseTo(0.1);
+  });
+
+  it('weighs flat bars by the line: they have no height to keep', () => {
+    expect(sharedFill({ min: 5, max: 5 }, { min: 5, max: 5 })).toBe(1);
+    expect(sharedFill({ min: 150, max: 150 }, BARS)).toBe(1);
+    expect(sharedFill({ min: 5, max: 5 }, { min: 500, max: 500 })).toBe(0);
+    expect(sharedFill({ min: 1_000, max: 1_000 }, BARS)).toBeCloseTo(100 / 900);
   });
 
   it('takes the shares in log terms on a log scale, as the scale draws them', () => {
