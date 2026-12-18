@@ -12,6 +12,9 @@ const main: OHLCBar[] = Array.from({ length: 300 }, (_, i) => bar(T0 + i * HOUR,
 const other: OHLCBar[] = Array.from({ length: 300 }, (_, i) => bar(T0 + i * HOUR, 1_600 + 40 * Math.sin(i / 5)));
 const OTHER_MAX = Math.max(...other.map((b) => b.close));
 const OTHER_MIN = Math.min(...other.map((b) => b.close));
+/** The chart's own market on another exchange: a hair over its prices. */
+const venue: OHLCBar[] = main.map((b) => bar(b.time, b.close * 1.0005));
+const VENUE_MAX = Math.max(...venue.map((b) => b.close));
 
 let host: HTMLDivElement;
 let chart: Chart;
@@ -49,11 +52,83 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+describe('compare lines placed by their prices (the default)', () => {
+  /** The ids of the lines on the left scale. */
+  const onLeft = () => {
+    const lines = (chart as unknown as { compareRenderer: { getSymbols(): { id: string }[]; onOwnScale(id: string): boolean } }).compareRenderer;
+    return lines.getSymbols().filter((sym) => lines.onOwnScale(sym.id)).map((sym) => sym.id);
+  };
+
+  it('keep one market on another exchange on the price scale with the bars, with no left scale', () => {
+    chart.addCompareSymbol('v', 'V', venue, '#0f0');
+    expect(onLeft()).toEqual([]);
+    expect(chart.isLeftPriceScaleShown()).toBe(false);
+    expect(drawnWith().compareViewport ?? null).toBeNull();
+    // The price scale is fit to the bars and the line both.
+    expect(rightRange().max).toBeGreaterThanOrEqual(VENUE_MAX);
+  });
+
+  it('put each line on its own terms: the one far from the bars on the left, the one at their prices on the right', () => {
+    chart.addCompareSymbol('v', 'V', venue, '#0f0');
+    chart.addCompareSymbol('b', 'B', other, '#f00');
+    expect(onLeft()).toEqual(['b']);
+    expect(chart.isLeftPriceScaleShown()).toBe(true);
+    // The left scale is fit to the far line alone, the price scale to the bars and the near one.
+    expect(chart.getLeftPriceRange()!.max).toBeLessThan(2_000);
+    expect(rightRange().min).toBeGreaterThan(40_000);
+    expect(rightRange().max).toBeGreaterThanOrEqual(VENUE_MAX);
+    // The far one hidden, the left scale goes with it.
+    chart.setCompareVisible('b', false);
+    expect(chart.isLeftPriceScaleShown()).toBe(false);
+  });
+
+  it('put every line on the left under \'left\', and every line on the price scale under \'right\'', () => {
+    chart.addCompareSymbol('v', 'V', venue, '#0f0');
+    chart.addCompareSymbol('b', 'B', other, '#f00');
+    chart.setCompareScale('left');
+    expect(onLeft()).toEqual(['v', 'b']);
+    expect(chart.getLeftPriceRange()!.max).toBeGreaterThanOrEqual(VENUE_MAX);
+    chart.setCompareScale('right');
+    expect(onLeft()).toEqual([]);
+    expect(chart.isLeftPriceScaleShown()).toBe(false);
+    chart.setCompareScale('auto');
+    expect(onLeft()).toEqual(['b']);
+  });
+
+  it('are placed on the bars that come in, not the window before them', () => {
+    chart.destroy();
+    chart = new Chart(host, { chartType: 'candlestick' });
+    chart.addCompareSymbol('v', 'V', venue, '#0f0');
+    chart.setData(main);
+    expect(onLeft()).toEqual([]);
+    expect(chart.isLeftPriceScaleShown()).toBe(false);
+    // Another symbol's bars, far under the line: it goes on the left, at once.
+    chart.setData(other);
+    expect(onLeft()).toEqual(['v']);
+    expect(chart.isLeftPriceScaleShown()).toBe(true);
+    expect(rightRange().max).toBeLessThan(2_000);
+  });
+
+  it('show no left scale for a line there with no point on screen', () => {
+    // Bars that end long before the window on screen, which is at the latest bar.
+    chart.addCompareSymbol('b', 'B', other.slice(0, 40), '#f00');
+    chart.setCompareScale('left');
+    expect(onLeft()).toEqual(['b']);
+    expect(chart.isLeftPriceScaleShown()).toBe(false);
+  });
+
+  it('take an unknown scale for \'auto\'', () => {
+    chart.setCompareScale('left');
+    chart.setCompareScale('up' as never);
+    expect(chart.getCompareScale()).toBe('auto');
+  });
+});
+
 describe('compare lines on a scale of their own', () => {
   it('go on the left scale on a scale of prices, which fits them alone, and leave the price scale to the bars', () => {
     expect(chart.isLeftPriceScaleShown()).toBe(false);
     chart.addCompareSymbol('b', 'B', other, '#f00');
-    expect(chart.getCompareScale()).toBe('left');
+    expect(chart.getCompareScale()).toBe('auto');
     expect(chart.isLeftPriceScaleShown()).toBe(true);
     expect(chart.getPlotRect().x).toBeGreaterThan(0);
     // The price scale is the bars' own: nothing near 1,600 on it.

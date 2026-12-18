@@ -1143,7 +1143,11 @@ describe('RenderEngine — overlay value tags on the price axis', () => {
 });
 
 describe('RenderEngine — compare lines on the left scale', () => {
-  /** A frame with one compare line, its last close 12.5, on the left scale (0 to 20) when `own`; its renderer's calls and the texts written. */
+  /**
+   * A frame with two compare lines: B, its last close 12.5, on the left
+   * scale (0 to 20) when `own`, and C, its last close 51.5, which stays on
+   * the price scale; the renderer's calls and the texts written.
+   */
   function frame(own: boolean): { calls: unknown[][]; texts: string[]; left: ViewportState } {
     const { ctx } = makeContext();
     const left = { ...ctx.viewport, priceRange: { min: 0, max: 20 } } as ViewportState;
@@ -1151,7 +1155,11 @@ describe('RenderEngine — compare lines on the left scale', () => {
     ctx.data = [{ time: 0, open: 50, high: 50, low: 50, close: 50, volume: 1 }];
     ctx.compareRenderer = {
       render,
-      valuesAt: () => [{ id: 'b', label: 'B', color: '#f00', visible: true, close: 12.5, change: null, stale: false }],
+      valuesAt: () => [
+        { id: 'b', label: 'B', color: '#f00', visible: true, close: 12.5, change: null, stale: false },
+        { id: 'c', label: 'C', color: '#0f0', visible: true, close: 51.5, change: null, stale: false },
+      ],
+      onOwnScale: (id: string) => id === 'b',
     } as unknown as RenderContext['compareRenderer'];
     if (own) Object.assign(ctx, { leftViewport: left, compareViewport: left, leftAxisWidth: 60 });
     engine.setRenderContext(ctx);
@@ -1163,10 +1171,11 @@ describe('RenderEngine — compare lines on the left scale', () => {
     return { calls: render.mock.calls, texts: fillText.mock.calls.map((call) => String(call[0])), left };
   }
 
-  it('draws them on the left scale when they have it, and tags their latest close there', () => {
+  it('draws them on the left scale when they have it, and tags there the latest close of those on it alone', () => {
     const { calls, texts, left } = frame(true);
     expect(calls[0][4]).toBe(left);
     expect(texts).toContain('12.50');
+    expect(texts).not.toContain('51.50');
   });
 
   it('draws them on the price scale, with no tag, when they do not', () => {

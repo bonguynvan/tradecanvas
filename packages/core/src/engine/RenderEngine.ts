@@ -183,9 +183,10 @@ export interface RenderContext {
   sessionShading: import('../ui/SessionShading.js').SessionShading | null;
   compareRenderer: CompareRenderer | null;
   /**
-   * The scale the compare lines are read on when it is not the price
-   * scale's: the left scale's (`leftViewport`), which then also carries
-   * their latest closes as tags. Unset, they are on the price scale.
+   * The scale the compare lines on a scale of their own
+   * (`CompareRenderer.setOwnScale`) are read on: the left scale's
+   * (`leftViewport`), which then also carries their latest closes as tags.
+   * Unset, every line is on the price scale.
    */
   compareViewport?: ViewportState | null;
   /** The visible high and low, the bid and the ask. */
@@ -622,8 +623,8 @@ export class FrameRenderer {
   }
 
   /**
-   * The compare lines' step of the plot: on the price scale, or on the left
-   * scale when they have it (`compareViewport`).
+   * The compare lines' step of the plot: on the price scale, those on a
+   * scale of their own on the left scale when they have it (`compareViewport`).
    */
   private compareStep(lines: CompareRenderer, data: DataSeries, viewport: ViewportState, theme: Theme, own: ViewportState | null): DrawStep {
     return own
@@ -638,9 +639,10 @@ export class FrameRenderer {
    */
   private renderLeftValueLabels(c: CanvasRenderingContext2D, ctx: RenderContext, left: ViewportState, data: DataSeries): void {
     const overlays = ctx.indicatorValueLabels !== false ? ctx.indicatorEngine?.getLatestOverlayValues('left') ?? [] : [];
-    const compares = ctx.compareRenderer && ctx.compareViewport && data.length > 0
-      ? ctx.compareRenderer.valuesAt(data, ctx.viewport, data.length - 1)
-        .filter((v) => v.visible && v.close !== null)
+    const lines = ctx.compareRenderer;
+    const compares = lines && ctx.compareViewport && data.length > 0
+      ? lines.valuesAt(data, ctx.viewport, data.length - 1)
+        .filter((v) => v.visible && v.close !== null && lines.onOwnScale(v.id))
         .map((v) => ({ value: v.close!, color: v.color }))
       : [];
     const values = [...overlays, ...compares];

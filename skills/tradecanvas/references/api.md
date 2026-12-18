@@ -240,7 +240,7 @@ The chart: `new Chart(host, options)`.
 | `setCompareMode(mode)` | How compare lines are scaled: `'percent'` from the first bar on screen, or `'absolute'` prices. |
 | `setCompareVisible(id, visible)` | Show or hide a compare line (`addCompareSymbol`'s id); a hidden one leaves the auto scale. |
 | `getCompareValues(barIndex?)` | Each compare line at bar `barIndex` (the last bar by default), for a legend: the other symbol's close at or before it, and its change in percent since its first bar on screen, which is what its line reads on a percent price scale (`setScaleMode('percentage')`). |
-| `setCompareScale(scale)` | Where compare lines at their own prices are read: `'left'` (default), on the left price scale, fit to them alone, so a symbol at 1,600 beside one at 45,000 is not a flat line under its bars and does not squeeze them; or `'right'`, on the price scale with the bars, for symbols at the same prices (one market on two exchanges). |
+| `setCompareScale(scale)` | Where compare lines at their own prices are read. |
 | `getCompareScale()` | Where compare lines at their own prices are read: see `setCompareScale`. |
 | `clearCompareSymbols()` | Take every compare line off, each told as a `compareChange` of `'remove'`. |
 | `setLogScale(enabled)` | Turning it on is ignored when `features.logScale` is false. |

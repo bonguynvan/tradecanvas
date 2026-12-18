@@ -303,14 +303,30 @@ const SCENES = {
 
   /**
    * A symbol far below the chart's price, given to the chart on its regular
-   * scale: its line is at its own prices, at the foot of the axis, not its
-   * change put onto the chart's price (which read as a price it never had).
+   * scale: its line is at its own prices, on the left scale fit to it, not
+   * its change put onto the chart's price (which read as a price it never
+   * had), nor a flat line at the foot of the chart's axis.
    */
   async compareOnPrices() {
     const s = await widget();
     const bars = s.chart.getData();
     const other = bars.map((b) => ({ ...b, open: b.open / 20, high: b.high / 20, low: b.low / 20, close: (b.close / 20) * (1 + Math.sin(b.time / 3e6) * 0.01) }));
     s.chart.addCompareSymbol('ETH', 'ETHUSDT', other, '#f59e0b');
+    return s;
+  },
+
+  /**
+   * Beside the far symbol, the chart's own market on another exchange, a
+   * hair over its prices: that line shares the price scale with the bars,
+   * the far one keeps the left scale, each tagged on its own side.
+   */
+  async compareSameMarket() {
+    const s = await widget();
+    const bars = s.chart.getData();
+    const other = bars.map((b) => ({ ...b, open: b.open / 20, high: b.high / 20, low: b.low / 20, close: (b.close / 20) * (1 + Math.sin(b.time / 3e6) * 0.01) }));
+    const venue = bars.map((b) => ({ ...b, close: b.close * (1.0015 + Math.sin(b.time / 5e6) * 0.0005) }));
+    s.chart.addCompareSymbol('ETH', 'ETHUSDT', other, '#f59e0b');
+    s.chart.addCompareSymbol('BTC2', 'BTCUSDT.P', venue, '#38bdf8');
     return s;
   },
 

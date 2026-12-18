@@ -75,6 +75,8 @@ export interface CompareValue {
 export class CompareRenderer {
   private symbols = new Map<string, CompareSymbol>();
   private mode: 'percent' | 'absolute' = 'percent';
+  /** The lines read on a scale of their own (the left one): see `setOwnScale`. */
+  private own: ReadonlySet<string> = new Set();
   private store = new SymbolSeriesStore();
   /** Each series' closes on the main bars, for the main series it was worked out for. */
   private aligned = new Map<string, { main: DataSeries; data: DataSeries; length: number; lastTime: number; closes: Float64Array }>();
@@ -96,6 +98,20 @@ export class CompareRenderer {
 
   getMode(): 'percent' | 'absolute' {
     return this.mode;
+  }
+
+  /**
+   * The lines read on a scale of their own beside the chart's (the left
+   * one), by id: `render` draws them on the scale it is given for them, the
+   * rest on the chart's. None by default.
+   */
+  setOwnScale(ids: Iterable<string>): void {
+    this.own = new Set(ids);
+  }
+
+  /** Whether `id`'s line is read on a scale of its own: see `setOwnScale`. */
+  onOwnScale(id: string): boolean {
+    return this.own.has(id);
   }
 
   addSymbol(symbol: CompareSymbol): void {
@@ -135,30 +151,50 @@ export class CompareRenderer {
 
   /**
    * The prices the visible compare lines reach on the main scale (rebased in
-   * percent mode), for the auto scale; null with none on screen.
+   * percent mode), for the auto scale; null with none on screen. `which`
+   * takes only the lines on a scale of their own (`'own'`) or only the rest
+   * (`'shared'`): see `setOwnScale`.
    */
-  getPriceRange(mainData: DataSeries, viewport: ViewportState): { min: number; max: number } | null {
+  getPriceRange(mainData: DataSeries, viewport: ViewportState, which: 'all' | 'own' | 'shared' = 'all'): { min: number; max: number } | null {
     let min = Infinity;
     let max = -Infinity;
     for (const sym of this.symbols.values()) {
-      if (!sym.visible || sym.data.length === 0) continue;
-      const line = this.line(sym, mainData, viewport);
-      if (!line) continue;
-      for (let i = line.from; i <= line.to; i++) {
-        const price = line.priceAt(i);
-        if (price === null) continue;
-        if (price < min) min = price;
-        if (price > max) max = price;
-      }
+      if (which !== 'all' && this.own.has(sym.id) !== (which === 'own')) continue;
+      const span = this.lineRange(sym, mainData, viewport);
+      if (!span) continue;
+      if (span.min < min) min = span.min;
+      if (span.max > max) max = span.max;
+    }
+    return min <= max ? { min, max } : null;
+  }
+
+  /** The prices `id`'s line reaches on screen, as `getPriceRange` reads them; null when it is hidden or has no point there. */
+  getSymbolRange(id: string, mainData: DataSeries, viewport: ViewportState): { min: number; max: number } | null {
+    const sym = this.symbols.get(id);
+    return sym ? this.lineRange(sym, mainData, viewport) : null;
+  }
+
+  private lineRange(sym: CompareSymbol, mainData: DataSeries, viewport: ViewportState): { min: number; max: number } | null {
+    if (!sym.visible || sym.data.length === 0) return null;
+    const line = this.line(sym, mainData, viewport);
+    if (!line) return null;
+    let min = Infinity;
+    let max = -Infinity;
+    for (let i = line.from; i <= line.to; i++) {
+      const price = line.priceAt(i);
+      if (price === null) continue;
+      if (price < min) min = price;
+      if (price > max) max = price;
     }
     return min <= max ? { min, max } : null;
   }
 
   /**
-   * Draw the lines and their names. `lines` is the scale they are read on:
-   * the chart's own (`viewport`) by default, or one of their own beside it
-   * (the left scale: its own price range over the same plot and bars). The
-   * alerts their names keep clear of stay on the chart's own.
+   * Draw the lines and their names. `lines` is the scale the lines on a
+   * scale of their own (`setOwnScale`) are read on, the left one: its own
+   * price range over the same plot and bars; without it they are drawn on
+   * the chart's own (`viewport`), as the rest always are. The alerts their
+   * names keep clear of stay on the chart's own.
    */
   render(
     ctx: CanvasRenderingContext2D,
@@ -180,7 +216,7 @@ export class CompareRenderer {
     const ends: LineEnd[] = [];
     for (const sym of this.symbols.values()) {
       if (!sym.visible || sym.data.length === 0) continue;
-      const end = this.renderSymbol(ctx, sym, mainData, lines);
+      const end = this.renderSymbol(ctx, sym, mainData, this.own.has(sym.id) ? lines : viewport);
       if (end) ends.push({ sym, ...end });
     }
     this.renderLabels(ctx, ends, viewport, theme);

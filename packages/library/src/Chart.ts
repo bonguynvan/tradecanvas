@@ -154,7 +154,8 @@ import { FootprintFeed, barOfTrade, barSpanOf, footprintRowSize } from './model/
 import { TradeStream } from './model/TradeStream.js';
 import { compareModeForScale } from './model/compareMode.js';
 import { PercentBaseline } from './model/PercentBaseline.js';
-import { joinSpans, padLeftSpan } from './model/leftScaleRange.js';
+import { joinSpans, padLeftSpan, type PriceSpan } from './model/leftScaleRange.js';
+import { ComparePlacement, type CompareScale } from './model/comparePlacement.js';
 import { chartColorsOf, rangeKey, VISIBLE_RANGE_MAX_WAIT_MS, VISIBLE_RANGE_SETTLE_MS, visibleTimesOf } from './model/chartContext.js';
 import { BookFeed, type BookState } from './BookFeed.js';
 import type { BookStep } from './model/SequencedBook.js';
@@ -506,7 +507,11 @@ export class Chart {
   /** The left scale's viewport this frame; null while it is hidden. */
   private leftViewport: ViewportState | null = null;
   /** Where compare lines at their own prices are read: `setCompareScale`. */
-  private compareScale: OverlayScale = 'left';
+  private compareScale: CompareScale = 'auto';
+  /** Which compare lines are on the left scale under `'auto'`, and where each was. */
+  private comparePlacement = new ComparePlacement();
+  /** The compare lines on the left scale this frame, and whether one of them has a point on screen, which the left scale shows for. */
+  private leftCompares: { ids: string; drawn: boolean } = { ids: '', drawn: false };
   /** This frame's left scale is fit to compare lines on it, which are drawn and tagged there; set with `leftViewport`. */
   private leftFitsCompares = false;
   private timeAxis: TimeAxis;
@@ -2402,7 +2407,7 @@ export class Chart {
     const vs = this.viewport.getState();
     const overlays = this.indicatorEngine.hasLeftScaleOverlays();
     // Null with no compare line on it, or none with a point on screen.
-    const compares = this.comparesOnLeft() ? this.compareRenderer.getPriceRange(this.getDisplayData(), vs) : null;
+    const compares = this.comparesOnLeft() ? this.compareRenderer.getPriceRange(this.getDisplayData(), vs, 'own') : null;
     const range = joinSpans(
       overlays ? this.indicatorEngine.getOverlayPriceRange(vs.visibleRange.from, vs.visibleRange.to, 'left') : null,
       compares,
@@ -4731,32 +4736,74 @@ export class Chart {
   }
 
   /**
-   * Where compare lines at their own prices are read: `'left'` (default),
-   * on the left price scale, fit to them alone, so a symbol at 1,600 beside
-   * one at 45,000 is not a flat line under its bars and does not squeeze
-   * them; or `'right'`, on the price scale with the bars, for symbols at
-   * the same prices (one market on two exchanges). Lines rebased on a
+   * Where compare lines at their own prices are read. `'auto'` (default):
+   * each line on its own terms, on the price scale with the bars when its
+   * prices on screen are near theirs (one market on two exchanges), on the
+   * left price scale, fit to the lines there alone, when they are not, so
+   * a symbol at 1,600 beside one at 45,000 is not a flat line under its
+   * bars and does not squeeze them. `'left'` puts every line on the left
+   * scale, `'right'` every line on the price scale. Lines rebased on a
    * percent or indexed scale are on that scale whatever this is.
    */
-  setCompareScale(scale: OverlayScale): void {
-    this.compareScale = scale === 'right' ? 'right' : 'left';
+  setCompareScale(scale: CompareScale): void {
+    this.compareScale = scale === 'left' || scale === 'right' ? scale : 'auto';
     this.updateViewportAndRender();
   }
 
   /** Where compare lines at their own prices are read: see `setCompareScale`. */
-  getCompareScale(): OverlayScale {
+  getCompareScale(): CompareScale {
     return this.compareScale;
   }
 
-  /** The compare lines are drawn at their own prices on the left scale: some are on screen, at prices, and that is where they are read. */
-  private comparesOnLeft(): boolean {
-    return this.compareScale === 'left'
-      // With no price scales there is no left one to read them on: they stay in the plot's own fit.
-      && this.features.priceAxis !== false
+  /** Compare lines can be read at their own prices on the left scale: drawn at prices, beside a price scale. */
+  private comparesCanGoLeft(): boolean {
+    // With no price scales there is no left one to read them on: they stay in the plot's own fit.
+    return this.features.priceAxis !== false
       && this.features.compareSymbols !== false
       && this.compareRenderer.getMode() === 'absolute'
-      && this.comparesDrawn()
-      && this.compareRenderer.getSymbols().some((sym) => sym.visible && sym.data.length > 0);
+      && this.comparesDrawn();
+  }
+
+  /**
+   * Some compare line is drawn at its own prices on the left scale: placed
+   * there with a point on screen (as `placeCompares` last found), so the
+   * left scale never shows for lines it has nothing of.
+   */
+  private comparesOnLeft(): boolean {
+    return this.comparesCanGoLeft() && this.leftCompares.drawn;
+  }
+
+  /**
+   * Place the compare lines on the price scale or the left one for the
+   * window on screen (`setCompareScale`), and lay the plot out again when
+   * that brings the left scale on screen or takes it off. True when a line
+   * changed sides or the left scale came or went: what was fit to the old
+   * sides is fit again.
+   */
+  private placeCompares(): boolean {
+    const shown = this.isLeftPriceScaleShown();
+    const before = this.leftCompares;
+    const lines = this.compareRenderer;
+    if (!this.comparesCanGoLeft()) {
+      lines.setOwnScale([]);
+      // Rebased on a percent scale, or not drawn: back at prices, each is weighed afresh.
+      this.comparePlacement.forget();
+      this.leftCompares = { ids: '', drawn: false };
+    } else {
+      const data = this.getDisplayData();
+      const vs = this.viewport.getState();
+      const spans = lines.getSymbols().map((sym) => ({ id: sym.id, span: lines.getSymbolRange(sym.id, data, vs) }));
+      const bars = this.compareScale === 'auto' ? barsSpanOnScreen(data, vs) : null;
+      const left = this.comparePlacement.place(this.compareScale, bars, spans, vs.logScale === true);
+      lines.setOwnScale(left);
+      this.leftCompares = { ids: left.join('\n'), drawn: spans.some((line) => line.span !== null && left.includes(line.id)) };
+    }
+    const moved = this.leftCompares.ids !== before.ids;
+    if (this.isLeftPriceScaleShown() === shown) return moved;
+    this.layoutManager.setLeftAxisWidth(shown ? 0 : this.leftAxisWidth);
+    this.panes.invalidate();
+    this.viewport.setChartRect(this.getResolvedLayout().mainChartRect);
+    return true;
   }
 
   /** Take every compare line off, each told as a `compareChange` of `'remove'`. */
@@ -6363,7 +6410,9 @@ export class Chart {
    */
   private atSize(size: { width: number; height: number }, draw: () => void): boolean {
     const own = this.engine.dprManager.readContainerSize();
-    const kept = { viewport: this.viewport.snapshot(), fit: this.priceFit.snapshot(), priceAxisWidth: this.priceAxisWidth, leftAxisWidth: this.leftAxisWidth };
+    const kept = { viewport: this.viewport.snapshot(), fit: this.priceFit.snapshot(), priceAxisWidth: this.priceAxisWidth, leftAxisWidth: this.leftAxisWidth, placement: this.comparePlacement };
+    // The picture places the compare lines on its own plot, leaving where the page's were.
+    this.comparePlacement = kept.placement.clone();
     const { offset, barWidth, barSpacing, chartRect } = this.viewport.getState();
     const unit = barWidth + barSpacing;
     const first = unit > 0 ? offset / unit : 0;
@@ -6400,9 +6449,12 @@ export class Chart {
       this.priceAxisWidth = kept.priceAxisWidth;
       this.leftAxisWidth = kept.leftAxisWidth;
       this.layoutManager.setPriceAxisWidth(kept.priceAxisWidth);
-      this.layoutManager.setLeftAxisWidth(this.isLeftPriceScaleShown() ? kept.leftAxisWidth : 0);
       this.viewport.restore(kept.viewport);
       this.priceFit.restore(kept.fit);
+      // The lines go back where the page's plot puts them, which the picture's may not have.
+      this.comparePlacement = kept.placement;
+      this.placeCompares();
+      this.layoutManager.setLeftAxisWidth(this.isLeftPriceScaleShown() ? kept.leftAxisWidth : 0);
       this.panes.invalidate();
       this.leftViewport = this.computeLeftViewport();
     }
@@ -8394,7 +8446,7 @@ export class Chart {
     this.priceFit.fit(this.viewport, displayData, vs, {
       overlayRange: (from, to) => this.indicatorEngine.getOverlayPriceRange(from, to),
       // Lines on the left scale have a range of their own there.
-      compareRange: (data, state) => (this.features.compareSymbols && this.comparesDrawn() && !this.comparesOnLeft() ? this.compareRenderer.getPriceRange(data, state) : null),
+      compareRange: (data, state) => (this.features.compareSymbols && this.comparesDrawn() ? this.compareRenderer.getPriceRange(data, state, 'shared') : null),
       volumeRatio: (data, from, to) =>
         (this.features.volume && this.volumeRenderer.isVisible() && hasVolume(data, from, to) ? this.volumeRenderer.getHeightRatio() : null),
       // A footprint's totals stand under its bars.
@@ -8428,7 +8480,10 @@ export class Chart {
    * changed width.
    */
   private fitDataAndAxes(scrollToEnd = false): boolean {
-    const shown = this.applyDataToViewport(scrollToEnd);
+    let shown = this.applyDataToViewport(scrollToEnd);
+    // The compare lines are placed on the window just fit (new bars, a jump to
+    // the end); one that changes sides changes the price scale's fit, or the plot.
+    if (this.placeCompares()) shown = this.applyDataToViewport(scrollToEnd);
     const priceResized = this.fitPriceAxisWidth();
     this.leftViewport = this.computeLeftViewport();
     const resized = this.fitLeftAxisWidth() || priceResized;
@@ -8953,4 +9008,18 @@ function mergeBar(bar: OHLCBar, step: OHLCBar): OHLCBar {
   // What the buyers took adds up too, while both say.
   if (bar.buyVolume !== undefined && step.buyVolume !== undefined) merged.buyVolume = bar.buyVolume + step.buyVolume;
   return merged;
+}
+
+/** The lows and highs of the bars on screen; null with none there. */
+function barsSpanOnScreen(data: DataSeries, vs: ViewportState): PriceSpan | null {
+  const from = Math.max(0, Math.floor(vs.visibleRange.from));
+  const to = Math.min(data.length - 1, Math.ceil(vs.visibleRange.to));
+  let min = Infinity;
+  let max = -Infinity;
+  for (let i = from; i <= to; i++) {
+    const bar = data[i];
+    if (bar.low < min) min = bar.low;
+    if (bar.high > max) max = bar.high;
+  }
+  return min <= max ? { min, max } : null;
 }
