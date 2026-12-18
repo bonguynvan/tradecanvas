@@ -56,7 +56,7 @@ The chart: `new Chart(host, options)`.
 | `getIndicatorScale(instanceId)` | The price scale an overlay indicator is read against: `'left'` or `'right'`. |
 | `setLeftPriceScaleVisible(visible)` | Show the left price scale even without overlays on it (it then mirrors the price scale). |
 | `isLeftPriceScaleVisible()` | Whether `setLeftPriceScaleVisible` asked for the left scale; it also shows while an overlay is on it (`isLeftPriceScaleShown`). |
-| `isLeftPriceScaleShown()` | Whether the left price scale is on screen: asked for, or carrying an overlay. |
+| `isLeftPriceScaleShown()` | Whether the left price scale is on screen: asked for, or carrying an overlay or the compare lines. |
 | `getLeftPriceRange()` | The left price scale's range on screen, or null while it is hidden. |
 | `setIndicatorLevels(instanceId, levels)` | Set an indicator's reference levels; `null` restores its indicator's defaults. |
 | `removeIndicator(instanceId)` | Remove an indicator, and the indicators computed from its lines with it. |
@@ -240,6 +240,8 @@ The chart: `new Chart(host, options)`.
 | `setCompareMode(mode)` | How compare lines are scaled: `'percent'` from the first bar on screen, or `'absolute'` prices. |
 | `setCompareVisible(id, visible)` | Show or hide a compare line (`addCompareSymbol`'s id); a hidden one leaves the auto scale. |
 | `getCompareValues(barIndex?)` | Each compare line at bar `barIndex` (the last bar by default), for a legend: the other symbol's close at or before it, and its change in percent since its first bar on screen, which is what its line reads on a percent price scale (`setScaleMode('percentage')`). |
+| `setCompareScale(scale)` | Where compare lines at their own prices are read. |
+| `getCompareScale()` | Where compare lines at their own prices are read: see `setCompareScale`. |
 | `clearCompareSymbols()` | Take every compare line off, each told as a `compareChange` of `'remove'`. |
 | `setLogScale(enabled)` | Turning it on is ignored when `features.logScale` is false. |
 | `isLogScale()` | Whether the price scale is logarithmic. |

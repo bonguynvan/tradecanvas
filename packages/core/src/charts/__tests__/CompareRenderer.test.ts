@@ -168,6 +168,42 @@ describe('a compare line’s label', () => {
     expect(overlaps(texts[0], alertLabel)).toBe(false);
   });
 
+  it('draws on a scale of its own when given one, its name clear of an alert placed on the chart’s', () => {
+    const { ctx, texts, strokes } = recorder();
+    const r = renderer({ id: 'b', data: other(0, () => 10) });
+    r.setMode('absolute');
+    r.setOwnScale(['b']);
+    const vp = view(0, 7);
+    // Its own: 0 to 20 over the same plot, so 10 is halfway down (y 100); on the chart's 50 to 150 it would be off the plot.
+    const own: ViewportState = { ...vp, priceRange: { min: 0, max: 20 } };
+    // An alert at 100 on the chart's scale: its label sits just above y 100.
+    r.setReservedLevels(() => [100]);
+    r.render(ctx, main, vp, THEME, own);
+    const line = strokes.find((s) => s.color === '#f00' && s.points.length > 2)!;
+    expect(line.points.every((p) => p.y === 100)).toBe(true);
+    expect(overlaps(texts[0], { top: 100 - 2 - 14, bottom: 100 - 2 })).toBe(false);
+  });
+
+  it('draws on the scale of its own only the lines placed there, the rest on the chart’s, and ranges them apart', () => {
+    const { ctx, strokes } = recorder();
+    const r = renderer({ id: 'b', data: other(0, () => 10) }, { id: 'c', data: other(0, () => 125) });
+    r.setMode('absolute');
+    r.setOwnScale(['b']);
+    const vp = view(0, 7);
+    const own: ViewportState = { ...vp, priceRange: { min: 0, max: 20 } };
+    r.render(ctx, main, vp, THEME, own);
+    // The lines in the order added, B then C.
+    const [b, c] = strokes.filter((s) => s.points.length > 2).map((s) => [...new Set(s.points.map((p) => p.y))]);
+    // B at 10 halfway down its own 0 to 20; C at 125 a quarter down the chart's 50 to 150.
+    expect(b).toEqual([100]);
+    expect(c).toEqual([50]);
+    expect(r.getPriceRange(main, vp, 'own')).toEqual({ min: 10, max: 10 });
+    expect(r.getPriceRange(main, vp, 'shared')).toEqual({ min: 125, max: 125 });
+    expect(r.getPriceRange(main, vp)).toEqual({ min: 10, max: 125 });
+    expect(r.getSymbolRange('c', main, vp)).toEqual({ min: 125, max: 125 });
+    expect(r.onOwnScale('b') && !r.onOwnScale('c')).toBe(true);
+  });
+
   it('moved off its line’s end, lands nearer it than another line’s end, so it names the right one', () => {
     const { ctx, texts } = recorder();
     // On the main scale: B ends at 100 (y 100), C at 112.5 (y 75); an alert's label takes both spots by B's end.

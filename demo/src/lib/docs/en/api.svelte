@@ -311,12 +311,21 @@ chart.setPaneScale(spreadId, { percent: true })     // a pane in percent of its 
 </p>
 <p>
   The lines follow the price scale. On a percentage or indexed-to-100 scale each line is rebased as
-  above; on a regular or logarithmic one, the chart's first, each is drawn at its own price on the same
-  axis (<code>setCompareMode('absolute')</code>), so the axis reads the other symbol's real price, not its
-  change put onto this one's. A symbol far from this one's price then flattens this one's bars: put the scale
-  in percent to compare their changes, or compare on a scale of its own (<code>compareSymbol</code>) to see
-  both at their prices. <code>chart.setCompareMode(mode)</code> sets the way by hand until the scale changes
-  again.
+  above; on a regular or logarithmic one, the chart's first, each is drawn at its own price
+  (<code>setCompareMode('absolute')</code>), so it reads the other symbol's real price, not its change put
+  onto this one's. At their prices each line is placed by them: one near the bars' prices on screen (one
+  market on two exchanges) shares the price scale with the bars, so the gap between the two reads as it
+  is; one far from them goes on the left price scale, which shows by itself, fit to the lines there alone
+  and tagged with each one's latest close, and the price scale is left to the bars: ETH at 1,600 beside
+  BTC at 45,000 is drawn across the plot, not as a flat line under BTC's bars squeezed into the top. A line
+  shares the price scale when, on one scale fit to it and the bars, the bars would keep at least 40% of
+  its height (a quiet line within their prices always does: it stays the flat line it is, not stretched to
+  the plot's height on a scale of its own), and leaves it under 25%, so a scroll near the line does not
+  throw it from scale to scale.
+  That is <code>'auto'</code>, the default; <code>chart.setCompareScale('left')</code> puts every line on
+  the left scale, <code>'right'</code> every line on the price scale, and <code>getCompareScale()</code>
+  says which. <code>chart.setCompareMode(mode)</code> sets the way by hand until
+  the scale changes again.
 </p>
 <p>
   Renko, Kagi, Line Break, P&amp;F and Range Bars draw no compare lines: their bars only count on from
@@ -1261,6 +1270,7 @@ await widget.addCompareSymbol('ETHUSDT', 'scale')  // its bars first; nothing ad
 // or drive the chart directly with your own data
 chart.addCompareSymbol('ETHUSDT', 'ETH', ethBars, '#627eea')
 chart.setCompareMode('percent')      // 'percent' | 'absolute'
+chart.setCompareScale('right')       // at their prices: placed by them ('auto', default), all 'left' or all 'right'
 chart.setScaleMode('percentage')     // each line's change, read on the axis
 chart.removeCompareSymbol('ETHUSDT')`}</code></pre>
 

@@ -466,7 +466,11 @@ dragged, moved once the drag is over), and a legend of your own from
 Fetch as many bars as the chart has, so the line starts where the chart does.
 The lines follow the price scale: rebased on `'percentage'` and
 `'indexedTo100'`, at their own prices on `'regular'` (the chart's first) and
-`'logarithmic'`, so a line on a price axis reads the other symbol's price.
+`'logarithmic'`, so a line on a price axis reads the other symbol's price;
+there a line near the bars' prices shares the price scale with them, and one
+far from them (ETH beside BTC) goes on the left price scale, fit to the lines
+there alone (`setCompareScale('left' | 'right')` puts every line on one side;
+`'auto'`, the default, places each).
 Hence the `setScaleMode('percentage')` below. `setCompareMode` sets the way by
 hand until the scale changes again.
 Renko, Kagi, line break, point & figure and range bars draw no compare lines;

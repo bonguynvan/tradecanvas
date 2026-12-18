@@ -59,6 +59,7 @@ import { nextPriceAxisWidth, requiredPriceAxisWidth } from '../layout/priceAxisW
 import { DisplaySeries } from '../model/DisplaySeries.js';
 import { chartColorsOf, visibleTimesOf } from '../model/chartContext.js';
 import { footprintRowSize } from '../model/FootprintFeed.js';
+import { padLeftSpan } from '../model/leftScaleRange.js';
 import { drawingPaneViewport } from '../model/DrawingPanes.js';
 import { IndicatorPanes } from '../model/IndicatorPanes.js';
 import { dependencyOrder, renameSources, restorePanes } from '../model/IndicatorSetup.js';
@@ -69,8 +70,6 @@ import { PluginManager } from '../plugins/PluginManager.js';
 import { readFont, readShapes, startOverrides } from '../style/styleOptions.js';
 import { EXCHANGE_ZONE } from './checkOptions.js';
 
-/** How far past its values the left scale's range goes, as a share of their span: the chart's own. */
-const LEFT_SCALE_PADDING = 0.08;
 /** Where a pane of its own may go. */
 const PANE_POSITIONS: readonly PanelPosition[] = ['top', 'bottom', 'left', 'right'];
 /**
@@ -618,10 +617,9 @@ export class PriceFrame {
     const state = this.viewport.getState();
     const range = this.indicators.getOverlayPriceRange(state.visibleRange.from, state.visibleRange.to, 'left');
     if (!range) return state;
-    const span = range.max - range.min || Math.abs(range.max) || 1;
     return {
       ...state,
-      priceRange: { min: range.min - span * LEFT_SCALE_PADDING, max: range.max + span * LEFT_SCALE_PADDING },
+      priceRange: padLeftSpan(range, false),
       logScale: false,
       scaleMode: 'regular',
       invertScale: false,

@@ -215,6 +215,7 @@ export {
   isValidTimeZone, zoneOffsetMinutes, offsetAt, wallToUtc,
 } from '@tradecanvas/commons';
 export type { KnownTimeFrame, TimeFrameUnit, BucketOptions, TimeZoneSetting, HistoryLoadPayload, ReplayStepsLoadPayload, DataUpdatePayload, OverlayScale } from '@tradecanvas/commons';
+export type { CompareScale } from './model/comparePlacement.js';
 
 // Symbol search and what a feed knows about a symbol
 export { rankSymbols, stepDecimals, tickerOf } from '@tradecanvas/commons';
