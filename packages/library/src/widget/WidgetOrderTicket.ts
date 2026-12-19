@@ -44,6 +44,8 @@ export interface OrderTicketCallbacks {
   formatPrice: (price: number) => string;
   /** Money made, lost or spent (a stop's risk, the order's value); unset, as a price. */
   formatAmount?: (value: number) => string;
+  /** The account's money (what it has free), in its own currency; unset, as `formatAmount`. */
+  formatAccountAmount?: (value: number) => string;
   /** A plain figure to `decimals` (a percent, reward over risk), in the number locale; unset, with a point. */
   formatNumber?: (value: number, decimals: number) => string;
   /** A moment as the date and time fields write it (the chart's zone), and what they say as a moment; unset, in the browser's zone. */
@@ -1062,7 +1064,7 @@ export class WidgetOrderTicket {
       ['risk', 'ticket.risk', risk, risk === null ? null : toneOf(risk), null],
       ['reward', 'ticket.reward', reward, reward === null ? null : toneOf(reward), null],
       ['ratio', 'ticket.rewardRisk', sum.ratio === null ? null : this.number(sum.ratio, 2), null, null],
-      ['available', 'ticket.available', free !== undefined && Number.isFinite(free) ? this.money(free) : null, null, unit],
+      ['available', 'ticket.available', free !== undefined && Number.isFinite(free) ? this.accountMoney(free) : null, null, unit],
       ['value', 'ticket.value', sum.value === null ? null : this.money(sum.value), null, null],
     ];
     this.summaryEl.replaceChildren(...rows.filter(([, , figure]) => figure !== null).map(([id, key, figure, mood, unitText]) => {
@@ -1102,6 +1104,10 @@ export class WidgetOrderTicket {
 
   private money(value: number): string {
     return (this.callbacks.formatAmount ?? this.callbacks.formatPrice)(value);
+  }
+
+  private accountMoney(value: number): string {
+    return this.callbacks.formatAccountAmount ? this.callbacks.formatAccountAmount(value) : this.money(value);
   }
 
   private problemText(problem: OrderTicketProblem): string {

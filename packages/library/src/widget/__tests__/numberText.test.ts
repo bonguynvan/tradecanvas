@@ -2,7 +2,7 @@ import { describe, it, expect, afterEach, vi } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { fixedText, numberText } from '../numberText.js';
+import { currencyDecimals, fixedText, numberText } from '../numberText.js';
 
 const LOCALES = ['en-US', 'de-DE', 'fa-IR', 'ko-KR', 'en-IN', undefined];
 const VALUES = [0, -0, 1, -1, 0.5, 1234.5678, -98765.4321, 0.0000000712, 64200.5, 1e15, NaN, Infinity];
@@ -143,5 +143,22 @@ describe('the widget’s numbers', () => {
     expect(callsWithOptions('rate.toLocaleString(this.host.intlLocale())')).toEqual([]);
     expect(callsWithOptions('fill(t("k"), { rate: rate.toLocaleString(locale) }, more)')).toEqual([]);
     expect(callsWithOptions('/** `v.toLocaleString(locale, { a })` is slow */\n// v.toLocaleString(l, o)\nv.toLocaleString()')).toEqual([]);
+  });
+});
+
+describe('currencyDecimals', () => {
+  it('gives the decimals a currency is written in', () => {
+    expect(currencyDecimals('VND')).toBe(0);
+    expect(currencyDecimals('KRW')).toBe(0);
+    expect(currencyDecimals('JPY')).toBe(0);
+    expect(currencyDecimals('USD')).toBe(2);
+    expect(currencyDecimals('vnd')).toBe(0);
+  });
+
+  it('gives none for no currency, or for a name that is not one', () => {
+    expect(currencyDecimals(undefined)).toBeNull();
+    expect(currencyDecimals('')).toBeNull();
+    expect(currencyDecimals('USDT')).toBeNull();
+    expect(currencyDecimals('not money')).toBeNull();
   });
 });
