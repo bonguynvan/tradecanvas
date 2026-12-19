@@ -39,6 +39,20 @@ describe('CurrentPriceLine', () => {
     expect(texts).toEqual(['0.000004349']); // four figures of the price, where the step's 8 decimals left three
   });
 
+  it('reads in percent on a percent scale, as the scale does, and in price on a price scale', () => {
+    const line = new CurrentPriceLine();
+    line.setPrice(98);
+    const percent = recordingCtx();
+    line.render(percent.ctx, { ...viewport(90, 110), scaleMode: 'percentage', scaleBaseline: 100 }, DARK_THEME);
+    expect(percent.texts).toEqual(['-2.00%']);
+    const indexed = recordingCtx();
+    line.render(indexed.ctx, { ...viewport(90, 110), scaleMode: 'indexedTo100', scaleBaseline: 100 }, DARK_THEME);
+    expect(indexed.texts[0]).toMatch(/^98/);
+    const price = recordingCtx();
+    line.render(price.ctx, viewport(90, 110), DARK_THEME);
+    expect(price.texts).toEqual(['98.00']);
+  });
+
   it('uses an explicit precision and the number locale', () => {
     const line = new CurrentPriceLine();
     line.setLocale('vi-VN');

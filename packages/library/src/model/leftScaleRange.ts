@@ -31,3 +31,33 @@ export function padLeftSpan(span: PriceSpan, log: boolean): PriceSpan {
   const min = span.min - room;
   return { min: span.min >= 0 ? Math.max(0, min) : min, max: span.max + room };
 }
+
+/** How far a drag may stretch the left scale, either way: fifty times its span, or a fiftieth. */
+export const LEFT_SCALE_STRETCH_LIMIT = 50;
+
+/** A stretch within its limit; one that is not a number is none (1). */
+export function clampLeftStretch(stretch: number): number {
+  if (!Number.isFinite(stretch) || stretch <= 0) return 1;
+  return Math.min(LEFT_SCALE_STRETCH_LIMIT, Math.max(1 / LEFT_SCALE_STRETCH_LIMIT, stretch));
+}
+
+/**
+ * The left scale's range as a drag on it left it: `span` grown about its
+ * middle by `stretch` (over 1, more prices on the scale and its lines
+ * flatter), in log terms on a log scale. A range of nothing under zero
+ * stays above zero, as the padding keeps it.
+ */
+export function stretchSpan(span: PriceSpan, stretch: number, log: boolean): PriceSpan {
+  if (stretch === 1) return span;
+  if (log && span.min > 0) {
+    const low = Math.log(span.min);
+    const high = Math.log(span.max);
+    const middle = (low + high) / 2;
+    const half = ((high - low) / 2) * stretch;
+    return { min: Math.exp(middle - half), max: Math.exp(middle + half) };
+  }
+  const middle = (span.min + span.max) / 2;
+  const half = ((span.max - span.min) / 2) * stretch;
+  const min = middle - half;
+  return { min: span.min >= 0 ? Math.max(0, min) : min, max: middle + half };
+}

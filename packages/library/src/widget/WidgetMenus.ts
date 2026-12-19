@@ -1,7 +1,7 @@
 import { timezoneOptions } from './widgetTimezones.js';
 import { WidgetContextMenu, type ContextMenuEntry } from './WidgetContextMenu.js';
 import { drawingMenuEntries, type DrawingMenuAction } from './drawingMenu.js';
-import { CHART_MENU_KEYS, TIMEZONE_ENTRY, scaleModeOf, type ChartMenuAction, type ChartMenuContext } from './chartMenu.js';
+import { CHART_MENU_KEYS, TIMEZONE_ENTRY, compareScaleOf, scaleModeOf, type ChartMenuAction, type ChartMenuContext } from './chartMenu.js';
 import { SYMBOL_INDICATOR_IDS } from '@tradecanvas/core';
 import { fill } from './i18n.js';
 import { pickHostItem, withHostItems } from './hostMenus.js';
@@ -174,6 +174,8 @@ export class WidgetMenus {
       canLog: features.logScale !== false,
       inverted: this.host.chart.isInvertScale(),
       leftScale: s.leftPriceScale,
+      // Compare lines at their prices, which the compare scale places: on a percent or indexed scale they are rebased on it.
+      ...(this.comparesAtPrices() ? { compareScale: this.host.chart.getCompareScale() } : {}),
       labels: { values: s.indicatorValueLabels, aligned: s.alignAxisLabels, ...(features.barCountdown !== false ? { countdown: s.barCountdown } : {}) },
       lines: { highLow: s.highLowLines, lastPrice: this.host.chart.getStyleValue('lastPrice.visible') !== false },
       timezone: { current: s.timezone, options: this.timezoneChoices() },
@@ -181,6 +183,14 @@ export class WidgetMenus {
         .filter((k) => this.host.featureState.hotkeys && this.host.featureState[k.feature])
         .map((k) => [k.action, k.keys])),
     };
+  }
+
+  /** Compare lines on the chart, at their own prices: the scale is a regular or log one. */
+  private comparesAtPrices(): boolean {
+    const mode = this.host.effectiveScaleMode();
+    // A stand-in chart may give no list.
+    const lines = this.host.chart.getCompareValues() as readonly unknown[] | undefined;
+    return (mode === 'regular' || mode === 'logarithmic') && (lines?.length ?? 0) > 0;
   }
 
   /** The indicators "Remove indicators" takes away: a comparison with another symbol stays, as it has a dialog of its own. */
@@ -237,6 +247,11 @@ export class WidgetMenus {
       this.host.changeSettings({ scaleMode: mode });
       return;
     }
+    const compareScale = compareScaleOf(action);
+    if (compareScale) {
+      this.host.chart.setCompareScale(compareScale);
+      return;
+    }
     switch (action) {
       case 'alert':
         this.host.chart.addAlert(at, 'crossing');
@@ -275,6 +290,9 @@ export class WidgetMenus {
         break;
       case 'resetPriceScale':
         this.host.changeSettings({ autoScale: true });
+        break;
+      case 'resetLeftScale':
+        this.host.chart.resetLeftPriceScale();
         break;
       case 'paste':
         this.host.chart.pasteDrawings();

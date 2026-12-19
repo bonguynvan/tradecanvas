@@ -980,10 +980,14 @@ export class IndicatorEngine {
     return instance ? latestValues(instance) : [];
   }
 
-  /** `getLatestValues` of every visible price-pane indicator on one scale. */
-  getLatestOverlayValues(scale: OverlayScale = 'right'): { value: number; color: string }[] {
+  /**
+   * `getLatestValues` of every visible price-pane indicator on one scale;
+   * with `otherSymbolsOnly`, of those that draw another symbol (a compare on
+   * a scale of its own, a spread), whose scale is there to read them.
+   */
+  getLatestOverlayValues(scale: OverlayScale = 'right', otherSymbolsOnly = false): { value: number; color: string }[] {
     this.runPending();
-    return overlayLatestValues(this.instances.values(), scale);
+    return overlayLatestValues(this.instances.values(), scale, otherSymbolsOnly ? (instance) => SYMBOL_INDICATOR_IDS.has(instance.config.id) : undefined);
   }
 
   /** Get config for an active indicator instance */

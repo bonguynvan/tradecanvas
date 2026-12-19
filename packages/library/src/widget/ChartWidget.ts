@@ -1396,9 +1396,9 @@ export class ChartWidget {
     // Prices from the pointer go on the market's grid (its smallest step).
     this.chart.on('chartContextMenu', (e) => {
       if (!this.featureState['menu.chart']) return;
-      const { area, x, y, price: raw, time, pane } = e.payload as import('@tradecanvas/commons').ChartContextMenuPayload;
+      const { area, x, y, price: raw, time, pane, side } = e.payload as import('@tradecanvas/commons').ChartContextMenuPayload;
       const price = raw === undefined ? undefined : this.chart.roundPrice(raw);
-      const context = { ...this.menus.chartMenuContext(price), ...(pane ? { pane: this.chart.getPaneScale(pane) } : {}) };
+      const context = { ...this.menus.chartMenuContext(price), ...(pane ? { pane: this.chart.getPaneScale(pane) } : {}), ...(side ? { axisSide: side } : {}) };
       this.menus.menuPane = pane ?? null;
       this.menus.openChartMenu(filterMenuEntries(chartMenuEntries(area, context, this.t), CHART_MENU_FEATURES, this.featureState), x, y, { area, price, time });
     });

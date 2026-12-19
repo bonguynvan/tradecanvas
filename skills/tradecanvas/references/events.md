@@ -60,7 +60,7 @@ The published types say more about each field.
 | `bookUpdate` | `{ depth, seq }` | The book fed by `setBookSnapshot` and `applyBookDelta`, as drawn: once a frame at most, however many deltas came in it. Best first on each side. The chart keeps this object until the book changes: read it, do not change it. |
 | `bookStale` | `{ stale }` | The book became out of date, or current again: `setDepthStale`, or a gap waiting for a snapshot. The overlay and the heatmap are drawn faint while it is. |
 | `positionReverse` | `{ positionId }` | The reverse button on a position's tag was pressed. |
-| `chartContextMenu` | `{ area, x, y, price?, time?, pane? }` | A right-click off any drawing, where it landed: only while something listens. |
+| `chartContextMenu` | `{ area, x, y, price?, time?, pane?, side? }` | A right-click off any drawing, where it landed: only while something listens. |
 | `priceAxisAdd` | `{ price, x, y }` | The "+" by the price axis was pressed (`features.priceAxisAddButton`). |
 | `drawingCreate` | `{ id, type, drawn? }` | A drawing was added: drawn, from code, pasted, or brought back by undo or redo (`drawn` says which). |
 | `drawingRemove` | `{ id }` | A drawing was taken off. |

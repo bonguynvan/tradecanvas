@@ -154,7 +154,7 @@ import { FootprintFeed, barOfTrade, barSpanOf, footprintRowSize } from './model/
 import { TradeStream } from './model/TradeStream.js';
 import { compareModeForScale } from './model/compareMode.js';
 import { PercentBaseline } from './model/PercentBaseline.js';
-import { joinSpans, padLeftSpan, type PriceSpan } from './model/leftScaleRange.js';
+import { clampLeftStretch, joinSpans, padLeftSpan, stretchSpan, type PriceSpan } from './model/leftScaleRange.js';
 import { ComparePlacement, type CompareScale } from './model/comparePlacement.js';
 import { chartColorsOf, rangeKey, VISIBLE_RANGE_MAX_WAIT_MS, VISIBLE_RANGE_SETTLE_MS, visibleTimesOf } from './model/chartContext.js';
 import { BookFeed, type BookState } from './BookFeed.js';
@@ -514,6 +514,12 @@ export class Chart {
   private leftCompares: { ids: string; drawn: boolean } = { ids: '', drawn: false };
   /** This frame's left scale is fit to compare lines on it, which are drawn and tagged there; set with `leftViewport`. */
   private leftFitsCompares = false;
+  /** How far a drag on the left scale stretched it, while it reads lines of its own (1: as fit). */
+  private leftStretch = 1;
+  /** The lines the left scale reads, as the stretch was made for them: other lines start as fit. */
+  private leftLines = '';
+  /** This frame's left scale is fit to lines of its own (it has a range of theirs), set with `leftViewport`: a drag there stretches it. */
+  private leftFitsOwn = false;
   private timeAxis: TimeAxis;
   private options: ChartOptions & { chartType: ChartType };
   private features: Required<FeaturesConfig>;
@@ -1171,7 +1177,8 @@ export class Chart {
       timeAxisTop: this.panes.timeAxisTop(),
       left: {
         width: this.isLeftPriceScaleShown() ? this.leftAxisWidth : 0,
-        scales: !this.indicatorEngine.hasLeftScaleOverlays() && !this.comparesOnLeft(),
+        // Its own range when it reads lines of its own, else the price scale's, which it mirrors.
+        scales: true,
       },
     }));
     if (this.features.zooming) {
@@ -1188,7 +1195,12 @@ export class Chart {
       //   drag time axis   → zoom around chart center
       //   dblclick axis    → reset (price: re-enable autoScale; time: fitContent)
       const axisDrag = new AxisDragHandler(
-        (factor) => {
+        (factor, from) => {
+          if (this.onOwnLeftScale(from)) {
+            this.leftStretch = clampLeftStretch(this.leftStretch * factor);
+            this.updateViewportAndRender();
+            return;
+          }
           this.holdPriceScale();
           this.viewport.scalePriceRange(factor);
           this.syncRenderContext();
@@ -1207,8 +1219,10 @@ export class Chart {
       this.interactionManager.setAxisDragHandler(
         axisDrag,
         () => this.viewport.getState(),
-        (axis) => {
-          if (axis === 'price') {
+        (axis, pos) => {
+          if (axis === 'price' && this.onOwnLeftScale(pos)) {
+            this.resetLeftPriceScale();
+          } else if (axis === 'price') {
             this.priceFit.resume();
             this.updateViewportAndRender();
           } else {
@@ -2389,6 +2403,22 @@ export class Chart {
       && (this.leftScaleRequested || this.indicatorEngine.hasLeftScaleOverlays() || this.comparesOnLeft());
   }
 
+  /**
+   * The left scale fit to what is on it again, after a drag stretched it:
+   * the scale's own fit, while it reads lines of its own (overlays, compare
+   * lines). A double-click on it does the same.
+   */
+  resetLeftPriceScale(): void {
+    if (this.leftStretch === 1) return;
+    this.leftStretch = 1;
+    this.updateViewportAndRender();
+  }
+
+  /** A point on the left scale while it is fit to lines of its own: a drag there stretches it, not the price scale. */
+  private onOwnLeftScale(pos: Point): boolean {
+    return pos.x < this.viewport.getState().chartRect.x && this.isLeftPriceScaleShown() && this.leftFitsOwn;
+  }
+
   /** The left price scale's range on screen, or null while it is hidden. */
   getLeftPriceRange(): { min: number; max: number } | null {
     return this.leftViewport ? { ...this.leftViewport.priceRange } : null;
@@ -2403,6 +2433,7 @@ export class Chart {
    */
   private computeLeftViewport(): ViewportState | null {
     this.leftFitsCompares = false;
+    this.leftFitsOwn = false;
     if (!this.isLeftPriceScaleShown()) return null;
     const vs = this.viewport.getState();
     const overlays = this.indicatorEngine.hasLeftScaleOverlays();
@@ -2413,13 +2444,14 @@ export class Chart {
       compares,
     );
     if (!range) return vs;
+    this.leftFitsOwn = true;
     this.leftFitsCompares = compares !== null;
     // Compare lines alone read as the price scale reads: log, upside down.
     const alone = !overlays;
     const log = vs.logScale === true && alone && range.min > 0;
     return {
       ...vs,
-      priceRange: padLeftSpan(range, log),
+      priceRange: stretchSpan(padLeftSpan(range, log), this.leftStretch, log),
       logScale: log,
       scaleMode: 'regular',
       invertScale: alone && vs.invertScale === true,
@@ -3332,6 +3364,8 @@ export class Chart {
   private contextAt(area: import('@tradecanvas/commons').ChartContextArea, pos: { x: number; y: number }): import('@tradecanvas/commons').ChartContextMenuPayload {
     const vs = { ...this.viewport.getState(), data: this.getDisplayData() };
     const payload: import('@tradecanvas/commons').ChartContextMenuPayload = { area, x: pos.x, y: pos.y };
+    // The left scale reading lines of its own: its prices are theirs, not the chart's, so none is given.
+    if (area === 'priceAxis' && this.onOwnLeftScale(pos)) return { ...payload, side: 'left' };
     // The price on the market's grid, as the "+" by the axis gives it.
     if (area === 'plot' || area === 'priceAxis') payload.price = this.roundPrice(yToPrice(pos.y, vs));
     if ((area === 'plot' || area === 'timeAxis') && vs.data.length > 0) payload.time = xToTime(pos.x, vs);
@@ -8485,6 +8519,12 @@ export class Chart {
     // the end); one that changes sides changes the price scale's fit, or the plot.
     if (this.placeCompares()) shown = this.applyDataToViewport(scrollToEnd);
     const priceResized = this.fitPriceAxisWidth();
+    // A stretch is of the lines it was made for: others (or none) start as fit. Lines scrolled off keep it.
+    const leftLines = `${this.leftCompares.ids}|${this.indicatorEngine.hasLeftScaleOverlays() ? 'overlays' : ''}`;
+    if (!this.picturing && leftLines !== this.leftLines) {
+      this.leftLines = leftLines;
+      this.leftStretch = 1;
+    }
     this.leftViewport = this.computeLeftViewport();
     const resized = this.fitLeftAxisWidth() || priceResized;
     if (resized) this.applyDataToViewport(scrollToEnd);

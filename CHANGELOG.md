@@ -2,7 +2,15 @@
 
 ## Unreleased
 
+### Changed
+
+- **The left price scale is dragged and right-clicked on its own** (`@tradecanvas/chart`, `@tradecanvas/core`, `@tradecanvas/commons`): while the left scale reads lines of its own (compare lines, overlays on it), a drag on it stretches it and leaves the price scale as it is, where it did nothing; a double-click on it, or the new `chart.resetLeftPriceScale()`, fits it again. The stretch stays while its lines scroll off screen and back; other lines on it start as fit. A right-click there gives `chartContextMenu` the area `'priceAxis'` with `side: 'left'` and no price, where it gave the chart's price at that height, and `ChartWidget` opens the left scale's own menu: its reset, where the compare lines go (by their prices, all on the left scale or all on the price scale) and the settings, in place of the price scale's menu with an alert at a price of the chart's. In core, `AxisScaleCallback` and the axis double-click are given where the drag or click was, `IndicatorEngine.getLatestOverlayValues` takes `otherSymbolsOnly`, and `AxisStrips.left.scales` is true when the strip scales its own range.
+
 ### Fixed
+
+- **Tags on the left scale give its labels room** (`@tradecanvas/core`): the left scale's labels give way to its tags, as the price scale's do; a compare line's tag there covered the label under it. A compare added on a scale of its own (`compareSymbol` on the left scale) is tagged with its latest close as a compare line is, with the indicators' value tags off, where it had no tag.
+
+- **The last price's tag reads in percent on a percent scale** (`@tradecanvas/core`): on a percent or indexed scale it reads as the scale and the overlays' tags do, where it read the price.
 
 - **Money in the widget follows its currency's decimals** (`@tradecanvas/chart`): the order ticket's value, risk, reward and what the account has free, and the account panel's figures, are written in no more decimals than their currency has. The order's value, risk and reward take the market's currency (`setMarket`), else the account's; what the account has free and the account panel's figures take the account's, whatever the chart shows. A HOSE order read "2,640,000.00" where dong have no cents; it reads "2,640,000", as it did with prices written in dong. The order's money in a currency with cents keeps the price step's decimals, two at most; the account's money in a named currency takes that currency's, so a USD account reads "500.00" where an integer price step wrote "500".
 

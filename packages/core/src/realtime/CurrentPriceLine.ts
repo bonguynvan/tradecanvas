@@ -4,6 +4,7 @@ import { PRICE_AXIS_WIDTH, autoPricePrecision, formatPrice, lineDash } from '@tr
 import { AXIS_TAG_TEXT_INSET, fillTag } from '../ui/shapes.js';
 import { hLine } from '../charts/pixelGrid.js';
 import { labelTextColor, tagFill } from '../ui/axisValueLabels.js';
+import { priceScaleText } from '../axis/PriceAxis.js';
 
 /** Where the last-price tag went on the axis, and its colours: the countdown hangs under it. */
 export interface LastPriceTag {
@@ -19,6 +20,8 @@ export interface LastPriceTag {
 
 /** Height (px) of the last-price tag. */
 const TAG_HEIGHT = 20;
+/** Decimals of a percent on the tag, as on the scale's own labels. */
+const RELATIVE_DECIMALS = 2;
 
 /** A day's limit as the chart draws it: its price and its colour. In the order ceiling, floor, reference. */
 export interface LimitLine {
@@ -163,7 +166,10 @@ export class CurrentPriceLine {
     // Price badge on axis
     const axisX = chartRect.x + chartRect.width + 1;
     const precision = this.pricePrecision ?? autoPricePrecision(viewport.priceRange.min, viewport.priceRange.max);
-    const text = viewport.formatPrice ? viewport.formatPrice(this.price) : formatPrice(this.price, precision, this.locale);
+    // On a percent or indexed scale it reads as the scale does, as the overlays' tags do.
+    const relative = (viewport.scaleMode === 'percentage' || viewport.scaleMode === 'indexedTo100') && viewport.scaleBaseline;
+    const text = relative ? priceScaleText(this.price, viewport, RELATIVE_DECIMALS, this.locale)
+      : viewport.formatPrice ? viewport.formatPrice(this.price) : formatPrice(this.price, precision, this.locale);
     // The size the axis's width is measured with (`requiredPriceAxisWidth`).
     ctx.font = `bold ${Math.max(theme.font.sizeSmall, 11)}px ${theme.font.family}`;
     // The axis's width, as every tag on it is: an order's, an alert's and this one line up edge to edge.

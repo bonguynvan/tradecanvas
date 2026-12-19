@@ -340,8 +340,10 @@ export class FrameRenderer {
     ctx.priceAxis?.render(c, viewport, theme, 'right', [...fixedTags, ...valueTags.map((t) => ({ y: t.y, half: AXIS_LABEL_HEIGHT / 2 }))]);
     drawAxisValueLabels(c, valueTags, viewport.chartRect.x + viewport.chartRect.width, viewport.priceAxisWidth ?? PRICE_AXIS_WIDTH, theme);
     if (ctx.leftViewport) {
-      ctx.leftPriceAxis?.render(c, ctx.leftViewport, theme, 'left');
-      this.renderLeftValueLabels(c, ctx, ctx.leftViewport, data);
+      // Its tags placed first, as the price scale's are: its labels give way to them.
+      const leftTags = this.leftValueTags(ctx, ctx.leftViewport, data);
+      ctx.leftPriceAxis?.render(c, ctx.leftViewport, theme, 'left', leftTags.map((t) => ({ y: t.y, half: AXIS_LABEL_HEIGHT / 2 })));
+      drawAxisValueLabels(c, leftTags, ctx.leftViewport.chartRect.x - (ctx.leftAxisWidth ?? PRICE_AXIS_WIDTH), ctx.leftAxisWidth ?? PRICE_AXIS_WIDTH, theme);
     }
     // Trading axis badges paint ON TOP of the regular price axis labels
     // so position entry prices and order trigger prices are always visible.
@@ -633,12 +635,14 @@ export class FrameRenderer {
   }
 
   /**
-   * Tags on the left axis: left-scale overlays' latest values (where value
-   * tags are on), and the latest close of each compare line on that scale,
-   * which the scale is there to read.
+   * Tags on the left axis, placed so none covers another: left-scale
+   * overlays' latest values (where value tags are on; another symbol's line
+   * always), and the latest close of each compare line on that scale, which
+   * the scale is there to read.
    */
-  private renderLeftValueLabels(c: CanvasRenderingContext2D, ctx: RenderContext, left: ViewportState, data: DataSeries): void {
-    const overlays = ctx.indicatorValueLabels !== false ? ctx.indicatorEngine?.getLatestOverlayValues('left') ?? [] : [];
+  private leftValueTags(ctx: RenderContext, left: ViewportState, data: DataSeries): AxisValueLabel[] {
+    // Another symbol's line on it is tagged as a compare line is, with the overlays' tags off too.
+    const overlays = ctx.indicatorEngine?.getLatestOverlayValues('left', ctx.indicatorValueLabels === false) ?? [];
     const lines = ctx.compareRenderer;
     const compares = lines && ctx.compareViewport && data.length > 0
       ? lines.valuesAt(data, ctx.viewport, data.length - 1)
@@ -646,17 +650,15 @@ export class FrameRenderer {
         .map((v) => ({ value: v.close!, color: v.color }))
       : [];
     const values = [...overlays, ...compares];
-    if (values.length === 0) return;
+    if (values.length === 0) return [];
     const { chartRect } = left;
-    const width = ctx.leftAxisWidth ?? PRICE_AXIS_WIDTH;
     // Its own precision: volume-like values don't take the price's decimals.
     const precision = autoPricePrecision(left.priceRange.min, left.priceRange.max);
     const locale = ctx.numberLocale ?? 'en-US';
     const labels: AxisValueLabel[] = values.map((v) => ({
       y: priceToY(v.value, left), text: formatPrice(v.value, precision, locale), color: v.color,
     }));
-    renderAxisValueLabels(c, labels, chartRect.x - width, width,
-      { top: chartRect.y, bottom: chartRect.y + chartRect.height }, ctx.theme);
+    return layoutAxisValueLabels(labels, { top: chartRect.y, bottom: chartRect.y + chartRect.height });
   }
 
   /** An indicator's reference levels (RSI 30 / 70): faint dashed lines across its pane, under the plots. */
