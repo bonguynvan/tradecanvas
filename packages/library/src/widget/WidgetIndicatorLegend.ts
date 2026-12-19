@@ -106,6 +106,8 @@ const VALUES_LEAST_EM = 1.5;
 const NO_ROOM_CLASS = 'tcw-ind-legend-values--no-room';
 /** On the row a finger opened: its buttons show, as on hover. */
 const OPEN_CLASS = 'tcw-ind-legend-row--open';
+/** On the row under a mouse pointer: its buttons show even where the browser reports `any-hover: none`. */
+const HOVER_CLASS = 'tcw-ind-legend-row--hover';
 
 /** Numbers the rows' notes, so each id is the page's only one, with several legends on it. */
 let noteSeq = 0;
@@ -393,6 +395,12 @@ export class WidgetIndicatorLegend {
     const els: RowEls = {
       el, name, swatch, values, actions, eye, settings, more, remove, note, visible: true, valuesKey: '', state: '', placeKey: '', pane: null,
     };
+    el.addEventListener('pointerenter', (e) => {
+      if ((e as PointerEvent).pointerType === 'mouse') el.classList.add(HOVER_CLASS);
+    });
+    el.addEventListener('pointerleave', () => {
+      el.classList.remove(HOVER_CLASS);
+    });
     el.addEventListener('pointerdown', (e) => {
       this.touchedRow = isTouch((e as PointerEvent).pointerType) ? els : null;
     });
@@ -516,8 +524,13 @@ export class WidgetIndicatorLegend {
   }
 
   private setCollapsed(collapsed: boolean): void {
-    // Folded away, a row is not left open to come back so.
+    // Folded away, a row is not left open or hovered to come back so.
     if (collapsed && this.openRow?.el.parentElement === this.stack) this.setOpenRow(null);
+    if (collapsed) {
+      for (const els of this.rows.values()) {
+        if (els.el.parentElement === this.stack) els.el.classList.remove(HOVER_CLASS);
+      }
+    }
     this.collapsed = collapsed;
     this.stack.classList.toggle('tcw-ind-legend--collapsed', collapsed);
   }

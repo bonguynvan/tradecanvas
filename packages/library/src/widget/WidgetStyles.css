@@ -1260,7 +1260,8 @@
   }
 }
 
-.tcw-ind-legend-row--open {
+.tcw-ind-legend-row--open,
+.tcw-ind-legend-row--hover {
   background: color-mix(in srgb, var(--tcw-bg-elevated) 90%, transparent);
   box-shadow: 0 0 0 1px var(--tcw-border);
 }
@@ -1390,8 +1391,10 @@
   }
 }
 
-/* A tap focuses the name on some phones: there, only the keyboard's focus shows the buttons. */
-.tcw-ind-legend-row--open .tcw-ind-legend-actions {
+/* A tap focuses the name on some phones: there, only the keyboard's focus shows the buttons.
+   A row under a real mouse pointer (`--hover`) also shows them where the browser reports `any-hover: none`. */
+.tcw-ind-legend-row--open .tcw-ind-legend-actions,
+.tcw-ind-legend-row--hover .tcw-ind-legend-actions {
   position: static;
   width: auto;
   height: auto;
@@ -1419,6 +1422,17 @@
     min-width: var(--tcw-hit-finger);
     min-height: var(--tcw-hit-finger);
   }
+}
+
+/* Under a real mouse pointer (`--hover`), keep compact pointer sizing even when `hover: none`
+   matched above, so the row does not jump from its line height to a finger target height on hover. */
+.tcw-ind-legend-row--hover .tcw-ind-legend-actions {
+  gap: 1px;
+}
+
+.tcw-ind-legend-row--hover .tcw-ind-legend-act {
+  min-width: 0;
+  min-height: 0;
 }
 
 /* Wider than tall: four side by side, each easy to hit with a pointer; no taller than a row. */
