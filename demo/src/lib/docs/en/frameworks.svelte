@@ -19,10 +19,11 @@ npm install @tradecanvas/chart   # the core (peer of each wrapper)`}</code></pre
 <h2>React</h2>
 <pre><code>{`import { TradeCanvas, type TradeCanvasRef } from '@tradecanvas/react'
 import { BinanceAdapter } from '@tradecanvas/chart'
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 
 function App() {
   const chartRef = useRef<TradeCanvasRef>(null)
+  const [adapter] = useState(() => new BinanceAdapter())
 
   return (
     <TradeCanvas
@@ -30,13 +31,14 @@ function App() {
       symbol="BTCUSDT"
       timeframe="5m"
       theme="dark"
-      adapter={new BinanceAdapter()}
+      adapter={adapter}
       onReady={(chart) => {
         chart.on('orderPlace', e => console.log(e.payload))
       }}
     />
   )
 }`}</code></pre>
+<p>Creating the adapter in a lazy <code>useState</code> initializer keeps one instance per mounted component. Passing <code>new BinanceAdapter()</code> inline in JSX gives a new reference on every parent re-render, which causes the wrapper to treat the stream source as changed and reconnect.</p>
 
 <h2>Vue</h2>
 <pre><code>{'<' + `script setup lang="ts">
