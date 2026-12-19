@@ -306,3 +306,41 @@ describe('a legend row under a finger', () => {
     expect(open.classList.contains('tcw-ind-legend-row--open')).toBe(true);
   });
 });
+
+/** Move a pointer onto or off `el` by `pointerType`: jsdom has no PointerEvent, so a MouseEvent named for it. */
+function hover(el: Element, type: 'pointerenter' | 'pointerleave', pointerType: 'touch' | 'mouse' | 'pen'): void {
+  const event = new MouseEvent(type, { bubbles: false });
+  Object.defineProperty(event, 'pointerType', { value: pointerType });
+  el.dispatchEvent(event);
+}
+
+// On desktops that report `any-hover: none`, CSS `:hover` never matched and a mouse click did not open the row.
+describe('a legend row under a mouse pointer', () => {
+  beforeEach(() => {
+    legend.update([row('EMA 20', ['1']), row('EMA 50', ['2'])], { left: 0, top: 0 });
+  });
+  const rowOf = (id: string) => host.querySelector<HTMLElement>(`[data-instance="${id}"]`)!;
+  const isHovered = (id: string) => rowOf(id).classList.contains('tcw-ind-legend-row--hover');
+
+  it('marks the row while a mouse is over it and clears it when the mouse leaves', () => {
+    hover(rowOf('EMA 20'), 'pointerenter', 'mouse');
+    expect(isHovered('EMA 20')).toBe(true);
+    expect(isHovered('EMA 50')).toBe(false);
+    hover(rowOf('EMA 20'), 'pointerleave', 'mouse');
+    expect(isHovered('EMA 20')).toBe(false);
+  });
+
+  it('ignores touch and pen pointers so they do not leave the row stuck hovered', () => {
+    hover(rowOf('EMA 20'), 'pointerenter', 'touch');
+    expect(isHovered('EMA 20')).toBe(false);
+    hover(rowOf('EMA 20'), 'pointerenter', 'pen');
+    expect(isHovered('EMA 20')).toBe(false);
+  });
+
+  it('clears the hovered state of stacked rows when the legend is collapsed', () => {
+    hover(rowOf('EMA 20'), 'pointerenter', 'mouse');
+    expect(isHovered('EMA 20')).toBe(true);
+    host.querySelector<HTMLButtonElement>('.tcw-ind-legend-toggle')!.click();
+    expect(isHovered('EMA 20')).toBe(false);
+  });
+});
