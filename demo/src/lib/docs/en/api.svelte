@@ -827,7 +827,11 @@ new ChartWidget(host, { features: { 'dock.dataWindow': false } })  // no button 
 <p>
   <strong>Symbol search</strong> opens from the symbol on the toolbar, <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>P</kbd>,
   or a letter typed on the chart, which it starts with. It lists your <code>symbols</code> until something is
-  typed, then asks your feed's search (<code>searchSymbols</code>, or the adapter's) once typing pauses. A row starts
+  typed, then asks your feed's search (<code>searchSymbols</code>, or the adapter's) once typing pauses; meanwhile
+  your symbols that match are listed at once, and a ring in the search box turns while the search runs (an Enter
+  then takes the top result once it comes). The symbols on the chart's exchange whose ticker starts with what was
+  typed come first, the tightest first: <code>eth</code> on a Binance chart lists ETHUSDT on Binance before an ETH
+  perpetual elsewhere, so Enter keeps the chart on its exchange. A row starts
   with a badge (the symbol's logo, else the first letter of its ticker in its kind's colour), then the symbol, its
   name, its kind and its exchange in columns, the chart's own marked. On a phone the exchange goes under the
   ticker, so a long one (SIMULATED, ALL VENUES) reads whole and tells two venues' rows apart. Tabs keep the list to one kind (stocks, crypto)

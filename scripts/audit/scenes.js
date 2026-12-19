@@ -1364,6 +1364,38 @@ const SCENES = {
   },
 
   /**
+   * "eth" typed with the feed's search still on its way: the symbols given that match listed at
+   * once, the chart's exchange first, and the ring in the search box turning.
+   */
+  async symbolSearchBusy() {
+    const s = await widget({
+      symbols: [
+        { symbol: 'BTCUSDT', description: 'Bitcoin / Tether', exchange: 'Binance', type: 'crypto' },
+        { symbol: 'ETH', description: 'ETH perpetual', exchange: 'Hyperliquid', type: 'crypto' },
+        { symbol: 'ETHFIUSDT', description: 'ether.fi / Tether', exchange: 'Binance', type: 'crypto' },
+        { symbol: 'ETHUSDT', description: 'Ether / Tether', exchange: 'Binance', type: 'crypto' },
+      ],
+      searchSymbols: () => new Promise(() => {}),
+    });
+    document.querySelector('.tcw-toolbar-symbol')?.click();
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    const field = document.querySelector('.tcw-ss-input');
+    if (field) {
+      field.value = 'eth';
+      field.dispatchEvent(new Event('input'));
+    }
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    const checks = () => {
+      const listed = [...document.querySelectorAll('.tcw-ss-row .tcw-ss-symbol')].map((el) => el.textContent);
+      const issues = [];
+      if (listed[0] !== 'ETHUSDT') issues.push(`the top row is ${listed[0]}, not ETHUSDT on the chart's exchange`);
+      if (!document.querySelector('.tcw-ss-search--busy')) issues.push('the search box does not show the search running');
+      return issues;
+    };
+    return { ...s, checks };
+  },
+
+  /**
    * The candles hidden (transparent) under an overlay that draws its own, the legend's up and down set
    * apart: the legend's close and change went with the candles before `legend.upColor`/`downColor`.
    */

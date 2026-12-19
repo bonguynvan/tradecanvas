@@ -143,6 +143,55 @@ describe('WidgetTooltip', () => {
     expect(eye.getAttribute('title')).toBe('Show');
   });
 
+  it('shows none where a closed dialog left focus and the pointer, until the pointer moves on', () => {
+    const compare = button('Compare');
+    const legend = button('ETH perpetual · Hyperliquid');
+    const next = button('Indicators');
+    const field = button('Search');
+    over(field);
+    field.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+    // The dialog closed: its field went with it, and focus was put back on the button that opened it.
+    field.remove();
+    compare.dispatchEvent(new FocusEvent('focusin', { bubbles: true, relatedTarget: null }));
+    vi.advanceTimersByTime(TOOLTIP_DELAY_MS);
+    expect(visible()).toBe(false);
+    over(legend);
+    over(legend.appendChild(document.createElement('span')));
+    vi.advanceTimersByTime(TOOLTIP_DELAY_MS);
+    expect(visible()).toBe(false);
+    expect(legend.getAttribute('title')).toBe('ETH perpetual · Hyperliquid');
+    over(next);
+    vi.advanceTimersByTime(TOOLTIP_DELAY_MS);
+    expect(visible()).toBe(true);
+    expect(tip().textContent).toBe('Indicators');
+  });
+
+  it('shows tooltips as ever when focus comes back from outside the page', () => {
+    const compare = button('Compare');
+    const legend = button('BTCUSDT');
+    over(compare);
+    compare.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+    out(compare, legend);
+    // The window had focus again: from nothing, onto what still shows.
+    compare.dispatchEvent(new FocusEvent('focusin', { bubbles: true, relatedTarget: null }));
+    over(legend);
+    vi.advanceTimersByTime(TOOLTIP_DELAY_MS);
+    expect(visible()).toBe(true);
+  });
+
+  it('shows the first control’s tooltip when the pointer comes back over the widget after a dialog closed', () => {
+    const field = button('Search');
+    const compare = button('Compare');
+    over(field);
+    field.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+    root.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' }));
+    field.remove();
+    compare.dispatchEvent(new FocusEvent('focusin', { bubbles: true, relatedTarget: null }));
+    over(compare);
+    vi.advanceTimersByTime(TOOLTIP_DELAY_MS);
+    expect(visible()).toBe(true);
+  });
+
   it('ignores touch, which has no hover', () => {
     const a = button('Alerts');
     a.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'touch' }));

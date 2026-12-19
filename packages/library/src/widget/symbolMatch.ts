@@ -1,9 +1,12 @@
+import { tickerOf } from '@tradecanvas/commons';
 import { escapeHtml } from './escapeHtml.js';
 
 /** A name that starts with what was typed, and one that holds it further in: below a ticker's own match. */
 const NAME_START_SCORE = 180;
 const NAME_HOLDS_SCORE = 150;
 const NAME_DEPTH_PENALTY_MAX = 50;
+/** A ticker's own match that starts with what was typed: the least it scores (`scoreMatch`). */
+const PREFIX_SCORE = 500;
 
 /** What was typed, as it is matched: in upper case for a ticker, without its marks for a name. */
 export interface SymbolQuery {
@@ -36,7 +39,7 @@ export function scoreSymbol(symbol: string, name: string, query: SymbolQuery): n
  */
 export function scoreMatch(symbol: string, query: string): number {
   if (symbol === query) return 1000;
-  if (symbol.startsWith(query)) return 500 + (50 - Math.min(50, symbol.length - query.length));
+  if (symbol.startsWith(query)) return PREFIX_SCORE + (50 - Math.min(50, symbol.length - query.length));
   if (symbol.includes(query)) return 200 + (50 - Math.min(50, symbol.length - query.length));
 
   let qi = 0;
@@ -101,4 +104,27 @@ function matchedLetters(upper: string, query: string): Set<number> {
     }
   }
   return qi < query.length ? new Set() : marked;
+}
+
+/** A row of the symbol search, as the exchange it is on is read. */
+interface ExchangeRow {
+  readonly symbol: string;
+  readonly info?: { readonly exchange?: string };
+}
+
+/**
+ * The rows with those on the chart's `exchange` whose ticker starts with what
+ * was typed first, the tightest of them first (ETHUSDT before ETHFIUSDT),
+ * then the rest in the order they had: "ETH" typed on a Binance chart lists
+ * ETHUSDT on Binance before the ETH perpetual elsewhere, so Enter keeps the
+ * chart on its exchange. The order is kept as it was with no exchange known
+ * or nothing typed.
+ */
+export function preferExchange<T extends ExchangeRow>(rows: readonly T[], query: SymbolQuery, exchange: string | undefined): T[] {
+  if (!exchange || !query.upper) return [...rows];
+  // By the ticker: "BINANCE:ETHUSDT" starts with ETH as ETHUSDT does.
+  const venue = exchange.toUpperCase();
+  const score = (row: T) => (row.info?.exchange?.toUpperCase() === venue ? scoreMatch(tickerOf(row.symbol).toUpperCase(), query.upper) : 0);
+  const here = rows.filter((row) => score(row) >= PREFIX_SCORE).sort((a, b) => score(b) - score(a));
+  return [...here, ...rows.filter((row) => score(row) < PREFIX_SCORE)];
 }

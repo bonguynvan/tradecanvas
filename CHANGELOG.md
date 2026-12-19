@@ -10,6 +10,12 @@
 
 ### Fixed
 
+- **The symbol search follows each key, and keeps the chart on its exchange** (`@tradecanvas/chart`): with a feed's search, your symbols that match are listed as you type, where the last list stayed until the feed answered, and a ring in the search box turns while it runs, an Enter that waits for it included. The symbols on the chart's exchange whose ticker starts with what was typed come first, so `eth` on a Binance chart lists ETHUSDT before an ETH perpetual elsewhere and Enter no longer moves the chart to another exchange.
+
+- **A slow switch of symbol keeps its loading state** (`@tradecanvas/chart`): a bar of the last symbol's stream that came while the next one loaded ended the loading veil, so its bars showed under the new symbol's name until the new ones came.
+
+- **No tooltip where a dialog left the pointer** (`@tradecanvas/chart`): once a dialog or menu closes, the control focus goes back to and the one under the pointer show no tooltip until the pointer moves on, where "Compare" stayed after the compare dialog and a symbol's name over the legend after a switch.
+
 - **Compares are named alike in the legend** (`@tradecanvas/chart`): a symbol on its own scale or pane is named by its ticker, as a percent compare is, where it read "Compare ETHUSDT", and its price has a percent compare's decimals and its tag's (1,423.44, where it read 1,423.4); a spread and a ratio say what they take from what ("BTCUSDT − ETHUSDT", "BTCUSDT / ETHUSDT"), and a correlation of returns is named as the compare dialog names it, where it read "Correlation Log". A name too long for its row ends in an ellipsis, where it pushed the row's buttons past its end on a phone.
 
 - **Tags on the left scale give its labels room** (`@tradecanvas/core`): the left scale's labels give way to its tags, as the price scale's do; a compare line's tag there covered the label under it. A compare added on a scale of its own (`compareSymbol` on the left scale) is tagged with its latest close as a compare line is, with the indicators' value tags off, where it had no tag.

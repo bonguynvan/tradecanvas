@@ -27,6 +27,17 @@ export class WidgetTooltip {
   private showTimer: ReturnType<typeof setTimeout> | null = null;
   private watchFrame = 0;
   private warmUntil = 0;
+  /** What had focus last in the widget: gone or hidden when a dialog or a menu that held it closed. */
+  private lastFocused: Element | null = null;
+  /** The pointer is over the widget: it came over a part of it and has not left. */
+  private pointerInside = false;
+  /**
+   * A dialog or a menu closed under the pointer, focus put back: what the pointer finds itself
+   * over now the dialog is gone (a symbol switched in the search leaves it over the legend) shows
+   * no tooltip until the pointer goes over something else. `undefined`: not yet known, the
+   * pointer has not moved since.
+   */
+  private quiet: { on: HTMLElement | null | undefined } | null = null;
   private readonly observer: MutationObserver;
 
   constructor(private readonly root: HTMLElement) {
@@ -37,6 +48,7 @@ export class WidgetTooltip {
 
     root.addEventListener('pointerover', this.onOver);
     root.addEventListener('pointerout', this.onOut);
+    root.addEventListener('pointerleave', this.onLeave);
     root.addEventListener('pointerdown', this.onPress, true);
     root.addEventListener('keydown', this.onPress, true);
     root.addEventListener('focusin', this.onFocus);
@@ -62,6 +74,7 @@ export class WidgetTooltip {
     this.observer.disconnect();
     this.root.removeEventListener('pointerover', this.onOver);
     this.root.removeEventListener('pointerout', this.onOut);
+    this.root.removeEventListener('pointerleave', this.onLeave);
     this.root.removeEventListener('pointerdown', this.onPress, true);
     this.root.removeEventListener('keydown', this.onPress, true);
     this.root.removeEventListener('focusin', this.onFocus);
@@ -72,11 +85,22 @@ export class WidgetTooltip {
 
   private readonly onOver = (e: PointerEvent): void => {
     if (e.pointerType === 'touch') return;
+    this.pointerInside = true;
     const target = this.tipTarget(e.target);
+    if (this.quiet) {
+      if (this.quiet.on === undefined) this.quiet.on = target;
+      if (this.quiet.on === target) return;
+      this.quiet = null;
+    }
     if (!target || target === this.pressed) return;
     if (target === this.target && this.source === 'pointer') return;
     lift(target);
     this.schedule(target, 'pointer', Date.now() < this.warmUntil || this.isVisible());
+  };
+
+  private readonly onLeave = (): void => {
+    this.pointerInside = false;
+    this.quiet = null;
   };
 
   private readonly onOut = (e: PointerEvent): void => {
@@ -90,6 +114,7 @@ export class WidgetTooltip {
   };
 
   private readonly onPress = (): void => {
+    this.quiet = null;
     const was = this.target;
     const lifted = this.source === 'pointer';
     this.warmUntil = 0;
@@ -104,6 +129,17 @@ export class WidgetTooltip {
   };
 
   private readonly onFocus = (e: FocusEvent): void => {
+    // What focus came from in the widget: the element it left, or, with none told (it was taken
+    // out of the page), what last had focus here.
+    const from = e.relatedTarget instanceof Element ? (this.root.contains(e.relatedTarget) ? e.relatedTarget : null) : this.lastFocused;
+    this.lastFocused = e.target instanceof Element ? e.target : null;
+    // Put back by code, from a dialog or a menu that closed: not keyed to by the user. A tab in
+    // from outside the page, or the window's own focus back, comes from what is still shown.
+    if (from instanceof HTMLElement && !isShown(from)) {
+      this.hide();
+      if (this.pointerInside) this.quiet = { on: undefined };
+      return;
+    }
     const target = this.tipTarget(e.target);
     // Keyboard focus only: a click focuses the control too, and that is no time for a tooltip.
     if (!target || !isFocusVisible(target) || target === this.pressed) return;
