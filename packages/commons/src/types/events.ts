@@ -511,8 +511,8 @@ export interface ChartEventMap {
   sessionPhaseChange: { phase: SessionPhaseInfo | null };
   /** The market's rules changed (`setMarket`); its zone backs `getExchangeTimeZone` when the symbol names none. */
   marketChange: { market: MarketConfig };
-  /** A compare line changed: added, taken off (each one `clearCompareSymbols` takes too), given new bars (`updateCompareData`), shown or hidden (`setCompareVisible`). */
-  compareChange: { id: string; change: 'add' | 'remove' | 'data' | 'visible' };
+  /** A compare line changed: added, taken off (each one `clearCompareSymbols` takes too), given new bars (`updateCompareData`), shown or hidden (`setCompareVisible`), drawn in another colour (`setCompareColor`). */
+  compareChange: { id: string; change: 'add' | 'remove' | 'data' | 'visible' | 'color' };
   /** The chart type changed (`setChartType`, the widget's menu); `getChartType()` reads it back. */
   chartTypeChange: { type: string; previous: string };
   /**

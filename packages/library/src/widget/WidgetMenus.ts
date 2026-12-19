@@ -175,6 +175,7 @@ export class WidgetMenus {
       inverted: this.host.chart.isInvertScale(),
       leftScale: s.leftPriceScale,
       // Compare lines at their prices, which the compare scale places: on a percent or indexed scale they are rebased on it.
+      // The chart's own: a host may have set it on the chart, past the settings.
       ...(this.comparesAtPrices() ? { compareScale: this.host.chart.getCompareScale() } : {}),
       labels: { values: s.indicatorValueLabels, aligned: s.alignAxisLabels, ...(features.barCountdown !== false ? { countdown: s.barCountdown } : {}) },
       lines: { highLow: s.highLowLines, lastPrice: this.host.chart.getStyleValue('lastPrice.visible') !== false },
@@ -249,7 +250,8 @@ export class WidgetMenus {
     }
     const compareScale = compareScaleOf(action);
     if (compareScale) {
-      this.host.chart.setCompareScale(compareScale);
+      // A setting: kept with the others, and shown in the Settings.
+      this.host.changeSettings({ compareScale });
       return;
     }
     switch (action) {

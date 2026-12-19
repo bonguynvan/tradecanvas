@@ -814,6 +814,11 @@ export interface ChartSettingsState {
   invertScale: boolean;
   /** A price scale on the left too (it carries overlays put on it, else mirrors the price scale). */
   leftPriceScale: boolean;
+  /**
+   * Where compare lines at their own prices go (`chart.setCompareScale`):
+   * each by its prices (`'auto'`), all on the left scale, or all on the price scale.
+   */
+  compareScale: import('../model/comparePlacement.js').CompareScale;
   /** The crosshair follows the pointer (`'normal'`), snaps to the bars' prices (`'magnet'`) or is hidden. */
   crosshairMode: 'normal' | 'magnet' | 'hidden';
   /** What the pointer looks like over the chart: the cross, a dot, or the arrow with no lines. The viewer's own. */

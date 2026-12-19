@@ -2,10 +2,13 @@ import { widgetIndicatorLabel } from './indicatorInputWords.js';
 import { WidgetContextMenu, type ContextMenuEntry } from './WidgetContextMenu.js';
 import { type IndicatorLegendPane, type IndicatorLegendRow, type PaneAction } from './WidgetIndicatorLegend.js';
 import { indicatorPointAt, legendValues } from './legendValues.js';
-import { compareLegendRows } from './compareLegend.js';
+import { compareLegendRows, formatComparePrice, readsComparePrice } from './compareLegend.js';
 import { coarsePointer } from './formControls.js';
 import { pickHostItem, withHostItems } from './hostMenus.js';
 import { CHART_SPACING, type ChartDensity } from '@tradecanvas/commons';
+import { fill } from './i18n.js';
+import { COMPARE_COLORS, type WidgetCompares } from './WidgetCompares.js';
+import { compareWayOptions, isCompareWay } from './widgetCompare.js';
 import { SYMBOL_INDICATOR_IDS } from '@tradecanvas/core';
 import type { ChartWidget } from './ChartWidget.js';
 
@@ -114,7 +117,15 @@ export interface LegendHost {
   readonly root: ChartWidget['root'];
   readonly settingsState: ChartWidget['chartSettings']['settingsState'];
   readonly t: ChartWidget['t'];
+  /** A compare's symbol and way, to show it another way from its menu. */
+  compareOf: WidgetCompares['compareOf'];
+  changeCompareWay: WidgetCompares['changeCompareWay'];
+  setCompareColor: WidgetCompares['setCompareColor'];
 }
+
+/** A menu entry's id for showing a compare in `way`, and for drawing its line in `color`. */
+const WAY_ITEM = 'way:';
+const COLOR_ITEM = 'color:';
 
 /**
  * The legend over the chart: drawn once a frame when something it shows changed, the
@@ -195,12 +206,14 @@ export class WidgetLegendView {
       const values = offInterval || offChartType ? [] : legendValues(ind.descriptor, point, style?.colors ?? [], style?.plots, drawn?.palette);
       return {
         instanceId: ind.instanceId,
-        label: widgetIndicatorLabel(ind, this.host.t),
+        label: widgetIndicatorLabel(ind, this.host.t, this.host.chart.getSymbol?.() ?? ''),
         visible: ind.visible,
         offInterval,
         offChartType,
         values: values.map((v) => ({
-          text: this.host.indicatorValueText(v.value, pane === null && readsChartPrices(ind), locale),
+          text: readsComparePrice(ind)
+            ? formatComparePrice(v.value, locale)
+            : this.host.indicatorValueText(v.value, pane === null && readsChartPrices(ind), locale),
           color: v.color,
         })),
         pane: pane
@@ -225,6 +238,43 @@ export class WidgetLegendView {
     this.host.indicatorLegend.update(rows, { left: plot.x + inset, top: rowsTop, room: plot.width - 2 * inset }, paneControls);
   }
 
+  /** A compare line's menu, under its settings button: the ways to show it (the widget's own lines), and its colour. */
+  private openCompareMenu(menu: WidgetContextMenu, instanceId: string, color: string, anchor: HTMLElement): void {
+    const t = this.host.t;
+    const colours = COMPARE_COLORS.map((c, i) => ({
+      id: `${COLOR_ITEM}${c}`, label: fill(t('legend.colourN'), { n: String(i + 1) }), swatch: c, radio: true, checked: c === color,
+    }));
+    const showAs = this.showAsEntry(instanceId);
+    const entries: ContextMenuEntry[] = [...(showAs ? [showAs] : []), { id: 'colour', label: t('legend.colour'), submenu: colours }];
+    const box = anchor.getBoundingClientRect();
+    const root = this.host.root.getBoundingClientRect();
+    menu.open(entries, box.left - root.left, box.bottom - root.top + 2, (id) => {
+      this.pickCompareItem(instanceId, id);
+    }, anchor);
+  }
+
+  /** "Show as", the compare dialog's ways with the one it is in picked; null for anything the widget did not compare. */
+  private showAsEntry(instanceId: string): ContextMenuEntry | null {
+    const now = this.host.featureState.compare ? this.host.compareOf(instanceId) : null;
+    if (!now) return null;
+    const ways = compareWayOptions(this.host.t).map((w) => ({ id: `${WAY_ITEM}${w.id}`, label: w.label, radio: true, checked: w.id === now.way }));
+    return { id: 'showAs', label: this.host.t('legend.showAs'), submenu: ways };
+  }
+
+  /** A way or a colour picked from a compare's menu; false for any other entry. */
+  private pickCompareItem(instanceId: string, id: string): boolean {
+    if (id.startsWith(WAY_ITEM)) {
+      const way: string = id.slice(WAY_ITEM.length);
+      if (isCompareWay(way)) void this.host.changeCompareWay(instanceId, way);
+      return true;
+    }
+    if (id.startsWith(COLOR_ITEM)) {
+      this.host.setCompareColor(instanceId, id.slice(COLOR_ITEM.length));
+      return true;
+    }
+    return false;
+  }
+
   /** A pane's button on the chart. */
   runPaneAction(instanceId: string, action: PaneAction): void {
     if (action === 'up' || action === 'down') this.host.chart.movePane(instanceId, action === 'up' ? -1 : 1);
@@ -236,13 +286,20 @@ export class WidgetLegendView {
   /**
    * An indicator's "more" menu: into the pane above or below it (the price
    * pane at the top), a pane of its own, back to the price pane; then an
-   * alert on it, its settings and remove.
+   * alert on it, its settings and remove. One that compares another symbol
+   * also offers the other ways to show it. A compare line's settings button
+   * opens its own menu: the ways to show it, and its colour.
    */
   openLegendMenu(instanceId: string, anchor: HTMLElement): void {
     const menu = this.legendMenu;
     if (!menu) return;
     if (menu.isOpen()) {
       menu.close();
+      return;
+    }
+    const line = (this.host.chart.getCompareValues?.() ?? []).find((v) => v.id === instanceId);
+    if (line) {
+      this.openCompareMenu(menu, instanceId, line.color, anchor);
       return;
     }
     // The price pane, then each indicator pane top to bottom.
@@ -265,6 +322,8 @@ export class WidgetLegendView {
     if (this.host.featureState['indicatorLegend.remove']) row.push({ id: 'remove', label: this.host.t('legend.remove'), icon: 'trash', danger: true });
     if (entries.length > 0 && row.length > 0) entries.push('separator');
     entries.push(...row);
+    const showAs = this.showAsEntry(instanceId);
+    if (showAs) entries.unshift(showAs, ...(entries.length > 0 ? ['separator' as const] : []));
     const indicatorId = this.host.chart.getActiveIndicators().find((i) => i.instanceId === instanceId)?.id ?? '';
     const extra = this.host.options.indicatorMenuItems?.({ instanceId, indicatorId }) ?? [];
     const all = withHostItems(entries, extra);
@@ -273,6 +332,7 @@ export class WidgetLegendView {
     const root = this.host.root.getBoundingClientRect();
     menu.open(all, box.left - root.left, box.bottom - root.top + 2, (id) => {
       if (pickHostItem(id, extra)) return;
+      if (this.pickCompareItem(instanceId, id)) return;
       if (id === 'settings') this.host.openIndicatorSettings(instanceId);
       else if (id === 'alert') this.host.alerting.openForm({ on: { indicator: instanceId } });
       else if (id === 'remove') this.host.handleRemoveIndicator(instanceId);

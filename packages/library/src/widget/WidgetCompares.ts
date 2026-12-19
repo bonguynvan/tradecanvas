@@ -1,7 +1,7 @@
 import type { DataAdapter, IndicatorIntervalRead, OHLCBar, TimeFrame } from '@tradecanvas/commons';
 import { intervalReadKey, tickerOf, timeframeToMs } from '@tradecanvas/commons';
 import { timeframeLabel } from './widgetTimeframes.js';
-import { barsBefore, comparedEntries, compareWayOptions, isCompareWay, withOlderBars, type CompareWay, type PercentCompare } from './widgetCompare.js';
+import { barsBefore, comparedEntries, compareWayOptions, indicatorWay, isCompareWay, withOlderBars, type CompareWay, type PercentCompare } from './widgetCompare.js';
 import { withResampling } from '@tradecanvas/core';
 import { compareModeForScale } from '../model/compareMode.js';
 import { fill } from './i18n.js';
@@ -13,7 +13,7 @@ import type { ChartWidget } from './ChartWidget.js';
  * do, and the first is none of the indicators' first colours (the blue of a
  * first EMA, a drawing and an alert).
  */
-const COMPARE_COLORS = ['#b552c9', '#1398a8', '#d4622b', '#e25592', '#6f7a8c', '#3e9a4f'];
+export const COMPARE_COLORS: readonly string[] = ['#b552c9', '#1398a8', '#d4622b', '#e25592', '#6f7a8c', '#3e9a4f'];
 /** The most bars at another interval fetched for an indicator that reads them: a year of minutes is half a million. */
 const MOST_INTERVAL_BARS = 100_000;
 /** How often, at most, the live bar's lower bars are fetched again, ms: only while the chart's live bar moves. */
@@ -57,6 +57,9 @@ export class WidgetCompares {
 
   /** How the compare dialog adds a symbol: the way picked last. */
   private compareWay: CompareWay = 'percent';
+
+  /** The compares being shown another way, by id, while the bars for it come. */
+  private readonly changingWay = new Set<string>();
 
   /** Symbols whose bars are on the way to be compared in percent. */
   private readonly comparesLoading = new Set<string>();
@@ -131,23 +134,25 @@ export class WidgetCompares {
    * no bars at the chart's interval, nothing is added and a toast says why.
    */
   async addCompareSymbol(symbol: string, way: CompareWay = 'percent'): Promise<void> {
+    await this.addCompare(symbol, way);
+  }
+
+  /** `addCompareSymbol`, saying whether the compare was added; `fetched`: its bars, fetched already. */
+  private async addCompare(symbol: string, way: CompareWay, fetched?: OHLCBar[]): Promise<boolean> {
     if (!this.host.adapter) {
       this.host.say(this.host.t('toast.compareNeedsAdapter'), 'error');
-      return;
+      return false;
     }
-    if (way !== 'percent') {
-      await this.addCompareIndicator(this.host.adapter, symbol, way);
-      return;
-    }
+    if (way !== 'percent') return this.addCompareIndicator(this.host.adapter, symbol, way, fetched);
     // The chart takes no compare lines: none to list, nor a scale to hold for them.
-    if (this.host.chart.getFeatures()?.compareSymbols === false) return;
+    if (this.host.chart.getFeatures()?.compareSymbols === false) return false;
     // On the chart already, or its bars on the way (picked twice in a row).
-    if (this.compares.some((c) => c.symbol === symbol) || this.comparesLoading.has(symbol)) return;
+    if (this.compares.some((c) => c.symbol === symbol) || this.comparesLoading.has(symbol)) return false;
     const id = `cmp_${symbol}`;
     this.comparesLoading.add(symbol);
     try {
-      const bars = await this.fetchCompareBars(this.host.adapter, symbol);
-      if (!bars || this.compares.some((c) => c.symbol === symbol)) return;
+      const bars = fetched ?? await this.fetchCompareBars(this.host.adapter, symbol);
+      if (!bars || this.compares.some((c) => c.symbol === symbol)) return false;
       // They come at the interval on screen.
       const timeframe = this.host.state.timeframe;
       const color = COMPARE_COLORS[this.compares.length % COMPARE_COLORS.length];
@@ -169,9 +174,63 @@ export class WidgetCompares {
       this.host.refreshObjects();
       this.refreshCompareDialog();
       this.host.say(fill(this.host.t('toast.comparing'), { symbol: tickerOf(symbol) }));
+      return true;
     } finally {
       this.comparesLoading.delete(symbol);
     }
+  }
+
+  /**
+   * The way a compare (a line's id or an indicator's) is shown, and its
+   * symbol; null for a line the host drew or any other indicator.
+   */
+  compareOf(id: string): { symbol: string; way: CompareWay } | null {
+    const line = this.compares.find((c) => c.id === id);
+    if (line) return { symbol: line.symbol, way: 'percent' };
+    const ind = this.host.chart.getActiveIndicators().find((i) => i.instanceId === id);
+    const symbol: unknown = ind?.params?.symbol;
+    if (!ind || typeof symbol !== 'string' || !symbol) return null;
+    const ownPane = this.host.chart.getIndicatorPanes().some((p) => p.instanceIds.includes(id));
+    const way = indicatorWay(ind, ownPane);
+    return way ? { symbol, way } : null;
+  }
+
+  /**
+   * Show a compare in another way (from the legend's menu): added the new
+   * way first, so a symbol whose bars don't come stays as it was.
+   */
+  async changeCompareWay(id: string, way: CompareWay): Promise<void> {
+    const now = this.compareOf(id);
+    const adapter = this.host.adapter;
+    if (!now || now.way === way || !adapter || this.changingWay.has(id)) return;
+    // One change at a time: a second pick while the bars come would add the new way twice.
+    this.changingWay.add(id);
+    try {
+      const bars = await this.fetchCompareBars(adapter, now.symbol);
+      // Taken off, or shown another way, while they came: nothing to change any more.
+      const still = this.compareOf(id);
+      if (!bars || still?.symbol !== now.symbol || still.way !== now.way) return;
+      // Shown that way already (beside this one): this one gives way to it, not a second of it.
+      if (this.shownAs(now.symbol, way) || await this.addCompare(now.symbol, way, bars)) this.removeCompared(id);
+    } finally {
+      this.changingWay.delete(id);
+    }
+  }
+
+  /** Whether `symbol` is compared in `way` already, a line or an indicator. */
+  private shownAs(symbol: string, way: CompareWay): boolean {
+    const ids = [...this.compares.map((c) => c.id), ...this.host.chart.getActiveIndicators().map((i) => i.instanceId)];
+    return ids.some((other) => {
+      const shown = this.compareOf(other);
+      return shown?.symbol === symbol && shown.way === way;
+    });
+  }
+
+  /** Draw a compare line of the widget's in another colour. */
+  setCompareColor(id: string, color: string): void {
+    this.host.chart.setCompareColor(id, color);
+    this.compares = this.compares.map((c) => (c.id === id ? { ...c, color } : c));
+    this.host.scheduleLegend();
   }
 
   /**
@@ -181,16 +240,22 @@ export class WidgetCompares {
    * line that stays in the chart's saves. The bars go to the chart before
    * the indicator, so it finds them there and asks for none.
    */
-  private async addCompareIndicator(adapter: DataAdapter, symbol: string, way: Exclude<CompareWay, 'percent'>): Promise<void> {
-    const bars = await this.fetchCompareBars(adapter, symbol);
-    if (!bars) return;
+  private async addCompareIndicator(adapter: DataAdapter, symbol: string, way: Exclude<CompareWay, 'percent'>, fetched?: OHLCBar[]): Promise<boolean> {
+    const bars = fetched ?? await this.fetchCompareBars(adapter, symbol);
+    if (!bars) return false;
     this.host.chart.setSymbolSeries(symbol, bars);
+    return this.addIndicatorFor(symbol, way) !== null;
+  }
+
+  /** The indicator that shows `symbol` in `way`; null when the chart took none. */
+  private addIndicatorFor(symbol: string, way: Exclude<CompareWay, 'percent'>): string | null {
+    const chart = this.host.chart;
     // The pane way is an indicator of its own: a price-pane line can't open a pane.
-    if (way === 'scale') this.host.chart.addIndicator('compareSymbol', { symbol }, 'bottom', { scale: 'left' });
-    else if (way === 'pane') this.host.chart.addIndicator('compareSymbolPane', { symbol });
-    else if (way === 'correlation') this.host.chart.addIndicator('correlation', { symbol });
-    else if (way === 'correlationLog') this.host.chart.addIndicator('correlationlog', { symbol });
-    else this.host.chart.addIndicator('spread', { symbol, mode: way });
+    if (way === 'scale') return chart.addIndicator('compareSymbol', { symbol }, 'bottom', { scale: 'left' });
+    if (way === 'pane') return chart.addIndicator('compareSymbolPane', { symbol });
+    if (way === 'correlation') return chart.addIndicator('correlation', { symbol });
+    if (way === 'correlationLog') return chart.addIndicator('correlationlog', { symbol });
+    return chart.addIndicator('spread', { symbol, mode: way });
   }
 
   /**

@@ -406,6 +406,11 @@ export class WidgetSettings {
       toggleRow(this.t('settings.autoScale'), s.autoScale, (v) => this.patch({ autoScale: v })),
       toggleRow(this.t('settings.invertScale'), s.invertScale, (v) => this.patch({ invertScale: v })),
       toggleRow(this.t('settings.leftScale'), s.leftPriceScale, (v) => this.patch({ leftPriceScale: v })),
+      selectRow(this.t('settings.compareScale'), s.compareScale, [
+        { value: 'auto', label: this.t('settings.compareScale.auto') },
+        { value: 'left', label: this.t('settings.compareScale.left') },
+        { value: 'right', label: this.t('settings.compareScale.right') },
+      ], (v) => this.patch({ compareScale: v as ChartSettingsState['compareScale'] })),
       toggleRow(this.t('settings.indicatorValues'), s.indicatorValueLabels, (v) => this.patch({ indicatorValueLabels: v })),
       toggleRow(this.t('settings.alignAxisLabels'), s.alignAxisLabels, (v) => this.patch({ alignAxisLabels: v })),
       ...(this.available.barCountdown !== false

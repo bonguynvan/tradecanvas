@@ -239,6 +239,7 @@ The chart: `new Chart(host, options)`.
 | `removeCompareSymbol(id)` | Take a compare line off, by the id `addCompareSymbol` gave. |
 | `updateCompareData(id, data)` | Give a compare line new bars (by the id `addCompareSymbol` gave). |
 | `setCompareMode(mode)` | How compare lines are scaled: `'percent'` from the first bar on screen, or `'absolute'` prices. |
+| `setCompareColor(id, color)` | Draw a compare line (`addCompareSymbol`'s id) in another colour, its legend row's mark and its tag with it. |
 | `setCompareVisible(id, visible)` | Show or hide a compare line (`addCompareSymbol`'s id); a hidden one leaves the auto scale. |
 | `getCompareValues(barIndex?)` | Each compare line at bar `barIndex` (the last bar by default), for a legend: the other symbol's close at or before it, and its change in percent since its first bar on screen, which is what its line reads on a percent price scale (`setScaleMode('percentage')`). |
 | `setCompareScale(scale)` | Where compare lines at their own prices are read. |

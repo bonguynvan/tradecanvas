@@ -1060,6 +1060,8 @@ export class ChartWidget {
     // The indicator list mirrors the chart's indicators, whoever adds or removes them.
     this.chart.on('indicatorAdd', () => this.syncIndicatorsFromChart());
     this.chart.on('indicatorRemove', () => this.syncIndicatorsFromChart());
+    // A spread or a ratio is named by the chart's symbol too ("BTCUSDT / ETHUSDT").
+    this.chart.on('symbolChange', () => this.syncIndicatorsFromChart());
     // Another plugin in the place of one: its name may be another, and its settings' inputs were the old one's.
     this.chart.on('indicatorChange', ({ payload }) => {
       if (payload.change !== 'plugin') return;
@@ -3955,7 +3957,7 @@ export class ChartWidget {
   private syncIndicatorsFromChart(): void {
     const next = new Map<string, ActiveIndicatorInfo>();
     for (const a of this.chart.getActiveIndicators()) {
-      next.set(a.instanceId, { id: a.id, label: widgetIndicatorLabel(a, this.t) });
+      next.set(a.instanceId, { id: a.id, label: widgetIndicatorLabel(a, this.t, this.chart.getSymbol()) });
     }
     this.state = { ...this.state, activeIndicators: next };
     this.updateUI();
@@ -4442,6 +4444,9 @@ export class ChartWidget {
       get root() { return w.root; },
       get settingsState() { return w.chartSettings.settingsState; },
       get t() { return w.t; },
+      compareOf: (...args) => w.comparing.compareOf(...args),
+      changeCompareWay: (...args) => w.comparing.changeCompareWay(...args),
+      setCompareColor: (...args) => w.comparing.setCompareColor(...args),
     };
   }
 

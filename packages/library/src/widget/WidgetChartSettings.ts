@@ -347,6 +347,7 @@ export class WidgetChartSettings {
       indicatorValueLabels: chart.isIndicatorValueLabelsVisible?.(),
       alignAxisLabels: chart.isAxisLabelsAligned?.(),
       leftPriceScale: chart.isLeftPriceScaleVisible?.(),
+      compareScale: chart.getCompareScale?.(),
       volumeProfileVisible: chart.isVolumeProfileVisible?.(),
       marketProfileVisible: chart.isMarketProfileVisible?.(),
       marketProfileSplit: profile?.splitBySession,
@@ -487,6 +488,7 @@ export class WidgetChartSettings {
       this.host.chart.setLeftPriceScaleVisible(patch.leftPriceScale);
       this.host.placeDrawingButton();
     }
+    if (patch.compareScale !== undefined) this.host.chart.setCompareScale(patch.compareScale);
     if (patch.scaleMode !== undefined || patch.autoScale !== undefined) queueMicrotask(() => this.refreshScaleSwitches());
     // Another zone: the clock says so at once.
     if (patch.timezone !== undefined) queueMicrotask(() => this.host.statusBar?.tick());

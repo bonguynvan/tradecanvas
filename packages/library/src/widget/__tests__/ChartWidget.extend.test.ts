@@ -951,7 +951,8 @@ describe('ChartWidget comparing with another symbol', () => {
     const section = (title: string) => [...host.querySelectorAll<HTMLElement>('.tcw-tree-section')]
       .find((s) => s.querySelector('.tcw-tree-section-head span')?.textContent === title)!;
     const names = (title: string) => [...section(title).querySelectorAll('.tcw-tree-row')].map((r) => r.textContent);
-    expect(names('Indicators')).toEqual(['Compare BBB']);
+    // Named as a compare in percent is: by its ticker.
+    expect(names('Indicators')).toEqual(['BBB']);
     expect(names('Compare')).toEqual(['BBBPrice, on its own scale']);
     expect(section('Compare').textContent).not.toContain('No comparisons');
     section('Compare').querySelector<HTMLButtonElement>('[aria-label="Remove comparison"]')!.click();

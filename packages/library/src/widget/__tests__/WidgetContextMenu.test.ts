@@ -30,6 +30,14 @@ afterEach(() => {
 });
 
 describe('WidgetContextMenu', () => {
+  it('marks an entry with its colour, as a style and never as markup', () => {
+    menu.open([{ id: 'a', label: 'Colour 1', swatch: '#1398a8', radio: true, checked: true }, { id: 'b', label: 'Colour 2', swatch: '"><img src=x>' }], 0, 0, () => {});
+    const marks = [...host.querySelectorAll<HTMLElement>('.tcw-context-swatch')];
+    expect(marks.map((m) => m.style.backgroundColor)).toEqual(['rgb(19, 152, 168)', '']);
+    expect(host.querySelector('img')).toBeNull();
+    expect(host.querySelector('[data-id="a"]')!.getAttribute('aria-checked')).toBe('true');
+  });
+
   it('lists the entries and focuses the first', () => {
     menu.open(ENTRIES, 10, 20, () => {});
     expect(menu.isOpen()).toBe(true);

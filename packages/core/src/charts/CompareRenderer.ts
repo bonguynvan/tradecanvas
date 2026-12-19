@@ -139,6 +139,12 @@ export class CompareRenderer {
     if (sym) sym.visible = visible;
   }
 
+  /** Draw `id`'s line in another colour; an id it doesn't have is passed over. */
+  setSymbolColor(id: string, color: string): void {
+    const sym = this.symbols.get(id);
+    if (sym) this.symbols.set(id, { ...sym, color });
+  }
+
   getSymbols(): CompareSymbol[] {
     return Array.from(this.symbols.values());
   }

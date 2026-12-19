@@ -438,7 +438,7 @@ export class WidgetDockArea {
     // the full name in the tooltip.
     const indicators = this.host.chart.getActiveIndicators().map((i) => ({
       instanceId: i.instanceId,
-      name: widgetIndicatorLabel(i, this.host.t),
+      name: widgetIndicatorLabel(i, this.host.t, this.host.chart.getSymbol?.() ?? ''),
       title: i.descriptor.name,
       visible: i.visible,
     }));

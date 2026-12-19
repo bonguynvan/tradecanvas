@@ -353,6 +353,39 @@ const SCENES = {
     return s;
   },
 
+  /**
+   * A compare line's settings open from its legend row, the colours beside them, over a ratio
+   * named by what it takes from what ("BTCUSDT / SOLUSDT") and a symbol on its own scale named
+   * by its ticker: the menu and its submenu clear of the legend and the chart's edges.
+   */
+  /**
+   * Each way a symbol is compared, named as the legend names it: a percent line and one on its
+   * own scale by the ticker, a ratio by what it takes from what, a correlation of returns by the
+   * dialog's name; on a phone the long names end in an ellipsis before the row's buttons.
+   */
+  async compareLabels() {
+    const s = await widget();
+    await s.widget.addCompareSymbol('ETHUSDT');
+    await s.widget.addCompareSymbol('SOLUSDT', 'ratio');
+    await s.widget.addCompareSymbol('XRPUSDT', 'scale');
+    await s.widget.addCompareSymbol('ADAUSDT', 'correlationLog');
+    return s;
+  },
+
+  async compareLegendMenu() {
+    const s = await widget();
+    await s.widget.addCompareSymbol('ETHUSDT');
+    await s.widget.addCompareSymbol('SOLUSDT', 'ratio');
+    await s.widget.addCompareSymbol('XRPUSDT', 'scale');
+    const frames = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    await frames();
+    host.querySelector('.tcw-ind-legend-row--compare [data-act="settings"]')?.click();
+    await frames();
+    host.querySelector('.tcw-context-item[data-id="colour"]')?.click();
+    await frames();
+    return s;
+  },
+
   /** Renko bricks, with indicators worked out on them and their values on the axis. */
   async renko() {
     const s = await widget();

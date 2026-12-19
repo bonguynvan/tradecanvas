@@ -21,7 +21,7 @@ The published types say more about each field.
 | `symbolInfoChange` | `{ info }` | What is known about the symbol on the chart changed (`setSymbolInfo`, or the stream's adapter). |
 | `sessionPhaseChange` | `{ phase }` | Where the market's day stands now (`setSessionPhase`): null when not said, or once another symbol shows. |
 | `marketChange` | `{ market }` | The market's rules changed (`setMarket`); its zone backs `getExchangeTimeZone` when the symbol names none. |
-| `compareChange` | `{ id, change }` | A compare line changed: added, taken off (each one `clearCompareSymbols` takes too), given new bars (`updateCompareData`), shown or hidden (`setCompareVisible`). |
+| `compareChange` | `{ id, change }` | A compare line changed: added, taken off (each one `clearCompareSymbols` takes too), given new bars (`updateCompareData`), shown or hidden (`setCompareVisible`), drawn in another colour (`setCompareColor`). |
 | `chartTypeChange` | `{ type, previous }` | The chart type changed (`setChartType`, the widget's menu); `getChartType()` reads it back. |
 | `rendererChange` | `{ renderer, reason? }` | What draws the chart now. `reason` says why: no WebGL 2 here (or only a slow software one, with 'auto'), the GPU context was lost or came back, or the charts on the page draw with as many WebGL contexts as they may (`setMaxWebGLCharts`; WebGL follows once one is let go). |
 | `symbolChange` | `{ symbol, previous }` | Another symbol shows: a stream's, or `previous` null for the first. |

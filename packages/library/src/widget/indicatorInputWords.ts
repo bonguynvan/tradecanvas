@@ -1,6 +1,7 @@
 import type { IndicatorDescriptor } from '@tradecanvas/commons';
 import { englishSwitchWords, indicatorChipLabel, type SwitchWords } from '../indicatorLabel.js';
 import { EN_MESSAGES, fill, type MessageKey, type Translator } from './i18n.js';
+import { compareIndicatorLabel } from './widgetCompare.js';
 
 /**
  * Words for an indicator's inputs in the widget's language: an input named
@@ -52,7 +53,10 @@ export function switchWordsIn(t: Translator): SwitchWords {
  * indicator's own label for it, else the widget's), so two read apart
  * ('VWAP', 'VWAP Week'). The CSV column keeps the chip label.
  */
-export function widgetIndicatorLabel(ind: NamedIndicator, t: Translator): string {
+export function widgetIndicatorLabel(ind: NamedIndicator, t: Translator, mainSymbol = ''): string {
+  // One that reads another symbol is named as the compare dialog added it: see compareIndicatorLabel.
+  const compare = compareIndicatorLabel(ind, t, mainSymbol);
+  if (compare !== null) return compare;
   const { defaultConfig, shortName, inputs } = ind.descriptor;
   const words = Object.entries(inputs ?? {}).flatMap(([name, spec]) => {
     const value = ind.params[name];
