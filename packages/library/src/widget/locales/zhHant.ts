@@ -178,6 +178,7 @@ export const ZH_HANT_MESSAGES: WidgetMessages = {
   'watchlist.deleteList': '刪除清單',
   'watchlist.confirmDelete': '刪除「{name}」？再次點擊確認',
   'watchlist.add': '新增代碼',
+  'watchlist.inList': '已在清單中',
   'watchlist.remove': '刪除 {symbol}',
   'watchlist.empty': '尚無代碼。點擊 + 新增。',
   'watchlist.listName': '清單名稱',
@@ -185,6 +186,9 @@ export const ZH_HANT_MESSAGES: WidgetMessages = {
   'watchlist.columnPrice': '最新',
   'watchlist.columnMove': '漲跌',
   'watchlist.columnChange': '漲跌幅',
+  'watchlist.sortChange': '按漲跌幅排序',
+  'watchlist.sortHighFirst': '從高到低',
+  'watchlist.sortLowFirst': '從低到高',
 
   // Symbol info
   'symbolInfo.title': '商品資訊',

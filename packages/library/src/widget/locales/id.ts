@@ -178,6 +178,7 @@ export const ID_MESSAGES: WidgetMessages = {
   'watchlist.deleteList': 'Hapus daftar',
   'watchlist.confirmDelete': 'Hapus “{name}”? Klik lagi',
   'watchlist.add': 'Tambah simbol',
+  'watchlist.inList': 'Di daftar',
   'watchlist.remove': 'Hapus {symbol}',
   'watchlist.empty': 'Belum ada simbol. Tambahkan dengan +.',
   'watchlist.listName': 'Nama daftar',
@@ -185,6 +186,9 @@ export const ID_MESSAGES: WidgetMessages = {
   'watchlist.columnPrice': 'Terakhir',
   'watchlist.columnMove': 'Ubah',
   'watchlist.columnChange': 'Ubah%',
+  'watchlist.sortChange': 'Urutkan menurut perubahan',
+  'watchlist.sortHighFirst': 'Tertinggi dulu',
+  'watchlist.sortLowFirst': 'Terendah dulu',
 
   // Symbol info
   'symbolInfo.title': 'Info simbol',

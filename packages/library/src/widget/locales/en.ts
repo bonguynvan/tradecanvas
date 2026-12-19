@@ -182,6 +182,7 @@ export const EN_MESSAGES = {
   'watchlist.deleteList': 'Delete list',
   'watchlist.confirmDelete': 'Delete “{name}”? Click again',
   'watchlist.add': 'Add symbol',
+  'watchlist.inList': 'In the list',
   'watchlist.remove': 'Remove {symbol}',
   'watchlist.empty': 'No symbols yet. Add one with +.',
   'watchlist.listName': 'List name',
@@ -189,6 +190,9 @@ export const EN_MESSAGES = {
   'watchlist.columnPrice': 'Last',
   'watchlist.columnMove': 'Chg',
   'watchlist.columnChange': 'Chg%',
+  'watchlist.sortChange': 'Sort by change',
+  'watchlist.sortHighFirst': 'Highest first',
+  'watchlist.sortLowFirst': 'Lowest first',
 
   // Symbol info
   'symbolInfo.title': 'Symbol info',

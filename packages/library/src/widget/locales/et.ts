@@ -181,6 +181,7 @@ export const ET_MESSAGES: WidgetMessages = {
   'watchlist.deleteList': 'Kustuta nimekiri',
   'watchlist.confirmDelete': 'Kas kustutada „{name}“? Klõpsa uuesti',
   'watchlist.add': 'Lisa sümbol',
+  'watchlist.inList': 'Loendis',
   'watchlist.remove': 'Eemalda {symbol}',
   'watchlist.empty': 'Sümboleid veel pole. Lisa üks nupuga +.',
   'watchlist.listName': 'Nimekirja nimi',
@@ -188,6 +189,9 @@ export const ET_MESSAGES: WidgetMessages = {
   'watchlist.columnPrice': 'Viimane',
   'watchlist.columnMove': 'Muut.',
   'watchlist.columnChange': 'Muut.%',
+  'watchlist.sortChange': 'Sordi muutuse järgi',
+  'watchlist.sortHighFirst': 'Suurim enne',
+  'watchlist.sortLowFirst': 'Väikseim enne',
 
   // Symbol info
   'symbolInfo.title': 'Sümboli info',

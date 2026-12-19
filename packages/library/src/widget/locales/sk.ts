@@ -178,6 +178,7 @@ export const SK_MESSAGES: WidgetMessages = {
   'watchlist.deleteList': 'Odstrániť zoznam',
   'watchlist.confirmDelete': 'Odstrániť „{name}“? Kliknite znova',
   'watchlist.add': 'Pridať symbol',
+  'watchlist.inList': 'V zozname',
   'watchlist.remove': 'Odobrať {symbol}',
   'watchlist.empty': 'Zatiaľ žiadne symboly. Pridajte ich pomocou +.',
   'watchlist.listName': 'Názov zoznamu',
@@ -185,6 +186,9 @@ export const SK_MESSAGES: WidgetMessages = {
   'watchlist.columnPrice': 'Posledná',
   'watchlist.columnMove': 'Zmena',
   'watchlist.columnChange': 'Zmena %',
+  'watchlist.sortChange': 'Zoradiť podľa zmeny',
+  'watchlist.sortHighFirst': 'Najvyššie prvé',
+  'watchlist.sortLowFirst': 'Najnižšie prvé',
 
   // Symbol info
   'symbolInfo.title': 'Informácie o symbole',

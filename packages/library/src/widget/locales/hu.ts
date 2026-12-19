@@ -178,6 +178,7 @@ export const HU_MESSAGES: WidgetMessages = {
   'watchlist.deleteList': 'Lista törlése',
   'watchlist.confirmDelete': '„{name}” törlése? Kattintson újra',
   'watchlist.add': 'Szimbólum hozzáadása',
+  'watchlist.inList': 'A listában',
   'watchlist.remove': '{symbol} eltávolítása',
   'watchlist.empty': 'Még nincsenek szimbólumok. Adjon hozzá egyet a + gombbal.',
   'watchlist.listName': 'Lista neve',
@@ -185,6 +186,9 @@ export const HU_MESSAGES: WidgetMessages = {
   'watchlist.columnPrice': 'Utolsó',
   'watchlist.columnMove': 'Vált.',
   'watchlist.columnChange': 'Vált.%',
+  'watchlist.sortChange': 'Rendezés változás szerint',
+  'watchlist.sortHighFirst': 'Legnagyobb elöl',
+  'watchlist.sortLowFirst': 'Legkisebb elöl',
 
   // Symbol info
   'symbolInfo.title': 'Szimbólum adatai',

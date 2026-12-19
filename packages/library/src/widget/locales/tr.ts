@@ -178,6 +178,7 @@ export const TR_MESSAGES: WidgetMessages = {
   'watchlist.deleteList': 'Listeyi sil',
   'watchlist.confirmDelete': '“{name}” silinsin mi? Tekrar tıklayın',
   'watchlist.add': 'Sembol ekle',
+  'watchlist.inList': 'Listede',
   'watchlist.remove': 'Kaldır: {symbol}',
   'watchlist.empty': 'Henüz sembol yok. + ile ekleyin.',
   'watchlist.listName': 'Liste adı',
@@ -185,6 +186,9 @@ export const TR_MESSAGES: WidgetMessages = {
   'watchlist.columnPrice': 'Son',
   'watchlist.columnMove': 'Değ.',
   'watchlist.columnChange': 'Değ.%',
+  'watchlist.sortChange': 'Değişime göre sırala',
+  'watchlist.sortHighFirst': 'Önce en yüksek',
+  'watchlist.sortLowFirst': 'Önce en düşük',
 
   // Symbol info
   'symbolInfo.title': 'Sembol bilgisi',

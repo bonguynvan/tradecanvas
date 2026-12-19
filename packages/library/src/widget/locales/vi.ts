@@ -181,6 +181,7 @@ export const VI_MESSAGES: WidgetMessages = {
   'watchlist.deleteList': 'Xoá danh sách',
   'watchlist.confirmDelete': 'Xoá “{name}”? Click lần nữa',
   'watchlist.add': 'Thêm mã',
+  'watchlist.inList': 'Có trong danh sách',
   'watchlist.remove': 'Bỏ {symbol}',
   'watchlist.empty': 'Chưa có mã. Thêm bằng nút +.',
   'watchlist.listName': 'Tên danh sách',
@@ -188,6 +189,9 @@ export const VI_MESSAGES: WidgetMessages = {
   'watchlist.columnPrice': 'Giá',
   'watchlist.columnMove': '+/-',
   'watchlist.columnChange': '%',
+  'watchlist.sortChange': 'Sắp xếp theo % thay đổi',
+  'watchlist.sortHighFirst': 'Cao nhất trước',
+  'watchlist.sortLowFirst': 'Thấp nhất trước',
 
   // Symbol info
   'symbolInfo.title': 'Thông tin mã',

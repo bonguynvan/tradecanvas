@@ -178,6 +178,7 @@ export const RO_MESSAGES: WidgetMessages = {
   'watchlist.deleteList': 'Ștergere listă',
   'watchlist.confirmDelete': 'Ștergeți „{name}”? Faceți clic din nou',
   'watchlist.add': 'Adăugare simbol',
+  'watchlist.inList': 'În listă',
   'watchlist.remove': 'Eliminare {symbol}',
   'watchlist.empty': 'Încă nu există simboluri. Adăugați unul cu +.',
   'watchlist.listName': 'Numele listei',
@@ -185,6 +186,9 @@ export const RO_MESSAGES: WidgetMessages = {
   'watchlist.columnPrice': 'Ultimul',
   'watchlist.columnMove': 'Var.',
   'watchlist.columnChange': 'Var.%',
+  'watchlist.sortChange': 'Sortează după variație',
+  'watchlist.sortHighFirst': 'Cea mai mare întâi',
+  'watchlist.sortLowFirst': 'Cea mai mică întâi',
 
   // Symbol info
   'symbolInfo.title': 'Informații simbol',

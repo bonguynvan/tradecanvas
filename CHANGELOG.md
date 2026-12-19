@@ -10,6 +10,12 @@
 
 ### Fixed
 
+- **The watchlist's names and figures hold still** (`@tradecanvas/chart`): a name with no room for its quote drops the quote whole ("DOGE", where it showed "DOGE/US…"). A price with no decimals of its own is written in the decimals its feed sends, the most seen and two at the least (60.21 and 50.00, where it showed 60.2100), and each figure's column stays as wide as the widest it has shown, so the columns no longer jump as prices tick. The Chg% column's name is a button that sorts the rows by their change: most first, least first, then the list's own order. While the rows are sorted they cannot be dragged or moved with Alt+arrow.
+
+- **The watchlist's + says what it does** (`@tradecanvas/chart`): it opens a dialog titled "Add symbol" that ticks the symbols already in the list, where it said "Symbol search" and ticked the chart's symbol.
+
+- **The symbol sheets on a phone, and logos on the dark look** (`@tradecanvas/chart`): on a phone the kinds' tabs of the symbol search and the compare dialog have a row of their own, where the exchanges' list covered the last ones. On the dark look a logo is round, on a light disc, where a logo drawn dark (XRP, NEAR, APT) faded into the row.
+
 - **A replay is no longer shown as live** (`@tradecanvas/chart`): the status bar says "Replay" with a square dot of its own while a replay runs, where it kept the green live dot, and goes back to the feed's state when it ends.
 
 - **A toolbar switch that is on looks on** (`@tradecanvas/chart`): an icon button of the toolbar that is on (a panel open, a host's `toggle` button set active) is filled as the sidebar's tool that is on, where it looked as one that is off.

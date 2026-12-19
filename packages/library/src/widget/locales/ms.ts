@@ -181,6 +181,7 @@ export const MS_MESSAGES: WidgetMessages = {
   'watchlist.deleteList': 'Padam senarai',
   'watchlist.confirmDelete': 'Padam “{name}”? Klik sekali lagi',
   'watchlist.add': 'Tambah simbol',
+  'watchlist.inList': 'Dalam senarai',
   'watchlist.remove': 'Alih keluar {symbol}',
   'watchlist.empty': 'Belum ada simbol. Tambah satu dengan +.',
   'watchlist.listName': 'Nama senarai',
@@ -188,6 +189,9 @@ export const MS_MESSAGES: WidgetMessages = {
   'watchlist.columnPrice': 'Terakhir',
   'watchlist.columnMove': 'Ubah',
   'watchlist.columnChange': 'Ubah%',
+  'watchlist.sortChange': 'Isih mengikut perubahan',
+  'watchlist.sortHighFirst': 'Tertinggi dahulu',
+  'watchlist.sortLowFirst': 'Terendah dahulu',
 
   // Symbol info
   'symbolInfo.title': 'Maklumat simbol',

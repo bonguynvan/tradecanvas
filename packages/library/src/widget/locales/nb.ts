@@ -181,6 +181,7 @@ export const NB_MESSAGES: WidgetMessages = {
   'watchlist.deleteList': 'Slett liste',
   'watchlist.confirmDelete': 'Slette «{name}»? Klikk igjen',
   'watchlist.add': 'Legg til symbol',
+  'watchlist.inList': 'På listen',
   'watchlist.remove': 'Fjern {symbol}',
   'watchlist.empty': 'Ingen symboler ennå. Legg til et med +.',
   'watchlist.listName': 'Listenavn',
@@ -188,6 +189,9 @@ export const NB_MESSAGES: WidgetMessages = {
   'watchlist.columnPrice': 'Siste',
   'watchlist.columnMove': 'Endr.',
   'watchlist.columnChange': 'Endr.%',
+  'watchlist.sortChange': 'Sorter etter endring',
+  'watchlist.sortHighFirst': 'Høyeste først',
+  'watchlist.sortLowFirst': 'Laveste først',
 
   // Symbol info
   'symbolInfo.title': 'Symbolinfo',

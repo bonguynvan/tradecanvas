@@ -194,6 +194,17 @@ describe('WidgetSymbolSearch as a dialog', () => {
   });
 });
 
+describe('WidgetSymbolSearch for adding to a list', () => {
+  it('takes its title and ticks the symbols the list holds, not the chart’s', () => {
+    search.open({ symbols: ['BTCUSDT', 'ETHUSDT', 'SOLUSDT'], current: 'BTCUSDT', title: 'Add symbol', marked: ['ETHUSDT', 'SOLUSDT'], markedLabel: 'In the list' });
+    expect(host.querySelector('.tcw-modal-header h3')?.textContent).toBe('Add symbol');
+    const ticked = rows().filter((r) => r.querySelector('.tcw-ss-check')).map((r) => r.dataset.symbol);
+    expect(ticked).toEqual(['ETHUSDT', 'SOLUSDT']);
+    expect(rows()[1].querySelector('.tcw-visually-hidden')?.textContent).toBe('In the list');
+    expect(host.querySelector('[aria-current="true"]')).toBeNull();
+  });
+});
+
 describe('WidgetSymbolSearch with a search function', () => {
   it('lists the given symbols until something is typed', () => {
     const fn = vi.fn(async () => results);

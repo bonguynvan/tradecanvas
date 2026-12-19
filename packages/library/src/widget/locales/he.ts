@@ -181,6 +181,7 @@ export const HE_MESSAGES: WidgetMessages = {
   'watchlist.deleteList': 'מחיקת רשימה',
   'watchlist.confirmDelete': 'למחוק את "{name}"? יש ללחוץ שוב',
   'watchlist.add': 'הוספת סימול',
+  'watchlist.inList': 'ברשימה',
   'watchlist.remove': 'הסרת {symbol}',
   'watchlist.empty': 'אין עדיין סימולים. אפשר להוסיף עם +.',
   'watchlist.listName': 'שם הרשימה',
@@ -188,6 +189,9 @@ export const HE_MESSAGES: WidgetMessages = {
   'watchlist.columnPrice': 'אחרון',
   'watchlist.columnMove': 'שינוי',
   'watchlist.columnChange': 'שינוי %',
+  'watchlist.sortChange': 'מיון לפי שינוי',
+  'watchlist.sortHighFirst': 'הגבוה ביותר ראשון',
+  'watchlist.sortLowFirst': 'הנמוך ביותר ראשון',
 
   // Symbol info
   'symbolInfo.title': 'פרטי הסימול',

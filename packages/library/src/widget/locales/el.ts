@@ -178,6 +178,7 @@ export const EL_MESSAGES: WidgetMessages = {
   'watchlist.deleteList': 'Διαγραφή λίστας',
   'watchlist.confirmDelete': 'Διαγραφή «{name}»; Κάντε ξανά κλικ',
   'watchlist.add': 'Προσθήκη συμβόλου',
+  'watchlist.inList': 'Στη λίστα',
   'watchlist.remove': 'Αφαίρεση {symbol}',
   'watchlist.empty': 'Δεν υπάρχουν ακόμη σύμβολα. Προσθέστε ένα με το +.',
   'watchlist.listName': 'Όνομα λίστας',
@@ -185,6 +186,9 @@ export const EL_MESSAGES: WidgetMessages = {
   'watchlist.columnPrice': 'Τελευταία',
   'watchlist.columnMove': 'Μεταβ.',
   'watchlist.columnChange': 'Μεταβ.%',
+  'watchlist.sortChange': 'Ταξινόμηση κατά μεταβολή',
+  'watchlist.sortHighFirst': 'Υψηλότερη πρώτα',
+  'watchlist.sortLowFirst': 'Χαμηλότερη πρώτα',
 
   // Symbol info
   'symbolInfo.title': 'Πληροφορίες συμβόλου',

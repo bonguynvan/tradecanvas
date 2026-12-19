@@ -886,9 +886,16 @@
 .tcw-ss-badge[data-kind='4'] { --tcw-ss-kind: var(--tcw-kind-4); }
 .tcw-ss-badge[data-kind='5'] { --tcw-ss-kind: var(--tcw-kind-5); }
 
+/* A logo is a coin: round, on a light disc on the dark look, where a logo drawn dark on nothing (XRP,
+   NEAR, APT) faded into the row. The light look shows it as it is. The watchlist's are drawn alike. */
 img.tcw-ss-badge {
-  background: transparent;
+  background: var(--tcw-text);
+  border-radius: 50%;
   object-fit: cover;
+}
+
+[data-tcw-theme='light'] img.tcw-ss-badge {
+  background: transparent;
 }
 
 /* The figures of a ticker, in the mono face, left to right in any widget, at the start of its column;
@@ -1219,7 +1226,15 @@ img.tcw-ss-badge {
     margin-inline: var(--tcw-space-4);
   }
 
+  /* The kinds have the row to themselves, the exchanges' list under them: side by side, the tabs
+     faded out by the list and read as cut off under it. */
+  .tcw-ss-filters {
+    flex-wrap: wrap;
+    row-gap: var(--tcw-space-3);
+  }
+
   .tcw-ss-kinds {
+    flex: 1 0 100%;
     flex-wrap: nowrap;
     overflow-x: auto;
     scrollbar-width: none;
@@ -1227,10 +1242,6 @@ img.tcw-ss-badge {
 
   .tcw-ss-kinds::-webkit-scrollbar {
     display: none;
-  }
-
-  .tcw-root .tcw-ss-exchange-filter {
-    max-width: 110px;
   }
 
   /* The ticker is the row's key: its column as wide as the widest ticker or exchange under it, up

@@ -178,6 +178,7 @@ export const PT_MESSAGES: WidgetMessages = {
   'watchlist.deleteList': 'Excluir lista',
   'watchlist.confirmDelete': 'Excluir “{name}”? Clique novamente',
   'watchlist.add': 'Adicionar ativo',
+  'watchlist.inList': 'Na lista',
   'watchlist.remove': 'Remover {symbol}',
   'watchlist.empty': 'Nenhum ativo ainda. Adicione um com +.',
   'watchlist.listName': 'Nome da lista',
@@ -185,6 +186,9 @@ export const PT_MESSAGES: WidgetMessages = {
   'watchlist.columnPrice': 'Último',
   'watchlist.columnMove': 'Var.',
   'watchlist.columnChange': 'Var.%',
+  'watchlist.sortChange': 'Ordenar por variação',
+  'watchlist.sortHighFirst': 'Maior primeiro',
+  'watchlist.sortLowFirst': 'Menor primeiro',
 
   // Symbol info
   'symbolInfo.title': 'Informações do ativo',

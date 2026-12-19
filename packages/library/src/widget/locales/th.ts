@@ -178,6 +178,7 @@ export const TH_MESSAGES: WidgetMessages = {
   'watchlist.deleteList': 'ลบรายการ',
   'watchlist.confirmDelete': 'ลบ “{name}” หรือไม่? คลิกอีกครั้ง',
   'watchlist.add': 'เพิ่มสัญลักษณ์',
+  'watchlist.inList': 'อยู่ในรายการ',
   'watchlist.remove': 'ลบ {symbol}',
   'watchlist.empty': 'ยังไม่มีสัญลักษณ์ เพิ่มได้ด้วยปุ่ม +',
   'watchlist.listName': 'ชื่อรายการ',
@@ -185,6 +186,9 @@ export const TH_MESSAGES: WidgetMessages = {
   'watchlist.columnPrice': 'ล่าสุด',
   'watchlist.columnMove': 'เปลี่ยน',
   'watchlist.columnChange': 'เปลี่ยน%',
+  'watchlist.sortChange': 'เรียงตามการเปลี่ยนแปลง',
+  'watchlist.sortHighFirst': 'สูงสุดก่อน',
+  'watchlist.sortLowFirst': 'ต่ำสุดก่อน',
 
   // Symbol info
   'symbolInfo.title': 'ข้อมูลสัญลักษณ์',

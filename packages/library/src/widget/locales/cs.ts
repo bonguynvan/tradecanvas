@@ -178,6 +178,7 @@ export const CS_MESSAGES: WidgetMessages = {
   'watchlist.deleteList': 'Smazat seznam',
   'watchlist.confirmDelete': 'Smazat „{name}“? Klikněte znovu',
   'watchlist.add': 'Přidat symbol',
+  'watchlist.inList': 'V seznamu',
   'watchlist.remove': 'Odebrat {symbol}',
   'watchlist.empty': 'Zatím žádné symboly. Přidejte je pomocí +.',
   'watchlist.listName': 'Název seznamu',
@@ -185,6 +186,9 @@ export const CS_MESSAGES: WidgetMessages = {
   'watchlist.columnPrice': 'Poslední',
   'watchlist.columnMove': 'Změna',
   'watchlist.columnChange': 'Změna %',
+  'watchlist.sortChange': 'Seřadit podle změny',
+  'watchlist.sortHighFirst': 'Nejvyšší první',
+  'watchlist.sortLowFirst': 'Nejnižší první',
 
   // Symbol info
   'symbolInfo.title': 'Informace o symbolu',

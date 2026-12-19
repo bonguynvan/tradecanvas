@@ -42,6 +42,9 @@ const loaded = (chart) => new Promise((resolve) => {
 });
 
 /** A widget whose feed stops once its bars are in, so nothing moves while it is looked at. */
+/** A coin's logo drawn dark on nothing (an X), as XRP's is. */
+const DARK_GLYPH_LOGO = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15" stroke="#23292f" stroke-width="2.4" stroke-linecap="round"/></svg>')}`;
+
 async function widget(options = {}) {
   const symbol = options.symbol ?? 'BTCUSDT';
   const w = new ChartWidget(host, { symbol, timeframe: '5m', theme, ui, locale, adapter: market(symbol), historyLimit: HISTORY, ...options });
@@ -741,6 +744,58 @@ const SCENES = {
     return s;
   },
 
+  /**
+   * The watchlist with quotes the host pushes, sorted by its change: long pairs in a narrow panel
+   * (a name drops its quote whole, never "DOGE/US…"), prices written in their feed's decimals, and
+   * columns that stay put when a price ticks shorter.
+   */
+  async watchlistQuotes() {
+    const symbols = ['DOGEUSDT', 'XRPUSDT', 'BTCUSDT', 'NEARUSDT', '1000SHIBUSDT', 'AAPL'];
+    const s = await widget({ symbols, watchlist: { quotes: false } });
+    s.widget.openPanel('watchlist');
+    const quotes = [
+      { symbol: 'DOGEUSDT', last: 0.1632, prevClose: 0.1601 },
+      { symbol: 'XRPUSDT', last: 2.1873, prevClose: 2.2401 },
+      { symbol: 'BTCUSDT', last: 104_250.5, prevClose: 103_100 },
+      { symbol: 'NEARUSDT', last: 60.21, prevClose: 61.9 },
+      { symbol: '1000SHIBUSDT', last: 0.01354, prevClose: 0.01321 },
+      { symbol: 'AAPL', last: 231.4, prevClose: 229.85 },
+    ];
+    s.widget.setQuotes(quotes);
+    document.querySelector('.tcw-watchlist-sort')?.click();
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const cellsOf = () => [...document.querySelectorAll('.tcw-watchlist-row .tcw-watchlist-price')].map((el) => el.getBoundingClientRect().left);
+    const before = cellsOf();
+    // A price that ticks shorter: the columns hold.
+    s.widget.setQuotes([{ symbol: 'BTCUSDT', last: 9.5, prevClose: 9.3 }]);
+    s.widget.setQuotes([{ symbol: 'BTCUSDT', last: 104_250.5, prevClose: 103_100 }]);
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const after = cellsOf();
+    const checks = () => {
+      const issues = [];
+      const rows = [...document.querySelectorAll('.tcw-watchlist-row')];
+      if (rows.length !== symbols.length) return [`${rows.length} rows of ${symbols.length}`];
+      for (const row of rows) {
+        const ticker = row.querySelector('.tcw-watchlist-ticker');
+        const base = row.querySelector('.tcw-watchlist-base');
+        const quote = row.querySelector('.tcw-watchlist-quote');
+        if (base && base.scrollWidth > base.clientWidth + 1) issues.push(`${row.dataset.symbol}: its base is cut`);
+        if (quote && ticker) {
+          const t = ticker.getBoundingClientRect();
+          const q = quote.getBoundingClientRect();
+          const onLine = q.top < t.bottom - 1;
+          if (onLine && (q.right > t.right + 0.5 || q.left < t.left - 0.5)) issues.push(`${row.dataset.symbol}: its quote is cut`);
+        }
+      }
+      const changes = rows.map((row) => parseFloat(row.querySelector('.tcw-watchlist-change').textContent.replace(/[^0-9.+-]/g, '')));
+      if (changes.some((c, i) => i > 0 && c > changes[i - 1])) issues.push(`not sorted by change: ${changes.join(' ')}`);
+      if (document.querySelector('.tcw-watchlist-sort')?.getAttribute('aria-pressed') !== 'true') issues.push('the sort button does not show it is on');
+      if (before.some((x, i) => Math.abs(x - after[i]) > 0.5)) issues.push('the price column moved when a price ticked shorter');
+      return issues;
+    };
+    return { ...s, checks };
+  },
+
   /** A position with no stop-loss or take-profit, and one with only a stop: SL and TP buttons on the entries' tags. */
   async positionAddStops() {
     const s = await widget({ trading: true });
@@ -1412,6 +1467,43 @@ const SCENES = {
     document.querySelector('.tcw-toolbar-symbol')?.click();
     await new Promise((resolve) => setTimeout(resolve, 400));
     return s;
+  },
+
+  /**
+   * The symbol search with many kinds of symbol and many exchanges: on a phone the kinds' tabs
+   * and the exchanges' list share a row, and no tab may sit under the list.
+   */
+  async symbolSearchKinds() {
+    const kinds = ['crypto', 'perp', 'stock', 'forex', 'index', 'futures', 'etf', 'bond'];
+    const venues = ['Binance', 'Hyperliquid', 'NASDAQ', 'OANDA', 'CME'];
+    const s = await widget({
+      symbols: kinds.flatMap((type, i) => venues.map((exchange, j) => ({
+        symbol: `${type.toUpperCase().slice(0, 3)}${i}${j}`, description: `${type} ${exchange}`, exchange, type,
+        // A logo drawn dark on nothing, as some coins' are: it faded into a dark row.
+        ...(j === 0 ? { logo: DARK_GLYPH_LOGO } : {}),
+      }))),
+    });
+    document.querySelector('.tcw-toolbar-symbol')?.click();
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    const checks = () => {
+      const exchanges = [...document.querySelectorAll('.tcw-ss-filters > *')].filter((el) => !el.classList.contains('tcw-ss-kinds') && el.getClientRects().length).pop();
+      const list = exchanges?.getBoundingClientRect();
+      const strip = document.querySelector('.tcw-ss-kinds')?.getBoundingClientRect();
+      if (!list || !strip) return ['no kinds or exchanges to check'];
+      const issues = [];
+      const ltr = getComputedStyle(document.querySelector('.tcw-ss')).direction !== 'rtl';
+      const overlap = ltr ? strip.right - list.left : list.right - strip.left;
+      const sameRow = strip.bottom > list.top && strip.top < list.bottom;
+      if (overlap > 0.5 && sameRow) issues.push(`the kinds' tabs run ${overlap.toFixed(1)} px under the exchanges' list`);
+      // On a phone the tabs scroll: beside the list, the fade at their end reads as cut off by it.
+      if (innerWidth <= 640 && sameRow) issues.push('on a phone the kinds share their row with the exchanges\' list');
+      const logo = document.querySelector('img.tcw-ss-badge');
+      if (theme === 'dark' && logo && getComputedStyle(logo).backgroundColor === 'rgba(0, 0, 0, 0)') {
+        issues.push('a logo drawn dark sits on the dark row with no disc under it');
+      }
+      return issues;
+    };
+    return { ...s, checks };
   },
 
   /**

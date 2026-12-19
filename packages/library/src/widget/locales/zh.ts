@@ -178,6 +178,7 @@ export const ZH_MESSAGES: WidgetMessages = {
   'watchlist.deleteList': '删除列表',
   'watchlist.confirmDelete': '删除“{name}”？再次点击确认',
   'watchlist.add': '添加代码',
+  'watchlist.inList': '已在列表中',
   'watchlist.remove': '删除 {symbol}',
   'watchlist.empty': '暂无代码。点击 + 添加。',
   'watchlist.listName': '列表名称',
@@ -185,6 +186,9 @@ export const ZH_MESSAGES: WidgetMessages = {
   'watchlist.columnPrice': '最新',
   'watchlist.columnMove': '涨跌',
   'watchlist.columnChange': '涨跌幅',
+  'watchlist.sortChange': '按涨跌幅排序',
+  'watchlist.sortHighFirst': '从高到低',
+  'watchlist.sortLowFirst': '从低到高',
 
   // Symbol info
   'symbolInfo.title': '品种信息',
