@@ -102,7 +102,7 @@ export type OrderTicketProblem =
   | 'wholeUnits';
 
 /**
- * A kind of order as an exchange names it (HOSE: LO, ATO, ATC, MP), and the kind the chart
+ * A kind of order as an exchange names it (HOSE: LO, ATO, ATC, MTL), and the kind the chart
  * knows it as: what the ticket asks for it (a price or none), and how it is drawn and traded
  * on paper.
  */

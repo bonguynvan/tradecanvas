@@ -955,7 +955,7 @@ const widget = new ChartWidget(document.getElementById('chart')!, {
   confirmOrders: true,
   feedQuietAfter: 30,
   ticketPlace: 'dock',
-  orderRules: { orderKinds: [{ code: 'LO', label: 'Limit', type: 'limit' }, { code: 'MP', type: 'market' }], timesInForce: ['day'], lot: 100 },
+  orderRules: { orderKinds: [{ code: 'LO', label: 'Limit', type: 'limit' }, { code: 'MTL', type: 'market' }], timesInForce: ['day'], lot: 100 },
   onReady: (chart) => chart.connectExecution(broker),
 });
 
