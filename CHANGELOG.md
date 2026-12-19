@@ -10,6 +10,8 @@
 
 ### Fixed
 
+- **Indicator legend buttons show under a mouse pointer even when `any-hover: none` is reported** (`@tradecanvas/chart`): hovering an indicator row in `ChartWidget` only revealed its hide, settings, more and remove buttons inside `@media (any-hover: hover)`, while a mouse click did not toggle tap-to-open, and `@media (hover: none)` enlarged those buttons to finger size (`32 px`) on fine-pointer desktops. `WidgetIndicatorLegend` now marks the row with `.tcw-ind-legend-row--hover` on `pointerenter` for `pointerType === 'mouse'` (keeping compact pointer sizing so the row height does not shift on hover) and clears it on `pointerleave` and when the legend stack collapses, leaving touch and pen pointers unchanged.
+
 - **A replay is no longer shown as live** (`@tradecanvas/chart`): the status bar says "Replay" with a square dot of its own while a replay runs, where it kept the green live dot, and goes back to the feed's state when it ends.
 
 - **A toolbar switch that is on looks on** (`@tradecanvas/chart`): an icon button of the toolbar that is on (a panel open, a host's `toggle` button set active) is filled as the sidebar's tool that is on, where it looked as one that is off.
