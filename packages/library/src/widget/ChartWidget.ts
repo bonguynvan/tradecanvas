@@ -648,7 +648,7 @@ export class ChartWidget {
     this.root.dir = dir;
     this.portal.dir = dir;
     container.appendChild(this.root);
-    this.tooltip = new WidgetTooltip(this.root);
+    this.tooltip = new WidgetTooltip(this.root, this.portal);
     this.portal.className = 'tcw-root tcw-portal';
     this.look = signal({ dark: isDark, theme: resolvedTheme });
     let built = false;

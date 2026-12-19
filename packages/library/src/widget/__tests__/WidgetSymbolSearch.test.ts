@@ -381,6 +381,14 @@ describe('WidgetSymbolSearch with a search function', () => {
     expect(picked).toEqual(['ETHUSDT']);
   });
 
+  it('keeps the symbols given that match when the feed finds none, and Enter takes the top one', async () => {
+    search.open({ symbols: ['BTCUSDT', 'SOLUSDT'], current: 'BTCUSDT', search: async () => [] });
+    type('sol');
+    key('Enter');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(picked).toEqual(['SOLUSDT']);
+  });
+
   it('keeps the symbols given that match when the search fails', async () => {
     search.open({ symbols: ['BTCUSDT', 'ETHUSDT'], current: 'BTCUSDT', search: async () => { throw new Error('down'); } });
     type('eth');
@@ -412,7 +420,7 @@ describe('WidgetSymbolSearch with a search function', () => {
   it('lists the symbols on the chart’s exchange that start with what was typed first', async () => {
     const found: SymbolInfo[] = [
       { symbol: 'ETH', exchange: 'Hyperliquid' },
-      { symbol: 'ETHU', exchange: 'Hyperliquid' },
+      { symbol: 'ETHU', exchange: 'Binance' },
       { symbol: 'ETHFIUSDT', exchange: 'Binance' },
       { symbol: 'ETHUSDT', exchange: 'Binance' },
       { symbol: 'WETHUSDT', exchange: 'Binance' },
@@ -420,7 +428,7 @@ describe('WidgetSymbolSearch with a search function', () => {
     search.open({ symbols: [{ symbol: 'BTCUSDT', exchange: 'Binance' }], current: 'BTCUSDT', search: async () => found });
     type('eth');
     await vi.advanceTimersByTimeAsync(SYMBOL_SEARCH_DEBOUNCE_MS);
-    expect(rowText()).toEqual(['ETHUSDT', 'ETHFIUSDT', 'ETH', 'ETHU', 'WETHUSDT']);
+    expect(rowText()).toEqual(['ETHUSDT', 'ETHU', 'ETHFIUSDT', 'ETH', 'WETHUSDT']);
     // Enter keeps the chart on its exchange.
     key('Enter');
     expect(picked).toEqual(['ETHUSDT']);

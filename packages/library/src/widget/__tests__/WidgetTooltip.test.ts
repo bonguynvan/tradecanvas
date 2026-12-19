@@ -166,6 +166,39 @@ describe('WidgetTooltip', () => {
     expect(tip().textContent).toBe('Indicators');
   });
 
+  it('knows focus put back from a dialog in the layer outside the widget', () => {
+    tooltip.destroy();
+    const layer = document.createElement('div');
+    document.body.appendChild(layer);
+    tooltip = new WidgetTooltip(root, layer);
+    const symbol = button('Ether / Tether · Binance');
+    const field = document.createElement('input');
+    layer.appendChild(field);
+    // A dialog in the layer had focus; it went, and focus came back to the button that opened it.
+    field.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+    field.remove();
+    symbol.dispatchEvent(new FocusEvent('focusin', { bubbles: true, relatedTarget: null }));
+    vi.advanceTimersByTime(TOOLTIP_DELAY_MS);
+    expect(visible()).toBe(false);
+    // The pointer was never over the widget: its first control shows its tooltip.
+    over(symbol);
+    vi.advanceTimersByTime(TOOLTIP_DELAY_MS);
+    expect(tip().textContent).toBe('Ether / Tether · Binance');
+    layer.remove();
+  });
+
+  it('names what a focused control says now when its title changes while the tooltip shows', async () => {
+    const before = button('Interval');
+    const symbol = button('BTCUSDT');
+    symbol.matches = ((q: string) => q === ':focus-visible') as typeof symbol.matches;
+    // Tabbed to from the control before it.
+    symbol.dispatchEvent(new FocusEvent('focusin', { bubbles: true, relatedTarget: before }));
+    expect(tip().textContent).toBe('BTCUSDT');
+    symbol.title = 'SOLUSDT';
+    await Promise.resolve();
+    expect(tip().textContent).toBe('SOLUSDT');
+  });
+
   it('shows tooltips as ever when focus comes back from outside the page', () => {
     const compare = button('Compare');
     const legend = button('BTCUSDT');

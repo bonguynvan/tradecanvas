@@ -24,14 +24,28 @@ describe('scoreSymbol', () => {
 describe('preferExchange', () => {
   const row = (symbol: string, exchange?: string) => ({ symbol, info: exchange ? { exchange } : undefined });
 
-  it('puts the chart exchange’s tickers that start with what was typed first, the tightest first', () => {
-    const rows = [row('ETH', 'Hyperliquid'), row('BINANCE:ETHFIUSDT', 'Binance'), row('ETHUSDT', 'Binance'), row('WETHUSDT', 'Binance')];
-    expect(preferExchange(rows, symbolQuery('eth'), 'Binance').map((r) => r.symbol)).toEqual(['ETHUSDT', 'BINANCE:ETHFIUSDT', 'ETH', 'WETHUSDT']);
+  const btc = { symbol: 'BTCUSDT', exchange: 'Binance' };
+  const symbols = (rows: readonly { symbol: string }[]) => rows.map((r) => r.symbol);
+
+  it('puts the chart exchange’s tickers quoted as the chart’s first, then the rest of its matches as they came', () => {
+    const rows = [row('ETH', 'Hyperliquid'), row('ETHU', 'Binance'), row('BINANCE:ETHFIUSDT', 'Binance'), row('ETHUSDT', 'Binance'), row('WETHUSDT', 'Binance')];
+    expect(symbols(preferExchange(rows, symbolQuery('eth'), btc))).toEqual(['ETHUSDT', 'ETHU', 'BINANCE:ETHFIUSDT', 'ETH', 'WETHUSDT']);
+  });
+
+  it('finds the chart’s own pair among short tickers that start alike', () => {
+    const rows = [row('BTCU', 'Binance'), row('BTCARS', 'Binance'), row('BTCBRL', 'Binance'), row('BTCEUR', 'Binance'), row('BTCUSDT', 'Binance')];
+    expect(symbols(preferExchange(rows, symbolQuery('btc'), { symbol: 'ETHUSDT', exchange: 'BINANCE' }))[0]).toBe('BTCUSDT');
+  });
+
+  it('reads the quote from the chart’s currency where it is told, and puts the ticker typed whole next', () => {
+    const rows = [row('ETHEUR', 'Kraken'), row('ETHUSD', 'Kraken'), row('ETH', 'Kraken')];
+    expect(symbols(preferExchange(rows, symbolQuery('eth'), { symbol: 'XBT/USD', exchange: 'Kraken', currency: 'USD' }))).toEqual(['ETHUSD', 'ETH', 'ETHEUR']);
   });
 
   it('keeps the order with no exchange known or nothing typed', () => {
     const rows = [row('ETH', 'Hyperliquid'), row('ETHUSDT', 'Binance')];
     expect(preferExchange(rows, symbolQuery('eth'), undefined)).toEqual(rows);
-    expect(preferExchange(rows, symbolQuery(''), 'Binance')).toEqual(rows);
+    expect(preferExchange(rows, symbolQuery('eth'), { symbol: 'BTCUSDT' })).toEqual(rows);
+    expect(preferExchange(rows, symbolQuery(''), btc)).toEqual(rows);
   });
 });

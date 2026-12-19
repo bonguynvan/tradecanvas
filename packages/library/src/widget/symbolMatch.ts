@@ -112,19 +112,47 @@ interface ExchangeRow {
   readonly info?: { readonly exchange?: string };
 }
 
+/** The chart's own symbol, as the search ranks by it: its ticker, its exchange, the currency it is quoted in. */
+export interface ChartSymbolRef {
+  readonly symbol: string;
+  readonly exchange?: string;
+  readonly currency?: string;
+}
+
+/** A quote this short is no quote: a ticker's last letter shared by chance (ETHU on a BTCUSDT chart). */
+const MIN_QUOTE_LENGTH = 2;
+
 /**
- * The rows with those on the chart's `exchange` whose ticker starts with what
- * was typed first, the tightest of them first (ETHUSDT before ETHFIUSDT),
- * then the rest in the order they had: "ETH" typed on a Binance chart lists
- * ETHUSDT on Binance before the ETH perpetual elsewhere, so Enter keeps the
- * chart on its exchange. The order is kept as it was with no exchange known
- * or nothing typed.
+ * The rows on the chart's exchange whose ticker starts with what was typed
+ * first, then the rest in the order they had. Among those first: the ones
+ * quoted as the chart's symbol is (ETHUSDT on a BTCUSDT chart, by its
+ * `currency` or, with none told, the end of its ticker), then the one that is
+ * what was typed, then the others in the order they had. "ETH" typed on a
+ * Binance BTCUSDT chart lists ETHUSDT before ETHU, ETHFIUSDT and an ETH
+ * perpetual elsewhere, so Enter keeps the chart on its exchange and its
+ * quote. The order is kept as it was with no exchange known or nothing typed.
  */
-export function preferExchange<T extends ExchangeRow>(rows: readonly T[], query: SymbolQuery, exchange: string | undefined): T[] {
-  if (!exchange || !query.upper) return [...rows];
+export function preferExchange<T extends ExchangeRow>(rows: readonly T[], query: SymbolQuery, chart: ChartSymbolRef | undefined): T[] {
+  if (!chart?.exchange || !query.upper) return [...rows];
+  const venue = chart.exchange.toUpperCase();
+  const chartTicker = tickerOf(chart.symbol).toUpperCase();
+  const currency = chart.currency?.toUpperCase();
   // By the ticker: "BINANCE:ETHUSDT" starts with ETH as ETHUSDT does.
-  const venue = exchange.toUpperCase();
-  const score = (row: T) => (row.info?.exchange?.toUpperCase() === venue ? scoreMatch(tickerOf(row.symbol).toUpperCase(), query.upper) : 0);
-  const here = rows.filter((row) => score(row) >= PREFIX_SCORE).sort((a, b) => score(b) - score(a));
-  return [...here, ...rows.filter((row) => score(row) < PREFIX_SCORE)];
+  const rest = (row: T): string | null => {
+    if (row.info?.exchange?.toUpperCase() !== venue) return null;
+    const ticker = tickerOf(row.symbol).toUpperCase();
+    return ticker.startsWith(query.upper) ? ticker.slice(query.upper.length) : null;
+  };
+  const quoted = (tail: string) =>
+    currency
+      ? tail === currency
+      : tail.length >= MIN_QUOTE_LENGTH && chartTicker.length > tail.length && chartTicker.endsWith(tail);
+  // The longest quote shared first (USDT over a stray SDT), then the ticker typed whole.
+  const rank = (tail: string) => (quoted(tail) ? 2 + tail.length : tail === '' ? 1 : 0);
+  const here = rows
+    .map((row, i) => ({ row, i, tail: rest(row) }))
+    .filter((r): r is { row: T; i: number; tail: string } => r.tail !== null)
+    .sort((a, b) => rank(b.tail) - rank(a.tail) || a.i - b.i)
+    .map((r) => r.row);
+  return [...here, ...rows.filter((row) => rest(row) === null)];
 }

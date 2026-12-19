@@ -8,7 +8,7 @@ import { markPart } from './widgetFeatures.js';
 import { cleanSymbolInfo, mergeSymbolInfo, readSymbolCatalog, readSymbolResults } from './symbolCatalog.js';
 import { createSymbolBadge } from './symbolBadge.js';
 import { createSymbolCell, venueName } from './symbolCell.js';
-import { foldMarks, preferExchange, scoreSymbol, symbolQuery } from './symbolMatch.js';
+import { foldMarks, preferExchange, scoreSymbol, symbolQuery, type ChartSymbolRef } from './symbolMatch.js';
 import { SymbolSearchFilters } from './symbolSearchFilters.js';
 
 export interface SymbolSearchCallbacks {
@@ -498,7 +498,7 @@ export class WidgetSymbolSearch {
       })
       .filter((r) => r.score > 0)
       .sort((a, b) => b.score - a.score);
-    const rows = preferExchange(matched, query, this.chartExchange());
+    const rows = preferExchange(matched, query, this.chartSymbol());
     if (searching && rows.length === 0 && !this.rowsGiven) return;
     if (this.rowsGiven && sameSymbols(rows, this.rows)) {
       // What was typed is matched best by the top row, not by the chart's symbol picked before.
@@ -511,10 +511,12 @@ export class WidgetSymbolSearch {
     this.afterResults(false);
   }
 
-  /** The exchange of the chart's symbol, where it is known. */
-  private chartExchange(): string | undefined {
+  /** The chart's symbol, with the exchange and the currency it is known by, for ranking the rows by. */
+  private chartSymbol(): ChartSymbolRef | undefined {
     const current = this.mode?.start.current;
-    return current ? this.infoOf(current)?.exchange : undefined;
+    if (!current) return undefined;
+    const info = this.infoOf(current);
+    return { symbol: current, exchange: info?.exchange, currency: info?.currency };
   }
 
   /**
@@ -578,9 +580,13 @@ export class WidgetSymbolSearch {
         score: 0,
         info: mergeSymbolInfo(this.infoOf(info.symbol), quoteOf(info)),
       }));
-      this.rows = preferExchange(rows, symbolQuery(query), this.chartExchange());
+      // A feed that finds nothing leaves the symbols given that match: they are on screen, and an
+      // Enter that waited for the search takes the top one.
+      if (rows.length > 0 || !this.rowsGiven) {
+        this.rows = preferExchange(rows, symbolQuery(query), this.chartSymbol());
+        this.rowsGiven = false;
+      }
       this.setStatus('idle');
-      this.rowsGiven = false;
     } catch {
       if (controller.signal.aborted) return;
       // The symbols given that match stay: the search failed, they did not.
