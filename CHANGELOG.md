@@ -10,6 +10,16 @@
 
 ### Fixed
 
+- **A replay is no longer shown as live** (`@tradecanvas/chart`): the status bar says "Replay" with a square dot of its own while a replay runs, where it kept the green live dot, and goes back to the feed's state when it ends.
+
+- **A toolbar switch that is on looks on** (`@tradecanvas/chart`): an icon button of the toolbar that is on (a panel open, a host's `toggle` button set active) is filled as the sidebar's tool that is on, where it looked as one that is off.
+
+- **The watchlist's lists menu closes on Escape and on any press outside it** (`@tradecanvas/chart`): it ignored Escape, and stayed open, drawn under the dialog, when the + beside it was pressed.
+
+- **The indicators' count moves no button** (`@tradecanvas/chart`): it sits on the corner of the Indicators button's icon, where it widened the button and moved every button after it as indicators were added.
+
+- **The symbol search knows a pair written with a mark** (`@tradecanvas/chart`): `ETH/USD` and `XBT-USD` are read as quoted in USD when the chart's exchange's symbols are put first.
+
 - **The symbol search follows each key, and keeps the chart on its exchange** (`@tradecanvas/chart`): with a feed's search, your symbols that match are listed as you type, where the last list stayed until the feed answered, and a ring in the search box turns while it runs, an Enter that waits for it included. The symbols on the chart's exchange whose ticker starts with what was typed come first, those quoted as the chart's symbol is before the rest, so `eth` on a Binance BTCUSDT chart lists ETHUSDT before ETHU and an ETH perpetual elsewhere, and Enter no longer moves the chart to another exchange or quote. A feed that finds nothing leaves your symbols that match.
 
 - **A slow switch of symbol keeps its loading state** (`@tradecanvas/chart`): a bar of the last symbol's stream that came while the next one loaded ended the loading veil, so its bars showed under the new symbol's name until the new ones came.

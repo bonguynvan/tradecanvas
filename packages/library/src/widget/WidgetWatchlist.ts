@@ -97,8 +97,28 @@ export class WidgetWatchlist {
   private active: string | null = null;
   private locale: string | undefined;
   private dragging: string | null = null;
-  private readonly onOutside = (e: MouseEvent) => {
-    if (!this.headerEl.contains(e.target as Node)) this.closeMenu();
+  /**
+   * A press anywhere but the menu and the button that opens it closes it: the list's + beside it
+   * too, or the dialog it opens is drawn over a menu left open.
+   */
+  private readonly onOutside = (e: Event) => {
+    const target = e.target as Node;
+    if (!this.menuEl.contains(target) && !this.nameBtn.contains(target)) this.closeMenu();
+  };
+  /**
+   * Escape closes the menu. With the keyboard in the watchlist (or nowhere) the key is the menu's:
+   * it goes no further, and the keyboard goes back to the menu's button. Elsewhere (a dialog opened
+   * by its keys, a field of the page) the key goes on to what it was meant for.
+   */
+  private readonly onMenuKey = (e: KeyboardEvent) => {
+    if (e.key !== 'Escape' || e.isComposing) return;
+    const focus = document.activeElement;
+    const ours = !focus || focus === document.body || this.el.contains(focus);
+    this.closeMenu();
+    if (!ours) return;
+    e.preventDefault();
+    e.stopPropagation();
+    this.nameBtn.focus({ preventScroll: true });
   };
 
   constructor(
@@ -483,13 +503,15 @@ export class WidgetWatchlist {
     this.renderMenu();
     this.menuEl.hidden = false;
     this.nameBtn.setAttribute('aria-expanded', 'true');
-    document.addEventListener('mousedown', this.onOutside);
+    document.addEventListener('pointerdown', this.onOutside, true);
+    document.addEventListener('keydown', this.onMenuKey, true);
   }
 
   private closeMenu(): void {
     this.menuEl.hidden = true;
     this.nameBtn.setAttribute('aria-expanded', 'false');
-    document.removeEventListener('mousedown', this.onOutside);
+    document.removeEventListener('pointerdown', this.onOutside, true);
+    document.removeEventListener('keydown', this.onMenuKey, true);
   }
 
   private renderMenu(): void {

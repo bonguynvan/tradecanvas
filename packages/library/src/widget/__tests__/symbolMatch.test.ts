@@ -42,6 +42,12 @@ describe('preferExchange', () => {
     expect(symbols(preferExchange(rows, symbolQuery('eth'), { symbol: 'XBT/USD', exchange: 'Kraken', currency: 'USD' }))).toEqual(['ETHUSD', 'ETH', 'ETHEUR']);
   });
 
+  it('reads the quote after the mark of a pair written with one', () => {
+    const rows = [row('ETH/EUR', 'Kraken'), row('ETH/USD', 'Kraken')];
+    expect(symbols(preferExchange(rows, symbolQuery('eth'), { symbol: 'XBT/USD', exchange: 'Kraken', currency: 'USD' }))[0]).toBe('ETH/USD');
+    expect(symbols(preferExchange(rows, symbolQuery('eth'), { symbol: 'XBT-USD', exchange: 'Kraken' }))[0]).toBe('ETH/USD');
+  });
+
   it('keeps the order with no exchange known or nothing typed', () => {
     const rows = [row('ETH', 'Hyperliquid'), row('ETHUSDT', 'Binance')];
     expect(preferExchange(rows, symbolQuery('eth'), undefined)).toEqual(rows);

@@ -801,12 +801,12 @@ export class WidgetToolbar {
     if (indTrigger) {
       // A compare is not one the indicators' menu and dialog list: the badge leaves it out as they do.
       const count = [...state.activeIndicators.values()].filter((ind) => !SYMBOL_INDICATOR_IDS.has(ind.id)).length;
-      let inner = `${createIcon('trendingUp', 14)} <span class="tcw-trigger-label">${esc(this.t('toolbar.indicators'))}</span>`;
+      // The count sits on the icon's corner, out of the button's width: adding an indicator moves
+      // none of the buttons after it.
+      const badge = count > 0 ? `<span class="tcw-badge-count">${count}</span>` : '';
+      const wide = count >= 10 ? ' data-wide' : '';
+      indTrigger.innerHTML = `<span class="tcw-trigger-icon"${wide}>${createIcon('trendingUp', 14)}${badge}</span> <span class="tcw-trigger-label">${esc(this.t('toolbar.indicators'))}</span>`;
       indTrigger.setAttribute('aria-label', this.t('toolbar.indicators'));
-      if (count > 0) {
-        inner += ` <span class="tcw-badge-count">${count}</span>`;
-      }
-      indTrigger.innerHTML = inner;
     }
 
     // Theme toggle icon

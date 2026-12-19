@@ -633,21 +633,63 @@
   color: var(--tcw-text);
 }
 
+/* A switch on the toolbar that is on (a panel open, fullscreen): drawn as the sidebar's tool
+   that is on, so it reads apart from the ones that are off. */
+.tcw-btn-icon.tcw-active,
+.tcw-btn-icon[aria-pressed='true'] {
+  color: var(--tcw-on-icon-fg);
+  background: var(--tcw-on-icon-bg);
+  box-shadow: var(--tcw-on-icon-ring);
+}
+
 .tcw-btn-icon svg {
   display: block;
   width: var(--tcw-icon);
   height: var(--tcw-icon);
 }
 
+.tcw-trigger-icon {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+
+/* The indicators' count on the icon's top corner: it takes no width, so the buttons after it stay
+   where they are as indicators come and go. Its end is held at the icon's (two figures grow over
+   the icon, not over the label), and the icon is cut away under it, so it reads on any background
+   the button has (at rest, hovered, open). */
 .tcw-badge-count {
-  font-size: var(--tcw-font-size-xs);
+  position: absolute;
+  top: -6px;
+  inset-inline-end: -4px;
+  font-size: var(--tcw-font-size-glyph);
+  line-height: 1;
   font-weight: var(--tcw-weight-strong);
   color: var(--tcw-accent);
-  background: var(--tcw-accent-soft);
-  padding: 1px var(--tcw-space-3);
-  border-radius: var(--tcw-tag-radius);
   font-family: var(--tcw-font-mono);
   font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.tcw-trigger-icon:has(.tcw-badge-count) svg {
+  -webkit-mask: radial-gradient(circle at 100% 0, transparent 7px, currentColor 7.5px);
+  mask: radial-gradient(circle at 100% 0, transparent 7px, currentColor 7.5px);
+}
+
+[dir='rtl'] .tcw-trigger-icon:has(.tcw-badge-count) svg {
+  -webkit-mask: radial-gradient(circle at 0 0, transparent 7px, currentColor 7.5px);
+  mask: radial-gradient(circle at 0 0, transparent 7px, currentColor 7.5px);
+}
+
+/* Ten or more: the cut is wider, as the figures are. */
+.tcw-trigger-icon[data-wide] svg {
+  -webkit-mask: radial-gradient(ellipse 11px 8px at 100% 0, transparent 99%, currentColor);
+  mask: radial-gradient(ellipse 11px 8px at 100% 0, transparent 99%, currentColor);
+}
+
+[dir='rtl'] .tcw-trigger-icon[data-wide] svg {
+  -webkit-mask: radial-gradient(ellipse 11px 8px at 0 0, transparent 99%, currentColor);
+  mask: radial-gradient(ellipse 11px 8px at 0 0, transparent 99%, currentColor);
 }
 
 /* === Dropdown === */
@@ -2350,6 +2392,13 @@
 .tcw-status-dot.tcw-delayed {
   background: transparent;
   box-shadow: inset 0 0 0 2px var(--tcw-text-dim);
+}
+
+/* A replay: the prices shown are the replay's, not the feed's. A square in the accent, no pulse,
+   told from the live dot by shape on a phone where its words are folded away. */
+.tcw-status-dot.tcw-replay {
+  background: var(--tcw-accent-fill);
+  border-radius: 1.5px;
 }
 
 .tcw-status-dot.tcw-error {
@@ -4787,11 +4836,7 @@
 .tcw-root[data-tcw-ui='graphite'] .tcw-alerts-header .tcw-alerts-new[aria-expanded='true']:hover { background: var(--tcw-border-strong); }
 /* A count beside a toolbar's button (the indicators on the chart) is a plain number, not a badge in the accent. */
 .tcw-root[data-tcw-ui='graphite'] .tcw-badge-count {
-  padding: 0;
-  background: none;
-  color: var(--tcw-text-muted);
-  font-size: var(--tcw-font-size-sm);
-  font-weight: var(--tcw-weight);
+  color: var(--tcw-text);
 }
 /* Its rows and its head are 28 px, its buttons 24 with 8 between, and the panel is as tall as its rows up to its old height. */
 /*
