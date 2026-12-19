@@ -95,6 +95,14 @@ describe('a compare shown another way while its bars come', () => {
     expect(renderer().getSymbols()).toHaveLength(0);
   });
 
+  it('gives way to the same symbol shown that way already, rather than adding a second', async () => {
+    await widget.addCompareSymbol('SOL');
+    await widget.addCompareSymbol('SOL', 'scale');
+    await comparing().changeCompareWay('cmp_SOL', 'scale');
+    expect(symbolIndicators().map((i) => i.id)).toEqual(['compareSymbol']);
+    expect(renderer().getSymbols()).toHaveLength(0);
+  });
+
   it('is not brought back when it was taken off meanwhile', async () => {
     await widget.addCompareSymbol('SOL');
     const change = comparing().changeCompareWay('cmp_SOL', 'pane');

@@ -4736,8 +4736,11 @@ export class Chart {
 
   /** Draw a compare line (`addCompareSymbol`'s id) in another colour, its legend row's mark and its tag with it. */
   setCompareColor(id: string, color: string): void {
+    if (!this.compareRenderer.getSymbols().some((s) => s.id === id)) return;
     this.compareRenderer.setSymbolColor(id, color);
     this.engine.requestRender();
+    // A legend of the host's (the widget's) marks the line in its colour.
+    this.eventBus.emit('compareChange', { id, change: 'color' });
   }
 
   /** Show or hide a compare line (`addCompareSymbol`'s id); a hidden one leaves the auto scale. */

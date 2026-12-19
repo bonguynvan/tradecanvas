@@ -210,10 +210,20 @@ export class WidgetCompares {
       // Taken off, or shown another way, while they came: nothing to change any more.
       const still = this.compareOf(id);
       if (!bars || still?.symbol !== now.symbol || still.way !== now.way) return;
-      if (await this.addCompare(now.symbol, way, bars)) this.removeCompared(id);
+      // Shown that way already (beside this one): this one gives way to it, not a second of it.
+      if (this.shownAs(now.symbol, way) || await this.addCompare(now.symbol, way, bars)) this.removeCompared(id);
     } finally {
       this.changingWay.delete(id);
     }
+  }
+
+  /** Whether `symbol` is compared in `way` already, a line or an indicator. */
+  private shownAs(symbol: string, way: CompareWay): boolean {
+    const ids = [...this.compares.map((c) => c.id), ...this.host.chart.getActiveIndicators().map((i) => i.instanceId)];
+    return ids.some((other) => {
+      const shown = this.compareOf(other);
+      return shown?.symbol === symbol && shown.way === way;
+    });
   }
 
   /** Draw a compare line of the widget's in another colour. */

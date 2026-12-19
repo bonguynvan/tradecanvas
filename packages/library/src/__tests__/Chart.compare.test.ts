@@ -272,7 +272,12 @@ describe('percent compares on a percent scale', () => {
   it('draws a compare line in another colour, and passes over an id it hasn’t got', () => {
     chart.addCompareSymbol('b', 'B', other, '#f00');
     chart.setCompareColor('b', '#0af');
+    const told: unknown[] = [];
+    chart.on('compareChange', (e) => told.push(e.payload));
     chart.setCompareColor('nope', '#000');
+    expect(told).toEqual([]);
+    chart.setCompareColor('b', '#0af');
+    expect(told).toEqual([{ id: 'b', change: 'color' }]);
     expect(chart.getCompareValues().map((v) => [v.id, v.color])).toEqual([['b', '#0af']]);
   });
 
