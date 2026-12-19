@@ -1009,7 +1009,7 @@ const SCENES = {
       symbol: 'VNM',
       trading: true,
       orderRules: {
-        orderKinds: [{ code: 'LO', type: 'limit' }, { code: 'ATO', type: 'market' }, { code: 'ATC', type: 'market' }, { code: 'MP', type: 'market' }],
+        orderKinds: [{ code: 'LO', type: 'limit' }, { code: 'ATO', type: 'market' }, { code: 'ATC', type: 'market' }, { code: 'MTL', type: 'market' }],
         timesInForce: ['day'],
         lot: 100,
       },
@@ -1025,7 +1025,7 @@ const SCENES = {
     const checks = () => {
       const names = (field) => [...host.querySelectorAll(`.tcw-order-ticket [data-ticket-field="${field}"] [role=radio]`)].map((radio) => radio.textContent);
       const problems = [];
-      if (names('type').join() !== 'LO,ATO,ATC,MP') problems.push(`the ticket offers ${names('type').join()}, not the broker's kinds`);
+      if (names('type').join() !== 'LO,ATO,ATC,MTL') problems.push(`the ticket offers ${names('type').join()}, not the broker's kinds`);
       if (names('timeInForce').length !== 1) problems.push(`the ticket offers ${names('timeInForce').length} times in force where the broker takes one`);
       if (host.querySelector('.tcw-order-ticket [data-ticket-field="quantity"]')?.value !== '100') problems.push('the quantity does not start at the broker\'s lot');
       return problems;

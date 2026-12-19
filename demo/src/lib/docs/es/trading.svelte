@@ -405,7 +405,7 @@ chart.setPositionGuard((action, positionId, send) => ask(action, positionId).the
       { code: 'LO', type: 'limit' },
       { code: 'ATO', type: 'market' },
       { code: 'ATC', type: 'market' },
-      { code: 'MP', type: 'market' },
+      { code: 'MTL', type: 'market' },
     ],
     timesInForce: ['day'],
     lot: 100,

@@ -338,7 +338,7 @@ export interface OrderPlaceIntent {
    */
   symbol?: string;
   /**
-   * The exchange's own name for the order (HOSE: `LO`, `ATO`, `ATC`, `MP`), where the broker's
+   * The exchange's own name for the order (HOSE: `LO`, `ATO`, `ATC`, `MTL`), where the broker's
    * rules give kinds of their own (`ChartWidget`'s `orderRules`). `type` is the kind the chart
    * knows it as; an adapter sends this one to the broker as it is.
    */

@@ -899,7 +899,7 @@ export interface DockPageHandle {
  * and how it is drawn; `code` goes with the order as `exchangeType`, for the broker.
  */
 export interface BrokerOrderKind {
-  /** The exchange's name for it: `LO`, `ATO`, `ATC`, `MP`, `MTL`… */
+  /** The exchange's name for it: `LO`, `ATO`, `ATC`, `MTL`, `MOK`… */
   code: string;
   /** What the ticket calls it. Unset: its code. */
   label?: string;
