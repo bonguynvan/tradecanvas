@@ -181,6 +181,7 @@ export const DA_MESSAGES: WidgetMessages = {
   'watchlist.deleteList': 'Slet liste',
   'watchlist.confirmDelete': 'Slet »{name}«? Klik igen',
   'watchlist.add': 'Tilføj symbol',
+  'watchlist.inList': 'På listen',
   'watchlist.remove': 'Fjern {symbol}',
   'watchlist.empty': 'Ingen symboler endnu. Tilføj et med +.',
   'watchlist.listName': 'Listenavn',
@@ -188,6 +189,9 @@ export const DA_MESSAGES: WidgetMessages = {
   'watchlist.columnPrice': 'Seneste',
   'watchlist.columnMove': 'Ændr.',
   'watchlist.columnChange': 'Ændr.%',
+  'watchlist.sortChange': 'Sortér efter ændring',
+  'watchlist.sortHighFirst': 'Højeste først',
+  'watchlist.sortLowFirst': 'Laveste først',
 
   // Symbol info
   'symbolInfo.title': 'Symbolinfo',

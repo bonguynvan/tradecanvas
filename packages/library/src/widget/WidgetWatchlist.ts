@@ -57,7 +57,15 @@ export interface WatchlistLabels {
   close?: string;
   /** The names over the columns; without them the list has no head row. */
   columns?: { symbol: string; price: string; move: string; change: string };
+  /** The name of the change column's sort button; with it, the column's name sorts the rows. */
+  sortChange?: string;
+  /** What the sort button says of rows sorted most first, and least first. */
+  sortHighFirst?: string;
+  sortLowFirst?: string;
 }
+
+/** How the rows are sorted by their change: most first, least first, or in the list's own order. */
+type ChangeSort = 'desc' | 'asc' | null;
 
 interface RowRef {
   row: HTMLDivElement;
@@ -97,6 +105,32 @@ export class WidgetWatchlist {
   private active: string | null = null;
   private locale: string | undefined;
   private dragging: string | null = null;
+  private sortBy: ChangeSort = null;
+  private sortButton: HTMLButtonElement | null = null;
+  private sortFrame = 0;
+  private sortTimer: ReturnType<typeof setTimeout> | 0 = 0;
+  /** When the rows last moved: a fast feed moves them no more often than `RESORT_GAP_MS`. */
+  private lastResort = Number.NEGATIVE_INFINITY;
+  /**
+   * Each row's name, watched for its width (the browser tells it once a frame, after layout): a quote
+   * that has no room goes from every row of its quote.
+   */
+  private readonly nameObserver: ResizeObserver | null =
+    typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => this.fitQuotes());
+  /** A press on the list held: the rows wait to move until it is let go, so the row pressed is the one picked. */
+  private pressHeld = false;
+  private readonly onPressEnd = () => {
+    if (!this.pressHeld) return;
+    this.pressHeld = false;
+    this.resortSoon();
+  };
+  /**
+   * The decimals each symbol's prices have come in, the most so far: a symbol with none of its own
+   * reads as its feed writes it (60.21, 0.613), and keeps them when a price ends in a 0.
+   */
+  private readonly seenDecimals = new Map<string, number>();
+  /** The widest each figure's column has been, in characters: a column grows as prices tick, never shrinks back and forth. */
+  private readonly widest = new Map<WatchlistCell, number>();
   /**
    * A press anywhere but the menu and the button that opens it closes it: the list's + beside it
    * too, or the dialog it opens is drawn over a menu left open.
@@ -178,6 +212,12 @@ export class WidgetWatchlist {
       ...(callbacks.onRemove ? ['var(--tcw-watchlist-remove)'] : []), 'var(--tcw-watchlist-gutter)',
     ];
     this.listEl.style.setProperty('--tcw-watchlist-columns', columns.join(' '));
+    this.listEl.addEventListener('pointerdown', () => {
+      this.pressHeld = true;
+    });
+    // Let go anywhere, even off the list.
+    document.addEventListener('pointerup', this.onPressEnd, true);
+    document.addEventListener('pointercancel', this.onPressEnd, true);
     this.el.appendChild(this.listEl);
     this.headEl = this.makeHead();
 
@@ -192,11 +232,98 @@ export class WidgetWatchlist {
   /** The lists, and which one shows. Rows are diffed so prices stay. */
   setLists(lists: WatchlistList[], activeId: string): void {
     this.lists = lists.map((l) => ({ ...l, symbols: [...l.symbols] }));
-    this.activeList = lists.some((l) => l.id === activeId) ? activeId : lists[0]?.id ?? '';
+    const activeList = lists.some((l) => l.id === activeId) ? activeId : lists[0]?.id ?? '';
+    // Another list's figures: its columns are as wide as its own.
+    const switched = activeList !== this.activeList;
+    if (switched) this.forgetWidths();
+    this.activeList = activeList;
     const shown = this.shownList();
     this.nameBtn.textContent = shown?.name ?? this.labels.title;
     this.renderRows(shown?.symbols ?? []);
+    // The rows both lists hold are not made again: their figures are measured again for these columns.
+    if (switched) this.redraw();
     if (!this.menuEl.hidden) this.renderMenu();
+  }
+
+  /** The rows in the order shown: the list's own, or by their change when sorted, those with none last. */
+  private shownOrder(): string[] {
+    const symbols = this.shownList()?.symbols ?? [];
+    if (!this.sortBy) return symbols;
+    const way = this.sortBy === 'desc' ? -1 : 1;
+    const known = symbols.filter((s) => this.changeOf(s) !== undefined);
+    // A stable sort: rows of the same change keep the list's order.
+    known.sort((a, b) => way * (this.changeOf(a)! - this.changeOf(b)!));
+    return [...known, ...symbols.filter((s) => this.changeOf(s) === undefined)];
+  }
+
+  /** A row's change from its reference price, in percent; undefined until it has both. */
+  private changeOf(symbol: string): number | undefined {
+    const e = this.entries.get(symbol);
+    if (e?.lastPrice === undefined || e.refPrice === undefined || e.refPrice === 0) return undefined;
+    const change = ((e.lastPrice - e.refPrice) / e.refPrice) * 100;
+    // A price that is not a number has no change to sort by: compared, it would leave the order to chance.
+    return Number.isFinite(change) ? change : undefined;
+  }
+
+  /** Most first, least first, then the list's order again. */
+  private cycleSort(): void {
+    this.sortBy = this.sortBy === null ? 'desc' : this.sortBy === 'desc' ? 'asc' : null;
+    this.markSort();
+    this.renderRows(this.shownList()?.symbols ?? []);
+  }
+
+  private markSort(): void {
+    const button = this.sortButton;
+    if (!button) return;
+    button.setAttribute('aria-pressed', String(this.sortBy !== null));
+    button.dataset.sort = this.sortBy ?? '';
+    // The column's name first, as it shows, then what pressing it does or how the rows are sorted.
+    const way = this.sortBy === 'desc' ? this.labels.sortHighFirst : this.sortBy === 'asc' ? this.labels.sortLowFirst : undefined;
+    const label = `${this.labels.columns?.change ?? ''}, ${way ?? this.labels.sortChange ?? ''}`;
+    button.setAttribute('aria-label', label);
+    button.title = label;
+    const icon = button.querySelector('.tcw-watchlist-sort-icon');
+    if (icon) icon.innerHTML = this.sortBy ? createIcon(this.sortBy === 'desc' ? 'arrowDown' : 'arrowUp', SORT_ICON_PX) : '';
+  }
+
+  /** Sorted, a tick may change the order: the rows move once a frame, however many prices come in it. */
+  private resortSoon(): void {
+    if (!this.sortBy || this.sortFrame || this.sortTimer || this.pressHeld) return;
+    const wait = this.lastResort + RESORT_GAP_MS - Date.now();
+    if (wait > 0) {
+      this.sortTimer = setTimeout(() => {
+        this.sortTimer = 0;
+        this.resortSoon();
+      }, wait);
+      return;
+    }
+    const resort = () => {
+      this.sortFrame = 0;
+      const order = this.shownOrder();
+      const now = this.listEl.querySelectorAll<HTMLElement>(':scope > .tcw-watchlist-row');
+      if (!order.some((sym, i) => now[i]?.dataset.symbol !== sym)) return;
+      this.lastResort = Date.now();
+      this.renderRows(this.shownList()?.symbols ?? []);
+    };
+    if (typeof requestAnimationFrame !== 'function') return resort();
+    this.sortFrame = requestAnimationFrame(resort);
+  }
+
+  /**
+   * A quote that has no room on a row (wrapped under its base) goes from every row of that quote:
+   * "NEAR" among "AVAX/USDT" and "BCH/USDT" read as a row unlike the rest. Read with all shown,
+   * then those of the quotes cut left to the eye only, still read out.
+   */
+  private fitQuotes(): void {
+    const quotes = [...this.listEl.querySelectorAll<HTMLElement>('.tcw-watchlist-quote')];
+    for (const quote of quotes) quote.classList.remove('tcw-watchlist-quote-off');
+    const cut = new Set<string>();
+    for (const quote of quotes) {
+      const base = quote.previousElementSibling;
+      if (base && quote.getBoundingClientRect().top > base.getBoundingClientRect().top + 1) cut.add(quote.textContent ?? '');
+    }
+    if (cut.size === 0) return;
+    for (const quote of quotes) quote.classList.toggle('tcw-watchlist-quote-off', cut.has(quote.textContent ?? ''));
   }
 
   /** Draw every row again (its sparkline at its size, once the list shows). */
@@ -226,16 +353,53 @@ export class WidgetWatchlist {
     const prev = this.entries.get(symbol) ?? { symbol };
     this.entries.set(symbol, { ...prev, ...patch, symbol });
     this.renderRow(symbol);
+    this.resortSoon();
   }
 
   destroy(): void {
     if (this.sparkFrame) cancelAnimationFrame(this.sparkFrame);
+    if (this.sortFrame) cancelAnimationFrame(this.sortFrame);
+    this.sortFrame = 0;
+    if (this.sortTimer) clearTimeout(this.sortTimer);
+    this.sortTimer = 0;
+    this.nameObserver?.disconnect();
+    document.removeEventListener('pointerup', this.onPressEnd, true);
+    document.removeEventListener('pointercancel', this.onPressEnd, true);
+    this.seenDecimals.clear();
     this.sparkFrame = 0;
     this.sparksDue.clear();
     this.closeMenu();
     this.el.remove();
     this.rowMap.clear();
     this.entries.clear();
+  }
+
+  /**
+   * The decimals a price of 1 or more is written with when its symbol has none of its own: as many
+   * as its prices have come in with, the most seen, 2 at the least (60.21 and 50.00, where the
+   * size's rule wrote 60.2100). Undefined for a price under 1, which keeps four figures, and for
+   * one that carries more than a price would (a value worked out, 0.1 + 0.2): read by its size.
+   */
+  private feedDecimals(symbol: string, price: number | undefined): number | undefined {
+    if (price === undefined || !Number.isFinite(price) || Math.abs(price) < 1) return undefined;
+    const now = decimalsOf(price);
+    if (now === null) return undefined;
+    const most = Math.max(this.seenDecimals.get(symbol) ?? FEED_MIN_DECIMALS, now);
+    this.seenDecimals.set(symbol, most);
+    return most;
+  }
+
+  /** Hold a figure's column at least as wide as `text`, the widest it has been. */
+  private fit(cell: WatchlistCell, text: string): void {
+    const chars = [...text].length;
+    if (chars <= (this.widest.get(cell) ?? 0)) return;
+    this.widest.set(cell, chars);
+    this.listEl.style.setProperty(`--tcw-watchlist-min-${cell}`, `${chars}ch`);
+  }
+
+  private forgetWidths(): void {
+    for (const cell of this.widest.keys()) this.listEl.style.removeProperty(`--tcw-watchlist-min-${cell}`);
+    this.widest.clear();
   }
 
   private shownList(): WatchlistList | undefined {
@@ -245,15 +409,22 @@ export class WidgetWatchlist {
   // --- Rows ---
 
   private renderRows(symbols: string[]): void {
+    const focused = document.activeElement instanceof HTMLElement && this.listEl.contains(document.activeElement) ? document.activeElement : null;
     for (const sym of [...this.rowMap.keys()]) {
       if (!symbols.includes(sym)) {
-        this.rowMap.get(sym)!.row.remove();
+        const gone = this.rowMap.get(sym)!.row;
+        const name = gone.querySelector('.tcw-watchlist-symbol');
+        if (name) this.nameObserver?.unobserve(name);
+        gone.remove();
         this.rowMap.delete(sym);
+        this.seenDecimals.delete(sym);
       }
     }
     for (const sym of symbols) if (!this.rowMap.has(sym)) this.makeRow(sym);
     // In list order, under the head when there are rows to head; nodes already in place stay.
-    const rows = symbols.map((sym) => this.rowMap.get(sym)!.row);
+    const rows = (this.sortBy ? this.shownOrder() : symbols).map((sym) => this.rowMap.get(sym)!.row);
+    // Sorted, a row has no place of its own to be dragged to.
+    for (const row of rows) row.draggable = !!this.callbacks.onMove && !this.sortBy;
     // With a logo in the list, the rows without one keep its room, so the tickers line up.
     this.listEl.classList.toggle('tcw-watchlist-logos', rows.some((row) => row.querySelector('.tcw-watchlist-symbol-logo')));
     this.listEl.replaceChildren(...(this.headEl && rows.length ? [this.headEl] : []), ...rows);
@@ -264,6 +435,10 @@ export class WidgetWatchlist {
       this.listEl.appendChild(empty);
     }
     if (this.active) this.setActive(this.active);
+    // The rows as they now are: at most a few times a second, sorted, and on a list's change.
+    this.fitQuotes();
+    // Put back, a row or the sort button keeps the keyboard: taken out and put back, it had lost it.
+    if (focused?.isConnected && document.activeElement !== focused) focused.focus({ preventScroll: true });
   }
 
   /**
@@ -280,26 +455,46 @@ export class WidgetWatchlist {
     el.style.gridColumnStart = String(cells.indexOf(cell) + 2);
   }
 
+  /** The change column's name as a button: it sorts the rows by their change, most first, then least, then not. */
+  private makeSortButton(text: string): HTMLButtonElement {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'tcw-watchlist-column-change tcw-watchlist-sort';
+    const icon = document.createElement('span');
+    icon.className = 'tcw-watchlist-sort-icon';
+    icon.setAttribute('aria-hidden', 'true');
+    button.append(icon, text);
+    button.addEventListener('click', () => this.cycleSort());
+    this.place(button, 'change');
+    this.sortButton = button;
+    this.markSort();
+    return button;
+  }
+
   /** The names over the columns, when the labels give them: a row of the list's grid, read by eye only. */
   private makeHead(): HTMLDivElement | null {
     const names = this.labels.columns;
     if (!names) return null;
     const head = document.createElement('div');
     head.className = 'tcw-watchlist-columns';
-    // Each row reads its figures out itself; the head is for the eye.
-    head.setAttribute('aria-hidden', 'true');
+    // Each row reads its figures out itself; the names are for the eye, the sort button for all.
     const cell = (text: string, name: WatchlistCell) => {
       const el = document.createElement('span');
       el.className = `tcw-watchlist-column-${name}`;
       el.textContent = text;
+      el.setAttribute('aria-hidden', 'true');
       this.place(el, name);
       head.appendChild(el);
+      return el;
     };
     cell(names.symbol, 'symbol');
     if (this.options.sparkline) cell('', 'spark');
     cell(names.price, 'price');
     if (!this.options.sparkline) cell(names.move, 'move');
-    cell(names.change, 'change');
+    const change = cell(names.change, 'change');
+    if (this.labels.sortChange) change.replaceWith(this.makeSortButton(names.change));
+    // A row of the list as the symbols' rows are, holding the sort button: a list holds only its items.
+    head.setAttribute('role', 'listitem');
     if (this.callbacks.onRemove) cell('', 'remove');
     return head;
   }
@@ -314,7 +509,22 @@ export class WidgetWatchlist {
 
     const label = document.createElement('div');
     label.className = 'tcw-watchlist-symbol';
-    label.textContent = formatSymbol(symbol);
+    // The base, then its quote ("/USDT") in a span of its own: where the name has no room for both,
+    // the quote goes whole and the base stays, where "DOGE/US…" read as neither.
+    const [base, quote] = symbolParts(symbol);
+    const nameEl = document.createElement('span');
+    nameEl.className = 'tcw-watchlist-ticker';
+    const baseEl = document.createElement('span');
+    baseEl.className = 'tcw-watchlist-base';
+    baseEl.textContent = base;
+    nameEl.appendChild(baseEl);
+    if (quote) {
+      const quoteEl = document.createElement('span');
+      quoteEl.className = 'tcw-watchlist-quote';
+      quoteEl.textContent = quote;
+      nameEl.appendChild(quoteEl);
+    }
+    label.appendChild(nameEl);
     // The venue the name leaves out ('HYPERLIQUID:xyz:'), on hover.
     if (symbol.includes(':')) label.title = symbol;
     // A logo only where the symbol has one: a row of initials would only repeat the tickers.
@@ -324,6 +534,7 @@ export class WidgetWatchlist {
       label.classList.add('tcw-watchlist-symbol-logo');
     }
     this.place(label, 'symbol');
+    this.nameObserver?.observe(label);
     row.appendChild(label);
 
     let sparkCanvas: HTMLCanvasElement | null = null;
@@ -397,7 +608,8 @@ export class WidgetWatchlist {
   }
 
   private onRowKey(e: KeyboardEvent, symbol: string): void {
-    const order = this.shownList()?.symbols ?? [];
+    // The arrows go through the rows as they are shown; sorted, Alt with them moves nothing.
+    const order = this.shownOrder();
     const index = order.indexOf(symbol);
     // Keys handled here stay here (Delete would also remove a selected drawing).
     if (['Enter', ' ', 'Delete', 'Backspace', 'ArrowDown', 'ArrowUp'].includes(e.key)) e.stopPropagation();
@@ -414,6 +626,7 @@ export class WidgetWatchlist {
       const to = index + (e.key === 'ArrowDown' ? 1 : -1);
       if (to < 0 || to >= order.length) return;
       if (e.altKey) {
+        if (this.sortBy) return;
         this.callbacks.onMove?.(symbol, to);
         this.rowMap.get(symbol)?.row.focus();
       } else {
@@ -428,10 +641,12 @@ export class WidgetWatchlist {
     if (!ref || !entry) return;
 
     // The symbol's own decimals when it has them, as the chart's axis writes it: a stock in dong reads 49,550, not 49,550.00.
+    // Else as many as its prices have come in with.
     const own = this.options.infoOf?.(symbol)?.pricePrecision;
-    const decimals = own !== undefined && Number.isInteger(own) && own >= 0 ? Math.min(own, MAX_PRICE_DECIMALS) : undefined;
+    const decimals = own !== undefined && Number.isInteger(own) && own >= 0 ? Math.min(own, MAX_PRICE_DECIMALS) : this.feedDecimals(symbol, entry.lastPrice);
     if (entry.lastPrice !== undefined) {
       ref.priceEl.textContent = formatPrice(entry.lastPrice, this.locale, decimals);
+      this.fit('price', ref.priceEl.textContent);
     }
 
     if (entry.lastPrice !== undefined && entry.refPrice !== undefined && entry.refPrice !== 0) {
@@ -444,8 +659,10 @@ export class WidgetWatchlist {
       if (ref.moveEl) {
         ref.moveEl.textContent = `${sign}${formatMove(Math.abs(diff), entry.lastPrice, this.locale, decimals)}`;
         ref.moveEl.className = `tcw-watchlist-move${tone}`;
+        this.fit('move', ref.moveEl.textContent);
       }
       ref.changeEl.textContent = `${sign}${pctText}%`;
+      this.fit('change', ref.changeEl.textContent);
       ref.changeEl.className = `tcw-watchlist-change${tone}`;
     } else {
       if (ref.moveEl) ref.moveEl.textContent = '';
@@ -609,28 +826,53 @@ export class WidgetWatchlist {
   }
 }
 
-function formatSymbol(symbol: string): string {
+/** A row's name as its base and its quote, the quote with its slash ("/USDT"), empty where it has none. */
+function symbolParts(symbol: string): [string, string] {
   // The ticker without its venue ('HYPERLIQUID:xyz:NVDA' is NVDA), which the row's tooltip keeps.
   // A symbol that ends in ':' has no ticker to show: it shows whole.
   const ticker = symbol.slice(symbol.lastIndexOf(':') + 1) || symbol;
   // A pair already written as one (a DEX pool's "WETH/USDC") stays as it is.
-  if (ticker.includes('/')) return ticker;
-  // Add a /  separator for typical crypto pair suffixes; leaves stock tickers
-  // (AAPL, NVDA) alone.
+  const slash = ticker.indexOf('/');
+  if (slash > 0) return [ticker.slice(0, slash), ticker.slice(slash)];
+  if (slash === 0) return [ticker, ''];
+  // A / before the typical crypto pair suffixes; stock tickers (AAPL, NVDA) stay alone.
   for (const quote of ['USDT', 'USD', 'BTC', 'ETH', 'EUR']) {
     if (ticker.length > quote.length && ticker.endsWith(quote)) {
-      return ticker.slice(0, -quote.length) + '/' + quote;
+      return [ticker.slice(0, -quote.length), '/' + quote];
     }
   }
-  return ticker;
+  return [ticker, ''];
 }
 
 /** Decimals of a row's change in percent. */
 const PERCENT_DECIMALS = 2;
+/** The least time between two moves of sorted rows: a fast feed churning the ranks moves them four times a second. */
+const RESORT_GAP_MS = 250;
+/** The sort button's arrow, in CSS px. */
+const SORT_ICON_PX = 10;
+
 /** Decimals of a price from 1,000 up that has none of its own. */
 const LARGE_PRICE_DECIMALS = 2;
 /** Decimals of a price from 1 to 1,000 that has none of its own, and of a move beside a price of nothing. */
 const PRICE_DECIMALS = 4;
+
+/** How far from a whole a price scaled by its decimals may be, and the float's error per unit of it. */
+const DECIMALS_TOLERANCE = 1e-6;
+const FLOAT_SLACK = 4 * Number.EPSILON;
+/** The fewest decimals a price of 1 or more is written with, read from its feed. */
+const FEED_MIN_DECIMALS = 2;
+/** The most decimals a price is read with from its feed; one with more is a value worked out, not a price. */
+const MAX_FEED_DECIMALS = 8;
+
+/** How many decimals `v` is written with (60.21 has 2), or null past `MAX_FEED_DECIMALS`. */
+function decimalsOf(v: number): number | null {
+  for (let d = 0; d <= MAX_FEED_DECIMALS; d++) {
+    const scaled = v * 10 ** d;
+    // Within a millionth of a whole, or of the float's own error where that is more (a price in the billions).
+    if (Math.abs(scaled - Math.round(scaled)) <= Math.max(DECIMALS_TOLERANCE, Math.abs(scaled) * FLOAT_SLACK)) return d;
+  }
+  return null;
+}
 
 /** A price at `decimals` (the symbol's own), or by its size without them: 2 from 1,000, 4 from 1, four figures under 1. */
 function formatPrice(v: number, locale: string | undefined, decimals?: number): string {

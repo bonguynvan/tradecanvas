@@ -211,10 +211,10 @@ describe('WidgetWatchlist', () => {
     own.setEntry('ETHUSDT', { lastPrice: 256.62, refPrice: 250 });
     own.setEntry('SOLUSDT', { lastPrice: 256.62, refPrice: 250 });
     const price = (i: number) => other.querySelectorAll('.tcw-watchlist-row')[i].querySelector('.tcw-watchlist-price')!.textContent;
-    // A stock in dong, an index at two decimals, and one with no decimals of its own (by its size, as before).
+    // A stock in dong, an index at two decimals, and one with no decimals of its own (in its feed's own, two at the least).
     expect(price(0)).toBe('49,550');
     expect(price(1)).toBe('256.62');
-    expect(price(2)).toBe('256.6200');
+    expect(price(2)).toBe('256.62');
     own.destroy();
     other.remove();
   });
@@ -275,7 +275,7 @@ describe('WidgetWatchlist rows, one line of figures', () => {
     expect(cell(eth, 'change')).toBe('+5.26%');
     expect(eth.querySelector('.tcw-watchlist-move')!.classList.contains('tcw-up')).toBe(true);
     wl.setEntry('SOLUSDT', { lastPrice: 90, refPrice: 100 });
-    expect(cell(rows()[2], 'move')).toBe('-10.0000');
+    expect(cell(rows()[2], 'move')).toBe('-10.00');
     expect(rows()[2].querySelector('.tcw-watchlist-change')!.classList.contains('tcw-down')).toBe(true);
   });
 
@@ -413,7 +413,7 @@ describe('WidgetWatchlist rows, one line of figures', () => {
         spark.setEntry('ETHUSDT', { lastPrice: 10 + tick, refPrice: 10, sparkline: [10, 10 + tick] });
       }
       // A tick writes the row's figures at once, and reads no size: that read lays the widget out again.
-      expect(other.querySelector('.tcw-watchlist-row[data-symbol="BTCUSDT"] .tcw-watchlist-price')!.textContent).toBe('149.0000');
+      expect(other.querySelector('.tcw-watchlist-row[data-symbol="BTCUSDT"] .tcw-watchlist-price')!.textContent).toBe('149.00');
       expect(sizeReads).toBe(0);
       expect(of('BTCUSDT').strokes).toBe(0);
       await frame();
@@ -504,15 +504,18 @@ describe('WidgetWatchlist rows, one line of figures', () => {
       }
     }
     wl.setLocale('en-US');
-    // The first tick of each size of price makes what the row needs.
-    for (const price of [64_000, 12.5, 0.004821]) wl.setEntry('BTCUSDT', { lastPrice: price * 1.01, refPrice: price });
+    // The first ticks make what the row needs: each size of price, in the decimals its feed writes.
+    const ticks = () => {
+      for (let tick = 0; tick < 50; tick++) {
+        for (const price of [64_000, 12.5, 0.004821]) wl.setEntry('BTCUSDT', { lastPrice: price * (1 + tick / 1000), refPrice: price });
+      }
+    };
+    ticks();
     Intl.NumberFormat = Counted as unknown as typeof Intl.NumberFormat;
     // `toLocaleString` makes one inside the engine, where no count sees it.
     const oneOff = vi.spyOn(Number.prototype, 'toLocaleString');
     try {
-      for (let tick = 0; tick < 50; tick++) {
-        for (const price of [64_000, 12.5, 0.004821]) wl.setEntry('BTCUSDT', { lastPrice: price * (1 + tick / 1000), refPrice: price });
-      }
+      ticks();
       expect(oneOff).not.toHaveBeenCalled();
     } finally {
       Intl.NumberFormat = RealFormat;
@@ -521,5 +524,167 @@ describe('WidgetWatchlist rows, one line of figures', () => {
     expect(made).toBe(0);
     const figures = [...rows()[0].querySelectorAll('.tcw-watchlist-price, .tcw-watchlist-move, .tcw-watchlist-change')].map((el) => el.textContent);
     expect(figures).toEqual(['0.005057', '+0.000236', '+4.90%']);
+  });
+});
+
+describe('WidgetWatchlist figures that hold still', () => {
+  const price = (i: number) => rows()[i].querySelector('.tcw-watchlist-price')!.textContent;
+
+  it('writes a price in the decimals its feed sends, the most seen, two at the least', () => {
+    wl.setLocale('en-US');
+    wl.setEntry('BTCUSDT', { lastPrice: 60.21, refPrice: 60 });
+    wl.setEntry('ETHUSDT', { lastPrice: 1.23456, refPrice: 1.2 });
+    expect(price(0)).toBe('60.21');
+    expect(price(1)).toBe('1.23456');
+    // A price that ends in a 0 keeps the decimals seen.
+    wl.setEntry('BTCUSDT', { lastPrice: 60.2 });
+    expect(price(0)).toBe('60.20');
+    wl.setEntry('BTCUSDT', { lastPrice: 61 });
+    expect(price(0)).toBe('61.00');
+  });
+
+  it('holds each figure’s column as wide as the widest it has shown', () => {
+    const list = host.querySelector<HTMLElement>('.tcw-watchlist-list')!;
+    wl.setEntry('BTCUSDT', { lastPrice: 64_123.5, refPrice: 64_000 });
+    const wide = list.style.getPropertyValue('--tcw-watchlist-min-price');
+    expect(wide).toBe(`${'64,123.50'.length}ch`);
+    wl.setEntry('BTCUSDT', { lastPrice: 9.5 });
+    expect(list.style.getPropertyValue('--tcw-watchlist-min-price')).toBe(wide);
+    // Another list's figures start afresh, measured from the rows it shows, those both lists hold too.
+    wl.setLists([...lists, { id: 'c', name: 'Two', symbols: ['BTCUSDT'] }], 'c');
+    expect(list.style.getPropertyValue('--tcw-watchlist-min-price')).toBe(`${'9.50'.length}ch`);
+    wl.setLists(lists, 'b');
+    expect(list.style.getPropertyValue('--tcw-watchlist-min-price')).toBe('');
+  });
+
+  it('writes a pair’s quote apart from its base, so a narrow row drops the quote whole', () => {
+    const name = rows()[0].querySelector('.tcw-watchlist-symbol')!;
+    expect(name.querySelector('.tcw-watchlist-base')!.textContent).toBe('BTC');
+    expect(name.querySelector('.tcw-watchlist-quote')!.textContent).toBe('/USDT');
+    expect(name.textContent).toBe('BTC/USDT');
+  });
+});
+
+describe('WidgetWatchlist sorted by change', () => {
+  let other: HTMLDivElement;
+  let sorted: WidgetWatchlist;
+  const columns = { symbol: 'Symbol', price: 'Last', move: 'Chg', change: 'Chg%' };
+  const shown = () => [...other.querySelectorAll<HTMLElement>('.tcw-watchlist-row')].map((r) => r.dataset.symbol);
+  const button = () => other.querySelector<HTMLButtonElement>('.tcw-watchlist-sort')!;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    other = document.createElement('div');
+    document.body.appendChild(other);
+    sorted = new WidgetWatchlist(other, calls, { ...LABELS, columns, sortChange: 'Sort by change', sortHighFirst: 'Highest first', sortLowFirst: 'Lowest first' });
+    sorted.setLists(lists, 'a');
+    sorted.setEntry('BTCUSDT', { lastPrice: 101, refPrice: 100 });
+    sorted.setEntry('ETHUSDT', { lastPrice: 95, refPrice: 100 });
+    sorted.setEntry('SOLUSDT', { lastPrice: 110, refPrice: 100 });
+  });
+
+  afterEach(() => {
+    sorted.destroy();
+    other.remove();
+    vi.useRealTimers();
+  });
+
+  it('sorts most first, then least first, then in the list’s own order, from the change column’s name', () => {
+    expect(button().textContent).toBe('Chg%');
+    // Named as it shows first, then what it does or how the rows are.
+    expect(button().getAttribute('aria-label')).toBe('Chg%, Sort by change');
+    expect(button().getAttribute('aria-pressed')).toBe('false');
+    expect(other.querySelector('.tcw-watchlist-columns')!.getAttribute('role')).toBe('listitem');
+    button().click();
+    expect(shown()).toEqual(['SOLUSDT', 'BTCUSDT', 'ETHUSDT']);
+    expect(button().getAttribute('aria-pressed')).toBe('true');
+    expect(button().getAttribute('aria-label')).toBe('Chg%, Highest first');
+    button().click();
+    expect(shown()).toEqual(['ETHUSDT', 'BTCUSDT', 'SOLUSDT']);
+    expect(button().getAttribute('aria-label')).toBe('Chg%, Lowest first');
+    button().click();
+    expect(shown()).toEqual(['BTCUSDT', 'ETHUSDT', 'SOLUSDT']);
+    expect(button().getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('keeps the keyboard on the sort button and on a row as the rows move', () => {
+    button().focus();
+    button().click();
+    expect(document.activeElement).toBe(button());
+    const sol = other.querySelector<HTMLElement>('.tcw-watchlist-row[data-symbol="SOLUSDT"]')!;
+    sol.focus();
+    sorted.setEntry('SOLUSDT', { lastPrice: 50 });
+    vi.advanceTimersToNextFrame();
+    expect(shown()).toEqual(['BTCUSDT', 'ETHUSDT', 'SOLUSDT']);
+    expect(document.activeElement).toBe(sol);
+  });
+
+  it('holds the rows still while a press on the list is held, and moves them once it is let go', () => {
+    button().click();
+    other.querySelector('.tcw-watchlist-row')!.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+    sorted.setEntry('ETHUSDT', { lastPrice: 120 });
+    vi.advanceTimersToNextFrame();
+    expect(shown()).toEqual(['SOLUSDT', 'BTCUSDT', 'ETHUSDT']);
+    document.dispatchEvent(new MouseEvent('pointerup', { bubbles: true }));
+    vi.advanceTimersToNextFrame();
+    expect(shown()).toEqual(['ETHUSDT', 'SOLUSDT', 'BTCUSDT']);
+  });
+
+  it('sorts a row whose price is not a number last', () => {
+    button().click();
+    sorted.setEntry('BTCUSDT', { lastPrice: Number.NaN });
+    vi.advanceTimersToNextFrame();
+    expect(shown()).toEqual(['SOLUSDT', 'ETHUSDT', 'BTCUSDT']);
+  });
+
+  it('moves the rows no more often than four times a second, however fast the feed', () => {
+    button().click();
+    sorted.setEntry('ETHUSDT', { lastPrice: 120 });
+    vi.advanceTimersToNextFrame();
+    expect(shown()).toEqual(['ETHUSDT', 'SOLUSDT', 'BTCUSDT']);
+    sorted.setEntry('BTCUSDT', { lastPrice: 130 });
+    vi.advanceTimersToNextFrame();
+    expect(shown()).toEqual(['ETHUSDT', 'SOLUSDT', 'BTCUSDT']);
+    vi.advanceTimersByTime(250);
+    vi.advanceTimersToNextFrame();
+    expect(shown()).toEqual(['BTCUSDT', 'ETHUSDT', 'SOLUSDT']);
+  });
+
+  it('moves rows as their change does, once a frame', () => {
+    button().click();
+    sorted.setEntry('ETHUSDT', { lastPrice: 120 });
+    sorted.setEntry('BTCUSDT', { lastPrice: 80 });
+    expect(shown()).toEqual(['SOLUSDT', 'BTCUSDT', 'ETHUSDT']);
+    vi.advanceTimersToNextFrame();
+    expect(shown()).toEqual(['ETHUSDT', 'SOLUSDT', 'BTCUSDT']);
+  });
+
+  it('sorted, lets no row be dragged or moved with Alt, and the arrows go down the rows as shown', () => {
+    button().click();
+    const rowsShown = [...other.querySelectorAll<HTMLElement>('.tcw-watchlist-row')];
+    expect(rowsShown.every((r) => !r.draggable)).toBe(true);
+    key(rowsShown[0], 'ArrowDown', { altKey: true });
+    expect(calls.onMove).not.toHaveBeenCalled();
+    rowsShown[0].focus();
+    key(rowsShown[0], 'ArrowDown');
+    expect(document.activeElement).toBe(rowsShown[1]);
+    button().click();
+    button().click();
+    expect([...other.querySelectorAll<HTMLElement>('.tcw-watchlist-row')].every((r) => r.draggable)).toBe(true);
+  });
+});
+
+describe('WidgetWatchlist quotes with no room', () => {
+  it('drops a quote from every row of it when one row has no room for it, and shows them again once there is room', () => {
+    const quotes = () => [...host.querySelectorAll<HTMLElement>('.tcw-watchlist-quote')];
+    // SOL's quote wraps under its base: the row is too narrow for it.
+    const sol = quotes()[2];
+    const wrapped = vi.spyOn(sol, 'getBoundingClientRect').mockReturnValue({ top: 20 } as DOMRect);
+    wl.setLists([...lists, { id: 'c', name: 'Mixed', symbols: ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'ETHBTC'] }], 'c');
+    const off = (q: HTMLElement) => q.classList.contains('tcw-watchlist-quote-off');
+    expect(quotes().map((q) => `${q.textContent}:${off(q)}`)).toEqual(['/USDT:true', '/USDT:true', '/USDT:true', '/BTC:false']);
+    wrapped.mockReturnValue({ top: 0 } as DOMRect);
+    wl.setLists(lists, 'a');
+    expect(quotes().some(off)).toBe(false);
   });
 });

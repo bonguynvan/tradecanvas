@@ -178,6 +178,7 @@ export const JA_MESSAGES: WidgetMessages = {
   'watchlist.deleteList': 'リストを削除',
   'watchlist.confirmDelete': '「{name}」を削除しますか？もう一度クリック',
   'watchlist.add': 'シンボルを追加',
+  'watchlist.inList': 'リストにあり',
   'watchlist.remove': '{symbol} を削除',
   'watchlist.empty': 'シンボルはまだありません。+ で追加してください。',
   'watchlist.listName': 'リスト名',
@@ -185,6 +186,9 @@ export const JA_MESSAGES: WidgetMessages = {
   'watchlist.columnPrice': '現在値',
   'watchlist.columnMove': '増減',
   'watchlist.columnChange': '騰落率',
+  'watchlist.sortChange': '騰落率で並べ替え',
+  'watchlist.sortHighFirst': '高い順',
+  'watchlist.sortLowFirst': '低い順',
 
   // Symbol info
   'symbolInfo.title': 'シンボル情報',

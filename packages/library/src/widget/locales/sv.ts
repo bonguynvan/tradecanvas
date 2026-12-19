@@ -178,6 +178,7 @@ export const SV_MESSAGES: WidgetMessages = {
   'watchlist.deleteList': 'Ta bort lista',
   'watchlist.confirmDelete': 'Ta bort ”{name}”? Klicka igen',
   'watchlist.add': 'Lägg till symbol',
+  'watchlist.inList': 'I listan',
   'watchlist.remove': 'Ta bort {symbol}',
   'watchlist.empty': 'Inga symboler än. Lägg till en med +.',
   'watchlist.listName': 'Listans namn',
@@ -185,6 +186,9 @@ export const SV_MESSAGES: WidgetMessages = {
   'watchlist.columnPrice': 'Senast',
   'watchlist.columnMove': 'Förändr.',
   'watchlist.columnChange': 'Förändr.%',
+  'watchlist.sortChange': 'Sortera efter förändring',
+  'watchlist.sortHighFirst': 'Högst först',
+  'watchlist.sortLowFirst': 'Lägst först',
 
   // Symbol info
   'symbolInfo.title': 'Symbolinfo',

@@ -181,6 +181,7 @@ export const FA_MESSAGES: WidgetMessages = {
   'watchlist.deleteList': 'حذف فهرست',
   'watchlist.confirmDelete': '«{name}» حذف شود؟ دوباره کلیک کنید',
   'watchlist.add': 'افزودن نماد',
+  'watchlist.inList': 'در فهرست',
   'watchlist.remove': 'حذف {symbol}',
   'watchlist.empty': 'هنوز نمادی اضافه نشده است. با + یکی اضافه کنید.',
   'watchlist.listName': 'نام فهرست',
@@ -188,6 +189,9 @@ export const FA_MESSAGES: WidgetMessages = {
   'watchlist.columnPrice': 'آخرین',
   'watchlist.columnMove': 'تغییر',
   'watchlist.columnChange': 'تغییر ٪',
+  'watchlist.sortChange': 'مرتب‌سازی بر اساس تغییر',
+  'watchlist.sortHighFirst': 'بیشترین اول',
+  'watchlist.sortLowFirst': 'کمترین اول',
 
   // Symbol info
   'symbolInfo.title': 'اطلاعات نماد',

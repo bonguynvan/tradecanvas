@@ -181,6 +181,7 @@ export const AR_MESSAGES: WidgetMessages = {
   'watchlist.deleteList': 'حذف القائمة',
   'watchlist.confirmDelete': 'حذف «{name}»؟ انقر مرة أخرى',
   'watchlist.add': 'إضافة رمز',
+  'watchlist.inList': 'في القائمة',
   'watchlist.remove': 'إزالة {symbol}',
   'watchlist.empty': 'لا توجد رموز بعد. أضف رمزًا باستخدام +.',
   'watchlist.listName': 'اسم القائمة',
@@ -188,6 +189,9 @@ export const AR_MESSAGES: WidgetMessages = {
   'watchlist.columnPrice': 'الأخير',
   'watchlist.columnMove': 'التغير',
   'watchlist.columnChange': 'التغير %',
+  'watchlist.sortChange': 'الترتيب حسب التغير',
+  'watchlist.sortHighFirst': 'الأعلى أولاً',
+  'watchlist.sortLowFirst': 'الأدنى أولاً',
 
   // Symbol info
   'symbolInfo.title': 'معلومات الرمز',

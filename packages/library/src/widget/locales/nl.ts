@@ -178,6 +178,7 @@ export const NL_MESSAGES: WidgetMessages = {
   'watchlist.deleteList': 'Lijst verwijderen',
   'watchlist.confirmDelete': '“{name}” verwijderen? Klik nogmaals',
   'watchlist.add': 'Symbool toevoegen',
+  'watchlist.inList': 'In de lijst',
   'watchlist.remove': '{symbol} verwijderen',
   'watchlist.empty': 'Nog geen symbolen. Voeg er een toe met +.',
   'watchlist.listName': 'Naam van de lijst',
@@ -185,6 +186,9 @@ export const NL_MESSAGES: WidgetMessages = {
   'watchlist.columnPrice': 'Laatst',
   'watchlist.columnMove': 'Wijz.',
   'watchlist.columnChange': 'Wijz.%',
+  'watchlist.sortChange': 'Sorteren op verandering',
+  'watchlist.sortHighFirst': 'Hoogste eerst',
+  'watchlist.sortLowFirst': 'Laagste eerst',
 
   // Symbol info
   'symbolInfo.title': 'Symboolinfo',

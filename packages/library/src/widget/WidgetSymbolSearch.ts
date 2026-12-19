@@ -54,6 +54,14 @@ export interface SymbolSearchStart {
   onPick?: (symbol: string) => void;
   /** A line at the foot. */
   hint?: string;
+  /** The dialog's title, in place of "Symbol search" (a list's "Add symbol"). */
+  title?: string;
+  /**
+   * The symbols to tick, in place of the chart's (those a list holds, when adding to it), with
+   * what a screen reader hears of the tick (`markedLabel`). The chart's symbol still ranks the rows.
+   */
+  marked?: readonly string[];
+  markedLabel?: string;
 }
 
 /** Something compared with the chart's symbol, as the compare dialog lists it. */
@@ -390,7 +398,7 @@ export class WidgetSymbolSearch {
     header.className = 'tcw-modal-header';
     const title = document.createElement('h3');
     title.id = `tcw-ss-title-${this.uid}`;
-    title.textContent = this.t(mode.kind === 'compare' ? 'compare.title' : 'symbolSearch.title');
+    title.textContent = mode.kind === 'compare' ? this.t('compare.title') : mode.start.title ?? this.t('symbolSearch.title');
     const closeBtn = document.createElement('button');
     closeBtn.type = 'button';
     closeBtn.className = 'tcw-modal-close';
@@ -723,10 +731,11 @@ export class WidgetSymbolSearch {
     el.id = `tcw-ss-opt-${this.uid}-${index}`;
     el.dataset.symbol = row.symbol;
     el.setAttribute('role', 'option');
-    const isCurrent = this.mode?.kind === 'search' && row.symbol === this.mode.start.current;
+    const start = this.mode?.kind === 'search' ? this.mode.start : null;
+    const isCurrent = !!start && (start.marked ? start.marked.includes(row.symbol) : row.symbol === start.current);
     el.classList.toggle('tcw-current', isCurrent);
     el.classList.toggle('tcw-on-chart', onChart);
-    if (isCurrent) el.setAttribute('aria-current', 'true');
+    if (isCurrent && !start?.marked) el.setAttribute('aria-current', 'true');
 
     // Every row has the same cells, empty where nothing was said, so the columns line up.
     const kind = this.tag('tcw-ss-kind', row.info?.type?.trim() ?? '');
@@ -743,6 +752,7 @@ export class WidgetSymbolSearch {
     }
     // The check says it to the eye; a screen reader hears it.
     if (onChart) el.appendChild(this.tag('tcw-visually-hidden', this.t('compare.onChart')));
+    if (isCurrent && start?.marked && start.markedLabel) el.appendChild(this.tag('tcw-visually-hidden', start.markedLabel));
     el.addEventListener('click', () => this.pick(index));
     el.addEventListener('mousemove', () => {
       if (this.selectedIndex === index) return;

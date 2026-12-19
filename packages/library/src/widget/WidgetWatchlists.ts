@@ -117,9 +117,13 @@ export class WidgetWatchlists {
     const t = (key: Parameters<typeof this.host.t>[0]) => this.host.t(key);
     this.watchlist = new WidgetWatchlist(body, {
       onSelect: (sym) => { void this.host.setSymbol(sym); },
+      // A dialog of the list's own: its title says what a pick does, and its ticks are the list's symbols.
       onAdd: () => this.host.withSymbolSearch(() => true, (search) => search.open({
         symbols: this.host.symbolEntries(), current: this.host.state.symbol, currentInfo: this.host.chartSymbolInfo(),
         onPick: (sym) => store.add(sym), search: this.host.symbolSearchFn(),
+        title: this.host.t('watchlist.add'),
+        marked: store.getActive().symbols,
+        markedLabel: this.host.t('watchlist.inList'),
       })),
       onRemove: (sym) => store.removeSymbol(sym),
       onMove: (sym, index) => store.move(sym, index),
@@ -146,6 +150,9 @@ export class WidgetWatchlists {
         move: t('watchlist.columnMove'),
         change: t('watchlist.columnChange'),
       },
+      sortChange: t('watchlist.sortChange'),
+      sortHighFirst: t('watchlist.sortHighFirst'),
+      sortLowFirst: t('watchlist.sortLowFirst'),
     }, {
       sparkline: opts.sparkline === true,
       // The logos given with the symbols (`symbols` as SymbolInfo), as the symbol search shows them.

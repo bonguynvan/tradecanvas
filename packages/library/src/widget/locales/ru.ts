@@ -178,6 +178,7 @@ export const RU_MESSAGES: WidgetMessages = {
   'watchlist.deleteList': 'Удалить список',
   'watchlist.confirmDelete': 'Удалить «{name}»? Нажмите ещё раз',
   'watchlist.add': 'Добавить символ',
+  'watchlist.inList': 'В списке',
   'watchlist.remove': 'Удалить {symbol}',
   'watchlist.empty': 'Символов пока нет. Добавьте с помощью +.',
   'watchlist.listName': 'Название списка',
@@ -185,6 +186,9 @@ export const RU_MESSAGES: WidgetMessages = {
   'watchlist.columnPrice': 'Цена',
   'watchlist.columnMove': 'Изм.',
   'watchlist.columnChange': 'Изм.%',
+  'watchlist.sortChange': 'Сортировать по изменению',
+  'watchlist.sortHighFirst': 'Сначала наибольшие',
+  'watchlist.sortLowFirst': 'Сначала наименьшие',
 
   // Symbol info
   'symbolInfo.title': 'Информация о символе',

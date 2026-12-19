@@ -153,7 +153,7 @@ describe('ChartWidget watchlists', () => {
   it('takes quotes the host pushes, and refuses what isn’t one', () => {
     widget = new ChartWidget(host, { symbol: 'AAA', symbols: ['AAA', 'BBB'], watchlist: true });
     widget.setQuotes([{ symbol: 'BBB', last: 50, prevClose: 40 }, { symbol: 'BBB', last: Number.NaN } as Quote]);
-    expect(price('BBB')).toBe('50.0000');
+    expect(price('BBB')).toBe('50.00');
     expect(widget.getQuote('BBB')).toMatchObject({ last: 50, change: 10 });
     expect(widget.getQuote('ZZZ')).toBeNull();
   });

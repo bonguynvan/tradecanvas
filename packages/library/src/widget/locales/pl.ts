@@ -178,6 +178,7 @@ export const PL_MESSAGES: WidgetMessages = {
   'watchlist.deleteList': 'Usuń listę',
   'watchlist.confirmDelete': 'Usunąć „{name}”? Kliknij ponownie',
   'watchlist.add': 'Dodaj symbol',
+  'watchlist.inList': 'Na liście',
   'watchlist.remove': 'Usuń {symbol}',
   'watchlist.empty': 'Brak symboli. Dodaj je przyciskiem +.',
   'watchlist.listName': 'Nazwa listy',
@@ -185,6 +186,9 @@ export const PL_MESSAGES: WidgetMessages = {
   'watchlist.columnPrice': 'Ostatni',
   'watchlist.columnMove': 'Zm.',
   'watchlist.columnChange': 'Zm.%',
+  'watchlist.sortChange': 'Sortuj według zmiany',
+  'watchlist.sortHighFirst': 'Najwyższe najpierw',
+  'watchlist.sortLowFirst': 'Najniższe najpierw',
 
   // Symbol info
   'symbolInfo.title': 'Informacje o symbolu',

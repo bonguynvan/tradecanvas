@@ -2650,14 +2650,47 @@
 }
 
 .tcw-watchlist-symbol {
+  display: flex;
+  align-items: center;
   min-width: 0;
   overflow: hidden;
-  text-overflow: ellipsis;
   font-size: var(--tcw-font-size-sm);
   font-weight: var(--tcw-weight-strong);
   color: var(--tcw-text);
   letter-spacing: -0.005em;
   white-space: nowrap;
+}
+
+/* One line tall, its parts wrapping onto a second that does not show: a quote with no room for all
+   of it goes whole, and a base too long for the column ends in an ellipsis. */
+.tcw-watchlist-ticker {
+  display: flex;
+  flex-wrap: wrap;
+  min-width: 0;
+  height: 1.5em;
+  line-height: 1.5;
+  overflow: hidden;
+}
+
+.tcw-watchlist-base {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The quote reads under the base: the name a row is found by is the base. */
+.tcw-watchlist-quote {
+  font-weight: var(--tcw-weight);
+  color: var(--tcw-text-muted);
+}
+
+/* A quote with no room on some row goes from every row of it, still read out (set by the script). */
+.tcw-watchlist-quote.tcw-watchlist-quote-off {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 /* With a logo in the list, a row without one keeps its room: the tickers line up. */
@@ -2669,12 +2702,19 @@
    Inline whatever the page's own reset says of images (`img { display: block }` put it on a line of its own). */
 .tcw-watchlist-symbol .tcw-watchlist-logo {
   display: inline-block;
+  flex: none;
   width: 1.25em;
   height: 1.25em;
   margin-inline-end: var(--tcw-space-2);
   vertical-align: -0.25em;
-  border-radius: var(--tcw-tag-radius);
+  /* Round on a light disc on the dark look, as the symbol search's: a logo drawn dark faded into the row. */
+  border-radius: 50%;
+  background: var(--tcw-text);
   object-fit: contain;
+}
+
+[data-tcw-theme='light'] .tcw-watchlist-symbol .tcw-watchlist-logo {
+  background: transparent;
 }
 
 .tcw-watchlist-spark {
@@ -2697,6 +2737,51 @@
 
 .tcw-watchlist-price {
   color: var(--tcw-text);
+}
+
+/* Each figure's column as wide as the widest it has shown (the script counts it, in the cells' own
+   figures): a price that ticks shorter leaves the columns where they were. */
+.tcw-watchlist-price { min-width: var(--tcw-watchlist-min-price, 0); }
+.tcw-watchlist-move { min-width: var(--tcw-watchlist-min-move, 0); }
+.tcw-watchlist-change { min-width: var(--tcw-watchlist-min-change, 0); }
+
+/* The change column's name sorts the rows: a name like the others until it is pressed, then in ink
+   with the arrow of its way. */
+.tcw-watchlist-sort {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  align-self: stretch;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.tcw-watchlist-sort:hover,
+.tcw-watchlist-sort[aria-pressed='true'] {
+  color: var(--tcw-text);
+}
+.tcw-watchlist-sort:focus-visible {
+  outline: none;
+  box-shadow: var(--tcw-ring);
+}
+
+/* Under a finger the head is a finger's press tall, for its sort button: a press reaching past it
+   would be cut by the list's scroll at the top and take the first row's at the bottom. */
+@media (pointer: coarse) {
+  .tcw-watchlist-columns {
+    height: var(--tcw-hit-finger);
+  }
+}
+.tcw-watchlist-sort-icon {
+  display: inline-flex;
+}
+.tcw-watchlist-sort-icon:empty {
+  display: none;
 }
 
 /* A panel too narrow for four figures drops the move first: the price and the % still read, and the
