@@ -438,7 +438,8 @@ export class WidgetToolbar {
     if (this.trade) el.appendChild(this.trade.button);
     el.appendChild(this.sep());
 
-    const screenshotBtn = this.iconBtn('camera', this.t('toolbar.screenshot'), callbacks.onScreenshot);
+    const screenshotBtn: HTMLButtonElement = this.iconBtn('camera', this.t('toolbar.screenshot'), () => callbacks.onScreenshot(this.menuAnchor(screenshotBtn)));
+    screenshotBtn.setAttribute('aria-haspopup', 'menu');
     markPart(screenshotBtn, 'screenshot', 'toolbar.screenshot');
     el.appendChild(screenshotBtn);
 

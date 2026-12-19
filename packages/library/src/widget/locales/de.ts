@@ -1049,6 +1049,8 @@ export const DE_MESSAGES: WidgetMessages = {
   'favoritesBar.toggle': 'Favoriten-Werkzeugleiste',
   'favoritesBar.grip': 'Ziehen, um die Favoriten-Werkzeugleiste zu verschieben',
   'favoritesBar.empty': 'Heften Sie ein Werkzeug mit dem Stern in seinem Menü an, um es in die Favoriten-Werkzeugleiste zu legen',
+  'toast.imageSaved': 'Bild gespeichert: {file}',
+  'toast.imageSaveFailed': 'Das Bild konnte nicht gespeichert werden',
   'toast.imageCopied': 'Chartbild kopiert',
   'toast.imageCopyFailed': 'Kopieren fehlgeschlagen – Bild-Zwischenablage nicht verfügbar',
   'toast.pdfFailed': 'Das PDF konnte nicht erstellt werden',

@@ -1062,6 +1062,8 @@ export const VI_MESSAGES: WidgetMessages = {
   'favoritesBar.toggle': 'Toolbar yêu thích',
   'favoritesBar.grip': 'Kéo để di chuyển toolbar yêu thích',
   'favoritesBar.empty': 'Ghim một công cụ bằng ngôi sao trong menu của nó để đưa lên toolbar yêu thích',
+  'toast.imageSaved': 'Đã lưu ảnh: {file}',
+  'toast.imageSaveFailed': 'Không lưu được ảnh',
   'toast.imageCopied': 'Đã chép ảnh biểu đồ',
   'toast.imageCopyFailed': 'Không chép được — clipboard không nhận ảnh',
   'toast.pdfFailed': 'Không tạo được PDF',

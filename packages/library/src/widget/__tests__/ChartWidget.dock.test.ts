@@ -70,6 +70,7 @@ class FakeChart {
   removeIndicators(ids: string[]): void { this.removed.push(ids); }
   calls: [string, unknown][] = [];
   fitContent(): void { this.calls.push(['fitContent', null]); }
+  resetTimeScale(): void { this.calls.push(['resetTimeScale', null]); }
   setScaleMode(mode: string): void { this.calls.push(['setScaleMode', mode]); }
   setLeftPriceScaleVisible(on: boolean): void { this.calls.push(['setLeftPriceScaleVisible', on]); }
   setBarCountdownVisible(on: boolean): void { this.calls.push(['setBarCountdownVisible', on]); }

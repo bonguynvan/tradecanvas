@@ -1062,6 +1062,8 @@ export const HE_MESSAGES: WidgetMessages = {
   'favoritesBar.toggle': 'סרגל מועדפים',
   'favoritesBar.grip': 'גרור כדי להזיז את סרגל המועדפים',
   'favoritesBar.empty': 'הצמידו כלי עם הכוכב בתפריט שלו כדי להוסיף אותו לסרגל המועדפים',
+  'toast.imageSaved': 'התמונה נשמרה: {file}',
+  'toast.imageSaveFailed': 'לא ניתן היה לשמור את התמונה',
   'toast.imageCopied': 'תמונת הגרף הועתקה',
   'toast.imageCopyFailed': 'ההעתקה נכשלה — לוח ההעתקה לא זמין לתמונות',
   'toast.pdfFailed': 'לא ניתן היה ליצור את ה-PDF',

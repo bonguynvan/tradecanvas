@@ -30,11 +30,13 @@ describe('the order book under the pointer', () => {
     expect(empty.laneWidth(unitViewport)).toBe(0);
   });
 
-  // On a phone, 100 px of book was nearly half the plot.
-  it('takes three tenths of a narrow plot with no maxWidth given, and a maxWidth given as it is', () => {
-    const narrow = { ...unitViewport, chartRect: { ...unitViewport.chartRect, width: 200 } };
-    expect(layer().laneWidth(narrow)).toBeCloseTo(60, 6);
-    expect(layer({ maxWidth: 150 }).laneWidth(narrow)).toBe(150);
+  // On a phone, 100 px of book was nearly half the plot, and with the volume profile beside it more.
+  it('takes three tenths of a plot, a fifth of a phone’s, with no maxWidth given, and a maxWidth given as it is', () => {
+    const at = (width: number) => ({ ...unitViewport, chartRect: { ...unitViewport.chartRect, width } });
+    expect(layer().laneWidth(at(300))).toBeCloseTo(60, 6);
+    expect(layer().laneWidth(at(200))).toBeCloseTo(40, 6);
+    expect(layer().laneWidth(at(600))).toBe(100);
+    expect(layer({ maxWidth: 150 }).laneWidth(at(200))).toBe(150);
   });
 
   it('reads the level at the pointer: its side, its price, its size and the size up to it', () => {

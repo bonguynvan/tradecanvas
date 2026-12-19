@@ -1062,6 +1062,8 @@ export const DA_MESSAGES: WidgetMessages = {
   'favoritesBar.toggle': 'Favoritværktøjslinje',
   'favoritesBar.grip': 'Træk for at flytte favoritværktøjslinjen',
   'favoritesBar.empty': 'Fastgør et værktøj med stjernen i dets menu for at sætte det på favoritværktøjslinjen',
+  'toast.imageSaved': 'Billede gemt: {file}',
+  'toast.imageSaveFailed': 'Billedet kunne ikke gemmes',
   'toast.imageCopied': 'Billede af grafen kopieret',
   'toast.imageCopyFailed': 'Kopiering mislykkedes – billeder kan ikke kopieres til udklipsholderen',
   'toast.pdfFailed': 'PDF-filen kunne ikke oprettes',

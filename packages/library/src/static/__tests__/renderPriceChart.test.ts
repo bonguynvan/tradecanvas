@@ -84,8 +84,8 @@ describe('the price chart drawn on a context of the caller’s', () => {
     const studied = painted();
     renderPriceChart(studied.ctx, { data: bars, path2D, indicators: [{ id: 'sma', params: { period: 10 } }, { id: 'rsi' }] }, SIZE);
     expect(studied.paints.length).toBeGreaterThan(plain.paints.length);
-    // The pane under its title, on a scale of its own from 0 to 100.
-    expect(studied.texts).toEqual(expect.arrayContaining(['Relative Strength Index', '0', '50']));
+    // The pane under its title, on a scale of its own from 0 to 100 (its "0" on the pane's edge is not written).
+    expect(studied.texts).toEqual(expect.arrayContaining(['Relative Strength Index', '50']));
     expect(plain.texts).not.toContain('Relative Strength Index');
     expect(plain.texts).not.toContain('50');
     // The price pane gave the pane its room: the candles are shorter.

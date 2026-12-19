@@ -417,6 +417,17 @@ describe('CrosshairHandler — a drawing’s span on the axes', () => {
     expect(texts).toHaveLength(2);
   });
 
+  // Part of a "15" showed beside a drawing's time tag: only the crosshair's cleared the labels it covered.
+  it('clears a time label its tag would half cover, and leaves one clear of it', () => {
+    const handler = new CrosshairHandler();
+    handler.setData(bars);
+    const { ctx, boxes } = spanRecorder();
+    // Bar 10's tag centred at x 104; one label from 120 to 140 runs under it, one from 300 to 320 does not.
+    handler.renderSpan(ctx, span([], [bars[10].time]), main, theme, bars, 300, [{ left: 120, right: 140 }, { left: 300, right: 320 }]);
+    const cleared = boxes.filter((b) => b[4] === theme.background).map((b) => b[0]);
+    expect(cleared).toEqual([118]);
+  });
+
   it('labels a price off the plot nowhere', () => {
     const handler = new CrosshairHandler();
     handler.setData(bars);

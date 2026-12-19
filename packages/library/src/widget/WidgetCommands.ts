@@ -17,6 +17,7 @@ export interface CommandsHost {
   readonly commandPalettePart: ChartWidget['commandPalettePart'];
   readonly comparing: ChartWidget['comparing'];
   copyChartImage: ChartWidget['copyChartImage'];
+  saveChartImage: ChartWidget['saveChartImage'];
   printChart: ChartWidget['printChart'];
   saveChartPdf: ChartWidget['saveChartPdf'];
   copyShareLink: ChartWidget['layouts']['copyShareLink'];
@@ -185,7 +186,7 @@ export class WidgetCommands {
         this.host.openHotkeySheet();
         break;
       case 'screenshot':
-        this.host.chart.screenshot();
+        this.host.saveChartImage();
         break;
       case 'toggleTheme':
         this.host.handleToggleTheme();

@@ -1049,6 +1049,8 @@ export const RO_MESSAGES: WidgetMessages = {
   'favoritesBar.toggle': 'Bara de favorite',
   'favoritesBar.grip': 'Trage pentru a muta bara de favorite',
   'favoritesBar.empty': 'Fixează un instrument cu steaua din meniul lui pentru a-l pune în bara de favorite',
+  'toast.imageSaved': 'Imagine salvată: {file}',
+  'toast.imageSaveFailed': 'Imaginea nu a putut fi salvată',
   'toast.imageCopied': 'Imaginea graficului a fost copiată',
   'toast.imageCopyFailed': 'Copierea a eșuat – clipboardul nu acceptă imagini',
   'toast.pdfFailed': 'PDF-ul nu a putut fi creat',

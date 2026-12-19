@@ -376,12 +376,13 @@ export class CrosshairHandler {
     theme: Theme,
     data: DataSeries,
     timeAxisY?: number,
+    timeColumns: readonly TimeColumn[] = [],
   ): void {
     const font = `600 ${theme.font.sizeSmall}px ${theme.font.family}`;
     const tint = withAlpha(span.color, SPAN_TINT_ALPHA);
     const fg = readableText(span.color);
     if (span.prices.length > 0) this.renderPriceSpan(ctx, span, theme, font, tint, fg, main);
-    if (span.times.length > 0) this.renderTimeSpan(ctx, span, main, theme, data, font, tint, fg, timeAxisY);
+    if (span.times.length > 0) this.renderTimeSpan(ctx, span, main, theme, data, { font, tint, fg }, timeAxisY, timeColumns);
   }
 
   private renderPriceSpan(ctx: CanvasRenderingContext2D, span: AxisSpan, theme: Theme, font: string, tint: string, fg: string, main: ViewportState): void {
@@ -413,8 +414,9 @@ export class CrosshairHandler {
 
   private renderTimeSpan(
     ctx: CanvasRenderingContext2D, span: AxisSpan, main: ViewportState, theme: Theme, data: DataSeries,
-    font: string, tint: string, fg: string, timeAxisY?: number,
+    look: { font: string; tint: string; fg: string }, timeAxisY?: number, timeColumns: readonly TimeColumn[] = [],
   ): void {
+    const { font, tint, fg } = look;
     const plot = main.chartRect;
     const axisY = timeAxisY ?? plot.y + plot.height;
     const xs = span.times.map((time) => timeToX(time, main));
@@ -427,10 +429,15 @@ export class CrosshairHandler {
       ctx.fillRect(Math.min(...xs), axisY, Math.abs(xs[xs.length - 1] - xs[0]), TIME_AXIS_HEIGHT);
       this.spanTints.push({ axis: 'time', from: Math.min(...xs), to: Math.max(...xs), tint });
     }
+    ctx.font = font;
     span.times.forEach((time, i) => {
       const x = xs[i];
       if (x < plot.x || x > plot.x + plot.width) return;
-      drawAxisPill(ctx, { text: this.formatTime(time, data), anchorX: x, anchorY: axisY, orientation: 'bottom', bg: span.color, fg, theme, font });
+      const text = this.formatTime(time, data);
+      // The labels the tag would half cover go, as under the crosshair's: part of a "15" showed beside it.
+      const half = Math.ceil(ctx.measureText(text).width) / 2 + PILL_PAD_X;
+      clearCoveredColumns(ctx, timeColumns, x - half, x + half, axisY, theme, this.spanTints);
+      drawAxisPill(ctx, { text, anchorX: x, anchorY: axisY, orientation: 'bottom', bg: span.color, fg, theme, font });
     });
     ctx.restore();
   }

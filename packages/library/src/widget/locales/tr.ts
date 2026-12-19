@@ -1049,6 +1049,8 @@ export const TR_MESSAGES: WidgetMessages = {
   'favoritesBar.toggle': 'Favoriler araç çubuğu',
   'favoritesBar.grip': 'Favoriler araç çubuğunu taşımak için sürükleyin',
   'favoritesBar.empty': 'Bir aracı menüsündeki yıldızla sabitleyerek favoriler araç çubuğuna ekleyin',
+  'toast.imageSaved': 'Görüntü kaydedildi: {file}',
+  'toast.imageSaveFailed': 'Görüntü kaydedilemedi',
   'toast.imageCopied': 'Grafik görüntüsü kopyalandı',
   'toast.imageCopyFailed': 'Kopyalanamadı: görüntü panosu kullanılamıyor',
   'toast.pdfFailed': 'PDF oluşturulamadı',

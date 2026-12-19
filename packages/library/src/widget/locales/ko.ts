@@ -1049,6 +1049,8 @@ export const KO_MESSAGES: WidgetMessages = {
   'favoritesBar.toggle': '즐겨찾기 도구 모음',
   'favoritesBar.grip': '끌어서 즐겨찾기 도구 모음 이동',
   'favoritesBar.empty': '메뉴의 별표로 도구를 고정하면 즐겨찾기 도구 모음에 추가됩니다',
+  'toast.imageSaved': '이미지 저장됨: {file}',
+  'toast.imageSaveFailed': '이미지를 저장할 수 없습니다',
   'toast.imageCopied': '차트 이미지를 복사했습니다',
   'toast.imageCopyFailed': '복사 실패 — 이미지 클립보드를 사용할 수 없습니다',
   'toast.pdfFailed': 'PDF를 만들지 못했습니다',

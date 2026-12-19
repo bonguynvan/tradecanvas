@@ -1062,6 +1062,8 @@ export const NB_MESSAGES: WidgetMessages = {
   'favoritesBar.toggle': 'Favorittverktøylinje',
   'favoritesBar.grip': 'Dra for å flytte favorittverktøylinjen',
   'favoritesBar.empty': 'Fest et verktøy med stjernen i menyen for å legge det på favorittverktøylinjen',
+  'toast.imageSaved': 'Bilde lagret: {file}',
+  'toast.imageSaveFailed': 'Bildet kunne ikke lagres',
   'toast.imageCopied': 'Bilde av grafen kopiert',
   'toast.imageCopyFailed': 'Kopiering mislyktes – bilder kan ikke kopieres til utklippstavlen',
   'toast.pdfFailed': 'PDF-filen kunne ikke lages',

@@ -132,7 +132,8 @@ chart.getEffectiveTimeZone()           // the zone it stands for: 'Asia/Ho_Chi_M
 <pre><code>{`chart.setAutoScale(false)  // hold the price range on screen (a new series is fitted once)
 chart.setLogScale(true)    // switch to logarithmic price scale
 chart.setInvertScale(true) // upside down (Alt+I in the widget)
-chart.fitContent()         // zoom out to all data (Alt+R in the widget, with auto scale)
+chart.resetTimeScale()     // back to the view the chart opened on (Alt+R in the widget, with auto scale)
+chart.fitContent()         // zoom out to all data
 chart.scrollToEnd()
 chart.setVisibleRangePreset('3M')       // 1D 5D 1M 3M 6M YTD 1Y 5Y All
 chart.setMinBarUnit(0.05)               // narrower bars, so 'All' fits a long series (0.25 by default)

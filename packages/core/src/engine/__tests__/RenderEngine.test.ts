@@ -1253,6 +1253,27 @@ describe('RenderEngine — tags on the price axis', () => {
   });
 });
 
+describe('RenderEngine — a pane’s scale', () => {
+  // RSI's "0" and a correlation's "−1.0" were written across the border with the pane under them.
+  it('writes no label that would run past the pane’s edges', () => {
+    const { ctx } = makeContext();
+    const pane = { x: 0, y: 200, width: 300, height: 100 };
+    ctx.panels = [{ instanceId: 'rsi', rect: pane, viewport: { ...ctx.viewport, chartRect: pane, priceRange: { min: 0, max: 100 } } as ViewportState }];
+    engine.setRenderContext(ctx);
+    engine.start();
+    const written: { text: string; y: number }[] = [];
+    for (const type of [LayerType.Background, LayerType.Main, LayerType.Panel, LayerType.Overlay, LayerType.UI, LayerType.Hover]) {
+      const layer = engine.layerManager.getLayer(type);
+      if (layer) layer.ctx.fillText = ((text: string, _x: number, y: number) => written.push({ text, y })) as CanvasRenderingContext2D['fillText'];
+    }
+    runFrame();
+    const onPane = written.filter((w) => w.y >= pane.y - 10 && w.y <= pane.y + pane.height + 10 && /^\d+$/.test(w.text));
+    expect(onPane.length).toBeGreaterThan(0);
+    expect(onPane.map((w) => w.text)).not.toContain('0');
+    expect(onPane.map((w) => w.text)).not.toContain('100');
+  });
+});
+
 describe('RenderEngine — the crosshair in the panes', () => {
   /** A pointer in an RSI pane under the chart, with the crosshair drawing lines or not. */
   function paneUnderPointer(drawsLines: boolean, mode = 'normal') {

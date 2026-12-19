@@ -2,6 +2,11 @@ import type { DataSeries, ViewportState, Theme } from '@tradecanvas/commons';
 import { priceBucketRow, priceToYMapper } from '../viewport/ScaleMapping.js';
 import { PROFILE_ROW_ALPHA } from '../style/profileRows.js';
 
+/** The most of the plot the profile and the book beside it take together. */
+const WITH_BOOK_SHARE = 1 / 3;
+/** The least of the plot a profile beside the book takes: thinner, it reads as no profile. */
+const MIN_PROFILE_SHARE = 1 / 12;
+
 /** How a volume profile is drawn in one frame. */
 export interface VolumeProfileDraw {
   /** Each row whole in a neutral colour: drawn over the liquidity heatmap. */
@@ -49,6 +54,17 @@ export class VolumeProfileRenderer {
    * running together.
    */
   setRightInset(px: number): void { this.rightInset = Number.isFinite(px) && px > 0 ? px : 0; }
+
+  /**
+   * How wide the longest row is in a plot `width` px wide: its share of it, and beside the book
+   * (an inset) no more than leaves the two a third of the plot, never under a twelfth of it. On
+   * a phone the two took near half the plot, over the newest bars.
+   */
+  private widthIn(width: number): number {
+    const asked = width * this.widthRatio;
+    if (this.rightInset <= 0) return asked;
+    return Math.min(asked, Math.max(width * WITH_BOOK_SHARE - this.rightInset, width * MIN_PROFILE_SHARE));
+  }
 
   /**
    * Draw the profile. `neutral`: each row whole in the theme's secondary text colour, not
@@ -100,7 +116,7 @@ export class VolumeProfileRenderer {
     }
     if (maxBucket === 0) return;
 
-    const profileWidth = chartRect.width * this.widthRatio;
+    const profileWidth = this.widthIn(chartRect.width);
     const profileRight = chartRect.x + chartRect.width - Math.min(this.rightInset, chartRect.width);
     const toY = priceToYMapper(viewport);
     const inv = 1 / maxBucket;

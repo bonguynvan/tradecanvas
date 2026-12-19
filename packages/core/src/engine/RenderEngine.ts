@@ -360,7 +360,7 @@ export class FrameRenderer {
     ctx.crosshairHandler?.beginSpans?.();
     if (ctx.drawingAxisSpans === false || !ctx.drawingRenderer || !ctx.crosshairHandler) return;
     for (const span of ctx.drawingRenderer.axisSpans(ctx.viewport)) {
-      ctx.crosshairHandler.renderSpan(c, span, ctx.viewport, ctx.theme, ctx.data, ctx.timeAxisY);
+      ctx.crosshairHandler.renderSpan(c, span, ctx.viewport, ctx.theme, ctx.data, ctx.timeAxisY, ctx.timeAxis?.labelColumns());
     }
   }
 
@@ -713,9 +713,13 @@ export class FrameRenderer {
       c.textBaseline = 'middle';
       c.textAlign = 'left';
 
+      // Half a label's height: one whose text would run past the pane's edge, over its border and
+      // the pane beside it (RSI's "0", a correlation's "−1.0"), is not written.
+      const half = theme.font.sizeSmall / 2 + 1;
       for (const val of stepTicks(min, max, step)) {
         const y = priceToY(val, pv);
         if (y < insetRect.y || y > insetRect.y + insetRect.height) continue;
+        if (y - half < pr.y || y + half > pr.y + pr.height) continue;
         c.strokeStyle = axisLine;
         c.beginPath();
         hLine(c, axisX, axisX + 4, Math.round(y) + 0.5);

@@ -469,6 +469,16 @@ describe('a look’s small type', () => {
     expect(parseFloat(grown['--tcw-font-size-glyph'])).toBeGreaterThan(10);
   });
 
+  // A count on an icon's corner is written in the glyph size: never under 10 px, compact included.
+  it('keeps the glyph at 10 px or more in every look and density', () => {
+    for (const preset of Object.keys(WIDGET_UI_PRESETS) as (keyof typeof WIDGET_UI_PRESETS)[]) {
+      for (const density of ['compact', 'classic', 'comfortable', 'spacious', 'airy'] as const) {
+        const vars = widgetUIVariables(resolveWidgetUI({ preset, density }));
+        expect(parseFloat(vars['--tcw-font-size-glyph']), `${preset} ${density}`).toBeGreaterThanOrEqual(10);
+      }
+    }
+  });
+
   it('grows with the look', () => {
     expect(scaledWidgetUI(resolveWidgetUI('graphite'), 1.5).font.smallSize).toBe(18);
     expect(scaledWidgetUI(resolveWidgetUI('print'), 1.5).font.smallSize).toBeUndefined();

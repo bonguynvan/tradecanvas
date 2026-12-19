@@ -1049,6 +1049,8 @@ export const ZH_MESSAGES: WidgetMessages = {
   'favoritesBar.toggle': '收藏工具栏',
   'favoritesBar.grip': '拖动以移动收藏工具栏',
   'favoritesBar.empty': '在工具菜单中用星标固定工具，即可放到收藏工具栏',
+  'toast.imageSaved': '图片已保存：{file}',
+  'toast.imageSaveFailed': '无法保存图片',
   'toast.imageCopied': '已复制图表图片',
   'toast.imageCopyFailed': '复制失败：无法写入图片剪贴板',
   'toast.pdfFailed': '无法生成 PDF',

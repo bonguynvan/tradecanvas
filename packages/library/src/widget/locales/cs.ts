@@ -1049,6 +1049,8 @@ export const CS_MESSAGES: WidgetMessages = {
   'favoritesBar.toggle': 'Panel oblíbených',
   'favoritesBar.grip': 'Přetažením přesunete panel oblíbených',
   'favoritesBar.empty': 'Připněte nástroj hvězdičkou v jeho nabídce a objeví se na panelu oblíbených',
+  'toast.imageSaved': 'Obrázek uložen: {file}',
+  'toast.imageSaveFailed': 'Obrázek se nepodařilo uložit',
   'toast.imageCopied': 'Obrázek grafu zkopírován',
   'toast.imageCopyFailed': 'Kopírování se nezdařilo – schránka pro obrázky není dostupná',
   'toast.pdfFailed': 'PDF se nepodařilo vytvořit',

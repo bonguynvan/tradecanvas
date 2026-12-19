@@ -1049,6 +1049,8 @@ export const SV_MESSAGES: WidgetMessages = {
   'favoritesBar.toggle': 'Verktygsfält för favoriter',
   'favoritesBar.grip': 'Dra för att flytta verktygsfältet för favoriter',
   'favoritesBar.empty': 'Fäst ett verktyg med stjärnan i dess meny för att lägga det i verktygsfältet för favoriter',
+  'toast.imageSaved': 'Bild sparad: {file}',
+  'toast.imageSaveFailed': 'Bilden kunde inte sparas',
   'toast.imageCopied': 'Diagrambild kopierad',
   'toast.imageCopyFailed': 'Kopieringen misslyckades: urklipp för bilder är inte tillgängligt',
   'toast.pdfFailed': 'Det gick inte att skapa PDF-filen',

@@ -10,13 +10,23 @@
 
 ### Fixed
 
+- **Reset chart view goes back to the view the chart opened on** (`@tradecanvas/chart`, `@tradecanvas/core`): Alt+R and the menu's Reset chart view show the newest bars at the width the chart opened with, the price fitted, where they zoomed out to every bar loaded (weeks of 5-minute bars on a feed that loads back). The new `chart.resetTimeScale()` does it on a `Chart`; `fitContent()` still shows every bar. In core, `Viewport.getOpeningSlot()` gives the bar width a chart opens at.
+
+- **The order book and the volume profile leave the newest candles in view** (`@tradecanvas/core`): on a plot under 480 px wide the order book's lane takes a fifth of it, where it took a third, and with the book on, the volume profile and the book together take at most a third of the plot, where on a phone they covered about 40% of it and the candles under them.
+
+- **No label is half covered on the axes** (`@tradecanvas/chart`, `@tradecanvas/core`): a time label the crosshair's time tag, a drawing's time tag or the time zone's tag would half cover is cleared under it (a stray "15", the "7" of "UTC+7"); a pane's scale writes no label that would run over the pane's border (RSI's "0", a correlation's "−1.0"); and the widget's notes ("Comparing ETHUSDT") stand over the plot, clear of the time axis.
+
+- **The camera says what it did, and offers the other ways** (`@tradecanvas/chart`): the toolbar's camera opens a menu to save the chart as an image, copy it, print it or save it as a PDF, where it saved `chart.png` at once and said nothing. The image is named after the chart's symbol and interval (`BTCUSDT-5m.png`), and a note says it was saved, or that it could not be; the command palette's Screenshot does the same.
+
+- **The replay's dot is a play mark** (`@tradecanvas/chart`): it was a square, which read as "stop" and was near black in the Graphite light look.
+
 - **The watchlist's names and figures hold still** (`@tradecanvas/chart`): a name with no room for its quote drops the quote whole, and so does every row of that quote ("DOGE" and "NEAR", where one showed "DOGE/US…" and its neighbours kept theirs). A price with no decimals of its own is written in the decimals its feed sends, the most seen and two at the least (60.21 and 50.00, where it showed 60.2100), and each figure's column stays as wide as the widest it has shown, so the columns no longer jump as prices tick. The Chg% column's name is a button that sorts the rows by their change: most first, least first, then the list's own order. While the rows are sorted they cannot be dragged or moved with Alt+arrow.
 
 - **The watchlist's + says what it does** (`@tradecanvas/chart`): it opens a dialog titled "Add symbol" that ticks the symbols already in the list, where it said "Symbol search" and ticked the chart's symbol.
 
 - **The symbol sheets on a phone, and logos on the dark look** (`@tradecanvas/chart`): on a phone the kinds' tabs of the symbol search and the compare dialog have a row of their own, where the exchanges' list covered the last ones. On the dark look a logo is round, on a light disc, where a logo drawn dark (XRP, NEAR, APT) faded into the row.
 
-- **A replay is no longer shown as live** (`@tradecanvas/chart`): the status bar says "Replay" with a square dot of its own while a replay runs, where it kept the green live dot, and goes back to the feed's state when it ends.
+- **A replay is no longer shown as live** (`@tradecanvas/chart`): the status bar says "Replay" with a play mark of its own while a replay runs, where it kept the green live dot, and goes back to the feed's state when it ends.
 
 - **A toolbar switch that is on looks on** (`@tradecanvas/chart`): an icon button of the toolbar that is on (a panel open, a host's `toggle` button set active) is filled as the sidebar's tool that is on, where it looked as one that is off.
 

@@ -63,6 +63,7 @@ class FakeChart {
   removeIndicators(ids: string[]): void { this.removed.push(ids); }
   calls: [string, unknown][] = [];
   fitContent(): void { this.calls.push(['fitContent', null]); }
+  resetTimeScale(): void { this.calls.push(['resetTimeScale', null]); }
   setScaleMode(mode: string): void { this.calls.push(['setScaleMode', mode]); }
   setLeftPriceScaleVisible(on: boolean): void { this.calls.push(['setLeftPriceScaleVisible', on]); }
   setBarCountdownVisible(on: boolean): void { this.calls.push(['setBarCountdownVisible', on]); }
@@ -147,6 +148,27 @@ describe('ChartWidget feature switches', () => {
     widget.setFeatures({ 'toolbar.screenshot': true });
     expect(off()).toEqual([]);
     expect(getComputedStyle(button).display).not.toBe('none');
+  });
+
+  // The camera saved chart.png at once and said nothing: a press seemed to do nothing.
+  it('opens the camera’s menu, and saves the picture under the chart’s symbol and interval, saying so', () => {
+    make({ timeframe: '5m' });
+    let url: string | null = 'data:image/png;base64,AA';
+    (FakeChart.last as unknown as { screenshotDataURL: () => string | null }).screenshotDataURL = () => url;
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    const camera = host.querySelector<HTMLElement>('[data-tcw-part~="toolbar.screenshot"]')!;
+    expect(camera.getAttribute('aria-haspopup')).toBe('menu');
+    camera.click();
+    expect(menuLabels()).toEqual(expect.arrayContaining(['Save image', 'Print', 'Save as PDF']));
+    menuItem('Save image').click();
+    expect(click).toHaveBeenCalledTimes(1);
+    expect(host.querySelector('.tcw-toast')?.textContent).toBe('Image saved: AAA-5m.png');
+    // No picture to be had: said too.
+    url = null;
+    camera.click();
+    menuItem('Save image').click();
+    expect(host.querySelector('.tcw-toast')?.textContent).toBe('The image could not be saved');
+    click.mockRestore();
   });
 
   it('sizes the chart again when a bar comes or goes', () => {
@@ -293,13 +315,15 @@ describe('ChartWidget chart menus', () => {
     make();
     press();
     key({ code: 'KeyR', key: 'r', altKey: true });
-    expect(calls('fitContent')).toHaveLength(1);
+    // The view as it opened, not every bar loaded.
+    expect(calls('resetTimeScale')).toHaveLength(1);
+    expect(calls('fitContent')).toHaveLength(0);
     plot();
     expect(menuItem('Reset chart view').getAttribute('aria-keyshortcuts')).toBe('Alt+R');
     document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
     widget.setFeatures({ 'hotkeys.resetView': false });
     key({ code: 'KeyR', key: 'r', altKey: true });
-    expect(calls('fitContent')).toHaveLength(1);
+    expect(calls('resetTimeScale')).toHaveLength(1);
     plot();
     expect(menuItem('Reset chart view').hasAttribute('aria-keyshortcuts')).toBe(false);
   });

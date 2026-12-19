@@ -1049,6 +1049,8 @@ export const ZH_HANT_MESSAGES: WidgetMessages = {
   'favoritesBar.toggle': '收藏工具列',
   'favoritesBar.grip': '拖曳以移動收藏工具列',
   'favoritesBar.empty': '在工具選單中用星號釘選工具，即可放到收藏工具列',
+  'toast.imageSaved': '圖片已儲存：{file}',
+  'toast.imageSaveFailed': '無法儲存圖片',
   'toast.imageCopied': '已複製圖表圖片',
   'toast.imageCopyFailed': '複製失敗：無法寫入圖片剪貼簿',
   'toast.pdfFailed': '無法產生 PDF',

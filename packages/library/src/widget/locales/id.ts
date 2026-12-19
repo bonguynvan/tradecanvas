@@ -1049,6 +1049,8 @@ export const ID_MESSAGES: WidgetMessages = {
   'favoritesBar.toggle': 'Bilah alat favorit',
   'favoritesBar.grip': 'Seret untuk memindahkan bilah alat favorit',
   'favoritesBar.empty': 'Sematkan alat dengan bintang di menunya untuk menaruhnya di bilah alat favorit',
+  'toast.imageSaved': 'Gambar disimpan: {file}',
+  'toast.imageSaveFailed': 'Gambar tidak dapat disimpan',
   'toast.imageCopied': 'Gambar grafik disalin',
   'toast.imageCopyFailed': 'Gagal menyalin: papan klip gambar tidak tersedia',
   'toast.pdfFailed': 'PDF tidak dapat dibuat',

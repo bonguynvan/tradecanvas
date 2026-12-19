@@ -1049,6 +1049,8 @@ export const NL_MESSAGES: WidgetMessages = {
   'favoritesBar.toggle': 'Werkbalk met favorieten',
   'favoritesBar.grip': 'Sleep om de werkbalk met favorieten te verplaatsen',
   'favoritesBar.empty': 'Zet een gereedschap vast met de ster in het menu om het op de werkbalk met favorieten te zetten',
+  'toast.imageSaved': 'Afbeelding opgeslagen: {file}',
+  'toast.imageSaveFailed': 'De afbeelding kon niet worden opgeslagen',
   'toast.imageCopied': 'Grafiekafbeelding gekopieerd',
   'toast.imageCopyFailed': 'Kopiëren mislukt: klembord voor afbeeldingen niet beschikbaar',
   'toast.pdfFailed': 'De pdf kon niet worden gemaakt',
