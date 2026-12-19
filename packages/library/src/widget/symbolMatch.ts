@@ -121,6 +121,8 @@ export interface ChartSymbolRef {
 
 /** A quote this short is no quote: a ticker's last letter shared by chance (ETHU on a BTCUSDT chart). */
 const MIN_QUOTE_LENGTH = 2;
+/** The mark some tickers put between a pair's parts, before its quote. */
+const PAIR_MARK = /^[/\-:_.]/;
 
 /**
  * The rows on the chart's exchange whose ticker starts with what was typed
@@ -143,10 +145,13 @@ export function preferExchange<T extends ExchangeRow>(rows: readonly T[], query:
     const ticker = tickerOf(row.symbol).toUpperCase();
     return ticker.startsWith(query.upper) ? ticker.slice(query.upper.length) : null;
   };
-  const quoted = (tail: string) =>
-    currency
+  const quoted = (rest: string) => {
+    // A pair written with a mark between its parts ("ETH/USDC", "XBT-USD") is quoted in what follows it.
+    const tail = rest.replace(PAIR_MARK, '');
+    return currency
       ? tail === currency
       : tail.length >= MIN_QUOTE_LENGTH && chartTicker.length > tail.length && chartTicker.endsWith(tail);
+  };
   // The longest quote shared first (USDT over a stray SDT), then the ticker typed whole.
   const rank = (tail: string) => (quoted(tail) ? 2 + tail.length : tail === '' ? 1 : 0);
   const here = rows

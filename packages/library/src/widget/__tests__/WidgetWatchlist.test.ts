@@ -52,6 +52,54 @@ afterEach(() => {
   host.remove();
 });
 
+describe('WidgetWatchlist lists menu', () => {
+  const nameBtn = () => host.querySelector<HTMLButtonElement>('.tcw-watchlist-name')!;
+  const menu = () => host.querySelector<HTMLElement>('.tcw-watchlist-menu')!;
+
+  it('closes on Escape, gives the keyboard back to its button, and keeps the key from what is under it', () => {
+    nameBtn().click();
+    menu().querySelector<HTMLButtonElement>('[data-list]')!.focus();
+    const under = vi.fn();
+    document.addEventListener('keydown', under);
+    key(menu().querySelector('[data-list]')!, 'Escape');
+    document.removeEventListener('keydown', under);
+    expect(menu().hidden).toBe(true);
+    expect(nameBtn().getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(nameBtn());
+    expect(under).not.toHaveBeenCalled();
+  });
+
+  it('lets an Escape meant for a field elsewhere go on, and still closes', () => {
+    nameBtn().click();
+    const field = document.createElement('input');
+    document.body.appendChild(field);
+    field.focus();
+    const seen = vi.fn();
+    field.addEventListener('keydown', seen);
+    key(field, 'Escape');
+    expect(seen).toHaveBeenCalled();
+    expect(menu().hidden).toBe(true);
+    expect(document.activeElement).toBe(field);
+    field.remove();
+  });
+
+  it('closes when the + beside it is pressed, so the dialog it opens is not drawn over it', () => {
+    nameBtn().click();
+    const add = host.querySelector<HTMLButtonElement>('.tcw-watchlist-add')!;
+    add.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+    expect(menu().hidden).toBe(true);
+  });
+
+  it('stays open for a press inside it, and its button still closes it', () => {
+    nameBtn().click();
+    menu().dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+    expect(menu().hidden).toBe(false);
+    nameBtn().dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+    nameBtn().click();
+    expect(menu().hidden).toBe(true);
+  });
+});
+
 describe('WidgetWatchlist', () => {
   it('shows the active list’s symbols and name', () => {
     expect(symbols()).toEqual(['BTCUSDT', 'ETHUSDT', 'SOLUSDT']);

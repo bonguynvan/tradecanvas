@@ -896,6 +896,9 @@ export class ChartWidget {
       // Older bars in: the percent compares as deep, so their lines start where the chart does.
       if (payload.state === 'loaded') void this.comparing.extendPercentCompares();
     });
+    // A replay starts or ends: the status bar says it at once, not at the next second's check.
+    this.chart.on('replayStep', () => this.showReplay());
+    this.chart.on('replayState', () => this.showReplay());
     // The host said where the market's day stands: the status bar and the panel say it, a halt is not a stalled feed, and trading follows it.
     this.chart.on('sessionPhaseChange', () => {
       this.refreshMarket();
@@ -4158,6 +4161,8 @@ export class ChartWidget {
 
   /** The feed's health as the last second found it. */
   private feed: FeedHealth = 'live';
+  /** Whether the status bar last said a replay runs: it says so again as one starts or ends. */
+  private replayShown = false;
 
   /**
    * The feed's health now: down, or connected and telling nothing for longer than `feedQuietAfter`.
@@ -4177,6 +4182,7 @@ export class ChartWidget {
       marketOpen: phase ? phaseTellsPrices(phase) : market === 'open' ? true : market === 'closed' ? false : null,
     });
     this.showBookFeed(health);
+    this.showReplay();
     if (health === this.feed) return;
     this.feed = health;
     this.trading?.setFeed(health);
@@ -4198,13 +4204,24 @@ export class ChartWidget {
     this.chart.setDepthStale?.(stale);
   }
 
+  /** The status bar again as a replay starts or ends: a check cheap enough for each of a replay's steps. */
+  private showReplay(): void {
+    if ((this.chart.isReplayActive?.() ?? false) !== this.replayShown) this.showConnection();
+  }
+
   /** The feed's state in the status bar: "Live", how far behind a delayed symbol runs, or that it tells nothing. */
   private showConnection(): void {
     const shown = shownConnection(this.state.connectionState, this.state.connectionMessage, this.chart.getSymbolInfo?.(), this.t, this.feed === 'quiet');
+    const replaying = this.chart.isReplayActive?.() ?? false;
+    this.replayShown = replaying;
+    // "Replay" stands where "Live" would: a feed that fails or reconnects meanwhile still says so.
+    const replay = replaying && this.state.connectionState === 'connected';
     this.statusBar?.update({
       connectionState: this.state.connectionState,
-      message: shown.message,
+      // A replay says so where the feed would say "Live": its prices are the replay's.
+      message: replay ? this.t('replay.label') : shown.message,
       delayed: shown.delayed,
+      replay,
       symbol: this.state.symbol,
       timeframe: this.state.timeframe,
     });

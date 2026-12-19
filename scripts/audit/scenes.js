@@ -250,7 +250,7 @@ const SCENES = {
     return { grid, chart: charts[0], charts, checks };
   },
 
-  /** A replay paused part of the way, its bar showing. */
+  /** A replay paused part of the way, its bar showing; the status bar says "Replay", not "Live". */
   async replay() {
     const s = await widget();
     s.chart.addIndicator('bb');
@@ -258,7 +258,58 @@ const SCENES = {
     s.widget.replayFrom(length - 120, false);
     s.chart.replaySeekToBar(length - 80);
     s.chart.replayPause();
-    return s;
+    const checks = () => {
+      const dot = document.querySelector('.tcw-status-dot');
+      if (!dot) return [];
+      return dot.classList.contains('tcw-replay') && !dot.classList.contains('tcw-connected')
+        ? []
+        : ['the status bar keeps the live dot in a replay'];
+    };
+    return { ...s, checks };
+  },
+
+  /**
+   * The toolbar's switches on and off, and indicators added: a panel's button that is on reads
+   * apart from one that is off, and the indicators' count moves no button after it.
+   */
+  async toolbarStates() {
+    const s = await widget();
+    // Two switches of the host's on the toolbar, as a panel's button: one on, one off.
+    s.widget.addToolbarButton({ id: 'book', label: 'Order book', icon: 'list', toggle: true, side: 'left', onClick: () => {} })?.setActive(true);
+    s.widget.addToolbarButton({ id: 'news', label: 'News', icon: 'bell', toggle: true, side: 'left', onClick: () => {} })?.setActive(false);
+    const bar = document.querySelector('.tcw-toolbar');
+    const after = () => {
+      const trigger = bar?.querySelector('[data-role="indicators"]');
+      let next = trigger?.nextElementSibling;
+      while (next && !next.getClientRects().length) next = next.nextElementSibling;
+      return next?.getBoundingClientRect().left ?? null;
+    };
+    const before = after();
+    // Eleven on the price pane: a count of two figures, the widest.
+    for (let length = 5; length < 60; length += 5) s.chart.addIndicator('sma', { period: length });
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    const moved = after();
+    const checks = () => {
+      const issues = [];
+      if (before !== null && moved !== null && Math.abs(moved - before) > 0.5) {
+        issues.push(`the indicators' count moved the next button by ${(moved - before).toFixed(1)} px`);
+      }
+      const badge = bar?.querySelector('[data-role="indicators"] .tcw-badge-count')?.getBoundingClientRect();
+      const label = bar?.querySelector('[data-role="indicators"] .tcw-trigger-label');
+      const words = label?.getClientRects().length ? label.getBoundingClientRect() : null;
+      const ltr = getComputedStyle(bar).direction !== 'rtl';
+      if (badge && words && (ltr ? badge.right > words.left + 0.5 : badge.left < words.right - 0.5)) {
+        issues.push('the indicators\' count covers the start of its label');
+      }
+      const on = bar?.querySelector('[data-host-button="book"]');
+      const off = bar?.querySelector('[data-host-button="news"]');
+      if (on?.getClientRects().length && off?.getClientRects().length
+        && getComputedStyle(on).backgroundColor === getComputedStyle(off).backgroundColor) {
+        issues.push('a toolbar switch that is on looks as one that is off');
+      }
+      return issues;
+    };
+    return { ...s, checks };
   },
 
   /**

@@ -346,9 +346,12 @@ export class WidgetStatusBar {
     return (el.dataset.tcwPart ?? '').split(/\s+/).some((name) => off.includes(name));
   }
 
-  update(state: { connectionState: string; message: string; symbol: string; timeframe: string; delayed?: boolean }): void {
+  update(state: { connectionState: string; message: string; symbol: string; timeframe: string; delayed?: boolean; replay?: boolean }): void {
     this.dotEl.className = 'tcw-status-dot';
-    if (state.connectionState === 'connected') {
+    if (state.replay) {
+      // The bars on screen are a replay's: whatever the feed does, nothing shown is live.
+      this.dotEl.classList.add('tcw-replay');
+    } else if (state.connectionState === 'connected') {
       // A delayed feed is connected but not live: its own dot, still, where the live one pulses.
       this.dotEl.classList.add(state.delayed ? 'tcw-delayed' : 'tcw-connected');
     } else if (state.connectionState === 'error') {
