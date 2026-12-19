@@ -1,9 +1,12 @@
+import { tickerOf } from '@tradecanvas/commons';
 import { escapeHtml } from './escapeHtml.js';
 
 /** A name that starts with what was typed, and one that holds it further in: below a ticker's own match. */
 const NAME_START_SCORE = 180;
 const NAME_HOLDS_SCORE = 150;
 const NAME_DEPTH_PENALTY_MAX = 50;
+/** A ticker's own match that starts with what was typed: the least it scores (`scoreMatch`). */
+const PREFIX_SCORE = 500;
 
 /** What was typed, as it is matched: in upper case for a ticker, without its marks for a name. */
 export interface SymbolQuery {
@@ -36,7 +39,7 @@ export function scoreSymbol(symbol: string, name: string, query: SymbolQuery): n
  */
 export function scoreMatch(symbol: string, query: string): number {
   if (symbol === query) return 1000;
-  if (symbol.startsWith(query)) return 500 + (50 - Math.min(50, symbol.length - query.length));
+  if (symbol.startsWith(query)) return PREFIX_SCORE + (50 - Math.min(50, symbol.length - query.length));
   if (symbol.includes(query)) return 200 + (50 - Math.min(50, symbol.length - query.length));
 
   let qi = 0;
@@ -101,4 +104,55 @@ function matchedLetters(upper: string, query: string): Set<number> {
     }
   }
   return qi < query.length ? new Set() : marked;
+}
+
+/** A row of the symbol search, as the exchange it is on is read. */
+interface ExchangeRow {
+  readonly symbol: string;
+  readonly info?: { readonly exchange?: string };
+}
+
+/** The chart's own symbol, as the search ranks by it: its ticker, its exchange, the currency it is quoted in. */
+export interface ChartSymbolRef {
+  readonly symbol: string;
+  readonly exchange?: string;
+  readonly currency?: string;
+}
+
+/** A quote this short is no quote: a ticker's last letter shared by chance (ETHU on a BTCUSDT chart). */
+const MIN_QUOTE_LENGTH = 2;
+
+/**
+ * The rows on the chart's exchange whose ticker starts with what was typed
+ * first, then the rest in the order they had. Among those first: the ones
+ * quoted as the chart's symbol is (ETHUSDT on a BTCUSDT chart, by its
+ * `currency` or, with none told, the end of its ticker), then the one that is
+ * what was typed, then the others in the order they had. "ETH" typed on a
+ * Binance BTCUSDT chart lists ETHUSDT before ETHU, ETHFIUSDT and an ETH
+ * perpetual elsewhere, so Enter keeps the chart on its exchange and its
+ * quote. The order is kept as it was with no exchange known or nothing typed.
+ */
+export function preferExchange<T extends ExchangeRow>(rows: readonly T[], query: SymbolQuery, chart: ChartSymbolRef | undefined): T[] {
+  if (!chart?.exchange || !query.upper) return [...rows];
+  const venue = chart.exchange.toUpperCase();
+  const chartTicker = tickerOf(chart.symbol).toUpperCase();
+  const currency = chart.currency?.toUpperCase();
+  // By the ticker: "BINANCE:ETHUSDT" starts with ETH as ETHUSDT does.
+  const rest = (row: T): string | null => {
+    if (row.info?.exchange?.toUpperCase() !== venue) return null;
+    const ticker = tickerOf(row.symbol).toUpperCase();
+    return ticker.startsWith(query.upper) ? ticker.slice(query.upper.length) : null;
+  };
+  const quoted = (tail: string) =>
+    currency
+      ? tail === currency
+      : tail.length >= MIN_QUOTE_LENGTH && chartTicker.length > tail.length && chartTicker.endsWith(tail);
+  // The longest quote shared first (USDT over a stray SDT), then the ticker typed whole.
+  const rank = (tail: string) => (quoted(tail) ? 2 + tail.length : tail === '' ? 1 : 0);
+  const here = rows
+    .map((row, i) => ({ row, i, tail: rest(row) }))
+    .filter((r): r is { row: T; i: number; tail: string } => r.tail !== null)
+    .sort((a, b) => rank(b.tail) - rank(a.tail) || a.i - b.i)
+    .map((r) => r.row);
+  return [...here, ...rows.filter((row) => rest(row) === null)];
 }

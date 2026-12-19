@@ -1364,6 +1364,67 @@ const SCENES = {
   },
 
   /**
+   * The compare dialog opened from its button and closed with Escape, focus put back on the
+   * button: no tooltip on it (it showed, and stayed, before). The shot is a second after.
+   */
+  async dialogClosedTooltip() {
+    const s = await widget();
+    const button = [...document.querySelectorAll('.tcw-root [title], .tcw-root [data-tip]')]
+      .find((el) => (el.getAttribute('title') ?? el.dataset.tip) === 'Compare');
+    button?.focus();
+    button?.click();
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    const field = document.querySelector('.tcw-ss-input');
+    field?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+    const checks = () => {
+      const issues = [];
+      if (!button) issues.push('no Compare button');
+      if (document.querySelector('.tcw-ss-input')?.offsetParent) issues.push('the compare dialog did not close');
+      const shown = document.querySelector('.tcw-tooltip--visible');
+      if (shown) issues.push(`a tooltip shows where the dialog put focus back: "${shown.textContent}"`);
+      return issues;
+    };
+    return { ...s, checks };
+  },
+
+  /**
+   * "eth" typed with the feed's search still on its way: the symbols given that match listed at
+   * once, the chart's exchange first, and the ring in the search box turning.
+   */
+  async symbolSearchBusy() {
+    const s = await widget({
+      symbols: [
+        { symbol: 'BTCUSDT', description: 'Bitcoin / Tether', exchange: 'Binance', type: 'crypto' },
+        { symbol: 'ETH', description: 'ETH perpetual', exchange: 'Hyperliquid', type: 'crypto' },
+        // Short tickers that start as typed, on the chart's exchange: ETHUSDT, quoted as the
+        // chart's BTCUSDT is, still comes first (an Enter on ETHU was the bug).
+        { symbol: 'ETHU', description: 'ETH / U', exchange: 'Binance', type: 'crypto' },
+        { symbol: 'BTCU', description: 'BTC / U', exchange: 'Binance', type: 'crypto' },
+        { symbol: 'ETHFIUSDT', description: 'ether.fi / Tether', exchange: 'Binance', type: 'crypto' },
+        { symbol: 'ETHUSDT', description: 'Ether / Tether', exchange: 'Binance', type: 'crypto' },
+      ],
+      searchSymbols: () => new Promise(() => {}),
+    });
+    document.querySelector('.tcw-toolbar-symbol')?.click();
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    const field = document.querySelector('.tcw-ss-input');
+    if (field) {
+      field.value = 'eth';
+      field.dispatchEvent(new Event('input'));
+    }
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    const checks = () => {
+      const listed = [...document.querySelectorAll('.tcw-ss-row .tcw-ss-symbol')].map((el) => el.textContent);
+      const issues = [];
+      if (listed[0] !== 'ETHUSDT') issues.push(`the top row is ${listed[0]}, not ETHUSDT on the chart's exchange`);
+      if (!document.querySelector('.tcw-ss-search--busy')) issues.push('the search box does not show the search running');
+      return issues;
+    };
+    return { ...s, checks };
+  },
+
+  /**
    * The candles hidden (transparent) under an overlay that draws its own, the legend's up and down set
    * apart: the legend's close and change went with the candles before `legend.upColor`/`downColor`.
    */

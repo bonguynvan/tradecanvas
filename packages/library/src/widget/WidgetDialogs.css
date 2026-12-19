@@ -2090,3 +2090,23 @@ img.tcw-ss-badge {
   .tcw-root[data-tcw-ui='graphite'] .tcw-footer-menu,
   .tcw-root[data-tcw-ui='graphite'] .tcw-color-auto-btn { border: var(--tcw-border-w) solid ButtonText; }
 }
+
+/* A search on its way: a ring turns at the box's end. Shown after a pause, so a quick answer
+   shows none; the ring is the loading pill's (tcw-history-spin). */
+.tcw-ss-busy {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border: 1.5px solid var(--tcw-accent-soft);
+  border-top-color: var(--tcw-accent);
+  border-radius: 50%;
+  opacity: 0;
+  visibility: hidden;
+}
+
+.tcw-ss-search--busy .tcw-ss-busy {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity var(--tcw-dur-fast) var(--tcw-ease) 150ms, visibility 0s linear 150ms;
+  animation: tcw-history-spin 0.8s linear infinite;
+}

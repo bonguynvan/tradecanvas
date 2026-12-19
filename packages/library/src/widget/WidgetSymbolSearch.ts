@@ -8,7 +8,7 @@ import { markPart } from './widgetFeatures.js';
 import { cleanSymbolInfo, mergeSymbolInfo, readSymbolCatalog, readSymbolResults } from './symbolCatalog.js';
 import { createSymbolBadge } from './symbolBadge.js';
 import { createSymbolCell, venueName } from './symbolCell.js';
-import { foldMarks, scoreSymbol, symbolQuery } from './symbolMatch.js';
+import { foldMarks, preferExchange, scoreSymbol, symbolQuery, type ChartSymbolRef } from './symbolMatch.js';
 import { SymbolSearchFilters } from './symbolSearchFilters.js';
 
 export interface SymbolSearchCallbacks {
@@ -192,6 +192,8 @@ export class WidgetSymbolSearch {
   private status: 'idle' | 'searching' | 'failed' = 'idle';
   /** Enter came before the results for what was typed: take the top one when they land. */
   private pickOnResults = false;
+  /** A row was chosen with the arrows since the last key typed: Enter takes it, search or not. */
+  private arrowed = false;
   /** What the feed's searches told of each symbol, kept from one opening to the next: its words win. */
   private readonly heard = new Map<string, SymbolInfo>();
   /** What came with the symbols it opened with, over what the chart knows of its own. */
@@ -262,7 +264,7 @@ export class WidgetSymbolSearch {
     this.returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     this.mode = mode;
     this.searchFn = mode.start.search ?? null;
-    this.status = 'idle';
+    this.setStatus('idle');
     this.learnGiven(mode);
     this.build(mode);
     const query = mode.kind === 'search' ? mode.start.query ?? '' : '';
@@ -415,7 +417,11 @@ export class WidgetSymbolSearch {
     input.autocomplete = 'off';
     input.spellcheck = false;
     input.addEventListener('input', () => this.filter());
-    row.appendChild(input);
+    // Turns while a search runs (setStatus): the box is seen to be busy, an Enter to wait.
+    const busy = document.createElement('span');
+    busy.className = 'tcw-ss-busy';
+    busy.setAttribute('aria-hidden', 'true');
+    row.append(input, busy);
     this.input = input;
     return row;
   }
@@ -453,27 +459,77 @@ export class WidgetSymbolSearch {
 
   private filter(): void {
     this.pickOnResults = false;
+    this.arrowed = false;
     const typed = this.input?.value.trim() ?? '';
-    if (this.searchFn && typed) {
+    if (!typed) {
+      this.cancelSearch();
+      this.setStatus('idle');
+      this.listGiven();
+      return;
+    }
+    if (this.searchFn) {
+      // The symbols given are matched at once, the feed's results taking their place once they
+      // come: the list follows each key, not the last search's answer.
+      this.setStatus('searching');
+      // The last key's search is for words no longer typed: its answer lands nowhere.
+      this.searchAbort?.abort();
+      this.searchAbort = null;
+      this.listMatches(typed, true);
       this.scheduleSearch(typed);
       return;
     }
     this.cancelSearch();
-    this.status = 'idle';
-    if (!typed) {
-      this.listGiven();
-      return;
-    }
+    this.setStatus('idle');
+    this.listMatches(typed);
+  }
+
+  /**
+   * The symbols given that match what was typed, the best first and the chart's exchange before
+   * others. `searching`: a feed's answer is on its way. With none of the symbols given matching,
+   * an earlier answer of it stays until then (typing on, no list flickers empty); the same rows
+   * as on screen are not drawn again (a long list).
+   */
+  private listMatches(typed: string, searching = false): void {
     const query = symbolQuery(typed);
-    this.rows = this.given
+    const matched = this.given
       .map((symbol) => {
         const info = this.infoOf(symbol);
         return { symbol, score: scoreSymbol(symbol, this.foldedName(info?.description), query), info };
       })
       .filter((r) => r.score > 0)
       .sort((a, b) => b.score - a.score);
+    const rows = preferExchange(matched, query, this.chartSymbol());
+    if (searching && rows.length === 0 && !this.rowsGiven) return;
+    if (this.rowsGiven && sameSymbols(rows, this.rows)) {
+      // What was typed is matched best by the top row, not by the chart's symbol picked before.
+      this.selectedIndex = 0;
+      this.markSelection();
+      return;
+    }
+    this.rows = rows;
     this.rowsGiven = true;
     this.afterResults(false);
+  }
+
+  /** The chart's symbol, with the exchange and the currency it is known by, for ranking the rows by. */
+  private chartSymbol(): ChartSymbolRef | undefined {
+    const current = this.mode?.start.current;
+    if (!current) return undefined;
+    const info = this.infoOf(current);
+    return { symbol: current, exchange: info?.exchange, currency: info?.currency };
+  }
+
+  /**
+   * Searching, or not: a search shows a turning mark in the search box, and
+   * the box says it is busy to a screen reader, so an Enter that waits for
+   * the results is seen to.
+   */
+  private setStatus(status: 'idle' | 'searching' | 'failed'): void {
+    this.status = status;
+    const busy = status === 'searching';
+    this.input?.closest('.tcw-ss-search')?.classList.toggle('tcw-ss-search--busy', busy);
+    if (busy) this.input?.setAttribute('aria-busy', 'true');
+    else this.input?.removeAttribute('aria-busy');
   }
 
   /** A name without its marks, as matching takes it; made once for each name while open. */
@@ -510,7 +566,7 @@ export class WidgetSymbolSearch {
     this.searchAbort = controller;
     // The rows on screen stay as they are while this one runs: no flicker as typing goes on, and no
     // long list drawn again. "Searching…" shows only where there are none.
-    this.status = 'searching';
+    this.setStatus('searching');
     if (this.shown.length === 0) this.renderList();
     try {
       const found = await search(query, controller.signal);
@@ -519,18 +575,24 @@ export class WidgetSymbolSearch {
       // What a later search leaves out, an earlier one may have told of. Its figures are this
       // search's own: kept, a price of then would show beside the symbols given next time.
       for (const info of results) this.heard.set(info.symbol, mergeSymbolInfo(this.heard.get(info.symbol), withoutQuote(info))!);
-      this.rows = results.map((info) => ({
+      const rows = results.map((info) => ({
         symbol: info.symbol,
         score: 0,
         info: mergeSymbolInfo(this.infoOf(info.symbol), quoteOf(info)),
       }));
-      this.status = 'idle';
+      // A feed that finds nothing leaves the symbols given that match: they are on screen, and an
+      // Enter that waited for the search takes the top one.
+      if (rows.length > 0 || !this.rowsGiven) {
+        this.rows = preferExchange(rows, symbolQuery(query), this.chartSymbol());
+        this.rowsGiven = false;
+      }
+      this.setStatus('idle');
     } catch {
       if (controller.signal.aborted) return;
-      this.rows = [];
-      this.status = 'failed';
+      // The symbols given that match stay: the search failed, they did not.
+      if (!this.rowsGiven) this.rows = [];
+      this.setStatus('failed');
     }
-    this.rowsGiven = false;
     this.afterResults(false);
     if (this.pickOnResults) {
       this.pickOnResults = false;
@@ -815,13 +877,14 @@ export class WidgetSymbolSearch {
       e.preventDefault();
       if (count === 0) return;
       this.selectedIndex = (this.selectedIndex + (e.key === 'ArrowDown' ? 1 : -1) + count) % count;
+      this.arrowed = true;
       this.markSelection();
     } else if (e.key === 'Enter') {
       e.preventDefault();
       // Comparing, the dialog stays: a held Enter would add the symbol again and again.
       if (e.repeat && this.mode?.kind === 'compare') return;
-      if (this.searchTimer !== null || this.status === 'searching') {
-        // The list on screen is for an older query.
+      if (!this.arrowed && (this.searchTimer !== null || this.status === 'searching')) {
+        // The list on screen may not be the search's answer: its top is taken once that comes.
         this.pickOnResults = true;
         if (this.searchTimer !== null) this.searchNow();
         return;
@@ -829,4 +892,9 @@ export class WidgetSymbolSearch {
       this.pick(this.selectedIndex);
     }
   }
+}
+
+/** Whether two lists of rows are of the same symbols in the same order. */
+function sameSymbols(a: readonly { symbol: string }[], b: readonly { symbol: string }[]): boolean {
+  return a.length === b.length && a.every((row, i) => row.symbol === b[i].symbol);
 }

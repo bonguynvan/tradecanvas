@@ -358,6 +358,82 @@ describe('WidgetSymbolSearch with a search function', () => {
     expect(picked).toEqual(['SOLUSDT']);
   });
 
+  it('lists the symbols given that match at once, while the feed is asked, and marks the box busy', async () => {
+    let answer!: (r: SymbolInfo[]) => void;
+    search.open({ symbols: ['BTCUSDT', 'ETHUSDT', 'ETHBTC'], current: 'BTCUSDT', search: () => new Promise<SymbolInfo[]>((r) => { answer = r; }) });
+    type('eth');
+    expect(rowText()).toEqual(['ETHBTC', 'ETHUSDT']);
+    expect(host.querySelector('.tcw-ss-search--busy')).not.toBeNull();
+    expect(input().getAttribute('aria-busy')).toBe('true');
+    await vi.advanceTimersByTimeAsync(SYMBOL_SEARCH_DEBOUNCE_MS);
+    answer([{ symbol: 'ETHUSDT' }, { symbol: 'ETHFI' }]);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(rowText()).toEqual(['ETHUSDT', 'ETHFI']);
+    expect(host.querySelector('.tcw-ss-search--busy')).toBeNull();
+    expect(input().hasAttribute('aria-busy')).toBe(false);
+  });
+
+  it('takes the row chosen with the arrows on Enter, though the search still runs', () => {
+    search.open({ symbols: ['BTCUSDT', 'ETHUSDT', 'ETHBTC'], current: 'BTCUSDT', search: () => new Promise<SymbolInfo[]>(() => {}) });
+    type('eth');
+    key('ArrowDown');
+    key('Enter');
+    expect(picked).toEqual(['ETHUSDT']);
+  });
+
+  it('keeps the symbols given that match when the feed finds none, and Enter takes the top one', async () => {
+    search.open({ symbols: ['BTCUSDT', 'SOLUSDT'], current: 'BTCUSDT', search: async () => [] });
+    type('sol');
+    key('Enter');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(picked).toEqual(['SOLUSDT']);
+  });
+
+  it('keeps the symbols given that match when the search fails', async () => {
+    search.open({ symbols: ['BTCUSDT', 'ETHUSDT'], current: 'BTCUSDT', search: async () => { throw new Error('down'); } });
+    type('eth');
+    await vi.advanceTimersByTimeAsync(SYMBOL_SEARCH_DEBOUNCE_MS);
+    expect(rowText()).toEqual(['ETHUSDT']);
+    expect(host.querySelector('.tcw-ss-search--busy')).toBeNull();
+  });
+
+  it('lets the answer for words no longer typed land nowhere', async () => {
+    const answers: Array<(r: SymbolInfo[]) => void> = [];
+    search.open({ symbols: [], current: '', search: () => new Promise<SymbolInfo[]>((r) => answers.push(r)) });
+    type('btc');
+    await vi.advanceTimersByTimeAsync(SYMBOL_SEARCH_DEBOUNCE_MS);
+    type('btce');
+    answers[0](results);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(rowText()).toEqual([]);
+    expect(input().getAttribute('aria-busy')).toBe('true');
+  });
+
+  it('starts on the top match when every symbol given matches, not on the chart’s', () => {
+    search.open({ symbols: ['SA', 'SB', 'SC'], current: 'SB', search: () => new Promise<SymbolInfo[]>(() => {}) });
+    type('s');
+    key('ArrowDown');
+    key('ArrowUp');
+    expect(rows()[0].getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('lists the symbols on the chart’s exchange that start with what was typed first', async () => {
+    const found: SymbolInfo[] = [
+      { symbol: 'ETH', exchange: 'Hyperliquid' },
+      { symbol: 'ETHU', exchange: 'Binance' },
+      { symbol: 'ETHFIUSDT', exchange: 'Binance' },
+      { symbol: 'ETHUSDT', exchange: 'Binance' },
+      { symbol: 'WETHUSDT', exchange: 'Binance' },
+    ];
+    search.open({ symbols: [{ symbol: 'BTCUSDT', exchange: 'Binance' }], current: 'BTCUSDT', search: async () => found });
+    type('eth');
+    await vi.advanceTimersByTimeAsync(SYMBOL_SEARCH_DEBOUNCE_MS);
+    expect(rowText()).toEqual(['ETHUSDT', 'ETHU', 'ETHFIUSDT', 'ETH', 'WETHUSDT']);
+    // Enter keeps the chart on its exchange.
+    key('Enter');
+    expect(picked).toEqual(['ETHUSDT']);
+  });
+
   it('forgets an early Enter once typing goes on', async () => {
     search.open({ symbols: ['ETHUSDT'], current: 'ETHUSDT', search: async () => results });
     type('b');
