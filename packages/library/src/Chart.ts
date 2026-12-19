@@ -2416,7 +2416,9 @@ export class Chart {
 
   /** A point on the left scale while it is fit to lines of its own: a drag there stretches it, not the price scale. */
   private onOwnLeftScale(pos: Point): boolean {
-    return pos.x < this.viewport.getState().chartRect.x && this.isLeftPriceScaleShown() && this.leftFitsOwn;
+    const plot = this.viewport.getState().chartRect;
+    // Beside the price pane alone: beside a pane under it the strip is that pane's.
+    return pos.x < plot.x && pos.y >= plot.y && pos.y <= plot.y + plot.height && this.isLeftPriceScaleShown() && this.leftFitsOwn;
   }
 
   /** The left price scale's range on screen, or null while it is hidden. */

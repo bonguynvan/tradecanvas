@@ -302,5 +302,9 @@ describe('compare lines on a scale of their own', () => {
     expect(menuAt(leftX).price).toBeUndefined();
     expect(menuAt(rightX).side).toBeUndefined();
     expect(menuAt(rightX).price).toBeGreaterThan(40_000);
+    // Under the price pane the strip is not the left scale's.
+    const plot = internals().viewport.getState().chartRect;
+    const below = (chart as unknown as { contextAt(area: 'priceAxis', pos: { x: number; y: number }): { side?: string } }).contextAt('priceAxis', { x: leftX, y: plot.y + plot.height + 5 });
+    expect(below.side).toBeUndefined();
   });
 });

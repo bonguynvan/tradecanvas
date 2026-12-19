@@ -557,7 +557,8 @@ chart.on('priceAxisAdd', (e) => openMyMenu(e.payload.x, e.payload.y, e.payload.p
   labels on it and the lines across the chart in two submenus, an alert at the price, and
   the settings open on their Scales tab. The left scale, while it reads lines of its own, has a
   menu of its own: its reset, where the compare lines go (by their prices, all on the left scale
-  or all on the price scale) and the settings. The time axis has its reset, go to date and the
+  or all on the price scale) and the settings; the price axis's menu offers where they go too, as
+  with every line on the price scale the left scale and its menu are gone. The time axis has its reset, go to date and the
   time zone.
 </p>
 <p>

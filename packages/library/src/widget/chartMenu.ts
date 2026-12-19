@@ -194,7 +194,8 @@ function priceAxisEntries(ctx: ChartMenuContext, t: Translator): ContextMenuEntr
   ];
   // On the axis, only an alert is offered at the price.
   const alert = priceEntries({ ...ctx, canTrade: false, canDraw: false }, t);
-  return groups(scale, modes, more, alert, [settingsEntry(t)]);
+  // Here too: with every line on the price scale the left one is gone, and its menu with it.
+  return groups(scale, modes, compareScaleEntries(ctx, t), more, alert, [settingsEntry(t)]);
 }
 
 /**
@@ -203,9 +204,13 @@ function priceAxisEntries(ctx: ChartMenuContext, t: Translator): ContextMenuEntr
  * the chart's, so nothing is offered at one.
  */
 function leftAxisEntries(ctx: ChartMenuContext, t: Translator): ContextMenuEntry[] {
-  const compares: MenuItem[] = ctx.compareScale === undefined ? [] : COMPARE_SCALES
+  return groups([{ id: 'resetLeftScale', label: t('chartMenu.resetLeftScale') }], compareScaleEntries(ctx, t), [settingsEntry(t)]);
+}
+
+/** Where the compare lines go, one of three, while there are lines at their prices to place. */
+function compareScaleEntries(ctx: ChartMenuContext, t: Translator): MenuItem[] {
+  return ctx.compareScale === undefined ? [] : COMPARE_SCALES
     .map((s) => ({ id: s.id, label: t(s.label), radio: true, checked: ctx.compareScale === s.scale }));
-  return groups([{ id: 'resetLeftScale', label: t('chartMenu.resetLeftScale') }], compares, [settingsEntry(t)]);
 }
 
 /** The time axis's: its reset, go to a date, the time zone. */
