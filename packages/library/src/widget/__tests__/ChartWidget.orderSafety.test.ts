@@ -839,6 +839,14 @@ describe('ChartWidget: the ticket says what its button does', () => {
     expect(host.querySelector('.tcw-ticket-summary-row[data-row="available"] .tcw-ticket-figure')?.textContent).toMatch(/^500[,.]000[,.]000 VND$/);
   });
 
+  it('writes what the account has free in the account’s currency, not the market’s', () => {
+    widget = new ChartWidget(host, { symbol: 'VNM', trading: true });
+    (FakeChart.last as unknown as { market: object }).market = { currency: 'VND' };
+    (FakeChart.last as unknown as { getAccount: () => unknown }).getAccount = () => ({ balance: 500, equity: 500, unrealisedPnl: 0, freeMargin: 500, currency: 'USD' });
+    trading().openOrderTicket();
+    expect(host.querySelector('.tcw-ticket-summary-row[data-row="available"] .tcw-ticket-figure')?.textContent).toMatch(/^500\.00 USD$/);
+  });
+
   it('keeps the price step’s decimals, two at most, for a currency written in cents', () => {
     widget = new ChartWidget(host, { symbol: 'AAPL', trading: true });
     (FakeChart.last as unknown as { market: object }).market = { currency: 'USD' };

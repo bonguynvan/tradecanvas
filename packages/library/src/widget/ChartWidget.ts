@@ -1451,6 +1451,7 @@ export class ChartWidget {
         },
         formatPrice: (p) => this.formatAlertPrice(p),
         formatAmount: (v) => this.formatMoney(v),
+        formatAccountAmount: (v) => this.formatMoney(v, 'account'),
         formatNumber: (v, d) => this.formatNumber(v, d),
         // An order good till a date ends at a time on the chart's own clock.
         toWallTime: (time) => utcToWallTime(time, this.displayTimezone()),
@@ -1472,7 +1473,8 @@ export class ChartWidget {
           const { date, time } = utcToWallTime(ms, this.displayTimezone());
           return `${date} ${time}`;
         },
-        formatAmount: (v) => this.formatMoney(v),
+        // The account's money, P&L included: a paper account's balance moves by it.
+        formatAmount: (v) => this.formatMoney(v, 'account'),
         formatNumber: (v, d) => this.formatNumber(v, d),
         onToggle: (open) => {
           this.markOpen('account', open);
@@ -3422,15 +3424,22 @@ export class ChartWidget {
   }
 
   /**
-   * Money in the quote's units (a stop's risk, an order's value), in the
-   * number locale: to the decimals of the price step, two at most (a forex
-   * pip's five would be noise on money), and no more than its currency has:
-   * the market's, else the account's. Dong have no cents, though HOSE prices
-   * are written in thousands, to two decimals.
+   * Money, in the number locale. In the quote's units (`'quote'`: a stop's
+   * risk, an order's value) it takes the decimals of the price step, two at
+   * most (a forex pip's five would be noise on money), and no more than the
+   * market's currency has, else the account's: dong have no cents, though
+   * HOSE prices are written in thousands, to two decimals. The account's
+   * money (`'account'`: what it has free, its balance, its P&L) is in the
+   * account's currency, whatever the chart shows: its decimals, two at most;
+   * with no currency named, as the quote's.
    */
-  private formatMoney(value: number): string {
-    const currency = this.chart.getMarket()?.currency ?? this.chart.getAccount()?.currency;
-    const decimals = Math.min(stepDecimals(this.chart.getPriceStep()), MONEY_DECIMALS, currencyDecimals(currency) ?? MONEY_DECIMALS);
+  private formatMoney(value: number, money: 'quote' | 'account' = 'quote'): string {
+    const market = this.chart.getMarket()?.currency;
+    const account = this.chart.getAccount()?.currency;
+    const own = money === 'account' ? currencyDecimals(account) : null;
+    const decimals = own !== null
+      ? Math.min(own, MONEY_DECIMALS)
+      : Math.min(stepDecimals(this.chart.getPriceStep()), MONEY_DECIMALS, currencyDecimals(market ?? account) ?? MONEY_DECIMALS);
     return this.formatNumber(value, decimals);
   }
 
