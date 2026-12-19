@@ -5,6 +5,7 @@ import { logoSrc } from './symbolCatalog.js';
 import type { SymbolInfo } from '@tradecanvas/commons';
 import { MAX_PRICE_DECIMALS, smallValueDecimals } from '@tradecanvas/commons';
 import { fixedText, numberText } from './numberText.js';
+import { FEED_MIN_DECIMALS, decimalsOf } from './priceDecimals.js';
 
 /**
  * Watchlist sidebar: the shown list's symbols, a line each: the ticker (its
@@ -855,24 +856,6 @@ const SORT_ICON_PX = 10;
 const LARGE_PRICE_DECIMALS = 2;
 /** Decimals of a price from 1 to 1,000 that has none of its own, and of a move beside a price of nothing. */
 const PRICE_DECIMALS = 4;
-
-/** How far from a whole a price scaled by its decimals may be, and the float's error per unit of it. */
-const DECIMALS_TOLERANCE = 1e-6;
-const FLOAT_SLACK = 4 * Number.EPSILON;
-/** The fewest decimals a price of 1 or more is written with, read from its feed. */
-const FEED_MIN_DECIMALS = 2;
-/** The most decimals a price is read with from its feed; one with more is a value worked out, not a price. */
-const MAX_FEED_DECIMALS = 8;
-
-/** How many decimals `v` is written with (60.21 has 2), or null past `MAX_FEED_DECIMALS`. */
-function decimalsOf(v: number): number | null {
-  for (let d = 0; d <= MAX_FEED_DECIMALS; d++) {
-    const scaled = v * 10 ** d;
-    // Within a millionth of a whole, or of the float's own error where that is more (a price in the billions).
-    if (Math.abs(scaled - Math.round(scaled)) <= Math.max(DECIMALS_TOLERANCE, Math.abs(scaled) * FLOAT_SLACK)) return d;
-  }
-  return null;
-}
 
 /** A price at `decimals` (the symbol's own), or by its size without them: 2 from 1,000, 4 from 1, four figures under 1. */
 function formatPrice(v: number, locale: string | undefined, decimals?: number): string {

@@ -51,7 +51,7 @@ export const WIDGET_FEATURES = [
   'selectionToolbar',
   // Keys.
   'hotkeys.commandPalette', 'hotkeys.symbolSearch', 'hotkeys.save', 'hotkeys.tools', 'hotkeys.invertScale',
-  'hotkeys.goToDate', 'hotkeys.help', 'hotkeys.resetView',
+  'hotkeys.goToDate', 'hotkeys.help', 'hotkeys.resetView', 'hotkeys.screenshot',
 ] as const;
 
 export type WidgetFeature = (typeof WIDGET_FEATURES)[number];

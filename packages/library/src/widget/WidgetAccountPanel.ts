@@ -1,11 +1,12 @@
 import type { ActivityEntry } from '../model/ActivityLog.js';
 import type { AccountSummary, FillEvent, TradingOrder, TradingPosition } from '@tradecanvas/commons';
-import { orderQuantityText, positionMark, sameSymbol, tickerOf } from '@tradecanvas/commons';
+import { MAX_PRICE_DECIMALS, orderQuantityText, positionMark, sameSymbol, tickerOf } from '@tradecanvas/commons';
 import { createIcon } from './icons.js';
 import { EN_TRANSLATOR, type MessageKey, type Translator } from './i18n.js';
 import { markPart } from './widgetFeatures.js';
 import { signed, toneOf } from './signedFigure.js';
 import { MARGIN_LEVEL_DECIMALS } from './accountNumbers.js';
+import { decimalsOfPrices } from './priceDecimals.js';
 
 export { MARGIN_LEVEL_DECIMALS };
 
@@ -14,7 +15,13 @@ export interface AccountPanelCallbacks {
   onReversePosition: (id: string) => void;
   onCancelOrder: (id: string) => void;
   onNewOrder: () => void;
+  /** A price of the chart's symbol, as the chart writes it. */
   formatPrice: (price: number) => string;
+  /**
+   * The decimals another symbol's prices are written with, where its symbol says (`pricePrecision`).
+   * Unset or undefined, they are read from its rows' prices.
+   */
+  pricePrecisionOf?: (symbol: string) => number | undefined;
   formatTime: (ms: number) => string;
   /** Money made or lost (a P&L); unset, to two decimals. */
   formatAmount?: (value: number) => string;
@@ -47,6 +54,9 @@ export interface AccountSnapshot {
 }
 
 type Tab = 'positions' | 'orders' | 'history' | 'log';
+
+/** One market however it is written: its ticker in capitals, so "binance:pepeusdt" and "PEPEUSDT" share their decimals. */
+const symbolKey = (symbol: string): string => tickerOf(symbol.toUpperCase());
 const TABS: readonly Tab[] = ['positions', 'orders', 'history', 'log'];
 const EVENTS = ['placed', 'moved', 'cancelled', 'filled', 'rejected'] as const;
 const REASONS = ['order', 'close', 'reverse', 'stopLoss', 'takeProfit', 'liquidation'] as const;
@@ -169,6 +179,10 @@ export class WidgetAccountPanel {
   private content: HTMLDivElement;
   private tab: Tab = 'positions';
   private snapshot: AccountSnapshot = { positions: [], orders: [], fills: [], price: null };
+  /** The decimals of each other symbol's prices, read from its rows: the most seen, so a tick never narrows a column. */
+  private readonly otherDecimals = new Map<string, number>();
+  /** The symbol of each order the rows have known, for the Log's rows, which name orders only: kept when the order goes. */
+  private readonly orderSymbols = new Map<string, string>();
   private open = false;
   private live: LiveCells[] = [];
 
@@ -264,6 +278,7 @@ export class WidgetAccountPanel {
   update(snapshot: AccountSnapshot): void {
     const before = this.snapshot;
     this.snapshot = snapshot;
+    this.readOtherSymbols();
     const rowsSame = sameRows(before.positions, snapshot.positions)
       && sameRows(before.orders, snapshot.orders)
       && sameRows(before.fills, snapshot.fills)
@@ -364,6 +379,43 @@ export class WidgetAccountPanel {
     return shown === undefined || item.symbol === undefined || sameSymbol(item.symbol, shown);
   }
 
+  /** Each other symbol's decimals, from every price its rows carry, and which symbol each order is of. */
+  private readOtherSymbols(): void {
+    const { positions, orders, fills } = this.snapshot;
+    const prices = new Map<string, number[]>();
+    const add = (item: { symbol?: string }, ...values: (number | undefined)[]) => {
+      if (item.symbol === undefined || this.ofChart(item)) return;
+      const key = symbolKey(item.symbol);
+      const list = prices.get(key) ?? [];
+      for (const v of values) if (v !== undefined) list.push(v);
+      prices.set(key, list);
+    };
+    for (const p of positions) add(p, p.entryPrice, p.stopLoss, p.takeProfit, positionMark(p) ?? undefined, ...(p.takeProfits ?? []).map((l) => l.price));
+    for (const o of orders) add(o, o.price, o.stopPrice, o.stopLoss, o.takeProfit, ...(o.takeProfits ?? []).map((l) => l.price));
+    for (const f of fills) add(f, f.price);
+    for (const [symbol, list] of prices) {
+      const read = decimalsOfPrices(list);
+      if (read !== undefined) this.otherDecimals.set(symbol, Math.max(this.otherDecimals.get(symbol) ?? 0, read));
+    }
+    for (const item of [...orders, ...fills.map((f) => ({ id: f.orderId, symbol: f.symbol }))]) {
+      if (item.symbol !== undefined) this.orderSymbols.set(item.id, item.symbol);
+    }
+  }
+
+  /**
+   * A price of a row: in the chart's format for the chart's symbol; another symbol's in its own
+   * decimals, or those its prices have, where the chart's would write a coin's 0.00000382 as 0.00.
+   */
+  private priceOf(item: { symbol?: string }, value: number): string {
+    if (this.ofChart(item)) return this.callbacks.formatPrice(value);
+    const symbol = item.symbol!;
+    // Its information by its name as written, else by its ticker (a row of "BINANCE:PEPEUSDT", a list of "PEPEUSDT").
+    const own = this.callbacks.pricePrecisionOf?.(symbol) ?? this.callbacks.pricePrecisionOf?.(tickerOf(symbol));
+    const decimals = own !== undefined && Number.isInteger(own) && own >= 0 ? Math.min(own, MAX_PRICE_DECIMALS) : this.otherDecimals.get(symbolKey(symbol));
+    if (decimals === undefined) return this.callbacks.formatPrice(value);
+    return this.callbacks.formatNumber ? this.callbacks.formatNumber(value, decimals) : value.toFixed(decimals);
+  }
+
   /** Whether the rows name their symbols: once one of them is of another symbol than the chart's. */
   private namesSymbols(): boolean {
     const { positions, orders, fills } = this.snapshot;
@@ -437,7 +489,7 @@ export class WidgetAccountPanel {
   private patchPrices(): void {
     for (const cells of this.live) {
       const price = this.markOf(cells.position);
-      cells.price.textContent = price === null ? NONE : this.callbacks.formatPrice(price);
+      cells.price.textContent = price === null ? NONE : this.priceOf(cells.position, price);
       this.writePnl(cells.pnl, this.pnlOf(cells.position));
     }
   }
@@ -552,11 +604,11 @@ export class WidgetAccountPanel {
    * nearest of them and how many more targets there are, the take-profit
    * that closes the rest among them ("110.00 +2").
    */
-  private target(of: Pick<TradingPosition, 'takeProfit' | 'takeProfits'>): string {
+  private target(of: Pick<TradingPosition, 'takeProfit' | 'takeProfits' | 'symbol'>): string {
     const levels = of.takeProfits ?? [];
-    if (levels.length === 0) return this.price(of.takeProfit);
+    if (levels.length === 0) return this.price(of, of.takeProfit);
     const more = levels.length - 1 + (of.takeProfit !== undefined ? 1 : 0);
-    const first = this.callbacks.formatPrice(levels[0].price);
+    const first = this.priceOf(of, levels[0].price);
     return more > 0 ? `${first} +${more}` : first;
   }
 
@@ -567,12 +619,11 @@ export class WidgetAccountPanel {
     return order.timeInForce === 'gtd' && writable(order.expireTime) ? `${name} · ${this.callbacks.formatTime(order.expireTime)}` : name;
   }
 
-  private price(value: number | undefined): string {
-    return value === undefined ? NONE : this.callbacks.formatPrice(value);
+  private price(item: { symbol?: string }, value: number | undefined): string {
+    return value === undefined ? NONE : this.priceOf(item, value);
   }
 
   private renderPositions(): void {
-    const { formatPrice } = this.callbacks;
     const named = this.namesSymbols();
     const pnls: HTMLSpanElement[] = [];
     const rows = this.snapshot.positions.map((p) => {
@@ -582,14 +633,14 @@ export class WidgetAccountPanel {
       this.writePnl(pnl, this.pnlOf(p));
       pnls.push(pnl);
       // "Close position: Long 2 @ 100.00", so each row's buttons say which.
-      const which = `${this.sideText(p.side, 'position')} ${open} @ ${formatPrice(p.entryPrice)}`;
+      const which = `${this.sideText(p.side, 'position')} ${open} @ ${this.priceOf(p, p.entryPrice)}`;
       return [
         ...(named ? [this.symbolText(p)] : []),
         this.sideCell(p.side),
         String(open),
-        formatPrice(p.entryPrice),
-        price === null ? NONE : formatPrice(price),
-        this.price(p.stopLoss),
+        this.priceOf(p, p.entryPrice),
+        price === null ? NONE : this.priceOf(p, price),
+        this.price(p, p.stopLoss),
         this.target(p),
         pnl,
         // What is done about a position is done on reading its profit: the figures stand together, the profit last, and the buttons right after it.
@@ -621,22 +672,22 @@ export class WidgetAccountPanel {
   }
 
   private renderOrders(): void {
-    const { formatPrice } = this.callbacks;
     const named = this.namesSymbols();
+    const formatPrice = (o: TradingOrder, value: number) => this.priceOf(o, value);
     const rows = this.snapshot.orders.map((o) => {
       const type = known(ORDER_TYPES, o.type, 'limit');
       // A stop-limit's two prices, its stop before its limit as its name has them: one figure, left to right in any row.
       const stop = o.type === 'stopLimit' && o.stopPrice !== undefined && Number.isFinite(o.stopPrice) && o.stopPrice !== o.price ? o.stopPrice : null;
       // Filled of the whole, once a part of it has filled, as its tag on the chart says: one figure, left to right in any row.
       const quantity = orderQuantityText(o, ' / ');
-      const which = `${this.sideText(o.side, 'trade')} ${o.quantity} @ ${formatPrice(o.price)}`;
+      const which = `${this.sideText(o.side, 'trade')} ${o.quantity} @ ${formatPrice(o, o.price)}`;
       return [
         ...(named ? [this.symbolText(o)] : []),
         this.sideCell(o.side, 'trade'),
         this.orderTypeText(o, type),
         quantity === String(o.quantity) ? quantity : ltr(quantity),
-        stop === null ? formatPrice(o.price) : ltr(`${formatPrice(stop)} / ${formatPrice(o.price)}`),
-        this.price(o.stopLoss),
+        stop === null ? formatPrice(o, o.price) : ltr(`${formatPrice(o, stop)} / ${formatPrice(o, o.price)}`),
+        this.price(o, o.stopLoss),
         this.target(o),
         this.timeInForceText(o),
         this.actions({ icon: 'x', label: `${this.t('account.cancelOrder')}: ${which}`, key: `cancel:${o.id}`, run: () => this.callbacks.onCancelOrder(o.id), danger: true }),
@@ -672,7 +723,7 @@ export class WidgetAccountPanel {
   }
 
   private renderHistory(): void {
-    const { formatPrice, formatTime } = this.callbacks;
+    const { formatTime } = this.callbacks;
     const named = this.namesSymbols();
     // The newest first.
     const rows = [...this.snapshot.fills].reverse().map((f) => {
@@ -688,7 +739,7 @@ export class WidgetAccountPanel {
         formatTime(f.time),
         this.sideCell(f.side, 'trade'),
         String(f.quantity),
-        formatPrice(f.price),
+        this.priceOf(f, f.price),
         this.t(`account.reason.${known(REASONS, f.reason, 'order')}` as MessageKey),
         pnl,
       ];
@@ -706,13 +757,15 @@ export class WidgetAccountPanel {
 
   /** What happened to the orders, the newest first: when, what, the order, and why for a fill or a refusal. */
   private renderLog(): void {
-    const { formatPrice, formatTime } = this.callbacks;
+    const { formatTime } = this.callbacks;
+    // An entry names its order only: its price in the order's symbol's decimals where the rows know it.
+    const ofOrder = (entry: ActivityEntry) => ({ symbol: entry.orderId === undefined ? undefined : this.orderSymbols.get(entry.orderId) });
     const rows = [...(this.snapshot.log ?? [])].reverse().map((entry) => [
       formatTime(entry.time),
       this.t(`account.event.${known(EVENTS, entry.kind, 'placed')}` as MessageKey),
       entry.side ? this.sideCell(entry.side, 'trade') : NONE,
       entry.quantity !== undefined ? String(entry.quantity) : NONE,
-      entry.price !== undefined ? formatPrice(entry.price) : NONE,
+      entry.price !== undefined ? this.priceOf(ofOrder(entry), entry.price) : NONE,
       // A refusal's own words; a fill's reason.
       entry.message ?? (entry.reason ? this.t(`account.reason.${known(REASONS, entry.reason, 'order')}` as MessageKey) : NONE),
     ]);

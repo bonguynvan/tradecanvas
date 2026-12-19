@@ -423,6 +423,9 @@ const slide = await chart.screenshotBlob({ width: 1920, height: 1080 })   // lai
   margins. Both draw the chart again for paper, in the light theme and
   at twice the pixels unless you say otherwise. <code>chartsToPdf</code> makes one PDF of several charts, a
   page each: the price chart, the <a href={href('/docs/finance')}>finance charts</a>, or a canvas of your own.
+  In ChartWidget the toolbar's camera opens a menu of these (save, copy, print, PDF), and
+  <strong>Alt+S</strong> saves the picture at once, named after the symbol and interval
+  (<code>BTCUSDT-5m.png</code>); the key's switch is <code>hotkeys.screenshot</code>.
 </p>
 <pre><code>{`import { chartsToPdf } from '@tradecanvas/chart'
 

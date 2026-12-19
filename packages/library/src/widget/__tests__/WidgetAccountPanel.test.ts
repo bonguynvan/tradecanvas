@@ -526,6 +526,59 @@ describe('WidgetAccountPanel: an account of more than the symbol shown', () => {
   });
 });
 
+// A coin's 0.00000382 on a chart of BTCUSDT, whose prices have two decimals, read 0.00.
+describe('WidgetAccountPanel: another symbol’s prices in its own decimals', () => {
+  const PEPE = 'BINANCE:PEPEUSDT';
+  const long = { id: 'p9', side: 'buy', entryPrice: 0.00000382, quantity: 1e6, stopLoss: 0.0000035, markPrice: 0.00000391, symbol: PEPE } as const;
+  const order = { id: 'o9', side: 'sell', type: 'limit', price: 0.0000045, quantity: 1e6, symbol: PEPE } as const;
+
+  beforeEach(() => {
+    if (!panel.isOpen()) panel.toggle();
+  });
+
+  it('writes a position, an order, a fill and the log of another symbol in the decimals its prices have', () => {
+    panel.update({
+      ...current, symbol: 'BTCUSDT', price: 60000, positions: [long], orders: [order],
+      fills: [{ orderId: 'o8', side: 'buy', price: 0.00000382, quantity: 1e6, time: 1, reason: 'order', symbol: PEPE }],
+      log: [{ time: 1, kind: 'placed', orderId: 'o9', side: 'sell', quantity: 1e6, price: 0.0000045 }],
+    });
+    expect(cells()[0].slice(3, 6)).toEqual(['0.00000382', '0.00000391', '0.00000350']);
+    tab(/Orders/).click();
+    expect(cells()[0][4]).toBe('0.00000450');
+    tab(/History/).click();
+    expect(cells()[0][4]).toBe('0.00000382');
+    tab(/Log/).click();
+    expect(cells()[0][4]).toBe('0.00000450');
+  });
+
+  it('takes the symbol’s own decimals where its information has them, and keeps the chart’s format for the chart’s rows', () => {
+    panel.destroy();
+    panel = new WidgetAccountPanel(host, { ...(callbacks as unknown as AccountPanelCallbacks), pricePrecisionOf: (s) => (s === PEPE ? 9 : undefined) });
+    panel.openPanel();
+    panel.update({ ...current, symbol: 'BTCUSDT', price: 60000, positions: [long, { id: 'p1', side: 'buy', entryPrice: 60000, quantity: 1 }], orders: [], fills: [] });
+    expect(cells().map((row) => row[3])).toEqual(['0.000003820', '60000.00']);
+  });
+
+  it('writes the log of an order gone in its symbol’s decimals, and finds a symbol’s information by its ticker', () => {
+    panel.update({ ...current, symbol: 'BTCUSDT', price: 60000, positions: [], orders: [order], fills: [] });
+    // Cancelled: the order is gone from the rows, its log stays.
+    panel.update({ ...current, symbol: 'BTCUSDT', price: 60000, positions: [long], orders: [], fills: [], log: [{ time: 1, kind: 'cancelled', orderId: 'o9', price: 0.0000045 }] });
+    tab(/Log/).click();
+    expect(cells()[0][4]).toBe('0.00000450');
+    panel.destroy();
+    panel = new WidgetAccountPanel(host, { ...(callbacks as unknown as AccountPanelCallbacks), pricePrecisionOf: (s) => (s === 'PEPEUSDT' ? 9 : undefined) });
+    panel.openPanel();
+    panel.update({ ...current, symbol: 'BTCUSDT', price: 60000, positions: [long], orders: [], fills: [] });
+    expect(cells()[0][3]).toBe('0.000003820');
+  });
+
+  it('never narrows a symbol’s column as its price ticks', () => {
+    panel.update({ ...current, symbol: 'BTCUSDT', price: 60000, positions: [{ ...long, markPrice: 0.00000391 }], orders: [], fills: [] });
+    panel.update({ ...current, symbol: 'BTCUSDT', price: 60000, positions: [{ ...long, entryPrice: 0.0000038, stopLoss: undefined, markPrice: 0.0000039 }], orders: [], fills: [] });
+    expect(cells()[0][4]).toBe('0.00000390');
+  });
+});
+
 // A total is split into its name, what stands between and its figure: in every language it must
 // still read as its words were written, with a name to mute and the figure last.
 describe('WidgetAccountPanel: a total’s parts, in every language', () => {

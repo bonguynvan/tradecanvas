@@ -63,6 +63,7 @@ const GROUPS: HotkeyGroup[] = [
       { keys: ['Alt', 'G'], label: 'hotkeys.goToDate', feature: 'hotkeys.goToDate' },
       { keys: ['Alt', 'I'], label: 'hotkeys.invertScale', feature: 'hotkeys.invertScale' },
       { keys: ['Alt', 'R'], label: 'chartMenu.resetView', feature: 'hotkeys.resetView' },
+      { keys: ['Alt', 'S'], label: 'grid.picture.save', feature: 'hotkeys.screenshot' },
       { keys: [mod, 'S'], label: 'hotkeys.saveLayout', feature: 'hotkeys.save' },
       { keys: ['0–9'], label: 'hotkeys.typeInterval', feature: 'intervalTyping' },
       { keys: ['A–Z'], label: 'hotkeys.typeSymbol', feature: 'symbolTyping' },
