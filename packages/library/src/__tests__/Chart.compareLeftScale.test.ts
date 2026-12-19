@@ -219,10 +219,92 @@ describe('compare lines on a scale of their own', () => {
     expect(drawnWith().compareViewport ?? null).toBeNull();
   });
 
-  it('leave the left scale strip to themselves: a drag there does not scale the price scale', () => {
+  /** The pointer's ways in: a drag on an axis, a double-click on one, a right-click. */
+  const pointer = () => {
+    const im = (chart as unknown as {
+      interactionManager: {
+        axisStrips: () => { left: { width: number; scales: boolean } };
+        axisDragHandler: { begin(axis: 'price', pos: { x: number; y: number }): void; move(pos: { x: number; y: number }): boolean; end(): boolean };
+        onAxisDoubleClick: (axis: 'price', pos: { x: number; y: number }) => void;
+      };
+    }).interactionManager;
+    const plot = internals().viewport.getState().chartRect;
+    const drag = (x: number, dy: number) => {
+      im.axisDragHandler.begin('price', { x, y: 100 });
+      im.axisDragHandler.move({ x, y: 100 + dy });
+      im.axisDragHandler.end();
+    };
+    const menuAt = (x: number) => (chart as unknown as { contextAt(area: 'priceAxis', pos: { x: number; y: number }): { side?: string; price?: number } }).contextAt('priceAxis', { x, y: 100 });
+    return { im, drag, menuAt, leftX: plot.x - 10, rightX: plot.x + plot.width + 10 };
+  };
+
+  it('stretch their scale with a drag on it, leaving the price scale, and fit it again on a double-click', () => {
     chart.addCompareSymbol('b', 'B', other, '#f00');
-    const strips = (chart as unknown as { interactionManager: { axisStrips: () => { left: { width: number; scales: boolean } } } }).interactionManager.axisStrips();
-    expect(strips.left.width).toBeGreaterThan(0);
-    expect(strips.left.scales).toBe(false);
+    const { im, drag, leftX } = pointer();
+    expect(im.axisStrips().left.width).toBeGreaterThan(0);
+    expect(im.axisStrips().left.scales).toBe(true);
+    const fit = chart.getLeftPriceRange()!;
+    const right = { ...rightRange() };
+    drag(leftX, 100);
+    const stretched = chart.getLeftPriceRange()!;
+    expect(stretched.max - stretched.min).toBeGreaterThan(fit.max - fit.min);
+    expect(stretched.min).toBeGreaterThanOrEqual(0);
+    expect(rightRange()).toEqual(right);
+    im.onAxisDoubleClick('price', { x: leftX, y: 100 });
+    expect(chart.getLeftPriceRange()).toEqual(fit);
+  });
+
+  it('fit their scale again with resetLeftPriceScale, and forget a stretch when the lines leave it', () => {
+    chart.addCompareSymbol('b', 'B', other, '#f00');
+    const { drag, leftX } = pointer();
+    const fit = chart.getLeftPriceRange()!;
+    drag(leftX, -100);
+    expect(chart.getLeftPriceRange()).not.toEqual(fit);
+    chart.resetLeftPriceScale();
+    expect(chart.getLeftPriceRange()).toEqual(fit);
+    drag(leftX, -100);
+    chart.removeCompareSymbol('b');
+    chart.addCompareSymbol('b', 'B', other, '#f00');
+    expect(chart.getLeftPriceRange()).toEqual(fit);
+  });
+
+  it('keep a stretch while their lines scroll off screen and back, and start another line as fit', () => {
+    // The other symbol's bars cover the last 100 hours alone.
+    chart.addCompareSymbol('b', 'B', other.slice(-100), '#f00');
+    const { drag, leftX } = pointer();
+    drag(leftX, 100);
+    const stretched = chart.getLeftPriceRange()!;
+    chart.setVisibleRange(main[0].time, main[40].time);
+    expect(chart.isLeftPriceScaleShown()).toBe(false);
+    chart.setVisibleRange(main[200].time, main[299].time);
+    const back = chart.getLeftPriceRange()!;
+    expect(back.max - back.min).toBeCloseTo(stretched.max - stretched.min, 0);
+    // Swapped for another line in one go: that one starts as fit.
+    chart.removeCompareSymbol('b');
+    chart.addCompareSymbol('c', 'C', other.slice(-100), '#0f0');
+    expect(back.max - back.min).toBeGreaterThan(chart.getLeftPriceRange()!.max - chart.getLeftPriceRange()!.min);
+  });
+
+  it('scale the price scale still with a drag on its own strip', () => {
+    chart.addCompareSymbol('b', 'B', other, '#f00');
+    const { drag, rightX } = pointer();
+    const fit = chart.getLeftPriceRange()!;
+    const right = { ...rightRange() };
+    drag(rightX, 100);
+    expect(rightRange().max - rightRange().min).toBeGreaterThan(right.max - right.min);
+    expect(chart.getLeftPriceRange()).toEqual(fit);
+  });
+
+  it('give a right-click on their scale no price of the chart’s, and say it was the left scale', () => {
+    chart.addCompareSymbol('b', 'B', other, '#f00');
+    const { menuAt, leftX, rightX } = pointer();
+    expect(menuAt(leftX)).toMatchObject({ area: 'priceAxis', side: 'left' });
+    expect(menuAt(leftX).price).toBeUndefined();
+    expect(menuAt(rightX).side).toBeUndefined();
+    expect(menuAt(rightX).price).toBeGreaterThan(40_000);
+    // Under the price pane the strip is not the left scale's.
+    const plot = internals().viewport.getState().chartRect;
+    const below = (chart as unknown as { contextAt(area: 'priceAxis', pos: { x: number; y: number }): { side?: string } }).contextAt('priceAxis', { x: leftX, y: plot.y + plot.height + 5 });
+    expect(below.side).toBeUndefined();
   });
 });

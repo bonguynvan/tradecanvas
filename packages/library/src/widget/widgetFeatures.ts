@@ -121,6 +121,10 @@ export const CHART_MENU_FEATURES: Readonly<Record<ChartMenuAction, readonly Widg
   paneLog: ['menu.chart.paneScale'],
   paneInvert: ['menu.chart.paneScale'],
   panePercent: ['menu.chart.paneScale'],
+  resetLeftScale: ['menu.chart.scale'],
+  compareScaleAuto: ['menu.chart.scale'],
+  compareScaleLeft: ['menu.chart.scale'],
+  compareScaleRight: ['menu.chart.scale'],
 };
 
 /** The switches each entry of a drawing's menu needs on. */

@@ -1,6 +1,7 @@
 import type { Point } from '@tradecanvas/commons';
 
-export type AxisScaleCallback = (factor: number) => void;
+/** `from`: where the drag began, which says the scale dragged where there are two (the left one and the price scale). */
+export type AxisScaleCallback = (factor: number, from: Point) => void;
 export type AxisResetCallback = () => void;
 
 /**
@@ -49,12 +50,12 @@ export class AxisDragHandler {
       // drag DOWN (positive delta) → factor > 1 → range grows → chart visually
       // compresses (each price is closer to mid → bars look smaller vertically)
       const factor = Math.exp(delta * this.sensitivity);
-      this.onPriceScale(factor);
+      this.onPriceScale(factor, this.startPos);
     } else {
       const delta = pos.x - this.lastPos.x;
       // drag RIGHT (positive delta) → zoom out (factor > 1 expands range)
       const factor = Math.exp(delta * this.sensitivity);
-      this.onTimeScale(factor);
+      this.onTimeScale(factor, this.startPos);
     }
 
     this.lastPos = pos;

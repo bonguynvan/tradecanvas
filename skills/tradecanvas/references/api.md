@@ -57,6 +57,7 @@ The chart: `new Chart(host, options)`.
 | `setLeftPriceScaleVisible(visible)` | Show the left price scale even without overlays on it (it then mirrors the price scale). |
 | `isLeftPriceScaleVisible()` | Whether `setLeftPriceScaleVisible` asked for the left scale; it also shows while an overlay is on it (`isLeftPriceScaleShown`). |
 | `isLeftPriceScaleShown()` | Whether the left price scale is on screen: asked for, or carrying an overlay or the compare lines. |
+| `resetLeftPriceScale()` | The left scale fit to what is on it again, after a drag stretched it: the scale's own fit, while it reads lines of its own (overlays, compare lines). |
 | `getLeftPriceRange()` | The left price scale's range on screen, or null while it is hidden. |
 | `setIndicatorLevels(instanceId, levels)` | Set an indicator's reference levels; `null` restores its indicator's defaults. |
 | `removeIndicator(instanceId)` | Remove an indicator, and the indicators computed from its lines with it. |

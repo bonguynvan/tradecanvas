@@ -93,6 +93,24 @@ describe('chart menus', () => {
     expect(ids(find(entries, 'lines')!.submenu!)).toEqual(['highLowLines', 'lastPriceLine']);
   });
 
+  it('builds the left scale’s own menu when it reads lines of its own: its reset, where compare lines go, no price', () => {
+    const entries = chartMenuEntries('priceAxis', ctx({ axisSide: 'left', price: undefined, compareScale: 'auto' }), EN_TRANSLATOR);
+    expect(ids(entries)).toEqual(['resetLeftScale', '|', 'compareScaleAuto', 'compareScaleLeft', 'compareScaleRight', '|', 'settings']);
+    expect(find(entries, 'compareScaleAuto')).toMatchObject({ radio: true, checked: true, label: 'Compare lines by their prices' });
+    expect(find(entries, 'compareScaleLeft')?.checked).toBe(false);
+    // The price axis offers them too: with every line on the price scale the left one and its menu are gone.
+    const right = chartMenuEntries('priceAxis', ctx({ compareScale: 'right' }), EN_TRANSLATOR);
+    expect(ids(right)).toEqual([
+      'resetPriceScale', 'autoScale', 'invertScale', 'leftScale', '|',
+      'regularScale', 'logScale', 'percentScale', 'indexedScale', '|',
+      'compareScaleAuto', 'compareScaleLeft', 'compareScaleRight', '|',
+      'labels', 'lines', '|', 'alert', '|', 'settings',
+    ]);
+    expect(find(right, 'compareScaleRight')?.checked).toBe(true);
+    // With no compare lines, nothing of theirs: an overlay alone has the scale.
+    expect(ids(chartMenuEntries('priceAxis', ctx({ axisSide: 'left', price: undefined }), EN_TRANSLATOR))).toEqual(['resetLeftScale', '|', 'settings']);
+  });
+
   it('ticks the price axis’s switches, and its mode among the four, as they are', () => {
     const entries = chartMenuEntries('priceAxis', ctx({
       scaleMode: 'logarithmic', inverted: true, autoScale: false, leftScale: true,

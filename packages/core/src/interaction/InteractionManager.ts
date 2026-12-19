@@ -25,7 +25,11 @@ export interface AxisStrips {
   left: {
     /** Its width; 0 while it is hidden. */
     width: number;
-    /** Whether a drag there scales the price range (it mirrors the price scale). */
+    /**
+     * Whether a drag there scales a range: the left scale's own, where it
+     * reads lines of its own (the host tells them apart by where the drag
+     * began), else the price scale's, which it mirrors. False: it is inert.
+     */
     scales: boolean;
   };
 }
@@ -66,7 +70,8 @@ export class InteractionManager {
   private axisDragHandler: AxisDragHandler | null = null;
   private alertDragHandler: AlertDragHandler | null = null;
   private axisViewportGetter: (() => ViewportState) | null = null;
-  private onAxisDoubleClick: ((axis: 'price' | 'time') => void) | null = null;
+  /** `pos`: where, which says the scale where there are two (the left one and the price scale). */
+  private onAxisDoubleClick: ((axis: 'price' | 'time', pos: Point) => void) | null = null;
   private onDrawingDoubleClick: ((id: string, pos: Point) => void) | null = null;
   private onDrawingContextMenu: ((id: string, pos: Point) => void) | null = null;
   /** The zoom-area tool: a drag draws the box to zoom into. */
@@ -259,7 +264,7 @@ export class InteractionManager {
   setAxisDragHandler(
     handler: AxisDragHandler,
     viewportGetter: () => ViewportState,
-    onDoubleClick?: (axis: 'price' | 'time') => void,
+    onDoubleClick?: (axis: 'price' | 'time', pos: Point) => void,
   ): void {
     this.axisDragHandler = handler;
     this.axisViewportGetter = viewportGetter;
@@ -802,7 +807,7 @@ export class InteractionManager {
     const doubleAt = (pos: Point, reach?: number) => {
       const axis = hitAxis(pos);
       if (axis) {
-        if (axis !== 'inert') this.onAxisDoubleClick?.(axis);
+        if (axis !== 'inert') this.onAxisDoubleClick?.(axis, pos);
         return;
       }
       const vp = getVP();

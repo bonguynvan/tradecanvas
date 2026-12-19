@@ -330,6 +330,29 @@ const SCENES = {
     return s;
   },
 
+  /**
+   * The left scale reading lines of its own, stretched by a drag on it: a
+   * compare line at its prices and a compare added on a scale of its own (an
+   * indicator), each tagged there with the indicators' value tags off, and
+   * the scale's labels giving way to the tags.
+   */
+  async compareLeftStretched() {
+    const s = await widget();
+    const bars = s.chart.getData();
+    const other = bars.map((b) => ({ ...b, open: b.open / 20, high: b.high / 20, low: b.low / 20, close: (b.close / 20) * (1 + Math.sin(b.time / 3e6) * 0.01) }));
+    const third = bars.map((b) => ({ ...b, open: b.open / 25, high: b.high / 25, low: b.low / 25, close: (b.close / 25) * (1 + Math.cos(b.time / 4e6) * 0.015) }));
+    s.chart.addCompareSymbol('ETH', 'ETHUSDT', other, '#f59e0b');
+    s.chart.setSymbolSeries('SOLUSDT', third);
+    s.chart.addIndicator('compareSymbol', { symbol: 'SOLUSDT' }, 'bottom', { scale: 'left' });
+    // A drag down the left scale, as a pointer gives it.
+    const drag = s.chart.interactionManager.axisDragHandler;
+    const x = s.chart.viewport.getState().chartRect.x - 10;
+    drag.begin('price', { x, y: 120 });
+    drag.move({ x, y: 200 });
+    drag.end();
+    return s;
+  },
+
   /** Renko bricks, with indicators worked out on them and their values on the axis. */
   async renko() {
     const s = await widget();

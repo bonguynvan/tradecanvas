@@ -25,6 +25,17 @@ describe('AxisDragHandler', () => {
     expect(factor).toBeGreaterThan(1);
   });
 
+  it('says where the drag began with every step, so a chart with two price scales knows which was dragged', () => {
+    const onPrice = vi.fn();
+    const h = new AxisDragHandler(onPrice, vi.fn());
+
+    h.begin('price', { x: 12, y: 100 });
+    h.move({ x: 14, y: 130 });
+    h.move({ x: 16, y: 160 });
+
+    expect(onPrice.mock.calls.map((call) => call[1])).toEqual([{ x: 12, y: 100 }, { x: 12, y: 100 }]);
+  });
+
   it('drag up on price axis emits factor < 1 (compress range)', () => {
     const onPrice = vi.fn();
     const h = new AxisDragHandler(onPrice, vi.fn());

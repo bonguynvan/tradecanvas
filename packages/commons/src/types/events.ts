@@ -377,6 +377,13 @@ export interface ChartContextMenuPayload {
   time?: number;
   /** For a pane: the indicator whose pane it is. */
   pane?: string;
+  /**
+   * For the price axis: `'left'` when it is the left scale reading lines of
+   * its own (compare lines, overlays on it), whose prices are not the chart's,
+   * so no `price` is given. Unset on the price scale, and on a left scale
+   * that mirrors it.
+   */
+  side?: 'left';
 }
 
 /** Payload for `priceAxisAdd`: the "+" by the price axis was clicked at `price`, a price on the market's grid (`chart.roundPrice`). */

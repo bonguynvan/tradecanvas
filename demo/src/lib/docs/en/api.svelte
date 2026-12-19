@@ -328,6 +328,14 @@ chart.setPaneScale(spreadId, { percent: true })     // a pane in percent of its 
   the scale changes again.
 </p>
 <p>
+  A drag on the left scale, while it reads lines of its own (compare lines, overlays on it),
+  stretches it and leaves the price scale as it is; a double-click on it, or
+  <code>chart.resetLeftPriceScale()</code>, fits it again. The stretch stays while its lines scroll off
+  screen and back; other lines on it start as fit. Its tags give its labels room, as the price scale's do, and a compare added on a
+  scale of its own (an indicator) is tagged there as a compare line is, with the indicators' value
+  tags off. On a percent or indexed scale the last price's tag reads as the scale does.
+</p>
+<p>
   Renko, Kagi, Line Break, P&amp;F and Range Bars draw no compare lines: their bars only count on from
   the first, with no time of their own, so a line there would read the other symbol at the wrong
   bars. On those types the lines stay out of the auto scale, and <code>getCompareValues()</code>
@@ -1271,6 +1279,7 @@ await widget.addCompareSymbol('ETHUSDT', 'scale')  // its bars first; nothing ad
 chart.addCompareSymbol('ETHUSDT', 'ETH', ethBars, '#627eea')
 chart.setCompareMode('percent')      // 'percent' | 'absolute'
 chart.setCompareScale('right')       // at their prices: placed by them ('auto', default), all 'left' or all 'right'
+chart.resetLeftPriceScale()          // the left scale fit again after a drag stretched it
 chart.setScaleMode('percentage')     // each line's change, read on the axis
 chart.removeCompareSymbol('ETHUSDT')`}</code></pre>
 

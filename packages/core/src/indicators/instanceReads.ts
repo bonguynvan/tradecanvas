@@ -45,11 +45,11 @@ export function latestValues(instance: IndicatorInstance): AxisValue[] {
   return out;
 }
 
-/** `latestValues` of every price-pane indicator on one scale. */
-export function overlayLatestValues(instances: Iterable<IndicatorInstance>, scale: OverlayScale): AxisValue[] {
+/** `latestValues` of every price-pane indicator on one scale; with `keep`, of those it keeps. */
+export function overlayLatestValues(instances: Iterable<IndicatorInstance>, scale: OverlayScale, keep?: (instance: IndicatorInstance) => boolean): AxisValue[] {
   const out: AxisValue[] = [];
   for (const instance of instances) {
-    if (onPriceScale(instance, scale)) out.push(...latestValues(instance));
+    if (onPriceScale(instance, scale) && (!keep || keep(instance))) out.push(...latestValues(instance));
   }
   return out;
 }

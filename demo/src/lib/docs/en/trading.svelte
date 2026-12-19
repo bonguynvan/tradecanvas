@@ -530,7 +530,9 @@ chart.setTradingConfig({ fillMarks: false })  // no marks`}</code></pre>
 <p>
   A right-click on the chart emits <code>chartContextMenu</code> with the part that was
   clicked (<code>'plot'</code>, <code>'pane'</code>, <code>'priceAxis'</code> or
-  <code>'timeAxis'</code>) and the price and time there. With
+  <code>'timeAxis'</code>) and the price and time there. On the left scale, while it reads
+  lines of its own (compare lines, overlays on it), the area is <code>'priceAxis'</code> with
+  <code>side: 'left'</code> and no price: its prices are the lines', not the chart's. With
   <code>features.priceAxisAddButton</code> a “+” follows the crosshair along the price
   axis; pressing it emits <code>priceAxisAdd</code> with its price. While it shows, the order
   and position tags end left of it, so it never covers their buttons.
@@ -553,7 +555,10 @@ chart.on('priceAxisAdd', (e) => openMyMenu(e.payload.x, e.payload.y, e.payload.p
   Right-click the price axis for its reset, auto scale, the inverted and the left-hand
   scale, one of its four modes (regular, logarithmic, percentage, indexed to 100), the
   labels on it and the lines across the chart in two submenus, an alert at the price, and
-  the settings open on their Scales tab. The time axis has its reset, go to date and the
+  the settings open on their Scales tab. The left scale, while it reads lines of its own, has a
+  menu of its own: its reset, where the compare lines go (by their prices, all on the left scale
+  or all on the price scale) and the settings; the price axis's menu offers where they go too, as
+  with every line on the price scale the left scale and its menu are gone. The time axis has its reset, go to date and the
   time zone.
 </p>
 <p>

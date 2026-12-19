@@ -362,6 +362,34 @@ describe('ChartWidget menu entries of the host', () => {
     expect(FakeChart.last.alerts).toEqual([90]);
   });
 
+  it('opens the left scale’s own menu on a right-click there: no price of the chart’s, its reset, where the compare lines go', () => {
+    widget = new ChartWidget(host, { symbol: 'AAA', watchlist: false });
+    const scales: string[] = [];
+    let resets = 0;
+    Object.assign(FakeChart.last, {
+      getCompareValues: () => [{ id: 'b' }],
+      getCompareScale: () => 'auto',
+      setCompareScale: (scale: string) => { scales.push(scale); },
+      resetLeftPriceScale: () => { resets += 1; },
+    });
+    const open = () => FakeChart.last.emit('chartContextMenu', { area: 'priceAxis', x: 10, y: 10, side: 'left' });
+    const item = (label: string) => menuItems().find((b) => b.textContent?.startsWith(label));
+    open();
+    expect(item('Add alert')).toBeUndefined();
+    expect(item('Left price scale')).toBeUndefined();
+    expect(item('Compare lines by their prices')?.getAttribute('aria-checked')).toBe('true');
+    item('Compare lines on the price scale')!.click();
+    expect(scales).toEqual(['right']);
+    open();
+    item('Reset left scale')!.click();
+    expect(resets).toBe(1);
+    // Rebased on a percent scale, the lines are not placed by their prices: nothing to choose.
+    (widget as unknown as { chartSettings: { changeSettings(patch: object): void } }).chartSettings.changeSettings({ scaleMode: 'percentage' });
+    open();
+    expect(item('Compare lines')).toBeUndefined();
+    expect(item('Reset left scale')).toBeDefined();
+  });
+
   it('opens a menu of only the host’s entries where the widget has none', () => {
     widget = new ChartWidget(host, {
       symbol: 'AAA',

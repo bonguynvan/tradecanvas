@@ -1,4 +1,5 @@
 import type { ChartContextArea, PriceScaleMode } from '@tradecanvas/commons';
+import type { CompareScale } from '../model/comparePlacement.js';
 import type { ContextMenuEntry } from './WidgetContextMenu.js';
 import type { MessageKey } from './locales/en.js';
 import type { WidgetFeature } from './widgetFeatures.js';
@@ -16,6 +17,7 @@ export type ChartMenuAction =
   | 'paneLog'
   | 'paneInvert'
   | 'panePercent'
+  | 'resetLeftScale' | 'compareScaleAuto' | 'compareScaleLeft' | 'compareScaleRight'
   // Submenus: they open, and do nothing themselves.
   | 'labels' | 'lines' | 'timezone';
 
@@ -29,6 +31,18 @@ const SCALE_MODES: readonly { id: ChartMenuAction; mode: PriceScaleMode; label: 
   { id: 'percentScale', mode: 'percentage', label: 'settings.scale.percentage' },
   { id: 'indexedScale', mode: 'indexedTo100', label: 'settings.scale.indexedTo100' },
 ];
+
+/** Where compare lines at their own prices go, in the order the left scale's menu offers them. */
+const COMPARE_SCALES: readonly { id: ChartMenuAction; scale: CompareScale; label: MessageKey }[] = [
+  { id: 'compareScaleAuto', scale: 'auto', label: 'chartMenu.compareScale.auto' },
+  { id: 'compareScaleLeft', scale: 'left', label: 'chartMenu.compareScale.left' },
+  { id: 'compareScaleRight', scale: 'right', label: 'chartMenu.compareScale.right' },
+];
+
+/** The compare scale an entry chooses, if it is one of them. */
+export function compareScaleOf(action: string): CompareScale | undefined {
+  return COMPARE_SCALES.find((s) => s.id === action)?.scale;
+}
 
 /** The widget's own keys for what the chart menus do, written beside the entries while their switches are on. */
 export const CHART_MENU_KEYS: readonly { action: ChartMenuAction; keys: string; feature: WidgetFeature }[] = [
@@ -82,6 +96,10 @@ export interface ChartMenuContext {
   keys: Partial<Record<ChartMenuAction, string>>;
   /** For a pane's menu: its scale switches. */
   pane?: { log: boolean; invert: boolean; percent: boolean };
+  /** The price axis clicked is the left scale reading lines of its own (`ChartContextMenuPayload.side`). */
+  axisSide?: 'left';
+  /** Where compare lines at their own prices go, while there are any; unset with none. */
+  compareScale?: CompareScale;
 }
 
 type MenuItem = Exclude<ContextMenuEntry, 'separator'>;
@@ -176,7 +194,23 @@ function priceAxisEntries(ctx: ChartMenuContext, t: Translator): ContextMenuEntr
   ];
   // On the axis, only an alert is offered at the price.
   const alert = priceEntries({ ...ctx, canTrade: false, canDraw: false }, t);
-  return groups(scale, modes, more, alert, [settingsEntry(t)]);
+  // Here too: with every line on the price scale the left one is gone, and its menu with it.
+  return groups(scale, modes, compareScaleEntries(ctx, t), more, alert, [settingsEntry(t)]);
+}
+
+/**
+ * The left scale's, while it reads lines of its own: its reset, where the
+ * compare lines go, the settings. No price: its prices are the lines', not
+ * the chart's, so nothing is offered at one.
+ */
+function leftAxisEntries(ctx: ChartMenuContext, t: Translator): ContextMenuEntry[] {
+  return groups([{ id: 'resetLeftScale', label: t('chartMenu.resetLeftScale') }], compareScaleEntries(ctx, t), [settingsEntry(t)]);
+}
+
+/** Where the compare lines go, one of three, while there are lines at their prices to place. */
+function compareScaleEntries(ctx: ChartMenuContext, t: Translator): MenuItem[] {
+  return ctx.compareScale === undefined ? [] : COMPARE_SCALES
+    .map((s) => ({ id: s.id, label: t(s.label), radio: true, checked: ctx.compareScale === s.scale }));
 }
 
 /** The time axis's: its reset, go to a date, the time zone. */
@@ -207,7 +241,7 @@ function paneEntries(ctx: ChartMenuContext, t: Translator): ContextMenuEntry[] {
 /** The right-click menu for where it landed. */
 export function chartMenuEntries(area: ChartContextArea, ctx: ChartMenuContext, t: Translator): ContextMenuEntry[] {
   switch (area) {
-    case 'priceAxis': return priceAxisEntries(ctx, t);
+    case 'priceAxis': return ctx.axisSide === 'left' ? leftAxisEntries(ctx, t) : priceAxisEntries(ctx, t);
     case 'timeAxis': return timeAxisEntries(ctx, t);
     case 'pane': return paneEntries(ctx, t);
     default: return plotEntries(ctx, t);
