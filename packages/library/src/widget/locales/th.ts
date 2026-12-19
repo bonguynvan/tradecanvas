@@ -1049,6 +1049,8 @@ export const TH_MESSAGES: WidgetMessages = {
   'favoritesBar.toggle': 'แถบเครื่องมือโปรด',
   'favoritesBar.grip': 'ลากเพื่อย้ายแถบเครื่องมือโปรด',
   'favoritesBar.empty': 'ปักหมุดเครื่องมือด้วยดาวในเมนูเพื่อใส่ลงในแถบเครื่องมือโปรด',
+  'toast.imageSaved': 'บันทึกรูปภาพแล้ว: {file}',
+  'toast.imageSaveFailed': 'ไม่สามารถบันทึกรูปภาพได้',
   'toast.imageCopied': 'คัดลอกภาพกราฟแล้ว',
   'toast.imageCopyFailed': 'คัดลอกไม่สำเร็จ: ใช้คลิปบอร์ดรูปภาพไม่ได้',
   'toast.pdfFailed': 'สร้าง PDF ไม่สำเร็จ',

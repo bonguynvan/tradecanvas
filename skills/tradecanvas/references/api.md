@@ -274,6 +274,7 @@ The chart: `new Chart(host, options)`.
 | `setPanLimits(limits)` | Change free-panning bounds at runtime — see `ChartOptions.freePan` / `panLimits`. |
 | `zoomIn()` | Zoom in a step, about the middle of the plot. |
 | `zoomOut()` | Zoom out a step, about the middle of the plot. |
+| `resetTimeScale()` | The time scale as the chart opened: bars of the width it opens at (a footprint's, as wide as its numbers read), resting at the newest bars, so new ones keep following. |
 | `fitContent()` | Fit all bars on screen with the usual right margin, resting at the live edge — so new bars keep following afterwards. |
 | `on(type, handler)` | Listen to a chart event; the payload is `e.payload`. |
 | `off(type, handler)` | Stop listening: the same event and handler given to `on`. |
@@ -469,6 +470,7 @@ The chart with its toolbar, panels and dialogs: `new ChartWidget(host, options)`
 | `setData(data)` | Load the widget's base series. |
 | `exportState()` | Encode the current view (symbol, timeframe, chart type, scale, indicators, drawings, and the Chart Settings changed from the defaults but the viewer's time zone and number format; for the switches the host's features set, from where they set them). |
 | `importState(encoded)` | Restore a view from an `exportState()` string. |
+| `saveChartImage()` | Save the chart as a PNG named after its symbol and interval, and say so: saved with no word, a press of the camera seemed to do nothing. |
 | `copyChartImage()` | Copy the chart image to the clipboard, with a toast on success/failure. |
 | `printChart()` | Opens the browser's print dialog for the chart alone, under its symbol and interval (`Chart.print`); a toast says when there was nothing to print. |
 | `saveChartPdf()` | Saves the chart as a PDF of one page, named after its symbol and interval (`Chart.toPdf`); a toast says when none could be made. |

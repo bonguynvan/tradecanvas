@@ -93,7 +93,8 @@ async function bookScene() {
     const vp = s.chart.viewport.getState();
     const unit = vp.barWidth + vp.barSpacing;
     const newest = (bars.length - 1) * unit - vp.offset + vp.chartRect.x + vp.barWidth;
-    const lane = vp.chartRect.x + vp.chartRect.width - (s.chart.getDepthOverlay().maxWidth ?? 100);
+    // The lane as the chart draws it: narrower on a phone's plot.
+    const lane = vp.chartRect.x + vp.chartRect.width - s.chart.depthLayer.laneWidth(vp);
     return newest < lane ? [] : [`the newest bar (right edge ${Math.round(newest)}) is under the book's lane (from ${Math.round(lane)})`];
   };
   return { ...s, bars, pointAt, checks };
@@ -251,6 +252,42 @@ const SCENES = {
       return problems;
     };
     return { grid, chart: charts[0], charts, checks };
+  },
+
+  /** The toolbar camera's menu open (under "more" where the camera is folded): save, copy, print, PDF, on the screen. */
+  async pictureMenu() {
+    const s = await widget();
+    document.querySelector('.tcw-toolbar [data-tcw-part~="toolbar.screenshot"]').click();
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const checks = () => {
+      const menu = document.querySelector('.tcw-context-menu:not([hidden])');
+      if (!menu) return ['the camera menu did not open'];
+      const problems = [];
+      const entries = [...menu.querySelectorAll('[role=menuitem]')];
+      if (entries.length < 3) problems.push(`the camera menu has ${entries.length} entries`);
+      if (entries.some((entry) => !entry.querySelector('svg'))) problems.push('an entry of the camera menu has no icon');
+      const box = menu.getBoundingClientRect();
+      if (box.left < 0 || box.top < 0 || box.right > window.innerWidth + 1 || box.bottom > window.innerHeight + 1) problems.push('the camera menu runs off the screen');
+      return problems;
+    };
+    return { ...s, checks };
+  },
+
+  /** The chart saved as an image: the note says so, over the plot and clear of the time axis. */
+  async imageSaved() {
+    const s = await widget();
+    // No file is written: the save is the link's click.
+    HTMLAnchorElement.prototype.click = () => {};
+    s.widget.saveChartImage();
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const checks = () => {
+      const toast = document.querySelector('.tcw-toast');
+      if (!toast) return ['no note said the image was saved'];
+      const axisTop = document.querySelector('.tcw-chart-container').getBoundingClientRect().bottom - 30;
+      const box = toast.getBoundingClientRect();
+      return box.bottom > axisTop ? [`the note reaches ${Math.round(box.bottom - axisTop)} px into the time axis`] : [];
+    };
+    return { ...s, checks };
   },
 
   /** A replay paused part of the way, its bar showing; the status bar says "Replay", not "Live". */

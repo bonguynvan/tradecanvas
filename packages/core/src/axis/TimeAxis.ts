@@ -259,7 +259,12 @@ export class TimeAxis {
       ctx.font = l.font;
       ctx.fillText(l.text, l.x, axisY + 7);
     }
-    this.columns = [...(tag ? [{ left: tag.left, right: tag.right }] : []), ...shown.map((l) => ({ left: l.left, right: l.right }))];
+    // The timezone tag too: a pill over half of it left a stray "7" of "UTC+7" showing.
+    this.columns = [
+      ...(tag ? [{ left: tag.left, right: tag.right }] : []),
+      ...shown.map((l) => ({ left: l.left, right: l.right })),
+      { left: tzLeft + TZ_LABEL_GAP_PX, right: tzRight },
+    ];
 
     // ─── Timezone indicator (bottom-right), and the date tag (bottom-left) in its style ───
     ctx.font = tzFont;

@@ -1049,6 +1049,8 @@ export const RU_MESSAGES: WidgetMessages = {
   'favoritesBar.toggle': 'Панель избранного',
   'favoritesBar.grip': 'Перетащите, чтобы переместить панель избранного',
   'favoritesBar.empty': 'Закрепите инструмент звёздочкой в его меню, чтобы добавить его на панель избранного',
+  'toast.imageSaved': 'Изображение сохранено: {file}',
+  'toast.imageSaveFailed': 'Не удалось сохранить изображение',
   'toast.imageCopied': 'Изображение графика скопировано',
   'toast.imageCopyFailed': 'Не удалось скопировать: буфер обмена изображений недоступен',
   'toast.pdfFailed': 'Не удалось создать PDF',

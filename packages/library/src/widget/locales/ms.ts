@@ -1062,6 +1062,8 @@ export const MS_MESSAGES: WidgetMessages = {
   'favoritesBar.toggle': 'Bar alat kegemaran',
   'favoritesBar.grip': 'Seret untuk mengalihkan bar alat kegemaran',
   'favoritesBar.empty': 'Sematkan alat dengan bintang dalam menunya untuk meletakkannya pada bar alat kegemaran',
+  'toast.imageSaved': 'Imej disimpan: {file}',
+  'toast.imageSaveFailed': 'Imej tidak dapat disimpan',
   'toast.imageCopied': 'Imej carta disalin',
   'toast.imageCopyFailed': 'Gagal menyalin — papan keratan imej tidak tersedia',
   'toast.pdfFailed': 'PDF tidak dapat dibuat',

@@ -1,5 +1,5 @@
 import type { ChartType, CrosshairCursor, DataUpdatePayload, DrawingToolType, FeaturesConfig, HistoryLoadPayload, OHLCBar, Quote, SymbolInfo, Theme, TimeFrame, TimeZoneSetting } from '@tradecanvas/commons';
-import { barTimeUnit, marketStatus, offsetAt, stepDecimals, timeframeFollowsDays, tzLabel } from '@tradecanvas/commons';
+import { TIME_AXIS_HEIGHT, barTimeUnit, marketStatus, offsetAt, stepDecimals, timeframeFollowsDays, tzLabel } from '@tradecanvas/commons';
 import { settingToTimezone, timezoneOptions, timezoneToSetting } from './widgetTimezones.js';
 import { installFormControls } from './formControls.js';
 import { Chart } from '../Chart.js';
@@ -47,6 +47,7 @@ import { WidgetSelectionToolbar } from './WidgetSelectionToolbar.js';
 import { DrawingDefaultsStore, DrawingTemplateStore } from './DrawingTemplateStore.js';
 import type { WidgetDrawingSettings } from './WidgetDrawingSettings.js';
 import { WidgetContextMenu } from './WidgetContextMenu.js';
+import { WidgetPictureMenu } from './WidgetPictureMenu.js';
 import { TEXT_LAYOUTS, TEXT_PLACES } from './drawingText.js';
 import { WidgetInlineText } from './WidgetInlineText.js';
 import { chartMenuEntries, priceEntries } from './chartMenu.js';
@@ -80,7 +81,7 @@ import { WidgetTooltip } from './WidgetTooltip.js';
 import { WidgetIndicatorLegend } from './WidgetIndicatorLegend.js';
 import { formatIndicatorValue } from './legendValues.js';
 import { currencyDecimals, fixedText, numberText } from './numberText.js';
-import { RANGE_PRESETS, SYMBOL_INDICATOR_IDS, adapterFromFeed, downloadBlob, fileNamePart, imageFileName, indicatorCategory, indicatorGroup, isCrosshairCursor, isMarkerPlot, sourceParam, valuePlots } from '@tradecanvas/core';
+import { RANGE_PRESETS, SYMBOL_INDICATOR_IDS, adapterFromFeed, canCopyImage, downloadBlob, downloadImage, fileNamePart, imageFileName, indicatorCategory, indicatorGroup, isCrosshairCursor, isMarkerPlot, sourceParam, valuePlots } from '@tradecanvas/core';
 import type { BracketSize } from '@tradecanvas/core';
 import { WidgetBracketBar } from './WidgetBracketBar.js';
 import { WidgetQuoteButtons } from './WidgetQuoteButtons.js';
@@ -133,6 +134,8 @@ const TOAST_MS = 3500;
 const TOAST_ERROR_MS = 8000;
 /** The room between a note that stays and the drawing button under it, on a phone. */
 const TOAST_FAB_GAP = 8;
+/** The room between a note and the time axis under it. */
+const TOAST_AXIS_GAP = 12;
 /** How far past a scale step (px) the widget must be before its look changes size: no flicker at the edge. */
 const SCALE_DEAD_BAND = 24;
 /** The tokens a bigger scale changes: bars, buttons, icons, menu rows, type and the lines it sits on. */
@@ -258,6 +261,8 @@ export class ChartWidget {
   private readonly legend = new WidgetLegendView(this.legendHost());
   /** The chart's context menus: on the chart, on a drawing, and the clear menu. */
   private readonly menus = new WidgetMenus(this.menusHost());
+  /** The toolbar camera's menu: save, copy, print, PDF. */
+  private readonly pictureMenu = this.makePictureMenu();
   /** Trading by the chart: the account panel, the order ticket, the depth ladder and the bracket bar. */
   private readonly trading = new WidgetTrading(this.tradingHost());
   /** Price alerts: their panel, what they are checked against, and the notices when one fires. */
@@ -710,7 +715,7 @@ export class ChartWidget {
         onRemoveTimeframe: (tf) => this.intervals.handleRemoveTimeframe(tf),
         onChartType: (type) => this.handleChartType(type),
         onIndicators: () => this.toggleIndicatorPicker(),
-        onScreenshot: () => this.chart.screenshot(),
+        onScreenshot: (anchor) => this.pictureMenu.toggle(anchor),
         onSettings: () => this.chartSettings.openSettings(),
         onToggleTheme: () => this.handleToggleTheme(),
         onToggleReplay: () => this.toggleReplay(),
@@ -1853,7 +1858,7 @@ export class ChartWidget {
           e.preventDefault();
           this.chartSettings.changeSettings({ invertScale: !this.chartSettings.settingsState.invertScale });
         } else if (e.code === 'KeyR') {
-          // Alt+R → the whole series in view, the price scale fitted to it.
+          // Alt+R → the view as the chart opened, the price scale fitted to it.
           if (!keyOn('hotkeys.resetView')) return;
           e.preventDefault();
           this.resetView();
@@ -2491,6 +2496,7 @@ export class ChartWidget {
     if (this.drawingEdit.selectionToolbarFrame !== null) cancelAnimationFrame(this.drawingEdit.selectionToolbarFrame);
     this.menus.chartMenu?.destroy();
     this.legend.legendMenu?.destroy();
+    this.pictureMenu.destroy();
     for (const menu of this.hostMenus) menu.destroy();
     this.hostMenus.clear();
     this.templatePrompt?.destroy();
@@ -3305,6 +3311,22 @@ export class ChartWidget {
     return { ...this.chartSettings.getSettings().chartTypeOptions, ...named };
   }
 
+  /**
+   * Save the chart as a PNG named after its symbol and interval, and say so: saved with no word,
+   * a press of the camera seemed to do nothing.
+   */
+  saveChartImage(): void {
+    const name = [this.state.symbol, this.state.timeframe].map(fileNamePart).filter((part) => part !== '').join('-');
+    const url = this.chart.screenshotDataURL();
+    if (!url) {
+      this.say(this.t('toast.imageSaveFailed'), 'error');
+      return;
+    }
+    const file = imageFileName(name, 'png');
+    downloadImage(url, file);
+    this.say(fill(this.t('toast.imageSaved'), { file }));
+  }
+
   /** Copy the chart image to the clipboard, with a toast on success/failure. */
   async copyChartImage(): Promise<void> {
     const ok = await this.chart.copyScreenshot();
@@ -3692,9 +3714,12 @@ export class ChartWidget {
     return part !== null && part.isLoading() && this.waitingShow.delete(part);
   }
 
-  /** The whole series in view, the price scale fitted to it (the menus' Reset, Alt+R). */
+  /**
+   * The view as the chart opened, the price scale fitted to it (the menus' Reset, Alt+R): the bars
+   * at their opening width at the newest, where showing every bar loaded zoomed out to weeks.
+   */
   private resetView(): void {
-    this.chart.fitContent();
+    this.chart.resetTimeScale();
     this.chartSettings.changeSettings({ autoScale: true });
   }
 
@@ -3764,6 +3789,21 @@ export class ChartWidget {
     return el;
   }
 
+  /**
+   * A toast in the widget stands over the plot, clear of the time axis: at a fixed height from the
+   * widget's foot it sat on the axis wherever the bars under the chart were taller ("Comparing
+   * ETHUSDT" over the times). Unmeasured (the widget not laid out), the stylesheet's height stays.
+   */
+  private liftToast(el: HTMLElement): void {
+    // Over a dialog it is placed on the window, not the widget: its height is the stylesheet's.
+    if (el.classList.contains('tcw-toast-over')) return;
+    const root = this.root.getBoundingClientRect();
+    const chart = this.chartContainer.getBoundingClientRect();
+    const axis = this.chart.getFeatures()?.timeAxis === false ? 0 : TIME_AXIS_HEIGHT;
+    if (chart.height <= axis) return;
+    el.style.bottom = `${Math.round(root.bottom - chart.bottom + axis + TOAST_AXIS_GAP)}px`;
+  }
+
   /** Put a toast in its place and bring it in: over an open dialog where one is open. */
   private placeToast(el: HTMLElement): void {
     this.shownToast = el;
@@ -3771,6 +3811,7 @@ export class ChartWidget {
     const dialogOpen = (host: HTMLElement) => host.querySelector('.tcw-modal-backdrop:not([hidden])') !== null;
     const host = dialogOpen(this.portal) ? this.portal : this.root;
     el.classList.toggle('tcw-toast-over', host === this.portal || dialogOpen(this.root));
+    if (host === this.root) this.liftToast(el);
     host.appendChild(el);
     // Trigger CSS transition on next frame
     requestAnimationFrame(() => el.classList.add('tcw-toast-in'));
@@ -3827,6 +3868,7 @@ export class ChartWidget {
    */
   private clearFab(el: HTMLElement): void {
     el.style.removeProperty('bottom');
+    if (el.parentElement === this.root) this.liftToast(el);
     const fab = this.root.querySelector<HTMLElement>(':scope > .tcw-body > .tcw-sidebar-fab');
     if (!fab || fab.offsetWidth === 0 || el.parentElement !== this.root) return;
     const above = this.root.getBoundingClientRect().bottom - fab.getBoundingClientRect().top + TOAST_FAB_GAP;
@@ -4412,6 +4454,20 @@ export class ChartWidget {
     };
   }
 
+  /** The toolbar camera's menu, saving, copying, printing and filing the chart through the widget. */
+  private makePictureMenu(): WidgetPictureMenu {
+    const w = this;
+    return new WidgetPictureMenu({
+      get root() { return w.root; },
+      t: (key) => w.t(key),
+      canCopy: () => w.isFeatureOn('copyImage') && canCopyImage(),
+      save: () => w.saveChartImage(),
+      copy: () => void w.copyChartImage(),
+      print: () => w.printChart(),
+      pdf: () => void w.saveChartPdf(),
+    });
+  }
+
   /** What WidgetMenus reads of the widget and asks of it. */
   private menusHost(): MenusHost {
     // Getters, so the host reads the widget as it is when asked, not as it was now.
@@ -4488,6 +4544,7 @@ export class ChartWidget {
       get commandPalettePart() { return w.commandPalettePart; },
       get comparing() { return w.comparing; },
       copyChartImage: (...args) => w.copyChartImage(...args),
+      saveChartImage: (...args) => w.saveChartImage(...args),
       printChart: (...args) => w.printChart(...args),
       saveChartPdf: (...args) => w.saveChartPdf(...args),
       copyShareLink: (...args) => w.layouts.copyShareLink(...args),

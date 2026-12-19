@@ -1049,6 +1049,8 @@ export const EL_MESSAGES: WidgetMessages = {
   'favoritesBar.toggle': 'Γραμμή αγαπημένων',
   'favoritesBar.grip': 'Σύρετε για να μετακινήσετε τη γραμμή αγαπημένων',
   'favoritesBar.empty': 'Καρφιτσώστε ένα εργαλείο με το αστέρι στο μενού του για να μπει στη γραμμή αγαπημένων',
+  'toast.imageSaved': 'Η εικόνα αποθηκεύτηκε: {file}',
+  'toast.imageSaveFailed': 'Η εικόνα δεν αποθηκεύτηκε',
   'toast.imageCopied': 'Η εικόνα του γραφήματος αντιγράφηκε',
   'toast.imageCopyFailed': 'Η αντιγραφή απέτυχε – το πρόχειρο δεν δέχεται εικόνες',
   'toast.pdfFailed': 'Δεν ήταν δυνατή η δημιουργία του PDF',

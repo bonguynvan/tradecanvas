@@ -1062,6 +1062,8 @@ export const ET_MESSAGES: WidgetMessages = {
   'favoritesBar.toggle': 'Lemmikute tööriistariba',
   'favoritesBar.grip': 'Lohista lemmikute tööriistariba liigutamiseks',
   'favoritesBar.empty': 'Kinnita tööriist selle menüü tähega, et lisada see lemmikute tööriistaribale',
+  'toast.imageSaved': 'Pilt salvestatud: {file}',
+  'toast.imageSaveFailed': 'Pilti ei õnnestunud salvestada',
   'toast.imageCopied': 'Graafiku pilt kopeeritud',
   'toast.imageCopyFailed': 'Kopeerimine ebaõnnestus – pilte ei saa lõikelauale kopeerida',
   'toast.pdfFailed': 'PDF-i loomine ebaõnnestus',

@@ -30,6 +30,30 @@ describe('VolumeProfileRenderer: giving way to something at the right edge', () 
     expect(Math.max(...rightEnds(profile))).toBeCloseTo(1000, 6);
   });
 
+  // On a phone the profile and the book took near half the plot over the newest bars.
+  it('with an inset, takes no more than leaves the two of them a third of the plot', () => {
+    const narrow: ViewportState = { ...viewport, chartRect: { ...viewport.chartRect, width: 300 } };
+    const widths = (inset: number, ratio = 0.18) => {
+      const profile = new VolumeProfileRenderer();
+      profile.setVisible(true);
+      profile.setWidthRatio(ratio);
+      profile.setRightInset(inset);
+      const { ctx, calls } = recordingCtx();
+      profile.render(ctx, data, narrow, DARK_THEME);
+      // A row is drawn in parts (bought, sold): the profile spans from its leftmost part to its right edge.
+      const rows = calls.filter((c) => c.name === 'fillRect');
+      const left = Math.min(...rows.map((c) => c.args[0] as number));
+      const right = Math.max(...rows.map((c) => (c.args[0] as number) + (c.args[2] as number)));
+      return right - left;
+    };
+    // 18% of 300 is 54; with 64 px of book the two keep to 100, so 36.
+    expect(widths(64)).toBeCloseTo(36, 6);
+    // With no book, the ratio as given.
+    expect(widths(0)).toBeCloseTo(54, 6);
+    // Never thinner than a twelfth of the plot: a profile too thin to read is no profile.
+    expect(widths(95)).toBeCloseTo(25, 6);
+  });
+
   it('ends them that far left of it when given an inset', () => {
     const profile = new VolumeProfileRenderer();
     profile.setVisible(true);

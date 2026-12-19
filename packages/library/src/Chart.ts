@@ -5167,6 +5167,20 @@ export class Chart {
   }
 
   /**
+   * The time scale as the chart opened: bars of the width it opens at (a
+   * footprint's, as wide as its numbers read), resting at the newest bars,
+   * so new ones keep following. `fitContent` shows every bar loaded instead.
+   */
+  resetTimeScale(): void {
+    if (this.getDisplayData().length === 0) return;
+    const footprint = this.options.chartType === 'footprint';
+    this.viewport.setBarSlot(footprint ? FOOTPRINT_OPENING_SLOT : this.viewport.getOpeningSlot());
+    this.updateViewportAndRender();
+    // A type that reshapes the bars into a few columns (Renko) fills the plot, as it opened.
+    this.fitFewColumns();
+  }
+
+  /**
    * Fit all bars on screen with the usual right margin, resting at the live
    * edge — so new bars keep following afterwards. If they can't all fit at
    * the minimum bar width, the newest ones are shown.

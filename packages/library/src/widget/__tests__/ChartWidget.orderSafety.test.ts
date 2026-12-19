@@ -291,6 +291,22 @@ describe('ChartWidget: an order refused after its ticket was shut', () => {
     expect(host.querySelector<HTMLElement>('.tcw-toast-held')!.style.bottom).toBe('408px');
   });
 
+  // At a fixed height from the widget's foot, "Comparing ETHUSDT" sat on the time axis.
+  it('stands a note over the plot, clear of the time axis, however tall the bars under the chart are', () => {
+    const root = host.querySelector<HTMLElement>('.tcw-root')!;
+    const chart = root.querySelector<HTMLElement>('.tcw-chart-container')!;
+    const rect = (top: number, bottom: number) => ({ top, bottom, left: 0, right: 0, width: 0, height: bottom - top, x: 0, y: top, toJSON: () => ({}) });
+    root.getBoundingClientRect = () => rect(0, 800);
+    chart.getBoundingClientRect = () => rect(40, 700);
+    (widget as unknown as { toast(message: string): void }).toast('Comparing ETHUSDT');
+    // 100 px of bars under the chart, the 30 px axis, a 12 px gap.
+    expect(host.querySelector<HTMLElement>('.tcw-toast')!.style.bottom).toBe('142px');
+    // With no time axis, only the gap over the plot's foot.
+    (widget.getChart() as unknown as { getFeatures: () => { timeAxis: boolean } }).getFeatures = () => ({ timeAxis: false });
+    (widget as unknown as { toast(message: string): void }).toast('Comparing SOLUSDT');
+    expect([...host.querySelectorAll<HTMLElement>('.tcw-toast')].at(-1)!.style.bottom).toBe('112px');
+  });
+
   it('is told again as a polite note, not an alert, when it comes back after another', () => {
     vi.useFakeTimers();
     refuse('c1');

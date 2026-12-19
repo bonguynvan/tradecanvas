@@ -1049,6 +1049,8 @@ export const JA_MESSAGES: WidgetMessages = {
   'favoritesBar.toggle': 'お気に入りツールバー',
   'favoritesBar.grip': 'ドラッグしてお気に入りツールバーを移動',
   'favoritesBar.empty': 'メニューの星印でツールをピン留めすると、お気に入りツールバーに追加されます',
+  'toast.imageSaved': '画像を保存しました: {file}',
+  'toast.imageSaveFailed': '画像を保存できませんでした',
   'toast.imageCopied': 'チャート画像をコピーしました',
   'toast.imageCopyFailed': 'コピーできませんでした：画像のクリップボードを使用できません',
   'toast.pdfFailed': 'PDFを作成できませんでした',

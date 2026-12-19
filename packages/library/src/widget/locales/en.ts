@@ -1063,6 +1063,8 @@ export const EN_MESSAGES = {
   'favoritesBar.toggle': 'Favorites toolbar',
   'favoritesBar.grip': 'Drag to move the favorites toolbar',
   'favoritesBar.empty': 'Pin a tool with the star in its menu to put it on the favorites toolbar',
+  'toast.imageSaved': 'Image saved: {file}',
+  'toast.imageSaveFailed': 'The image could not be saved',
   'toast.imageCopied': 'Chart image copied',
   'toast.imageCopyFailed': 'Copy failed — image clipboard unavailable',
   'toast.pdfFailed': 'Could not make the PDF',

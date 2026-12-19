@@ -331,6 +331,13 @@ describe('TimeAxis on a stretch of history with no new year on view', () => {
       expect(axis.labelColumns()).toContainEqual({ left: tag.x, right: tagRight });
     }
   });
+
+  // The crosshair's pill over half of it left a stray "7" of "UTC+7".
+  it('lists the timezone tag’s span for the crosshair too', () => {
+    const { drawn, axis } = render(bars(Date.UTC(2023, 2, 10), HOUR));
+    const zone = drawn.find((d) => d.align === 'right')!;
+    expect(axis.labelColumns()).toContainEqual({ left: zone.x - zone.text.length * 6, right: zone.x });
+  });
 });
 
 describe('TimeAxis daily bars of an exchange', () => {

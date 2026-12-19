@@ -341,6 +341,11 @@ export class Viewport {
   }
 
   /** The slot a chart opens at: 10 px classic (8 and a 2 px gap), φ⁴ golden. */
+  getOpeningSlot(): number {
+    return this.openingUnit();
+  }
+
+  /** The opening slot by the bar layout: what `getOpeningSlot` gives. */
   private openingUnit(): number {
     return this.barLayout === 'golden' ? GOLDEN_OPENING_SLOT : DEFAULT_BAR_WIDTH + DEFAULT_BAR_SPACING;
   }

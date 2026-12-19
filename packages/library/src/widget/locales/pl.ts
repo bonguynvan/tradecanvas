@@ -1049,6 +1049,8 @@ export const PL_MESSAGES: WidgetMessages = {
   'favoritesBar.toggle': 'Pasek ulubionych',
   'favoritesBar.grip': 'Przeciągnij, aby przesunąć pasek ulubionych',
   'favoritesBar.empty': 'Przypnij narzędzie gwiazdką w jego menu, aby dodać je do paska ulubionych',
+  'toast.imageSaved': 'Obraz zapisany: {file}',
+  'toast.imageSaveFailed': 'Nie udało się zapisać obrazu',
   'toast.imageCopied': 'Skopiowano obraz wykresu',
   'toast.imageCopyFailed': 'Nie udało się skopiować – schowek obrazów jest niedostępny',
   'toast.pdfFailed': 'Nie udało się utworzyć pliku PDF',

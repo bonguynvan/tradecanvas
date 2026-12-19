@@ -675,7 +675,8 @@ export interface ToolbarCallbacks {
   onChartType: (type: ChartType) => void;
   /** The Indicators button was pressed: open the indicators dialog. */
   onIndicators: () => void;
-  onScreenshot: () => void;
+  /** The camera was pressed: what it opens goes under `anchor` (the button, or "more" where it is folded). */
+  onScreenshot: (anchor: HTMLElement) => void;
   onSettings: () => void;
   onToggleTheme: () => void;
   onToggleReplay?: () => void;

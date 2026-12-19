@@ -1049,6 +1049,8 @@ export const SK_MESSAGES: WidgetMessages = {
   'favoritesBar.toggle': 'Panel obľúbených',
   'favoritesBar.grip': 'Potiahnutím presuniete panel obľúbených',
   'favoritesBar.empty': 'Pripnite nástroj hviezdičkou v jeho ponuke a zobrazí sa na paneli obľúbených',
+  'toast.imageSaved': 'Obrázok uložený: {file}',
+  'toast.imageSaveFailed': 'Obrázok sa nepodarilo uložiť',
   'toast.imageCopied': 'Obrázok grafu skopírovaný',
   'toast.imageCopyFailed': 'Kopírovanie zlyhalo – schránka pre obrázky nie je dostupná',
   'toast.pdfFailed': 'PDF sa nepodarilo vytvoriť',

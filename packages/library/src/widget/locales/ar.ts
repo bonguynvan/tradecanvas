@@ -1062,6 +1062,8 @@ export const AR_MESSAGES: WidgetMessages = {
   'favoritesBar.toggle': 'شريط المفضلة',
   'favoritesBar.grip': 'اسحب لنقل شريط المفضلة',
   'favoritesBar.empty': 'ثبّت أداة بالنجمة في قائمتها لإضافتها إلى شريط المفضلة',
+  'toast.imageSaved': 'تم حفظ الصورة: {file}',
+  'toast.imageSaveFailed': 'تعذر حفظ الصورة',
   'toast.imageCopied': 'تم نسخ صورة الرسم البياني',
   'toast.imageCopyFailed': 'فشل النسخ — حافظة الصور غير متاحة',
   'toast.pdfFailed': 'تعذّر إنشاء ملف PDF',

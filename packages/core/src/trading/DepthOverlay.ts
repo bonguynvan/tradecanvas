@@ -13,6 +13,9 @@ const DEFAULT_MAX_WIDTH = 100;
  * for it past the newest bar, with room for the gap between.
  */
 const DEFAULT_LANE_SHARE = 0.3;
+/** A plot narrower than this (a phone's) gives the book a fifth of it: with the volume profile beside it, three tenths was near half. */
+const NARROW_PLOT = 480;
+const NARROW_LANE_SHARE = 0.2;
 
 /** One bar of the overlay: the size drawn at a price. */
 export interface DepthBar {
@@ -99,7 +102,7 @@ export interface BookLevelReading {
  */
 function laneWidthOf(config: DepthOverlayConfig, viewport: ViewportState): number {
   const { width } = viewport.chartRect;
-  if (config.maxWidth === undefined) return Math.min(DEFAULT_MAX_WIDTH, width * DEFAULT_LANE_SHARE);
+  if (config.maxWidth === undefined) return Math.min(DEFAULT_MAX_WIDTH, width * (width < NARROW_PLOT ? NARROW_LANE_SHARE : DEFAULT_LANE_SHARE));
   return Math.min(Math.max(config.maxWidth, 0), width);
 }
 

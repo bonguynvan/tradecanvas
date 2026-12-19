@@ -1049,6 +1049,8 @@ export const HU_MESSAGES: WidgetMessages = {
   'favoritesBar.toggle': 'Kedvencek eszköztár',
   'favoritesBar.grip': 'Húzza a kedvencek eszköztár áthelyezéséhez',
   'favoritesBar.empty': 'Tűzzön ki egy eszközt a menüjében lévő csillaggal, hogy a kedvencek eszköztárra kerüljön',
+  'toast.imageSaved': 'Kép mentve: {file}',
+  'toast.imageSaveFailed': 'A képet nem sikerült menteni',
   'toast.imageCopied': 'Grafikonkép másolva',
   'toast.imageCopyFailed': 'A másolás sikertelen – a vágólap nem fogad képet',
   'toast.pdfFailed': 'A PDF létrehozása nem sikerült',

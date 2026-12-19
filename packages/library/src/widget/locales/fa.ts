@@ -1062,6 +1062,8 @@ export const FA_MESSAGES: WidgetMessages = {
   'favoritesBar.toggle': 'نوار ابزار علاقه‌مندی‌ها',
   'favoritesBar.grip': 'برای جابه‌جایی نوار ابزار علاقه‌مندی‌ها بکشید',
   'favoritesBar.empty': 'ابزاری را با ستاره در منوی آن سنجاق کنید تا در نوار ابزار علاقه‌مندی‌ها قرار گیرد',
+  'toast.imageSaved': 'تصویر ذخیره شد: {file}',
+  'toast.imageSaveFailed': 'تصویر ذخیره نشد',
   'toast.imageCopied': 'تصویر نمودار کپی شد',
   'toast.imageCopyFailed': 'کپی ناموفق بود — کلیپ‌بورد تصویر در دسترس نیست',
   'toast.pdfFailed': 'ساخت PDF ناموفق بود',

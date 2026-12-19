@@ -1049,6 +1049,8 @@ export const ES_MESSAGES: WidgetMessages = {
   'favoritesBar.toggle': 'Barra de favoritos',
   'favoritesBar.grip': 'Arrastra para mover la barra de favoritos',
   'favoritesBar.empty': 'Fija una herramienta con la estrella de su menú para ponerla en la barra de favoritos',
+  'toast.imageSaved': 'Imagen guardada: {file}',
+  'toast.imageSaveFailed': 'No se pudo guardar la imagen',
   'toast.imageCopied': 'Imagen del gráfico copiada',
   'toast.imageCopyFailed': 'No se pudo copiar: portapapeles de imágenes no disponible',
   'toast.pdfFailed': 'No se pudo crear el PDF',
