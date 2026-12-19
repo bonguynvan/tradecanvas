@@ -530,8 +530,8 @@ describe('percent comparisons in the on-chart legend', () => {
     // The figures in the legend's text colour, legible on either theme; the line's colour marks the row.
     expect(values(bbb).map((v) => v.style.color)).toEqual(['', '']);
     expect(bbb.querySelector<HTMLElement>('.tcw-ind-legend-swatch')!.style.backgroundColor).not.toBe('');
-    // Not an indicator: no settings, no more.
-    expect(bbb.querySelector('[data-act="settings"]')).toBeNull();
+    // Not an indicator: its settings are a menu (how it is shown, its colour), and it has no more.
+    expect(bbb.querySelector('[data-act="settings"]')!.getAttribute('aria-haspopup')).toBe('menu');
     expect(bbb.querySelector('[data-act="more"]')).toBeNull();
     expect(bbb.querySelector('.tcw-ind-legend-name')!.tagName).not.toBe('BUTTON');
   });

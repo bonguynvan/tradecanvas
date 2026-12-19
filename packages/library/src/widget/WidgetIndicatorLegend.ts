@@ -4,8 +4,9 @@ import { markPart, type WidgetFeature } from './widgetFeatures.js';
 export interface IndicatorLegendRow {
   instanceId: string;
   /**
-   * A symbol compared in percent rather than an indicator: its row has no
-   * settings or more buttons, and its name opens nothing.
+   * A symbol compared in percent rather than an indicator: its settings
+   * button opens the menu `onMore` opens (how it is shown, its colour), it
+   * has no more button, and its name opens nothing.
    */
   kind?: 'compare';
   /** "EMA 50", "MACD 12 26 9", "ETHUSDT". */
@@ -321,6 +322,17 @@ export class WidgetIndicatorLegend {
     return els;
   }
 
+  /** A compare's settings: a menu under the button (none without `onMore`), as an indicator's more button opens. */
+  private compareSettings(
+    instanceId: string,
+    action: (act: string, icon: string, run: () => void, ...parts: WidgetFeature[]) => HTMLButtonElement,
+  ): HTMLButtonElement | null {
+    if (!this.callbacks.onMore) return null;
+    const button = action('settings', 'settings', () => this.callbacks.onMore?.(instanceId, button), 'indicatorLegend.settings');
+    button.setAttribute('aria-haspopup', 'menu');
+    return button;
+  }
+
   private createRow(instanceId: string, kind?: IndicatorLegendRow['kind']): RowEls {
     const compare = kind === 'compare';
     const el = document.createElement('div');
@@ -358,7 +370,9 @@ export class WidgetIndicatorLegend {
     const eye = action('visible', 'eye', () => {
       this.callbacks.onToggleVisible(instanceId, !els.visible, kind);
     }, 'indicatorLegend.visibility');
-    const settings = compare ? null : action('settings', 'settings', () => this.callbacks.onSettings(instanceId), 'indicatorSettings', 'indicatorLegend.settings');
+    const settings = compare
+      ? this.compareSettings(instanceId, action)
+      : action('settings', 'settings', () => this.callbacks.onSettings(instanceId), 'indicatorSettings', 'indicatorLegend.settings');
     const more = this.callbacks.onMore && !compare
       ? action('more', 'more', () => this.callbacks.onMore?.(instanceId, more!), 'indicatorLegend.more')
       : null;
@@ -431,8 +445,12 @@ export class WidgetIndicatorLegend {
       els.state = state;
       if (els.swatch) els.swatch.style.backgroundColor = row.swatch ?? '';
       els.visible = row.visible;
-      els.name.textContent = row.label;
-      if (els.settings) els.name.title = this.labels.settings;
+      // In a span of its own: a long name ends in an ellipsis there, the press of the name around it left whole.
+      const text = document.createElement('span');
+      text.className = 'tcw-ind-legend-name-text';
+      text.textContent = row.label;
+      els.name.replaceChildren(text);
+      if (els.settings && els.name instanceof HTMLButtonElement) els.name.title = this.labels.settings;
       els.el.classList.toggle('tcw-ind-legend-row--hidden', !row.visible || note !== null);
       if (note) els.el.title = note;
       else els.el.removeAttribute('title');

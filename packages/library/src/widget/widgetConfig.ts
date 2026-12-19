@@ -180,6 +180,7 @@ export const DEFAULT_SETTINGS: ChartSettingsState = {
   autoScale: true,
   invertScale: false,
   leftPriceScale: false,
+  compareScale: 'auto',
   crosshairMode: 'magnet',
   crosshairCursor: 'cross',
   numberLocale: 'en-US',

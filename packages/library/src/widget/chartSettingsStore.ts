@@ -68,6 +68,7 @@ const CHOICES: Partial<Record<SettingsKey, readonly string[]>> = {
   crosshairMode: ['normal', 'magnet', 'hidden'],
   crosshairCursor: ['cross', 'dot', 'arrow'],
   scaleMode: ['regular', 'logarithmic', 'percentage', 'indexedTo100'],
+  compareScale: ['auto', 'left', 'right'],
   periodLevelsPeriod: ['day', 'week'],
 };
 

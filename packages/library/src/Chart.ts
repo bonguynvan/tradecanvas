@@ -4734,6 +4734,12 @@ export class Chart {
     this.updateViewportAndRender();
   }
 
+  /** Draw a compare line (`addCompareSymbol`'s id) in another colour, its legend row's mark and its tag with it. */
+  setCompareColor(id: string, color: string): void {
+    this.compareRenderer.setSymbolColor(id, color);
+    this.engine.requestRender();
+  }
+
   /** Show or hide a compare line (`addCompareSymbol`'s id); a hidden one leaves the auto scale. */
   setCompareVisible(id: string, visible: boolean): void {
     this.compareRenderer.setSymbolVisible(id, visible);

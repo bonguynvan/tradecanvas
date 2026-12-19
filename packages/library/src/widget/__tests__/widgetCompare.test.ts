@@ -1,6 +1,28 @@
 import { describe, it, expect } from 'vitest';
 import { EN_TRANSLATOR } from '../i18n.js';
-import { barsBefore, comparedEntries, compareWayOptions, isCompareWay, withOlderBars } from '../widgetCompare.js';
+import { barsBefore, comparedEntries, compareIndicatorLabel, compareWayOptions, isCompareWay, withOlderBars } from '../widgetCompare.js';
+
+describe('compareIndicatorLabel', () => {
+  const label = (id: string, params: Record<string, unknown>, main?: string) => compareIndicatorLabel({ id, params }, EN_TRANSLATOR, main);
+
+  it('names a compare by its ticker, and a spread or ratio by the chart’s symbol and the other', () => {
+    expect(label('compareSymbol', { symbol: 'BINANCE:ETHUSDT' })).toBe('ETHUSDT');
+    expect(label('compareSymbolPane', { symbol: 'ETHUSDT' })).toBe('ETHUSDT');
+    expect(label('spread', { symbol: 'ETHUSDT', mode: 'spread' }, 'BTCUSDT')).toBe('BTCUSDT \u2212 ETHUSDT');
+    expect(label('spread', { symbol: 'ETHUSDT', mode: 'ratio' }, 'BTCUSDT')).toBe('BTCUSDT / ETHUSDT');
+  });
+
+  it('names a spread or ratio by its way with no symbol of the chart’s, and a correlation as the dialog does', () => {
+    expect(label('spread', { symbol: 'ETHUSDT', mode: 'ratio' })).toBe('Ratio ETHUSDT');
+    expect(label('correlation', { symbol: 'ETHUSDT', length: 20 })).toBe('Correlation ETHUSDT 20');
+    expect(label('correlationlog', { symbol: 'ETHUSDT', length: 30 })).toBe('Correlation of returns ETHUSDT 30');
+  });
+
+  it('leaves any other indicator, and one with no symbol, to its own name', () => {
+    expect(label('ema', { period: 20 })).toBeNull();
+    expect(label('compareSymbol', { symbol: ' ' })).toBeNull();
+  });
+});
 
 describe('compareWayOptions', () => {
   it('offers every way, in words', () => {

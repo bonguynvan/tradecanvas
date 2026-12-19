@@ -472,6 +472,9 @@ far from them (ETH beside BTC) goes on the left price scale, fit to the lines
 there alone (`setCompareScale('left' | 'right')` puts every line on one side;
 `'auto'`, the default, places each). A drag on the left scale stretches it alone;
 `resetLeftPriceScale()` or a double-click there fits it again.
+`setCompareColor(id, color)` redraws a line in another colour. In ChartWidget
+the side is the setting `compareScale` (`'auto' | 'left' | 'right'`, kept with
+the others), and each compare's legend row has a menu to show it another way.
 Hence the `setScaleMode('percentage')` below. `setCompareMode` sets the way by
 hand until the scale changes again.
 Renko, Kagi, line break, point & figure and range bars draw no compare lines;

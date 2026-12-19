@@ -17,6 +17,18 @@ export function formatComparePrice(price: number, locale = 'en-US'): string {
   return formatPrice(price, Math.max(PRICE_DECIMALS, indicatorValuePrecision(price)), locale);
 }
 
+/** Indicators whose value is another symbol's price: written as a compare's price is. */
+const PRICE_READS: ReadonlySet<string> = new Set(['compareSymbol', 'compareSymbolPane']);
+
+/**
+ * Whether an indicator's value reads as a compared symbol's price does: a
+ * compare on its own scale or pane, and a spread (a difference of prices),
+ * so the legend gives them the decimals of a compare in percent and of their tag.
+ */
+export function readsComparePrice(ind: { id: string; params: Readonly<Record<string, unknown>> }): boolean {
+  return PRICE_READS.has(ind.id) || (ind.id === 'spread' && ind.params.mode !== 'ratio');
+}
+
 /** A change in percent with its sign (+8.45%, -7.69%), none when it reads as nothing. */
 export function formatChangePercent(change: number, locale = 'en-US'): string {
   const text = signed(formatPrice(Math.abs(change), CHANGE_DECIMALS, locale), change, formatPrice(0, CHANGE_DECIMALS, locale));

@@ -1225,6 +1225,8 @@
 
 .tcw-ind-legend-name {
   position: relative;
+  /* Gives way before the row's buttons: a long name ("BTCUSDT / SOLUSDT") pushed them past the row's end. */
+  min-width: 0;
   padding: 0;
   border: none;
   background: none;
@@ -1232,6 +1234,14 @@
   font-weight: var(--tcw-weight-strong);
   color: var(--tcw-text);
   cursor: pointer;
+}
+
+/* The name's words, cut with an ellipsis when the row has no room for them. */
+.tcw-ind-legend-name-text {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* What a press takes of a name: a pointer's 20 px from its top at least, and from where it starts
@@ -4228,6 +4238,8 @@
 .tcw-context-item[aria-expanded='true'] { background: var(--tcw-hover-bg); }
 /* The choice made among radios: a dot where a switch has its tick. */
 .tcw-context-dot { display: grid; place-items: center; }
+/* A line's colour, drawn as the legend marks the line. */
+.tcw-context-swatch { flex: none; width: 14px; height: 3px; border-radius: 1px; }
 .tcw-context-dot::after { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--tcw-text); }
 /* An entry that can be removed: its x on the row in hand, always on a touch screen. */
 .tcw-context-row { display: flex; align-items: center; border-radius: var(--tcw-menu-item-radius); }

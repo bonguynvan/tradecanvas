@@ -1,4 +1,5 @@
 import type { OHLCBar, TimeFrame } from '@tradecanvas/commons';
+import { tickerOf } from '@tradecanvas/commons';
 import type { Translator } from './i18n.js';
 import type { CompareEntry } from './WidgetSymbolSearch.js';
 
@@ -62,6 +63,43 @@ export function withOlderBars(bars: readonly OHLCBar[], older: readonly OHLCBar[
   return add.length > 0 ? [...add, ...bars] : null;
 }
 
+/** An indicator as its name is read: its id and inputs. */
+interface NamedRead {
+  id: string;
+  params: Readonly<Record<string, unknown>>;
+}
+
+/**
+ * How the widget names an indicator that reads another symbol: a compare by
+ * the ticker alone, as a compare in percent is ("ETHUSDT"); a spread or a
+ * ratio by what it takes from what ("BTCUSDT − ETHUSDT", "BTCUSDT / ETHUSDT",
+ * the chart's symbol `main` first, else the way's name); a correlation by
+ * the name the compare dialog gives the way, its symbol and its length.
+ * Null for any other indicator.
+ */
+export function compareIndicatorLabel(ind: NamedRead, t: Translator, main = ''): string | null {
+  const symbol = typeof ind.params.symbol === 'string' ? ind.params.symbol.trim() : '';
+  if (!symbol) return null;
+  const other = tickerOf(symbol);
+  const length = typeof ind.params.length === 'number' ? [String(ind.params.length)] : [];
+  switch (ind.id) {
+    case 'compareSymbol':
+    case 'compareSymbolPane':
+      return other;
+    case 'spread': {
+      const ratio = ind.params.mode === 'ratio';
+      if (main) return `${tickerOf(main)} ${ratio ? '/' : '\u2212'} ${other}`;
+      return `${t(WAY_LABELS[ratio ? 'ratio' : 'spread'])} ${other}`;
+    }
+    case 'correlation':
+      return [t(WAY_LABELS.correlation), other, ...length].join(' ');
+    case 'correlationlog':
+      return [t(WAY_LABELS.correlationLog), other, ...length].join(' ');
+    default:
+      return null;
+  }
+}
+
 /** What the compare list needs to know of an indicator on the chart. */
 export interface CompareIndicator {
   instanceId: string;
@@ -69,8 +107,8 @@ export interface CompareIndicator {
   params: Record<string, unknown>;
 }
 
-/** The indicators that read another symbol, and how each compares. */
-function indicatorWay(indicator: CompareIndicator, inOwnPane: boolean): CompareWay | null {
+/** The indicators that read another symbol, and how each compares: null for any other. */
+export function indicatorWay(indicator: CompareIndicator, inOwnPane: boolean): CompareWay | null {
   switch (indicator.id) {
     case 'compareSymbol': return inOwnPane ? 'pane' : 'scale';
     case 'compareSymbolPane': return 'pane';

@@ -18,6 +18,8 @@ export type ContextMenuEntry =
       shortcut?: string;
       /** How many things it acts on ("Remove drawings 3"), at the row's end and read with its name. */
       count?: number;
+      /** A colour the entry stands for (a line's): a mark of it before the name, as the legend marks the line. */
+      swatch?: string;
       submenu?: readonly ContextMenuEntry[];
       remove?: string;
     }
@@ -315,6 +317,14 @@ export class WidgetContextMenu {
     item.tabIndex = -1;
     item.dataset.id = entry.id;
     item.innerHTML = leadMark(entry);
+    if (entry.swatch !== undefined) {
+      const mark = document.createElement('span');
+      mark.className = 'tcw-context-swatch';
+      mark.setAttribute('aria-hidden', 'true');
+      // Set as a style, not written into the markup: a colour is never read as HTML.
+      mark.style.backgroundColor = entry.swatch;
+      item.appendChild(mark);
+    }
     const text = document.createElement('span');
     text.className = 'tcw-context-label';
     text.textContent = entry.label;

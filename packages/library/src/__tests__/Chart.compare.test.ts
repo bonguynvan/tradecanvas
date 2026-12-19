@@ -269,6 +269,13 @@ describe('percent compares on a percent scale', () => {
     expect(at.stale).toBe(true);
   });
 
+  it('draws a compare line in another colour, and passes over an id it hasn’t got', () => {
+    chart.addCompareSymbol('b', 'B', other, '#f00');
+    chart.setCompareColor('b', '#0af');
+    chart.setCompareColor('nope', '#000');
+    expect(chart.getCompareValues().map((v) => [v.id, v.color])).toEqual([['b', '#0af']]);
+  });
+
   it('hides a compare line, and leaves it out of the auto scale', () => {
     chart.setCompareMode('absolute');
     // On the price scale with the bars: what it fits there.
