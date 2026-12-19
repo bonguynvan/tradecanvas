@@ -79,7 +79,7 @@ import { type CompareWay } from './widgetCompare.js';
 import { WidgetTooltip } from './WidgetTooltip.js';
 import { WidgetIndicatorLegend } from './WidgetIndicatorLegend.js';
 import { formatIndicatorValue } from './legendValues.js';
-import { fixedText, numberText } from './numberText.js';
+import { currencyDecimals, fixedText, numberText } from './numberText.js';
 import { RANGE_PRESETS, SYMBOL_INDICATOR_IDS, adapterFromFeed, downloadBlob, fileNamePart, imageFileName, indicatorCategory, indicatorGroup, isCrosshairCursor, isMarkerPlot, sourceParam, valuePlots } from '@tradecanvas/core';
 import type { BracketSize } from '@tradecanvas/core';
 import { WidgetBracketBar } from './WidgetBracketBar.js';
@@ -3424,10 +3424,14 @@ export class ChartWidget {
   /**
    * Money in the quote's units (a stop's risk, an order's value), in the
    * number locale: to the decimals of the price step, two at most (a forex
-   * pip's five would be noise on money).
+   * pip's five would be noise on money), and no more than its currency has:
+   * the market's, else the account's. Dong have no cents, though HOSE prices
+   * are written in thousands, to two decimals.
    */
   private formatMoney(value: number): string {
-    return this.formatNumber(value, Math.min(stepDecimals(this.chart.getPriceStep()), MONEY_DECIMALS));
+    const currency = this.chart.getMarket()?.currency ?? this.chart.getAccount()?.currency;
+    const decimals = Math.min(stepDecimals(this.chart.getPriceStep()), MONEY_DECIMALS, currencyDecimals(currency) ?? MONEY_DECIMALS);
+    return this.formatNumber(value, decimals);
   }
 
   /** Follow the feed's trades for the tape while it is open, and let go of them when it shuts. */

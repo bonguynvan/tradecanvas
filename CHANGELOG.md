@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **Money in the widget follows its currency's decimals** (`@tradecanvas/chart`): the order ticket's value, risk, reward and what the account has free, and the account panel's figures, are written in no more decimals than their currency has, the market's (`setMarket`) or else the account's. A HOSE order read "2,640,000.00" where dong have no cents; it reads "2,640,000", as it did with prices written in dong. Money in a currency with cents keeps the price step's decimals, two at most.
+
 ## 3.16.0 (2026-12-18)
 
 ### Changed

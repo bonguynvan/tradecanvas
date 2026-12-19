@@ -823,6 +823,29 @@ describe('ChartWidget: the ticket says what its button does', () => {
     (trading() as unknown as { refreshAccount(): void }).refreshAccount();
     expect(available()).toMatch(/^120(\.00)? USD$/);
   });
+
+  it('writes money in the decimals of the market’s currency: dong have none, whatever the price step', () => {
+    widget = new ChartWidget(host, { symbol: 'VNM', trading: true });
+    (FakeChart.last as unknown as { market: object }).market = { currency: 'VND' };
+    (FakeChart.last as unknown as { getAccount: () => unknown }).getAccount = () => ({ balance: 5e8, equity: 5e8, unrealisedPnl: 0, freeMargin: 5e8 });
+    trading().openOrderTicket();
+    expect(host.querySelector('.tcw-ticket-summary-row[data-row="available"] .tcw-ticket-figure')?.textContent).toMatch(/^500[,.]000[,.]000$/);
+  });
+
+  it('takes the account’s currency where the market names none', () => {
+    widget = new ChartWidget(host, { symbol: 'VNM', trading: true });
+    (FakeChart.last as unknown as { getAccount: () => unknown }).getAccount = () => ({ balance: 5e8, equity: 5e8, unrealisedPnl: 0, freeMargin: 5e8, currency: 'VND' });
+    trading().openOrderTicket();
+    expect(host.querySelector('.tcw-ticket-summary-row[data-row="available"] .tcw-ticket-figure')?.textContent).toMatch(/^500[,.]000[,.]000 VND$/);
+  });
+
+  it('keeps the price step’s decimals, two at most, for a currency written in cents', () => {
+    widget = new ChartWidget(host, { symbol: 'AAPL', trading: true });
+    (FakeChart.last as unknown as { market: object }).market = { currency: 'USD' };
+    (FakeChart.last as unknown as { getAccount: () => unknown }).getAccount = () => ({ balance: 500, equity: 500, unrealisedPnl: 0, freeMargin: 500 });
+    trading().openOrderTicket();
+    expect(host.querySelector('.tcw-ticket-summary-row[data-row="available"] .tcw-ticket-figure')?.textContent).toMatch(/^500\.00$/);
+  });
 });
 
 describe('ChartWidget: the quantity on the ticket’s button', () => {

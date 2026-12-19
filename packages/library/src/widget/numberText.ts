@@ -27,3 +27,25 @@ export function numberText(value: number, locale: string | undefined, maxDecimal
 export function fixedText(value: number, locale: string | undefined, decimals: number): string {
   return numberText(value, locale, decimals, decimals);
 }
+
+const currencyDigits = new Map<string, number | null>();
+
+/**
+ * The decimals a currency is written in, as `Intl` has them: none for VND, KRW or JPY, two for
+ * USD. Null for no currency, or for a name `Intl` does not take as one (`USDT`).
+ */
+export function currencyDecimals(code: string | undefined): number | null {
+  const name = code?.trim().toUpperCase();
+  if (!name) return null;
+  let digits = currencyDigits.get(name);
+  if (digits === undefined) {
+    try {
+      digits = new Intl.NumberFormat('en', { style: 'currency', currency: name }).resolvedOptions().maximumFractionDigits ?? null;
+    } catch {
+      digits = null;
+    }
+    if (currencyDigits.size >= KEPT_AT_MOST) currencyDigits.clear();
+    currencyDigits.set(name, digits);
+  }
+  return digits;
+}
