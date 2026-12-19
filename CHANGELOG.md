@@ -10,7 +10,7 @@
 
 ### Fixed
 
-- **The watchlist's names and figures hold still** (`@tradecanvas/chart`): a name with no room for its quote drops the quote whole ("DOGE", where it showed "DOGE/US…"). A price with no decimals of its own is written in the decimals its feed sends, the most seen and two at the least (60.21 and 50.00, where it showed 60.2100), and each figure's column stays as wide as the widest it has shown, so the columns no longer jump as prices tick. The Chg% column's name is a button that sorts the rows by their change: most first, least first, then the list's own order. While the rows are sorted they cannot be dragged or moved with Alt+arrow.
+- **The watchlist's names and figures hold still** (`@tradecanvas/chart`): a name with no room for its quote drops the quote whole, and so does every row of that quote ("DOGE" and "NEAR", where one showed "DOGE/US…" and its neighbours kept theirs). A price with no decimals of its own is written in the decimals its feed sends, the most seen and two at the least (60.21 and 50.00, where it showed 60.2100), and each figure's column stays as wide as the widest it has shown, so the columns no longer jump as prices tick. The Chg% column's name is a button that sorts the rows by their change: most first, least first, then the list's own order. While the rows are sorted they cannot be dragged or moved with Alt+arrow.
 
 - **The watchlist's + says what it does** (`@tradecanvas/chart`): it opens a dialog titled "Add symbol" that ticks the symbols already in the list, where it said "Symbol search" and ticked the chart's symbol.
 

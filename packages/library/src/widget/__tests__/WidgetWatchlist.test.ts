@@ -637,6 +637,19 @@ describe('WidgetWatchlist sorted by change', () => {
     expect(shown()).toEqual(['SOLUSDT', 'ETHUSDT', 'BTCUSDT']);
   });
 
+  it('moves the rows no more often than four times a second, however fast the feed', () => {
+    button().click();
+    sorted.setEntry('ETHUSDT', { lastPrice: 120 });
+    vi.advanceTimersToNextFrame();
+    expect(shown()).toEqual(['ETHUSDT', 'SOLUSDT', 'BTCUSDT']);
+    sorted.setEntry('BTCUSDT', { lastPrice: 130 });
+    vi.advanceTimersToNextFrame();
+    expect(shown()).toEqual(['ETHUSDT', 'SOLUSDT', 'BTCUSDT']);
+    vi.advanceTimersByTime(250);
+    vi.advanceTimersToNextFrame();
+    expect(shown()).toEqual(['BTCUSDT', 'ETHUSDT', 'SOLUSDT']);
+  });
+
   it('moves rows as their change does, once a frame', () => {
     button().click();
     sorted.setEntry('ETHUSDT', { lastPrice: 120 });
@@ -658,5 +671,20 @@ describe('WidgetWatchlist sorted by change', () => {
     button().click();
     button().click();
     expect([...other.querySelectorAll<HTMLElement>('.tcw-watchlist-row')].every((r) => r.draggable)).toBe(true);
+  });
+});
+
+describe('WidgetWatchlist quotes with no room', () => {
+  it('drops a quote from every row of it when one row has no room for it, and shows them again once there is room', () => {
+    const quotes = () => [...host.querySelectorAll<HTMLElement>('.tcw-watchlist-quote')];
+    // SOL's quote wraps under its base: the row is too narrow for it.
+    const sol = quotes()[2];
+    const wrapped = vi.spyOn(sol, 'getBoundingClientRect').mockReturnValue({ top: 20 } as DOMRect);
+    wl.setLists([...lists, { id: 'c', name: 'Mixed', symbols: ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'ETHBTC'] }], 'c');
+    const off = (q: HTMLElement) => q.classList.contains('tcw-watchlist-quote-off');
+    expect(quotes().map((q) => `${q.textContent}:${off(q)}`)).toEqual(['/USDT:true', '/USDT:true', '/USDT:true', '/BTC:false']);
+    wrapped.mockReturnValue({ top: 0 } as DOMRect);
+    wl.setLists(lists, 'a');
+    expect(quotes().some(off)).toBe(false);
   });
 });

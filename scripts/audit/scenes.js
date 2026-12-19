@@ -790,6 +790,16 @@ const SCENES = {
       const changes = rows.map((row) => parseFloat(row.querySelector('.tcw-watchlist-change').textContent.replace(/[^0-9.+-]/g, '')));
       if (changes.some((c, i) => i > 0 && c > changes[i - 1])) issues.push(`not sorted by change: ${changes.join(' ')}`);
       if (document.querySelector('.tcw-watchlist-sort')?.getAttribute('aria-pressed') !== 'true') issues.push('the sort button does not show it is on');
+      // A quote goes from every row of it or from none: "NEAR" among "AVAX/USDT" read as a row unlike the rest.
+      const quoteShown = new Map();
+      for (const quote of document.querySelectorAll('.tcw-watchlist-quote')) {
+        const ticker = quote.closest('.tcw-watchlist-ticker').getBoundingClientRect();
+        const box = quote.getBoundingClientRect();
+        const shown = box.width > 1 && box.top < ticker.bottom - 1;
+        const seen = quoteShown.get(quote.textContent);
+        if (seen !== undefined && seen !== shown) issues.push(`${quote.textContent} shows on some rows and not on others`);
+        quoteShown.set(quote.textContent, shown);
+      }
       if (before.some((x, i) => Math.abs(x - after[i]) > 0.5)) issues.push('the price column moved when a price ticked shorter');
       return issues;
     };

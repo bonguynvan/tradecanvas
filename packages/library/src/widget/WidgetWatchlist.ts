@@ -108,6 +108,15 @@ export class WidgetWatchlist {
   private sortBy: ChangeSort = null;
   private sortButton: HTMLButtonElement | null = null;
   private sortFrame = 0;
+  private sortTimer: ReturnType<typeof setTimeout> | 0 = 0;
+  /** When the rows last moved: a fast feed moves them no more often than `RESORT_GAP_MS`. */
+  private lastResort = Number.NEGATIVE_INFINITY;
+  /**
+   * Each row's name, watched for its width (the browser tells it once a frame, after layout): a quote
+   * that has no room goes from every row of its quote.
+   */
+  private readonly nameObserver: ResizeObserver | null =
+    typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => this.fitQuotes());
   /** A press on the list held: the rows wait to move until it is let go, so the row pressed is the one picked. */
   private pressHeld = false;
   private readonly onPressEnd = () => {
@@ -279,15 +288,42 @@ export class WidgetWatchlist {
 
   /** Sorted, a tick may change the order: the rows move once a frame, however many prices come in it. */
   private resortSoon(): void {
-    if (!this.sortBy || this.sortFrame || this.pressHeld) return;
+    if (!this.sortBy || this.sortFrame || this.sortTimer || this.pressHeld) return;
+    const wait = this.lastResort + RESORT_GAP_MS - Date.now();
+    if (wait > 0) {
+      this.sortTimer = setTimeout(() => {
+        this.sortTimer = 0;
+        this.resortSoon();
+      }, wait);
+      return;
+    }
     const resort = () => {
       this.sortFrame = 0;
       const order = this.shownOrder();
       const now = this.listEl.querySelectorAll<HTMLElement>(':scope > .tcw-watchlist-row');
-      if (order.some((sym, i) => now[i]?.dataset.symbol !== sym)) this.renderRows(this.shownList()?.symbols ?? []);
+      if (!order.some((sym, i) => now[i]?.dataset.symbol !== sym)) return;
+      this.lastResort = Date.now();
+      this.renderRows(this.shownList()?.symbols ?? []);
     };
     if (typeof requestAnimationFrame !== 'function') return resort();
     this.sortFrame = requestAnimationFrame(resort);
+  }
+
+  /**
+   * A quote that has no room on a row (wrapped under its base) goes from every row of that quote:
+   * "NEAR" among "AVAX/USDT" and "BCH/USDT" read as a row unlike the rest. Read with all shown,
+   * then those of the quotes cut left to the eye only, still read out.
+   */
+  private fitQuotes(): void {
+    const quotes = [...this.listEl.querySelectorAll<HTMLElement>('.tcw-watchlist-quote')];
+    for (const quote of quotes) quote.classList.remove('tcw-watchlist-quote-off');
+    const cut = new Set<string>();
+    for (const quote of quotes) {
+      const base = quote.previousElementSibling;
+      if (base && quote.getBoundingClientRect().top > base.getBoundingClientRect().top + 1) cut.add(quote.textContent ?? '');
+    }
+    if (cut.size === 0) return;
+    for (const quote of quotes) quote.classList.toggle('tcw-watchlist-quote-off', cut.has(quote.textContent ?? ''));
   }
 
   /** Draw every row again (its sparkline at its size, once the list shows). */
@@ -324,6 +360,9 @@ export class WidgetWatchlist {
     if (this.sparkFrame) cancelAnimationFrame(this.sparkFrame);
     if (this.sortFrame) cancelAnimationFrame(this.sortFrame);
     this.sortFrame = 0;
+    if (this.sortTimer) clearTimeout(this.sortTimer);
+    this.sortTimer = 0;
+    this.nameObserver?.disconnect();
     document.removeEventListener('pointerup', this.onPressEnd, true);
     document.removeEventListener('pointercancel', this.onPressEnd, true);
     this.seenDecimals.clear();
@@ -373,7 +412,10 @@ export class WidgetWatchlist {
     const focused = document.activeElement instanceof HTMLElement && this.listEl.contains(document.activeElement) ? document.activeElement : null;
     for (const sym of [...this.rowMap.keys()]) {
       if (!symbols.includes(sym)) {
-        this.rowMap.get(sym)!.row.remove();
+        const gone = this.rowMap.get(sym)!.row;
+        const name = gone.querySelector('.tcw-watchlist-symbol');
+        if (name) this.nameObserver?.unobserve(name);
+        gone.remove();
         this.rowMap.delete(sym);
         this.seenDecimals.delete(sym);
       }
@@ -393,6 +435,8 @@ export class WidgetWatchlist {
       this.listEl.appendChild(empty);
     }
     if (this.active) this.setActive(this.active);
+    // The rows as they now are: at most a few times a second, sorted, and on a list's change.
+    this.fitQuotes();
     // Put back, a row or the sort button keeps the keyboard: taken out and put back, it had lost it.
     if (focused?.isConnected && document.activeElement !== focused) focused.focus({ preventScroll: true });
   }
@@ -490,6 +534,7 @@ export class WidgetWatchlist {
       label.classList.add('tcw-watchlist-symbol-logo');
     }
     this.place(label, 'symbol');
+    this.nameObserver?.observe(label);
     row.appendChild(label);
 
     let sparkCanvas: HTMLCanvasElement | null = null;
@@ -801,6 +846,8 @@ function symbolParts(symbol: string): [string, string] {
 
 /** Decimals of a row's change in percent. */
 const PERCENT_DECIMALS = 2;
+/** The least time between two moves of sorted rows: a fast feed churning the ranks moves them four times a second. */
+const RESORT_GAP_MS = 250;
 /** The sort button's arrow, in CSS px. */
 const SORT_ICON_PX = 10;
 

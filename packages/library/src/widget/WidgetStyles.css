@@ -2684,6 +2684,15 @@
   color: var(--tcw-text-muted);
 }
 
+/* A quote with no room on some row goes from every row of it, still read out (set by the script). */
+.tcw-watchlist-quote.tcw-watchlist-quote-off {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
 /* With a logo in the list, a row without one keeps its room: the tickers line up. */
 .tcw-watchlist-logos .tcw-watchlist-symbol:not(.tcw-watchlist-symbol-logo) {
   padding-inline-start: calc(1.25em + var(--tcw-space-2));
