@@ -381,7 +381,7 @@ const fr: SiteMessages = {
     },
     overrides: {
       title: 'Overrides de style',
-      stat: '122 clés',
+      stat: '128 clés',
       blurb:
         'N’importe quelle partie de l’aspect du graphique par clé, à part du thème : la grille dans chaque sens, le réticule, les axes, les panneaux, la légende, le dernier cours, le volume et les couleurs de chaque type de graphique. Ici la grille verticale est masquée, l’horizontale en pointillés, le réticule plein, et la ligne de signal du MACD en tirets dans un panneau avec son propre séparateur.',
       tryThis: [
@@ -392,7 +392,7 @@ const fr: SiteMessages = {
     },
     parts: {
       title: 'Votre widget, vos pièces',
-      stat: '139 interrupteurs',
+      stat: '140 interrupteurs',
       blurb:
         'Chaque partie du widget a son interrupteur, allumé jusqu’à ce que vous l’éteigniez et modifiable en marche : une capacité entière (alertes, réglages, raccourcis) ou un seul endroit (un bouton de la barre, une entrée de menu, une section d’outils de dessin). Vos propres boutons, menus et éléments d’état prennent place dans les barres du widget. Ici le replay, deux sections de dessin et le téléchargement des données sont éteints, et la barre porte un menu d’interrupteurs.',
       tryThis: [
@@ -803,9 +803,9 @@ const fr: SiteMessages = {
       ],
       customization: [
         { name: 'Sept apparences pour le widget', detail: 'Graphite, Modern, Print, Studio, Terminal, Capsule, Desk ; ui et setUI ; variables CSS --tcw-*' },
-        { name: 'L’apparence du graphique, clé par clé', detail: 'applyOverrides sur 122 clés typées, sur une couche hôte et une couche utilisateur' },
+        { name: 'L’apparence du graphique, clé par clé', detail: 'applyOverrides sur 128 clés typées, sur une couche hôte et une couche utilisateur' },
         { name: 'Des paramètres qui atteignent chaque clé', detail: 'Un onglet de style pour le type de graphique affiché, un onglet trading' },
-        { name: '139 interrupteurs de fonctionnalités', detail: 'features, setFeatures, isFeatureOn ; modifiables en marche' },
+        { name: '140 interrupteurs de fonctionnalités', detail: 'features, setFeatures, isFeatureOn ; modifiables en marche' },
         { name: 'Vos propres pièces dans le widget', detail: 'Boutons et menus déroulants de la barre d’outils, boutons de la barre latérale, éléments d’état, emplacements, entrées de menu' },
         { name: 'Vos propres raccourcis', detail: 'addHotkey selon la disposition du clavier' },
       ],

@@ -381,7 +381,7 @@ const zhHant: SiteMessages = {
     },
     overrides: {
       title: '樣式覆寫',
-      stat: '122 個鍵',
+      stat: '128 個鍵',
       blurb:
         '依鍵單獨設定圖表外觀的任何部分，不受主題限制：每個方向的格線、十字游標、座標軸、窗格、圖例、最新價、成交量以及每種圖表類型的顏色。這裡關閉了直向格線，橫向格線為點線，十字游標為實線，MACD 的訊號線在擁有自己分隔線的窗格中顯示為虛線。',
       tryThis: [
@@ -392,7 +392,7 @@ const zhHant: SiteMessages = {
     },
     parts: {
       title: '你的元件，部件由你決定',
-      stat: '139 個開關',
+      stat: '140 個開關',
       blurb:
         '元件的每個部分都有開關，預設開啟，執行時可隨時切換：可以是整項功能（警示、設定、快捷鍵），也可以是一個位置（工具列上的某個按鈕、某個選單項目、某組繪圖工具）。你自己的按鈕、選單和狀態項目就放在元件的各個列中。這裡關閉了重播、兩組繪圖工具和資料下載，工具列上多了一個開關選單。',
       tryThis: [
@@ -803,9 +803,9 @@ const zhHant: SiteMessages = {
       ],
       customization: [
         { name: '元件的七種外觀', detail: 'Graphite、Modern、Print、Studio、Terminal、Capsule、Desk；ui 與 setUI；--tcw-* CSS 變數' },
-        { name: '依鍵自訂圖表外觀', detail: 'applyOverrides 涵蓋 122 個具型別的鍵，分為宿主層與使用者層' },
+        { name: '依鍵自訂圖表外觀', detail: 'applyOverrides 涵蓋 128 個具型別的鍵，分為宿主層與使用者層' },
         { name: '涵蓋每個鍵的設定', detail: '目前圖表類型的樣式分頁，以及交易分頁' },
-        { name: '139 個功能開關', detail: 'features、setFeatures、isFeatureOn；執行中即可變更' },
+        { name: '140 個功能開關', detail: 'features、setFeatures、isFeatureOn；執行中即可變更' },
         { name: '在元件中加入你自己的部件', detail: '工具列按鈕與下拉選單、側邊欄按鈕、狀態列項目、插槽、選單項目' },
         { name: '自訂快速鍵', detail: 'addHotkey，依鍵盤配置辨識' },
       ],

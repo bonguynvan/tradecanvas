@@ -157,6 +157,27 @@ describe('a compare line’s label', () => {
     expect(Math.max(...mark!.points.map((p) => p.x))).toBeLessThan(texts[0].left);
   });
 
+  it('stays inside the plot when its line ends past the price axis, where the axis would cut its name', () => {
+    const { ctx, texts } = recorder();
+    // A plot 80 px wide with bars up to 9 on screen: the line ends at bar 9 (x 94), under the price axis.
+    const vp = { ...view(0, 9), chartRect: { x: 0, y: 0, width: 80, height: 200 } };
+    renderer({ id: 'eth', data: other(0, () => 10) }).render(ctx, main, vp, THEME);
+    expect(texts).toHaveLength(1);
+    // Clear of the axis by the gap it keeps from its line's end.
+    expect(texts[0].right).toBeLessThanOrEqual(80 - 4);
+    expect(texts[0].left).toBeGreaterThanOrEqual(0);
+  });
+
+  it('stays inside the plot when its line ends by the plot’s left edge, where the left scale would cut its mark', () => {
+    const { ctx, texts, strokes } = recorder();
+    // Bar 0 only on screen: the line ends at x 4, with no room for its name before it.
+    renderer({ id: 'ethusdt', data: other(0, () => 10) }).render(ctx, main, view(0, 0), THEME);
+    expect(texts[0].left).toBeGreaterThanOrEqual(0);
+    const middle = (texts[0].top + texts[0].bottom) / 2;
+    const mark = strokes.find((s) => s.points.length === 2 && s.points.every((p) => p.y === middle));
+    expect(Math.min(...mark!.points.map((p) => p.x))).toBeGreaterThanOrEqual(0);
+  });
+
   it('keeps clear of an alert’s label at the plot’s right edge', () => {
     const { ctx, texts } = recorder();
     const r = renderer({ id: 'b', data: other(0, () => 10) });

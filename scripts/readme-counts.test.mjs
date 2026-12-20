@@ -1,11 +1,12 @@
 // The counts the READMEs and the Getting started pages give (indicators,
-// drawing tools, chart types) are the ones the code has. The banner carries
+// drawing tools, chart types), and the widget's feature switches and the
+// chart's style keys wherever a page counts them, are the ones the code has. The banner carries
 // no counts, as an image never follows a release; the text does, and this
 // keeps it current in every language.
 // Needs `pnpm build` first, as CI runs it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildMcpCatalog } from './mcp-catalog.mjs';
@@ -55,6 +56,64 @@ for (const [file, words] of Object.entries({ ...WORDS, ...PAGES })) {
       const found = countsIn(text, words[what]);
       assert.ok(found.length > 0, `${file} gives no count of ${what}`);
       assert.deepEqual(found, found.map(() => count), `${file}: ${what} is ${count}, the file says ${found.join(', ')}`);
+    }
+  });
+}
+
+// The widget's feature switches and the chart's style keys: a count each
+// README, docs page and Feature Lab string gives, in its own wording. A new
+// switch or key is easy to add and these were left behind more than once.
+const SWITCHES = catalog.widgetFeatures.length;
+const STYLE_KEYS = Object.keys(catalog.styleKeys).length;
+const DOCS_SWITCHES = {
+  en: /(\d+) switches/g, vi: /(\d+) công tắc/g, zh: /(\d+) 个开关/g,
+  ja: /(\d+) 個のスイッチ/g, ko: /스위치 (\d+)개|(\d+)개 스위치/g, es: /(\d+) interruptores/g,
+};
+const SWITCH_COUNTS = {
+  'README.md': /(\d+) feature switches/g,
+  'README.vi.md': /(\d+) công tắc/g,
+  'README.zh-CN.md': /(\d+) 个开关/g,
+  'README.ja.md': /(\d+) のスイッチ/g,
+  'README.ko.md': /(\d+)개 스위치/g,
+  'README.es.md': /(\d+) interruptores/g,
+  ...Object.fromEntries(Object.entries(DOCS_SWITCHES).flatMap(([lang, words]) =>
+    ['api', 'customization'].map((page) => [`demo/src/lib/docs/${lang}/${page}.svelte`, words]))),
+};
+
+/** Every number `pattern` finds in `text`, from whichever of its groups matched. */
+const numbersIn = (text, pattern) => [...text.matchAll(pattern)].map((m) => Number(m.slice(1).find((g) => g !== undefined)));
+
+for (const [file, pattern] of Object.entries(SWITCH_COUNTS)) {
+  test(`${file} gives the feature switches' count the code has`, () => {
+    const found = numbersIn(readFileSync(join(ROOT, file), 'utf8'), pattern);
+    assert.ok(found.length > 0, `${file} gives no count of the feature switches`);
+    assert.deepEqual(found, found.map(() => SWITCHES), `${file}: there are ${SWITCHES} switches, the file says ${found.join(', ')}`);
+  });
+}
+
+test('README.md gives the style keys\' count the code has', () => {
+  const found = numbersIn(readFileSync(join(ROOT, 'README.md'), 'utf8'), /(\d+) style keys/g);
+  assert.deepEqual(found, [STYLE_KEYS]);
+});
+
+// The Feature Lab says it in each of its languages: the stat of the style
+// overrides' scene and of the parts' scene, and the audit page's rows that
+// name applyOverrides (the keys) and setFeatures (the switches).
+const LAB = join(ROOT, 'demo/src/lib/i18n/locales');
+for (const file of readdirSync(LAB).filter((f) => f.endsWith('.ts'))) {
+  test(`the Feature Lab in ${file} gives the counts the code has`, () => {
+    const text = readFileSync(join(LAB, file), 'utf8');
+    const stat = (scene) => text.match(new RegExp(`\\n {4}${scene}: \\{[^]*?stat: '([^']*)'`))?.[1] ?? '';
+    const row = (marker) => text.split('\n').find((line) => line.includes(marker)) ?? '';
+    const counts = {
+      'the overrides scene': [stat('overrides'), STYLE_KEYS],
+      'the parts scene': [stat('parts'), SWITCHES],
+      'the applyOverrides row': [row('applyOverrides'), STYLE_KEYS],
+      'the setFeatures row': [row('setFeatures'), SWITCHES],
+    };
+    for (const [where, [said, count]] of Object.entries(counts)) {
+      const numbers = (said.match(/\b\d{2,}\b/g) ?? []).map(Number);
+      assert.deepEqual(numbers, [count], `${file}, ${where}: "${said.trim()}" should count ${count}`);
     }
   });
 }
