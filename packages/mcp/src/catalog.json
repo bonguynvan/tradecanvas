@@ -6503,7 +6503,8 @@
     "hotkeys.invertScale",
     "hotkeys.goToDate",
     "hotkeys.help",
-    "hotkeys.resetView"
+    "hotkeys.resetView",
+    "hotkeys.screenshot"
   ],
   "styleKeys": {
     "background.color": "color",

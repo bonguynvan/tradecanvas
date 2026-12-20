@@ -1484,6 +1484,8 @@ export class ChartWidget {
         onCancelOrder: (id) => this.chart.cancelOrderIntent(id),
         onNewOrder: () => this.trading.openOrderTicket(),
         formatPrice: (p) => this.formatAlertPrice(p),
+        // Another symbol's rows, in its own decimals where its symbol's information has them.
+        pricePrecisionOf: (symbol) => this.symbolInfoOf(symbol)?.pricePrecision,
         formatTime: (ms) => {
           const { date, time } = utcToWallTime(ms, this.displayTimezone());
           return `${date} ${time}`;
@@ -1849,7 +1851,7 @@ export class ChartWidget {
         if (active && active !== document.body && !this.root.contains(active)) return;
         e.preventDefault();
         this.openSymbolSearch(typedLetter(e)!);
-      } else if (e.altKey && !e.ctrlKey && !e.metaKey && (e.code === 'KeyI' || e.code === 'KeyG' || e.code === 'KeyR')) {
+      } else if (e.altKey && !e.ctrlKey && !e.metaKey && (e.code === 'KeyI' || e.code === 'KeyG' || e.code === 'KeyR' || e.code === 'KeyS')) {
         // By key position: on macOS Alt+G types "©".
         if (isTyping() || !mine) return;
         if (e.code === 'KeyI') {
@@ -1862,6 +1864,11 @@ export class ChartWidget {
           if (!keyOn('hotkeys.resetView')) return;
           e.preventDefault();
           this.resetView();
+        } else if (e.code === 'KeyS') {
+          // Alt+S → the chart saved as an image, at once: the camera's menu takes two presses. Not over a dialog.
+          if (e.shiftKey || e.defaultPrevented || inOverlay() || !keyOn('hotkeys.screenshot') || !this.featureState.screenshot) return;
+          e.preventDefault();
+          this.saveChartImage();
         } else if (keyOn('hotkeys.goToDate') && this.featureState.goToDate) {
           // Alt+G → go to date.
           e.preventDefault();
@@ -2789,6 +2796,7 @@ export class ChartWidget {
       case 'hotkeys.commandPalette': return f.commandPalette;
       case 'hotkeys.symbolSearch': return f.symbolSearch;
       case 'hotkeys.goToDate': return f.goToDate;
+      case 'hotkeys.screenshot': return f.screenshot;
       case 'hotkeys.save': return f.layouts && this.layouts.layoutSession !== null;
       case 'hotkeys.help': return f.hotkeySheet;
       case 'intervalTyping': return this.intervals.intervalInput !== null;
@@ -4461,6 +4469,7 @@ export class ChartWidget {
       get root() { return w.root; },
       t: (key) => w.t(key),
       canCopy: () => w.isFeatureOn('copyImage') && canCopyImage(),
+      saveKeys: () => w.keysShown('hotkeys.screenshot', 'Alt+S'),
       save: () => w.saveChartImage(),
       copy: () => void w.copyChartImage(),
       print: () => w.printChart(),

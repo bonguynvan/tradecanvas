@@ -123,7 +123,7 @@ export class WidgetCommands {
       { id: 'dataWindow', label: this.host.t('action.dataWindow'), category: 'action' },
       { id: 'symbolInfo', label: this.host.t('action.symbolInfo'), category: 'action' },
       { id: 'tape', label: this.host.t('tape.title'), category: 'action' },
-      { id: 'screenshot', label: this.host.t('action.screenshot'), category: 'action' },
+      { id: 'screenshot', label: this.host.t('action.screenshot'), category: 'action', shortcut: this.host.keysShown('hotkeys.screenshot', 'Alt+S') },
       { id: 'copyImage', label: this.host.t('action.copyImage'), category: 'action' },
       { id: 'printChart', label: this.host.t('action.printChart'), category: 'action' },
       { id: 'savePdf', label: this.host.t('action.savePdf'), category: 'action' },

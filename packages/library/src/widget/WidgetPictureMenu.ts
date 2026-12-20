@@ -8,6 +8,8 @@ export interface PictureMenuHost {
   t: Translator;
   /** Whether copying the picture is switched on. */
   canCopy: () => boolean;
+  /** The keys that save the picture at once, where they work ("Alt+S"): written beside Save image. */
+  saveKeys: () => string | undefined;
   save: () => void;
   copy: () => void;
   print: () => void;
@@ -32,7 +34,7 @@ export class WidgetPictureMenu {
     }
     const { t } = this.host;
     this.menu ??= new WidgetContextMenu(this.host.root, t('toolbar.screenshot'));
-    const entries: ContextMenuEntry[] = [{ id: 'save', label: t('grid.picture.save'), icon: 'download' }];
+    const entries: ContextMenuEntry[] = [{ id: 'save', label: t('grid.picture.save'), icon: 'download', shortcut: this.host.saveKeys() }];
     if (this.host.canCopy()) entries.push({ id: 'copy', label: t('grid.picture.copy'), icon: 'copy' });
     entries.push(
       { id: 'print', label: t('grid.picture.print'), icon: 'printer' },

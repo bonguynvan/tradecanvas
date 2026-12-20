@@ -10,6 +10,10 @@
 
 ### Fixed
 
+- **The account panel writes another symbol's prices in its decimals** (`@tradecanvas/chart`): a position, an order, a fill or a log entry of another symbol than the chart's is written in that symbol's own decimals where its information has them, else in as many as its prices have, where the chart's decimals wrote a coin's 0.00000382 as 0.00 on a BTCUSDT chart.
+
+- **Alt+S saves the chart as an image** (`@tradecanvas/chart`): at once, where the camera's menu takes two presses; written beside Save image in that menu, in the command palette and on the shortcut sheet. Its switch is `hotkeys.screenshot`.
+
 - **Reset chart view goes back to the view the chart opened on** (`@tradecanvas/chart`, `@tradecanvas/core`): Alt+R and the menu's Reset chart view show the newest bars at the width the chart opened with, the price fitted, where they zoomed out to every bar loaded (weeks of 5-minute bars on a feed that loads back). The new `chart.resetTimeScale()` does it on a `Chart`; `fitContent()` still shows every bar. In core, `Viewport.getOpeningSlot()` gives the bar width a chart opens at.
 
 - **The order book and the volume profile leave the newest candles in view** (`@tradecanvas/core`): on a plot under 480 px wide the order book's lane takes a fifth of it, where it took a third, and with the book on, the volume profile and the book together take at most a third of the plot, where on a phone they covered about 40% of it and the candles under them.

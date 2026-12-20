@@ -327,6 +327,30 @@ describe('ChartWidget chart menus', () => {
     plot();
     expect(menuItem('Reset chart view').hasAttribute('aria-keyshortcuts')).toBe(false);
   });
+
+  // Saving the picture took two presses once the camera opened a menu: Alt+S takes one, and the menu says so.
+  it('saves the picture with Alt+S, and writes the key in the camera’s menu while it is on', () => {
+    make({ timeframe: '5m' });
+    (FakeChart.last as unknown as { screenshotDataURL: () => string }).screenshotDataURL = () => 'data:image/png;base64,AA';
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    press();
+    key({ code: 'KeyS', key: 's', altKey: true });
+    expect(click).toHaveBeenCalledTimes(1);
+    expect(host.querySelector('.tcw-toast')?.textContent).toBe('Image saved: AAA-5m.png');
+    const camera = host.querySelector<HTMLElement>('[data-tcw-part~="toolbar.screenshot"]')!;
+    camera.click();
+    expect(menuItem('Save image').getAttribute('aria-keyshortcuts')).toBe('Alt+S');
+    camera.click();
+    // Not with Shift, nor over a dialog's keys.
+    key({ code: 'KeyS', key: 'S', altKey: true, shiftKey: true });
+    expect(click).toHaveBeenCalledTimes(1);
+    widget.setFeatures({ 'hotkeys.screenshot': false });
+    key({ code: 'KeyS', key: 's', altKey: true });
+    expect(click).toHaveBeenCalledTimes(1);
+    camera.click();
+    expect(menuItem('Save image').hasAttribute('aria-keyshortcuts')).toBe(false);
+    click.mockRestore();
+  });
 });
 
 describe('ChartWidget keys and behaviours by switch', () => {
