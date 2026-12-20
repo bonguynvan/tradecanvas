@@ -1,5 +1,22 @@
 # @tradecanvas/core
 
+## 3.17.0
+
+### Minor Changes
+
+- 67d1e25: A compare is changed from the legend: a compare line's row has a settings button with a menu to show it another way and to draw its line in another colour, and a compare that is an indicator offers the other ways in its more menu. `chart.setCompareColor(id, color)` redraws a compare line in another colour, told as `compareChange` with `change: 'color'`. Where the compare lines at their prices go is the widget setting `compareScale`, in the Settings and kept with the others. Compares are named alike in the legend: a symbol on its own scale or pane by its ticker, its price in a percent compare's decimals; a spread and a ratio by what they take from what ("BTCUSDT − ETHUSDT", "BTCUSDT / ETHUSDT"); a correlation of returns as the compare dialog names it.
+
+  A legend name too long for its row ends in an ellipsis before the row's buttons.
+
+- 91f0e58: The left price scale is dragged and right-clicked on its own. While it reads lines of its own (compare lines, overlays on it), a drag on it stretches it and leaves the price scale as it is, where it did nothing; a double-click on it, or the new `chart.resetLeftPriceScale()`, fits it again. The stretch stays while its lines scroll off screen and back; other lines on it start as fit. A right-click there gives `chartContextMenu` the area `'priceAxis'` with `side: 'left'` and no price, and `ChartWidget` opens the left scale's own menu: its reset, where the compare lines go (by their prices, all on the left scale or all on the price scale, offered on the price axis's menu too) and the settings. The left scale's labels give way to its tags, as the price scale's do, and a compare added on a scale of its own is tagged there as a compare line is, with the indicators' value tags off. On a percent or indexed scale the last price's tag reads as the scale does, not in price. In core, `AxisScaleCallback` and the axis double-click are given where the drag or click was, `IndicatorEngine.getLatestOverlayValues` takes `otherSymbolsOnly`, and `AxisStrips.left.scales` is true when the strip scales its own range.
+
+### Patch Changes
+
+- 97e3e93: Reset chart view (Alt+R) goes back to the view the chart opened on, the newest bars at the opening width, where it zoomed out to every bar loaded; `chart.resetTimeScale()` does it on a `Chart`, and `Viewport.getOpeningSlot()` gives that width. On a plot under 480 px the order book's lane takes a fifth, and with the book on, the volume profile and the book together take at most a third, so the newest candles stay in view on a phone. No axis label shows half covered: the crosshair's, a drawing's and the time zone's tags clear the time labels under them, a pane's scale writes no label over its border, and the widget's notes stand clear of the time axis. The toolbar's camera opens a menu (save, copy, print, PDF), names the image after the symbol and interval and says it was saved. The replay's status dot is a play mark.
+- Updated dependencies [67d1e25]
+- Updated dependencies [91f0e58]
+  - @tradecanvas/commons@3.17.0
+
 ## 3.16.0
 
 ### Minor Changes
