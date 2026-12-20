@@ -279,7 +279,8 @@ export class CompareRenderer {
    * any other, and only without one the first free box at all.
    */
   private placeLabel(end: LineEnd, width: number, taken: readonly LabelBox[], ends: readonly LineEnd[], plot: ViewportState['chartRect']): LabelBox {
-    const right = Math.max(plot.x + width, Math.min(end.x - LABEL_GAP, plot.x + plot.width));
+    // Moved in from the plot's right edge, it keeps the gap it keeps from its line's end.
+    const right = Math.max(plot.x + width, Math.min(end.x, plot.x + plot.width) - LABEL_GAP);
     const at = (top: number): LabelBox => ({ left: right - width, top, right, bottom: top + LABEL_HEIGHT });
     const above = end.y - LABEL_GAP - LABEL_HEIGHT;
     const below = end.y + LABEL_GAP;

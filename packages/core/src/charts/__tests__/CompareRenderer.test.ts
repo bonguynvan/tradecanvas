@@ -163,7 +163,8 @@ describe('a compare line’s label', () => {
     const vp = { ...view(0, 9), chartRect: { x: 0, y: 0, width: 80, height: 200 } };
     renderer({ id: 'eth', data: other(0, () => 10) }).render(ctx, main, vp, THEME);
     expect(texts).toHaveLength(1);
-    expect(texts[0].right).toBeLessThanOrEqual(80);
+    // Clear of the axis by the gap it keeps from its line's end.
+    expect(texts[0].right).toBeLessThanOrEqual(80 - 4);
     expect(texts[0].left).toBeGreaterThanOrEqual(0);
   });
 
