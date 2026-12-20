@@ -381,7 +381,7 @@ const id: SiteMessages = {
     },
     overrides: {
       title: 'Override gaya',
-      stat: '122 kunci',
+      stat: '128 kunci',
       blurb:
         'Bagian mana pun dari tampilan grafik lewat kunci, terpisah dari tema: grid di tiap arah, crosshair, sumbu, panel, legenda, harga terakhir, volume, dan warna tiap jenis grafik. Di sini grid vertikal dimatikan, grid horizontal bertitik, crosshair garis penuh, dan garis sinyal MACD putus-putus di panel dengan pemisahnya sendiri.',
       tryThis: [
@@ -392,7 +392,7 @@ const id: SiteMessages = {
     },
     parts: {
       title: 'Widget Anda, bagian pilihan Anda',
-      stat: '139 sakelar',
+      stat: '140 sakelar',
       blurb:
         'Setiap bagian widget punya sakelar, menyala sampai Anda mematikannya dan bisa diubah saat berjalan: satu kemampuan utuh (peringatan, pengaturan, pintasan) atau satu tempat (tombol toolbar, entri menu, kelompok alat gambar). Tombol, menu, dan item status milik Anda sendiri duduk di bilah-bilah widget. Di sini replay, dua kelompok alat gambar, dan unduhan data dimatikan, dan toolbar membawa menu sakelar.',
       tryThis: [
@@ -803,9 +803,9 @@ const id: SiteMessages = {
       ],
       customization: [
         { name: 'Tujuh tampilan widget', detail: 'Graphite, Modern, Print, Studio, Terminal, Capsule, Desk; ui dan setUI; variabel CSS --tcw-*' },
-        { name: 'Tampilan grafik per kunci', detail: 'applyOverrides atas 122 kunci bertipe, pada lapisan host dan lapisan pengguna' },
+        { name: 'Tampilan grafik per kunci', detail: 'applyOverrides atas 128 kunci bertipe, pada lapisan host dan lapisan pengguna' },
         { name: 'Pengaturan yang menjangkau setiap kunci', detail: 'Tab gaya untuk jenis grafik yang sedang tampil, tab trading' },
-        { name: '139 sakelar fitur', detail: 'features, setFeatures, isFeatureOn; dapat diubah saat berjalan' },
+        { name: '140 sakelar fitur', detail: 'features, setFeatures, isFeatureOn; dapat diubah saat berjalan' },
         { name: 'Komponen Anda sendiri di widget', detail: 'Tombol dan dropdown bilah alat, tombol panel samping, item status, slot, item menu' },
         { name: 'Pintasan Anda sendiri', detail: 'addHotkey sesuai tata letak keyboard' },
       ],

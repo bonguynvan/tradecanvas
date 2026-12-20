@@ -381,7 +381,7 @@ const ja: SiteMessages = {
     },
     overrides: {
       title: 'スタイルのオーバーライド',
-      stat: '122 キー',
+      stat: '128 キー',
       blurb:
         'チャートの見た目のどの部分も、テーマとは別にキーで設定できます：方向ごとのグリッド、クロスヘア、軸、ペイン、凡例、最新価格、出来高、チャートタイプごとの色。ここでは縦のグリッドを消し、横を点線に、クロスヘアを実線にし、MACD のシグナル線を独自の区切り線を持つペインで破線にしています。',
       tryThis: [
@@ -392,7 +392,7 @@ const ja: SiteMessages = {
     },
     parts: {
       title: 'ウィジェットの部品はあなた次第',
-      stat: 'スイッチ 139 個',
+      stat: 'スイッチ 140 個',
       blurb:
         'ウィジェットのあらゆる部分にスイッチがあり、オフにするまではオン、動作中でも切り替えられます。機能まるごと（アラート、設定、キー操作）も、一か所（ツールバーのボタン、メニューの項目、描画ツールのグループ）も。自分のボタン、メニュー、ステータス項目はウィジェットの各バーに収まります。ここではリプレイ、描画ツール 2 グループ、データのダウンロードをオフにし、ツールバーにスイッチのメニューを加えています。',
       tryThis: [
@@ -803,9 +803,9 @@ const ja: SiteMessages = {
       ],
       customization: [
         { name: 'ウィジェットの 7 つの外観', detail: 'Graphite、Modern、Print、Studio、Terminal、Capsule、Desk。ui と setUI。--tcw-* CSS 変数' },
-        { name: 'キー単位でのチャートの見た目', detail: '型付きの 122 キーに applyOverrides。ホスト層とユーザー層の 2 層' },
+        { name: 'キー単位でのチャートの見た目', detail: '型付きの 128 キーに applyOverrides。ホスト層とユーザー層の 2 層' },
         { name: 'すべてのキーに届く設定', detail: '表示中のチャートタイプのスタイルタブと、トレードタブ' },
-        { name: '139 個の機能スイッチ', detail: 'features、setFeatures、isFeatureOn。実行中に変更可能' },
+        { name: '140 個の機能スイッチ', detail: 'features、setFeatures、isFeatureOn。実行中に変更可能' },
         { name: 'ウィジェットに独自のパーツ', detail: 'ツールバーのボタンとドロップダウン、サイドバーのボタン、ステータス項目、スロット、メニュー項目' },
         { name: '独自のショートカット', detail: 'キーボード配列に合わせた addHotkey' },
       ],

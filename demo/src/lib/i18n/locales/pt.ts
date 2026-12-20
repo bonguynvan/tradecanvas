@@ -381,7 +381,7 @@ const pt: SiteMessages = {
     },
     overrides: {
       title: 'Overrides de estilo',
-      stat: '122 chaves',
+      stat: '128 chaves',
       blurb:
         'Qualquer parte da aparência do gráfico por chave, à parte do tema: a grade em cada direção, a cruz, os eixos, os painéis, a legenda, o último preço, o volume e as cores de cada tipo de gráfico. Aqui a grade vertical está desligada, a horizontal pontilhada, a cruz contínua, e a linha de sinal do MACD tracejada num painel com separador próprio.',
       tryThis: [
@@ -392,7 +392,7 @@ const pt: SiteMessages = {
     },
     parts: {
       title: 'Seu widget, suas peças',
-      stat: '139 chaves',
+      stat: '140 chaves',
       blurb:
         'Cada parte do widget tem uma chave, ligada até você desligar e alterável em execução: uma capacidade inteira (alertas, configurações, atalhos) ou um único lugar (um botão da barra, uma entrada de menu, uma seção de ferramentas de desenho). Seus próprios botões, menus e itens de status ficam nas barras do widget. Aqui o replay, duas seções de desenho e o download dos dados estão desligados, e a barra traz um menu de chaves.',
       tryThis: [
@@ -803,9 +803,9 @@ const pt: SiteMessages = {
       ],
       customization: [
         { name: 'Sete aparências para o widget', detail: 'Graphite, Modern, Print, Studio, Terminal, Capsule, Desk; ui e setUI; variáveis CSS --tcw-*' },
-        { name: 'A aparência do gráfico por chave', detail: 'applyOverrides sobre 122 chaves tipadas, numa camada da aplicação e numa do usuário' },
+        { name: 'A aparência do gráfico por chave', detail: 'applyOverrides sobre 128 chaves tipadas, numa camada da aplicação e numa do usuário' },
         { name: 'Configurações que alcançam cada chave', detail: 'Uma aba de estilo para o tipo de gráfico em exibição, uma aba de trading' },
-        { name: '139 chaves de recursos', detail: 'features, setFeatures, isFeatureOn; alteráveis em execução' },
+        { name: '140 chaves de recursos', detail: 'features, setFeatures, isFeatureOn; alteráveis em execução' },
         { name: 'Suas próprias peças no widget', detail: 'Botões e menus suspensos na barra de ferramentas, botões na barra lateral, itens de status, slots, itens de menu' },
         { name: 'Seus próprios atalhos', detail: 'addHotkey de acordo com o layout do teclado' },
       ],

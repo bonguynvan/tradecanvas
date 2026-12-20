@@ -3222,7 +3222,7 @@ Coming from TradingView's charting library or Lightweight Charts? Keep your data
 | **Workspace** | Grids of up to six linked charts, watchlists, compared symbols, saved layouts, bar replay and backtests. |
 | **Beyond the price chart** | Twenty-two more charts for the pages around it: depth, equity curve, waterfall, heatmap and sector map, donut, calendar, correlation matrix, gauge, options payoff, volatility smile, a 3D surface you turn by dragging, a backtest dashboard and more. |
 | **Anywhere** | Any chart as a sharp picture or a PDF. The price chart drawn in Node or a worker, with no page. Fingers on phones, and inside a WebView, React Native, Capacitor or Tauri. |
-| **Your look** | Seven looks, light or dark, 128 style keys and 139 feature switches. Plugins. 30 languages. |
+| **Your look** | Seven looks, light or dark, 128 style keys and 140 feature switches. Plugins. 30 languages. |
 
 <table>
   <tr>

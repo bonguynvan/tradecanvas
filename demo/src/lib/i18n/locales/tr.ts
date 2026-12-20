@@ -381,7 +381,7 @@ const tr: SiteMessages = {
     },
     overrides: {
       title: 'Stil geçersiz kılmaları',
-      stat: '122 anahtar',
+      stat: '128 anahtar',
       blurb:
         'Grafiğin görünümünün herhangi bir parçası, temadan ayrı olarak anahtarla: her yöndeki ızgara, artı imleç, eksenler, paneller, açıklama, son fiyat, hacim ve her grafik türünün renkleri. Burada dikey ızgara kapalı, yatay ızgara noktalı, artı imleç düz ve MACD’nin sinyal çizgisi kendi ayırıcısı olan bir panelde kesik çizgili.',
       tryThis: [
@@ -392,7 +392,7 @@ const tr: SiteMessages = {
     },
     parts: {
       title: 'Sizin widget’ınız, sizin parçalarınız',
-      stat: '139 anahtar',
+      stat: '140 anahtar',
       blurb:
         'Widget’ın her parçasının bir anahtarı var; siz kapatana dek açık ve çalışırken değiştirilebilir: bütün bir yetenek (uyarılar, ayarlar, kısayollar) ya da tek bir yer (bir araç çubuğu düğmesi, bir menü girişi, bir çizim aracı bölümü). Kendi düğmeleriniz, menüleriniz ve durum öğeleriniz widget’ın çubuklarına yerleşir. Burada yeniden oynatma, iki çizim bölümü ve veri indirme kapalı; araç çubuğunda bir anahtar menüsü var.',
       tryThis: [
@@ -803,9 +803,9 @@ const tr: SiteMessages = {
       ],
       customization: [
         { name: 'Widget için yedi görünüm', detail: 'Graphite, Modern, Print, Studio, Terminal, Capsule, Desk; ui ve setUI; --tcw-* CSS değişkenleri' },
-        { name: 'Anahtar anahtar grafik görünümü', detail: 'Ana uygulama katmanı ve kullanıcı katmanında, 122 tipli anahtar üzerinde applyOverrides' },
+        { name: 'Anahtar anahtar grafik görünümü', detail: 'Ana uygulama katmanı ve kullanıcı katmanında, 128 tipli anahtar üzerinde applyOverrides' },
         { name: 'Her anahtara ulaşan ayarlar', detail: 'Görüntülenen grafik türü için stil sekmesi, alım satım sekmesi' },
-        { name: 'Açılıp kapatılabilen 139 özellik', detail: 'features, setFeatures, isFeatureOn; çalışırken değiştirilebilir' },
+        { name: 'Açılıp kapatılabilen 140 özellik', detail: 'features, setFeatures, isFeatureOn; çalışırken değiştirilebilir' },
         { name: 'Widget’ta kendi parçalarınız', detail: 'Araç çubuğu düğmeleri ve açılır menüler, kenar çubuğu düğmeleri, durum öğeleri, yuvalar, menü öğeleri' },
         { name: 'Kendi kısayollarınız', detail: 'Klavye düzenine göre addHotkey' },
       ],

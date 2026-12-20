@@ -271,12 +271,15 @@ export class CompareRenderer {
   /**
    * The first free box `width` wide by `end`, its line's end: above it,
    * below it, then further out, inside the plot, whose edges would cut it.
+   * It ends where the line does, moved in where that would put it past the
+   * plot's side: a line's last bar on screen may stand under the price axis,
+   * and one that ends by the left edge leaves no room before it.
    * Moved off its end, a label could land beside another line's and read as
    * that line's name, so it takes the first free box nearer its own end than
    * any other, and only without one the first free box at all.
    */
   private placeLabel(end: LineEnd, width: number, taken: readonly LabelBox[], ends: readonly LineEnd[], plot: ViewportState['chartRect']): LabelBox {
-    const right = end.x - LABEL_GAP;
+    const right = Math.max(plot.x + width, Math.min(end.x - LABEL_GAP, plot.x + plot.width));
     const at = (top: number): LabelBox => ({ left: right - width, top, right, bottom: top + LABEL_HEIGHT });
     const above = end.y - LABEL_GAP - LABEL_HEIGHT;
     const below = end.y + LABEL_GAP;

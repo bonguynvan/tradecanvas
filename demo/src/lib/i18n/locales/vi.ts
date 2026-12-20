@@ -381,7 +381,7 @@ const vi: SiteMessages = {
     },
     overrides: {
       title: 'Override style',
-      stat: '122 khoá',
+      stat: '128 khoá',
       blurb:
         'Bất kỳ phần nào của biểu đồ theo khoá, riêng khỏi theme: lưới theo từng chiều, crosshair, các trục, pane, legend, giá cuối, volume và màu của từng loại biểu đồ. Ở đây lưới dọc tắt, lưới ngang chấm chấm, crosshair nét liền, và đường signal của MACD nét đứt trong một pane có đường phân cách riêng.',
       tryThis: [
@@ -392,7 +392,7 @@ const vi: SiteMessages = {
     },
     parts: {
       title: 'Widget của bạn, phần nào tùy bạn',
-      stat: '139 công tắc',
+      stat: '140 công tắc',
       blurb:
         'Mỗi phần của widget có một công tắc, bật sẵn cho tới khi bạn tắt và đổi được khi đang chạy: cả một tính năng (cảnh báo, cài đặt, phím tắt) hoặc một chỗ (một nút trên toolbar, một mục menu, một nhóm công cụ vẽ). Nút, menu và mục trạng thái của riêng bạn nằm ngay trong các thanh của widget. Ở đây replay, hai nhóm công cụ vẽ và nút tải dữ liệu đã tắt, còn toolbar có thêm một menu công tắc.',
       tryThis: [
@@ -803,9 +803,9 @@ const vi: SiteMessages = {
       ],
       customization: [
         { name: 'Bảy kiểu giao diện cho widget', detail: 'Graphite, Modern, Print, Studio, Terminal, Capsule, Desk; ui và setUI; biến CSS --tcw-*' },
-        { name: 'Giao diện biểu đồ theo khoá', detail: 'applyOverrides trên 122 khoá có kiểu, ở lớp ứng dụng và lớp người dùng' },
+        { name: 'Giao diện biểu đồ theo khoá', detail: 'applyOverrides trên 128 khoá có kiểu, ở lớp ứng dụng và lớp người dùng' },
         { name: 'Settings chỉnh được mọi khoá', detail: 'Tab style theo loại biểu đồ đang xem, tab giao dịch' },
-        { name: '139 công tắc tính năng', detail: 'features, setFeatures, isFeatureOn; đổi được khi đang chạy' },
+        { name: '140 công tắc tính năng', detail: 'features, setFeatures, isFeatureOn; đổi được khi đang chạy' },
         { name: 'Thành phần của riêng bạn trong widget', detail: 'Nút và dropdown trên toolbar, nút sidebar, mục thanh trạng thái, slot, mục menu' },
         { name: 'Phím tắt của riêng bạn', detail: 'addHotkey theo bố cục bàn phím' },
       ],

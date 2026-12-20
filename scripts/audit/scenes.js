@@ -422,6 +422,32 @@ const SCENES = {
   },
 
   /**
+   * A compare line at its prices on a chart scrolled back into its history:
+   * the line runs on past the plot's right edge, under the price axis, and
+   * its name ends inside the plot, where the axis cut its last letters.
+   */
+  async compareNameAtEdge() {
+    const s = await widget();
+    const bars = s.chart.getData();
+    const other = bars.map((b) => ({ ...b, open: b.open / 20, high: b.high / 20, low: b.low / 20, close: (b.close / 20) * (1 + Math.sin(b.time / 3e6) * 0.01) }));
+    s.chart.addCompareSymbol('ETH', 'ETHUSDT', other, '#f59e0b');
+    const vp = s.chart.viewport;
+    const { barWidth, barSpacing } = vp.getState();
+    vp.scrollBy(-40 * (barWidth + barSpacing));
+    s.chart.updateViewportAndRender?.();
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const checks = () => {
+      const state = vp.getState();
+      const unit = state.barWidth + state.barSpacing;
+      const lastX = state.visibleRange.to * unit - state.offset + state.chartRect.x + state.barWidth / 2;
+      const right = state.chartRect.x + state.chartRect.width;
+      // The state this scene is for: the line's last point past the plot's edge.
+      return lastX > right ? [] : [`the compare line ends at x ${Math.round(lastX)}, inside the plot (to ${Math.round(right)}): the scene missed its state`];
+    };
+    return { ...s, checks };
+  },
+
+  /**
    * The left scale reading lines of its own, stretched by a drag on it: a
    * compare line at its prices and a compare added on a scale of its own (an
    * indicator), each tagged there with the indicators' value tags off, and
