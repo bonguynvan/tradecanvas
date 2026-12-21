@@ -1,5 +1,13 @@
 # @tradecanvas/chart
 
+## 3.17.1
+
+### Patch Changes
+
+- Updated dependencies [297fd5d]
+  - @tradecanvas/core@3.17.1
+  - @tradecanvas/commons@3.17.1
+
 ## 3.17.0
 
 ### Minor Changes

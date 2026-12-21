@@ -1,5 +1,11 @@
 # @tradecanvas/vue
 
+## 2.0.52
+
+### Patch Changes
+
+- @tradecanvas/chart@3.17.1
+
 ## 2.0.51
 
 ### Patch Changes
