@@ -19,10 +19,11 @@ npm install @tradecanvas/chart   # the core (peer of each wrapper)`}</code></pre
 <h2>React</h2>
 <pre><code>{`import { TradeCanvas, type TradeCanvasRef } from '@tradecanvas/react'
 import { BinanceAdapter } from '@tradecanvas/chart'
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 
 function App() {
   const chartRef = useRef<TradeCanvasRef>(null)
+  const [adapter] = useState(() => new BinanceAdapter())
 
   return (
     <TradeCanvas
@@ -30,13 +31,14 @@ function App() {
       symbol="BTCUSDT"
       timeframe="5m"
       theme="dark"
-      adapter={new BinanceAdapter()}
+      adapter={adapter}
       onReady={(chart) => {
         chart.on('orderPlace', e => console.log(e.payload))
       }}
     />
   )
 }`}</code></pre>
+<p>The lazy <code>useState</code> initializer builds one adapter per mounted chart. Written inline in JSX, <code>new BinanceAdapter()</code> builds a new adapter on every render of the parent that the chart never uses: it reads <code>adapter</code> only when it connects, at mount and when <code>symbol</code> or <code>timeframe</code> changes.</p>
 
 <h2>Vue</h2>
 <pre><code>{'<' + `script setup lang="ts">
