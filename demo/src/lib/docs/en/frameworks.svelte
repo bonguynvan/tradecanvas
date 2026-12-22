@@ -38,7 +38,7 @@ function App() {
     />
   )
 }`}</code></pre>
-<p>Creating the adapter in a lazy <code>useState</code> initializer keeps one instance per mounted component. Passing <code>new BinanceAdapter()</code> inline in JSX gives a new reference on every parent re-render, which causes the wrapper to treat the stream source as changed and reconnect.</p>
+<p>The lazy <code>useState</code> initializer builds one adapter per mounted chart. Written inline in JSX, <code>new BinanceAdapter()</code> builds a new adapter on every render of the parent that the chart never uses: it reads <code>adapter</code> only when it connects, at mount and when <code>symbol</code> or <code>timeframe</code> changes.</p>
 
 <h2>Vue</h2>
 <pre><code>{'<' + `script setup lang="ts">
