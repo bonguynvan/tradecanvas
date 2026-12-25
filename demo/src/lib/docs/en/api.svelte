@@ -1099,6 +1099,13 @@ stop()`}</code></pre>
 // Reset a single symbol's layout
 widget.clearSavedLayout('BTCUSDT')`}</code></pre>
 <p>
+  Two widgets on a page that share a prefix write over each other's layout of a symbol: give each a
+  <code>keyPrefix</code> of its own. A <code>ChartWidgetGrid</code> does it for its charts (the first keeps
+  the prefix you gave, the others add their place: <code>tcw:layout:1:</code>…). To move a widget to
+  another prefix without losing what the browser already holds, name the old one in <code>readFrom</code>:
+  a symbol with nothing under the new prefix is read from there, and nothing is written there.
+</p>
+<p>
   Layouts flush on symbol switch and on widget destroy so nothing is lost
   when the user navigates away. Of the Chart Settings they hold
   only a chart type's own; <code>persistSettings</code> keeps the others.

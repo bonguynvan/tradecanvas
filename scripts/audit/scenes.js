@@ -1488,6 +1488,23 @@ const SCENES = {
     return s;
   },
 
+  /** A note said while a bracket is being placed (an order refused): it stands above the bracket's bar, not behind it. */
+  async bracketToast() {
+    const s = await widget({ trading: true });
+    s.widget.startBracket('buy', { quantity: 2 });
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    s.widget.toast('Order refused: the market is closed', 'error');
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const checks = () => {
+      const toast = document.querySelector('.tcw-toast')?.getBoundingClientRect();
+      const bar = document.querySelector('.tcw-bracket-bar')?.getBoundingClientRect();
+      if (!toast || !bar || bar.height === 0) return ['no note, or no bracket bar, to compare'];
+      const apart = toast.bottom <= bar.top || toast.top >= bar.bottom || toast.right <= bar.left || toast.left >= bar.right;
+      return apart ? [] : ['the note and the bracket bar are in one place'];
+    };
+    return { ...s, checks };
+  },
+
   /** The favorites toolbar shown over the chart, with four pinned tools and one of them in use. */
   async favoritesBar() {
     localStorage.removeItem('tcw:favoritesBar');

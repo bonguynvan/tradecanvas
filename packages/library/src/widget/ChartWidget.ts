@@ -110,7 +110,8 @@ import { WidgetTrading, refusalReason, type TradingHost } from './WidgetTrading.
 import { WidgetMenus, type MenusHost } from './WidgetMenus.js';
 import { WidgetLegendView, type LegendHost, legendRowInset, STACK_GAP } from './WidgetLegendView.js';
 import { WidgetCommands, type CommandsHost } from './WidgetCommands.js';
-import { WidgetLayouts, type LayoutsHost } from './WidgetLayouts.js';
+import { DEFAULT_LAYOUT_KEY_PREFIX, WidgetLayouts, type LayoutsHost } from './WidgetLayouts.js';
+import { toastBottom } from './toastPlace.js';
 import { WidgetDockArea, type DockHost } from './WidgetDockArea.js';
 import { WidgetChartSettings, type ChartSettingsHost } from './WidgetChartSettings.js';
 import { WidgetDrawingEdit, type DrawingEditHost } from './WidgetDrawingEdit.js';
@@ -134,8 +135,6 @@ const TOAST_MS = 3500;
 const TOAST_ERROR_MS = 8000;
 /** The room between a note that stays and the drawing button under it, on a phone. */
 const TOAST_FAB_GAP = 8;
-/** The room between a note and the time axis under it. */
-const TOAST_AXIS_GAP = 12;
 /** How far past a scale step (px) the widget must be before its look changes size: no flicker at the edge. */
 const SCALE_DEAD_BAND = 24;
 /** The tokens a bigger scale changes: bars, buttons, icons, menu rows, type and the lines it sits on. */
@@ -542,7 +541,8 @@ export class ChartWidget {
     // `false` so existing apps don't suddenly start writing to localStorage.
     if (options.persistLayouts) {
       const cfg = options.persistLayouts === true ? {} : options.persistLayouts;
-      this.layouts.layoutKeyPrefix = cfg.keyPrefix ?? 'tcw:layout:';
+      this.layouts.layoutKeyPrefix = cfg.keyPrefix ?? DEFAULT_LAYOUT_KEY_PREFIX;
+      this.layouts.layoutReadPrefix = cfg.readFrom ?? null;
       this.layouts.layoutDebounceMs = cfg.debounceMs ?? 1500;
     }
     // The Chart Settings kept in this browser: opt-in too.
@@ -1885,6 +1885,9 @@ export class ChartWidget {
     document.addEventListener('fullscreenchange', this.onFullscreenChange);
     // A press in the widget's layer (a dialog, a menu) is a press in the widget.
     this.unregisterKeys = registerKeyRoot(this.root, [this.portal]);
+    // And a press anywhere in the widget, its bars as its chart, makes its chart the one in use: the
+    // drawing shortcuts follow the widget pressed, as the widget's own do.
+    for (const el of [this.root, this.portal]) el.addEventListener('pointerdown', () => this.chart.claimKeys(), true);
   }
 
   /** The kept settings, the stream, the watchlist's ticks, the first update and onReady. */
@@ -3672,10 +3675,20 @@ export class ChartWidget {
 
   private handleToggleTheme(): void {
     if (!this.featureState.themeToggle) return;
-    const isDark = !this.state.isDark;
-    this.state = { ...this.state, isDark };
+    this.setThemeMode(!this.state.isDark);
+  }
+
+  /**
+   * Dark or light, as the toolbar's own switch does it: each mode keeps the theme the host gave it,
+   * where `setTheme('dark')` puts the look's own dark in its place. A grid's charts follow one another
+   * this way.
+   * @internal
+   */
+  setThemeMode(dark: boolean): void {
+    if (dark === this.state.isDark) return;
+    this.state = { ...this.state, isDark: dark };
     // The mode's theme: the host's own, or the look's. The user's colours stay with each.
-    this.look.set({ dark: isDark, theme: this.themeFor(isDark) });
+    this.look.set({ dark, theme: this.themeFor(dark) });
     this.updateUI();
   }
 
@@ -3809,7 +3822,10 @@ export class ChartWidget {
     const chart = this.chartContainer.getBoundingClientRect();
     const axis = this.chart.getFeatures()?.timeAxis === false ? 0 : TIME_AXIS_HEIGHT;
     if (chart.height <= axis) return;
-    el.style.bottom = `${Math.round(root.bottom - chart.bottom + axis + TOAST_AXIS_GAP)}px`;
+    // And of the bar of a bracket being placed, which stands where the toast would.
+    const bar = this.chartContainer.querySelector<HTMLElement>(':scope > .tcw-bracket-bar:not([hidden])');
+    const barTop = bar && bar.offsetHeight > 0 ? bar.getBoundingClientRect().top : null;
+    el.style.bottom = `${toastBottom(root.bottom, chart.bottom, axis, barTop)}px`;
   }
 
   /** Put a toast in its place and bring it in: over an open dialog where one is open. */

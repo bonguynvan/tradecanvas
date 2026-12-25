@@ -7238,7 +7238,7 @@
       },
       {
         "name": "persistLayouts",
-        "type": "boolean | { keyPrefix?: string; debounceMs?: number; }"
+        "type": "boolean | { keyPrefix?: string; readFrom?: string; debounceMs?: number; }"
       },
       {
         "name": "onSymbolChange",

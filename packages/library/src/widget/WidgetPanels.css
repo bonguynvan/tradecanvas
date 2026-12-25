@@ -477,6 +477,12 @@
   -webkit-appearance: none;
 }
 
+/* The watchlist's column names stay under the page's header as the rows scroll: held at the page's
+   top, as in the floating panel, they were behind it. */
+.tcw-dock-page .tcw-watchlist-columns {
+  top: calc(var(--tcw-dock-head-h) + var(--tcw-dock-head-rule));
+}
+
 /* Under the header and staying there: the columns' names, and how the rows split between buyers and sellers. */
 .tcw-tape-top {
   position: sticky;

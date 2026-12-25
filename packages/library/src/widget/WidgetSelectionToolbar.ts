@@ -127,6 +127,30 @@ function safeLineStyle(value: unknown): DrawingStyle['lineStyle'] {
   return (LINE_STYLES as readonly string[]).includes(value as string) ? value as DrawingStyle['lineStyle'] : 'solid';
 }
 
+/** Room between the toolbar and its pop, and kept between the pop and the chart's edges (px). */
+const POP_GAP_PX = 6;
+const POP_EDGE_PX = 4;
+
+/**
+ * Where the toolbar's pop goes, in the chart's box: under the toolbar from its button, above it
+ * when there is no room under and there is above, and kept inside the box. In a narrow chart (a
+ * grid's cell, a phone) it was cut at the right and at the bottom. A box with no size (not laid
+ * out) leaves it under the button.
+ */
+export function popPlace(
+  bar: { left: number; top: number; height: number },
+  pop: { width: number; height: number },
+  box: { width: number; height: number },
+): { left: number; top: number } {
+  const under = bar.top + bar.height + POP_GAP_PX;
+  if (box.width <= 0 || box.height <= 0) return { left: bar.left, top: under };
+  const above = bar.top - POP_GAP_PX - pop.height;
+  const fitsUnder = under + pop.height <= box.height - POP_EDGE_PX;
+  const top = fitsUnder || above < POP_EDGE_PX ? under : above;
+  const left = Math.max(POP_EDGE_PX, Math.min(bar.left, box.width - pop.width - POP_EDGE_PX));
+  return { left, top };
+}
+
 /**
  * A small toolbar that appears over the drawing a user selects, so its
  * colour, width and line style, its settings, lock and delete are one click
@@ -455,8 +479,14 @@ export class WidgetSelectionToolbar {
   private placePop(): void {
     const anchor = this.el.querySelector<HTMLElement>(`[data-action="${this.openPop}"]`);
     if (!anchor) return;
-    this.pop.style.left = `${this.el.offsetLeft + anchor.offsetLeft}px`;
-    this.pop.style.top = `${this.el.offsetTop + this.el.offsetHeight + 6}px`;
+    const host = this.pop.offsetParent as HTMLElement | null;
+    const at = popPlace(
+      { left: this.el.offsetLeft + anchor.offsetLeft, top: this.el.offsetTop, height: this.el.offsetHeight },
+      { width: this.pop.offsetWidth, height: this.pop.offsetHeight },
+      { width: host?.clientWidth ?? 0, height: host?.clientHeight ?? 0 },
+    );
+    this.pop.style.left = `${at.left}px`;
+    this.pop.style.top = `${at.top}px`;
   }
 
   private onPick(e: MouseEvent): void {

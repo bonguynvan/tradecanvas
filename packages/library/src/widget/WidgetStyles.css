@@ -17,7 +17,8 @@
   position: absolute;
   top: 0;
   left: 0;
-  z-index: 60;
+  /* Over whatever its control is in: a dialog in the widget (the layouts, the ticket) and a menu had it under them. */
+  z-index: 110;
   max-width: 240px;
   padding: var(--tcw-space-3) var(--tcw-space-4);
   border-radius: var(--tcw-tooltip-radius);
@@ -2769,9 +2770,10 @@
 .tcw-watchlist-sort[aria-pressed='true'] {
   color: var(--tcw-text);
 }
+/* Inside the button: the list's scroll cuts what is drawn above the head. */
 .tcw-watchlist-sort:focus-visible {
   outline: none;
-  box-shadow: var(--tcw-ring);
+  box-shadow: inset var(--tcw-ring);
 }
 
 /* Under a finger the head is a finger's press tall, for its sort button: a press reaching past it
@@ -3694,7 +3696,8 @@
 .tcw-quote-buy { --tcw-side: var(--tcw-green); }
 .tcw-quote-name { font-family: var(--tcw-font); font-weight: var(--tcw-weight-strong); }
 .tcw-quote-btn:hover:not(:disabled) { background: var(--tcw-side); color: var(--tcw-bg); }
-.tcw-quote-btn:focus-visible { outline: none; box-shadow: var(--tcw-ring); }
+/* Inside the button: the strip cuts what is drawn outside it. */
+.tcw-quote-btn:focus-visible { outline: none; box-shadow: inset var(--tcw-ring); }
 .tcw-quote-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 .tcw-quote-spread {
   display: inline-flex;
@@ -4708,6 +4711,8 @@
   outline: none;
   box-shadow: var(--tcw-ring);
 }
+/* The tabs scroll sideways, which cuts what is drawn outside them: the ring is drawn inside the tab. */
+.tcw-account-tab:focus-visible { box-shadow: inset var(--tcw-ring); }
 .tcw-account-body {
   flex: 1;
   min-height: 0;

@@ -18,15 +18,20 @@ export function placeMenu(panel: HTMLElement, anchor: Element, align: 'left' | '
   const below = window.innerHeight - at.bottom - GAP_PX - EDGE_PX;
   const above = at.top - GAP_PX - EDGE_PX;
   const natural = panel.scrollHeight;
+  // A max height is the content's unless the box is sized with its frame: the padding and the border
+  // come on top of it, and took a menu that filled its room past the window's edge.
+  const box = getComputedStyle(panel);
+  const px = (value: string) => Number.parseFloat(value) || 0;
+  const frame = box.boxSizing === 'border-box' ? 0 : px(box.paddingTop) + px(box.paddingBottom) + px(box.borderTopWidth) + px(box.borderBottomWidth);
   // Each side set outright: a stylesheet's own top (a menu under its button) must not win.
   if (natural <= below || below >= above) {
     s.top = `${at.bottom + GAP_PX}px`;
     s.bottom = 'auto';
-    s.maxHeight = `${Math.max(MIN_HEIGHT_PX, below)}px`;
+    s.maxHeight = `${Math.max(MIN_HEIGHT_PX, below) - frame}px`;
   } else {
     s.top = 'auto';
     s.bottom = `${window.innerHeight - at.top + GAP_PX}px`;
-    s.maxHeight = `${Math.max(MIN_HEIGHT_PX, above)}px`;
+    s.maxHeight = `${Math.max(MIN_HEIGHT_PX, above) - frame}px`;
   }
   const rtl = getComputedStyle(anchor).direction === 'rtl';
   const fromEnd = (align === 'right') !== rtl;

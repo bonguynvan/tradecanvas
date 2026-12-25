@@ -108,6 +108,23 @@ describe('WidgetBracketBar: the quantity', () => {
     expect(reached).toEqual([]);
   });
 
+  it('keeps Enter on its own buttons from the chart: on Cancel, or on − and +, it is that button’s, not “place”', () => {
+    bar.show('buy', { quantity: 2 });
+    const onChart = vi.fn();
+    document.addEventListener('keydown', onChart);
+    const buttons = [...el().querySelectorAll<HTMLButtonElement>('button')];
+    expect(buttons.length).toBeGreaterThanOrEqual(4);
+    for (const button of buttons) {
+      const event = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+      button.dispatchEvent(event);
+      // The button's own press is the browser's to make of the key.
+      expect(event.defaultPrevented).toBe(false);
+    }
+    document.removeEventListener('keydown', onChart);
+    expect(onChart).not.toHaveBeenCalled();
+    expect(onConfirm).not.toHaveBeenCalled();
+  });
+
   it('does not place on Enter with no quantity', () => {
     bar.show('buy', { quantity: 2 });
     type('');

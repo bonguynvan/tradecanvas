@@ -1,4 +1,4 @@
-import type { ChartImageOptions, ChartPdfOptions, ChartPrintOptions, ChartStyleOverrides, ChartStyleOverridesPatch, DataAdapter, DrawingState, Theme, ThemeName, VisibleRangeChangePayload } from '@tradecanvas/commons';
+import type { ChartImageOptions, ChartPdfOptions, ChartPrintOptions, ChartStyleOverrides, ChartStyleOverridesPatch, DataAdapter, DrawingState, Theme, ThemeName } from '@tradecanvas/commons';
 import { DARK_THEME, LIGHT_THEME, tickerOf } from '@tradecanvas/commons';
 import { canCopyImage, canvasBlob, canvasDataURL, canvasesToPdf, copyImage, downloadImage, imageFileName, printCanvas } from '@tradecanvas/core';
 import { ChartWidget } from './ChartWidget.js';
@@ -13,6 +13,7 @@ import { createTranslator, fill, resolveMessages, writingDirection, type Message
 import { createIcon } from './icons.js';
 import { escapeHtml as esc } from './escapeHtml.js';
 import { WidgetLayoutsUI } from './WidgetLayoutsUI.js';
+import { DEFAULT_LAYOUT_KEY_PREFIX } from './WidgetLayouts.js';
 import { LayoutSession } from '../state/LayoutSession.js';
 import { localStorageLayouts, type SavedLayout } from '../state/layoutStorage.js';
 import { parseLayoutJson, readWidgetLayout, type WidgetLayoutContent } from './widgetLayout.js';
@@ -123,6 +124,13 @@ export function readGridLayout(value: unknown): WidgetGridLayoutContent | null {
  * (symbol, interval, crosshair, time, drawings) and saves the whole grid as a
  * named layout. The chart pressed last is the active one.
  */
+/** `shared`, for the chart at `index`: its own prefix, reading from the shared one. */
+function ownLayoutKeys(shared: NonNullable<ChartWidgetOptions['persistLayouts']>, index: number): NonNullable<ChartWidgetOptions['persistLayouts']> {
+  const config = typeof shared === 'object' ? shared : {};
+  const prefix = config.keyPrefix ?? DEFAULT_LAYOUT_KEY_PREFIX;
+  return { ...config, keyPrefix: `${prefix}${index}:`, readFrom: config.readFrom ?? prefix };
+}
+
 export class ChartWidgetGrid {
   private root: HTMLDivElement;
   private cellsEl: HTMLDivElement;
@@ -136,6 +144,10 @@ export class ChartWidgetGrid {
   private relayDepth = 0;
   /** The look given to setUI, for charts added later. */
   private uiTheme: WidgetUIPreset | WidgetUITheme | null = null;
+  /** The theme given to setTheme, for charts added later. */
+  private themeGiven: ThemeName | Theme | null = null;
+  /** Dark or light, once the charts were switched (by setTheme, or by a chart's own switch): for charts added later. */
+  private mode: 'dark' | 'light' | null = null;
   /** The style overrides given to applyOverrides, for charts added later. */
   private styleOverrides: ChartStyleOverrides = {};
   /** The switches given to setFeatures, for charts added later. */
@@ -143,6 +155,11 @@ export class ChartWidgetGrid {
   /** Charts the grid shrank away from, by position: growing again brings them back as they were. */
   private parked = new Map<number, WidgetLayoutContent>();
   private drawingFrame = 0;
+  private mergeFrame = 0;
+  /** The drawings removed on the chart whose drawings are about to be copied to the others. */
+  private readonly drawingsRemoved = new Set<string>();
+  /** The drawings each chart has from the sync (their ids): what a chart that removed one may take from it. */
+  private readonly syncedDrawings = new WeakMap<Cell, ReadonlySet<string>>();
   private drawingSource: Cell | null = null;
   /** The bar's arrangement button and its menu. */
   private layoutPicker: GridLayoutPicker | null = null;
@@ -196,8 +213,8 @@ export class ChartWidgetGrid {
     if (theme) this.root.dataset.tcwTheme = theme;
 
     if (options.layouts !== false) this.setupLayouts(options.layouts === true || options.layouts === undefined ? {} : options.layouts);
-    // After the charts: the first of them takes the shortcuts until one is pressed.
-    this.unregisterKeys = registerKeyRoot(this.root);
+    // The active chart takes the shortcuts until one is pressed, and after a press on the grid's own bar.
+    this.unregisterKeys = registerKeyRoot(this.root, [], () => this.cells[this.active]?.el.querySelector<HTMLElement>('.tcw-root') ?? null);
     document.addEventListener('keydown', this.onKeyDown);
   }
 
@@ -242,6 +259,8 @@ export class ChartWidgetGrid {
     if (this.destroyed || index < 0 || index >= this.cells.length || index === this.active) return;
     this.active = index;
     this.markActive();
+    // The chart made active (its tab on a narrow grid, or the host) is the one the drawing keys go to.
+    this.cells[index].widget.getChart().claimKeys();
     this.options.onActiveChange?.(index, this.cells[index].widget);
     this.session?.changed();
   }
@@ -258,6 +277,8 @@ export class ChartWidgetGrid {
    * a time, gives that chart. Null when no chart has a picture to give.
    */
   toCanvas(options: ChartImageOptions = {}): HTMLCanvasElement | null {
+    // A grid taken off the page has no charts to draw: no picture, as with none to give.
+    if (this.destroyed) return null;
     const grid = this.cellsEl.getBoundingClientRect();
     const pieces = this.cells.map((cell) => {
       const box = cell.el.getBoundingClientRect();
@@ -347,8 +368,12 @@ export class ChartWidgetGrid {
       this.cells.push(cell);
       this.unpark(i, cell);
     }
+    // A chart added on a symbol another shows: their drawings are one set from the start.
+    this.mergeDrawingsSoon();
     if (this.active >= count) {
       this.active = 0;
+      // The chart that had the keys is gone: they are the new active chart's, not every chart's.
+      this.cells[0].widget.getChart().claimKeys();
       this.options.onActiveChange?.(0, this.cells[0].widget);
     }
     this.markActive();
@@ -423,6 +448,7 @@ export class ChartWidgetGrid {
   /** Every chart's theme. */
   setTheme(theme: ThemeName | Theme): void {
     if (this.destroyed) return;
+    this.themeGiven = theme;
     for (const c of this.cells) c.widget.setTheme(theme);
     this.followTheme();
   }
@@ -457,6 +483,8 @@ export class ChartWidgetGrid {
     try {
       this.parked.clear();
       this.setLayout(content.layout);
+      // The charts just shrunk away from were the layout before's, not this one's to keep.
+      this.parked.clear();
       this.sync = { ...content.sync };
       this.renderBar();
       const count = this.cells.length;
@@ -466,6 +494,8 @@ export class ChartWidgetGrid {
       this.relayDepth--;
     }
     if (this.destroyed) return;
+    // What asked to put drawings together while the layout opened is answered now.
+    this.mergeDrawingsSoon();
     this.setActive(Math.min(Math.max(0, content.active), this.cells.length - 1));
     this.renderTabs();
     const failed = results.find((r): r is PromiseRejectedResult => r.status === 'rejected');
@@ -493,6 +523,7 @@ export class ChartWidgetGrid {
     this.unregisterKeys();
     this.stopNarrow();
     if (this.drawingFrame) cancelAnimationFrame(this.drawingFrame);
+    if (this.mergeFrame) cancelAnimationFrame(this.mergeFrame);
     this.session?.destroy();
     this.layoutsUI?.destroy();
     this.layoutPicker?.destroy();
@@ -543,18 +574,27 @@ export class ChartWidgetGrid {
       ...(this.options.adapter && !own.adapter && !own.feed && !shared.feed ? { adapter: this.options.adapter(index) } : {}),
       // A look set on the grid since (setUI) for a chart it adds too.
       ...(this.uiTheme ? { ui: this.uiTheme } : {}),
+      // And a theme (setTheme).
+      ...(this.themeGiven ? { theme: this.themeGiven } : {}),
       // The grid keeps the layouts, of all its charts at once.
       layouts: false,
       // Settings kept in this browser, a key for each chart: under one, the charts would overwrite each other.
       ...(own.persistSettings === undefined && shared.persistSettings
         ? { persistSettings: { key: `${settingsStoreKey(shared.persistSettings)}:${index}` } }
         : {}),
+      // And what it keeps of each symbol (its indicators, drawings and chart type): under one prefix, two
+      // charts on a symbol wrote over each other's. The first chart keeps the shared prefix, and the
+      // others read from it until they have kept something of their own.
+      ...(own.persistLayouts === undefined && shared.persistLayouts && index > 0 ? { persistLayouts: ownLayoutKeys(shared.persistLayouts, index) } : {}),
       // A rail of panels on every chart would narrow them all: off unless the grid's widget options turn it on.
       features: { dock: false, ...shared.features, ...own.features },
       onSymbolChange: (symbol) => {
         own.onSymbolChange?.(symbol);
         shared.onSymbolChange?.(symbol);
         if (this.sync.symbol) this.relay(cell, (w) => void w.setSymbol(symbol));
+        // It may show a symbol another chart shows now. What it holds is its own there: none of it from that symbol's sync.
+        this.syncedDrawings.delete(cell);
+        this.mergeDrawingsSoon();
         this.renderTabs();
         this.session?.changed();
       },
@@ -572,6 +612,8 @@ export class ChartWidgetGrid {
     if (Object.keys(this.styleOverrides).length > 0) widget.getChart().applyOverrides(this.styleOverrides);
     // And the switches.
     if (Object.keys(this.featureSwitches).length > 0) widget.setFeatures(this.featureSwitches);
+    // Dark or light as the others now are: a chart's own switch moved them since.
+    if (this.mode && el.querySelector<HTMLElement>('.tcw-root')?.dataset.tcwTheme !== this.mode) widget.setThemeMode(this.mode === 'dark');
     this.wireCell(cell);
     el.addEventListener('pointerdown', () => this.setActive(this.cells.indexOf(cell)), true);
     el.addEventListener('pointerenter', () => { this.hovered = cell; });
@@ -593,21 +635,22 @@ export class ChartWidgetGrid {
       if (!this.sync.crosshair) return;
       for (const other of others()) other.widget.getChart().setCrosshairTime(null);
     });
-    chart.on('visibleRangeChange', (e) => {
+    chart.on('visibleRangeChange', () => {
       // Only the chart being scrolled leads, so new bars on the others don't pull it back.
       if (!this.sync.time || this.relaying || (this.hovered ?? this.cells[this.active]) !== cell) return;
-      const { from, to } = e.payload as VisibleRangeChangePayload;
-      const data = chart.getData();
-      const fromTime = data[from]?.time;
-      const toTime = data[to]?.time;
-      if (fromTime === undefined || toTime === undefined) return;
-      this.relay(cell, (w) => w.getChart().setVisibleRange(fromTime, toTime));
+      // The times of the series drawn: a Renko chart's viewport counts bricks, not the bars under them.
+      const times = chart.getVisibleTimeRange();
+      if (!times) return;
+      this.relay(cell, (w) => w.getChart().setVisibleRange(times.from, times.to));
     });
-    for (const event of ['drawingCreate', 'drawingUpdate', 'drawingRemove'] as const) {
+    for (const event of ['drawingCreate', 'drawingUpdate'] as const) {
       chart.on(event, () => {
         if (this.sync.drawings && !this.relaying) this.copyDrawingsSoon(cell);
       });
     }
+    chart.on('drawingRemove', (e) => {
+      if (this.sync.drawings && !this.relaying) this.copyDrawingsSoon(cell, e.payload?.id);
+    });
     // A replay leads the others: they start at its time, follow its steps and end with it.
     chart.on('replayStep', (e) => {
       // A step that only carried this chart's replay over to new bars (its own
@@ -668,30 +711,81 @@ export class ChartWidgetGrid {
     this.relayDepth++;
     cell.widget.restoreLayout(restored)
       .catch(() => cell.widget.toast(this.t('layouts.openFailed'), 'error'))
-      .finally(() => { this.relayDepth--; });
+      .finally(() => {
+        this.relayDepth--;
+        this.mergeDrawingsSoon();
+      });
   }
 
   /** Drawings move in bursts (a drag): copy them once a frame. */
-  private copyDrawingsSoon(source: Cell): void {
+  private copyDrawingsSoon(source: Cell, removed?: string): void {
     this.drawingSource = source;
+    if (removed !== undefined) this.drawingsRemoved.add(removed);
     if (this.drawingFrame) return;
     this.drawingFrame = requestAnimationFrame(() => {
       this.drawingFrame = 0;
       const from = this.drawingSource;
+      const removedIds = new Set(this.drawingsRemoved);
       this.drawingSource = null;
+      this.drawingsRemoved.clear();
       // A restore under way sets every chart's drawings itself.
-      if (from && !this.destroyed && !this.relaying) this.copyDrawings(from);
+      if (!from || this.destroyed || this.relaying) return;
+      // A chart joined a symbol in this very frame: the charts' drawings are put together first, or
+      // this edit would be read against what they held before it came.
+      if (this.mergeFrame) {
+        cancelAnimationFrame(this.mergeFrame);
+        this.mergeFrame = 0;
+        this.mergeDrawings();
+      }
+      this.copyDrawings(from, removedIds);
     });
   }
 
-  /** `source`'s drawings onto the charts showing its symbol (copies: charts change drawings in place). */
-  private copyDrawings(source: Cell): void {
+  /**
+   * `source`'s drawings onto the charts showing its symbol (copies: charts change drawings in place).
+   * A drawing one of them holds that the sync never gave it (it drew it before it showed this symbol,
+   * or read it from a layout kept for the symbol) is not `source`'s to remove: it stays, and goes to
+   * the others, `source` too. One the sync gave it that `source` no longer has was removed there, as
+   * is one `source` said it removed (`removed`), whoever drew it.
+   */
+  private copyDrawings(source: Cell, removed: ReadonlySet<string> = new Set()): void {
     const symbol = source.widget.getSymbol();
-    const drawings = source.widget.getChart().getDrawings();
+    const held = source.widget.getChart().getDrawings();
+    // What was removed is gone from `source` already, unless the charts were just put together, or
+    // another chart removed it in the frame `source` was edited in.
+    const drawings = held.filter((d) => !removed.has(d.id));
+    const has = new Set(drawings.map((d) => d.id));
+    const others = this.cells.filter((c) => c !== source && c.widget.getSymbol() === symbol);
+    // Alone on its symbol, the sync gives it nothing: what it holds is its own when another chart comes.
+    if (others.length === 0) {
+      this.syncedDrawings.delete(source);
+      return;
+    }
+    const own = new Map<string, DrawingState>();
+    for (const c of others) {
+      const given = this.syncedDrawings.get(c);
+      for (const d of c.widget.getChart().getDrawings()) if (!has.has(d.id) && !given?.has(d.id) && !removed.has(d.id)) own.set(d.id, d);
+    }
+    const all = [...drawings, ...own.values()];
     this.quietly(() => {
-      for (const c of this.cells) {
-        if (c !== source && c.widget.getSymbol() === symbol) c.widget.getChart().setDrawings(copyOf(drawings));
-      }
+      for (const c of own.size > 0 || drawings.length < held.length ? [source, ...others] : others) c.widget.getChart().setDrawings(copyOf(all));
+    });
+    const ids = new Set(all.map((d) => d.id));
+    for (const c of [source, ...others]) this.syncedDrawings.set(c, ids);
+  }
+
+  /**
+   * A chart came to show a symbol others may show (its symbol changed, the grid added it or brought it
+   * back): with drawings in sync their drawings are put together, once a frame. Without this the next
+   * edit on one of them was copied over the others' as the whole set, and theirs were gone.
+   */
+  private mergeDrawingsSoon(): void {
+    if (!this.sync.drawings || this.mergeFrame || this.destroyed) return;
+    this.mergeFrame = requestAnimationFrame(() => {
+      this.mergeFrame = 0;
+      // A restore under way sets every chart's drawings itself, and asks again once it is done.
+      if (this.destroyed || !this.sync.drawings || this.relaying) return;
+      this.mergeDrawings();
     });
   }
 
@@ -706,6 +800,8 @@ export class ChartWidgetGrid {
         for (const c of cells) for (const d of c.widget.getChart().getDrawings()) if (!merged.has(d.id)) merged.set(d.id, d);
         const all = [...merged.values()];
         for (const c of cells) c.widget.getChart().setDrawings(copyOf(all));
+        const ids = new Set(merged.keys());
+        for (const c of cells) this.syncedDrawings.set(c, ids);
       }
     });
   }
@@ -715,9 +811,11 @@ export class ChartWidgetGrid {
     const theme = source?.el.querySelector<HTMLElement>('.tcw-root')?.dataset.tcwTheme;
     if (!theme) return;
     this.root.dataset.tcwTheme = theme;
+    this.mode = theme === 'light' ? 'light' : 'dark';
     this.quietly(() => {
       for (const c of this.cells) {
-        if (c !== source && c.el.querySelector<HTMLElement>('.tcw-root')?.dataset.tcwTheme !== theme) c.widget.setTheme(theme as ThemeName);
+        // The mode alone: each chart keeps the theme its host gave it for that mode.
+        if (c !== source && c.el.querySelector<HTMLElement>('.tcw-root')?.dataset.tcwTheme !== theme) c.widget.setThemeMode(theme === 'dark');
       }
     });
   }

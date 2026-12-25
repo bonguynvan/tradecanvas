@@ -32,4 +32,23 @@ describe('placeMenu', () => {
     expect(panel.style.top).toBe('76px');
     expect(panel.style.bottom).toBe('auto');
   });
+
+  it('keeps a tall menu inside the window with its frame counted: its padding and border are outside its max height', () => {
+    Object.defineProperty(window, 'innerHeight', { value: 600, configurable: true });
+    const anchor = document.createElement('button');
+    anchor.getBoundingClientRect = () => rect(420, 30);
+    const panel = document.createElement('div');
+    panel.style.padding = '4px';
+    panel.style.border = '1px solid';
+    Object.defineProperty(panel, 'scrollHeight', { value: 800 });
+    document.body.append(anchor, panel);
+    placeMenu(panel, anchor);
+    // 420 above the button, less the gap to it (6) and the room kept at the window's edge (8), less the frame (10).
+    expect(panel.style.bottom).toBe(`${600 - 420 + 6}px`);
+    expect(panel.style.maxHeight).toBe('396px');
+    // A menu sized with its frame inside takes the whole room.
+    panel.style.boxSizing = 'border-box';
+    placeMenu(panel, anchor);
+    expect(panel.style.maxHeight).toBe('406px');
+  });
 });
