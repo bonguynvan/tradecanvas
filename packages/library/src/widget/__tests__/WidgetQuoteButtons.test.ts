@@ -72,6 +72,66 @@ describe('WidgetQuoteButtons', () => {
     expect(el().style.top).toBe('41px');
   });
 
+  describe('its height, where the page tells of a change of size', () => {
+    let told: (() => void) | null;
+    let watched: ResizeObserverOptions | undefined;
+    let reads: number;
+    let height: number;
+    const onResize = vi.fn();
+
+    beforeEach(() => {
+      told = null;
+      reads = 0;
+      height = 26;
+      vi.stubGlobal('ResizeObserver', class {
+        constructor(callback: () => void) { told = callback; }
+        observe(_el: Element, options?: ResizeObserverOptions): void { watched = options; }
+        disconnect(): void { told = null; }
+      });
+      buttons.destroy();
+      buttons = new WidgetQuoteButtons(host, { onTrade, formatPrice: (p) => p.toFixed(2), onResize });
+      Object.defineProperty(el(), 'offsetHeight', { get: () => { reads++; return height; }, configurable: true });
+      buttons.setShown(true);
+    });
+
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('is read from the layout once, not at each placing: a read at every frame laid the page out again', () => {
+      for (let i = 0; i < 5; i++) expect(buttons.place(10 + i, 20)).toBe(26 + 4);
+      expect(reads).toBe(1);
+    });
+
+    it('follows a change of size, and says so for what is stacked under it', () => {
+      buttons.place(10, 20);
+      height = 34;
+      told!();
+      expect(onResize).toHaveBeenCalledTimes(1);
+      expect(buttons.place(10, 20)).toBe(34 + 4);
+      // Told again at the same size: nothing moved.
+      told!();
+      expect(onResize).toHaveBeenCalledTimes(1);
+    });
+
+    it('is measured anew once shown again', () => {
+      buttons.place(10, 20);
+      buttons.setShown(false);
+      height = 0;
+      told!();
+      buttons.setShown(true);
+      height = 30;
+      expect(buttons.place(10, 20)).toBe(30 + 4);
+    });
+
+    it('watches its whole box: padding a stylesheet adds moves what is under it too', () => {
+      expect(watched).toEqual({ box: 'border-box' });
+    });
+
+    it('stops listening once destroyed', () => {
+      buttons.destroy();
+      expect(told).toBeNull();
+    });
+  });
+
   it('reads left to right in any widget, as prices do', () => {
     expect(el().dir).toBe('ltr');
   });

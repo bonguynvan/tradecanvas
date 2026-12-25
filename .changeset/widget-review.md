@@ -24,3 +24,4 @@ A review of `ChartWidget` and `ChartWidgetGrid`, and what it fixed.
 - The keyboard's focus ring is whole on the account panel's tabs, the watchlist's sort buttons, the Buy and Sell quote buttons, the symbol search's kind tabs on a phone, and the first row of the indicators dialog, which also no longer scrolls under its heading.
 
 `@tradecanvas/mcp`: the catalog knows `persistLayouts.readFrom`.
+- Less work as the crosshair is followed: the Sell and Buy buttons on the chart no longer lay the page out again at each frame of the legend, and the Data Window keeps its rows and writes only the figures that changed.

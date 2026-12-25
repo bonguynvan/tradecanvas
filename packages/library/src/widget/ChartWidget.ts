@@ -1509,6 +1509,7 @@ export class ChartWidget {
       this.trading.quoteButtons = new WidgetQuoteButtons(this.chartContainer, {
         onTrade: (side) => this.trading.openOrderTicket(undefined, { side }),
         formatPrice: (p) => this.formatAlertPrice(p),
+        onResize: () => this.legend.scheduleLegend(true),
       }, this.t);
       if (this.trading.refreshQuote()) this.legend.scheduleLegend();
       // A broker connected, or gone: the buttons come and go with it, and the indicators' rows move.

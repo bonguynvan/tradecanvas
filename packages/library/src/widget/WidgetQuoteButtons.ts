@@ -5,6 +5,8 @@ export interface QuoteButtonsCallbacks {
   /** Sell or Buy was pressed: the order ticket opens on that side. */
   onTrade: (side: OrderSide) => void;
   formatPrice: (price: number) => string;
+  /** The buttons changed height (a look, a finger's size, a font come in): what is stacked under them is placed again. */
+  onResize?: () => void;
 }
 
 /** What the buttons quote: the best bid and ask, or the last price for both where the feed gives none. */
@@ -32,6 +34,12 @@ export class WidgetQuoteButtons {
   private readonly spread: HTMLSpanElement;
   private shown = false;
   private placed = '';
+  /**
+   * The buttons' height as laid out; null until it is known. Kept, and followed by an observer:
+   * read from the layout at each placing, it laid the page out again on every frame the legend was drawn.
+   */
+  private height: number | null = null;
+  private readonly resize: ResizeObserver | null;
 
   constructor(host: HTMLElement, private readonly callbacks: QuoteButtonsCallbacks, private readonly t: Translator = EN_TRANSLATOR) {
     this.el = document.createElement('div');
@@ -47,6 +55,30 @@ export class WidgetQuoteButtons {
     this.spread.className = 'tcw-quote-spread';
     this.el.append(this.sell, this.spread, this.buy);
     host.appendChild(this.el);
+    this.resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => this.onSize());
+    // Its border box: padding or a border changed by a stylesheet moves what is under it as much as its content does.
+    this.resize?.observe(this.el, { box: 'border-box' });
+  }
+
+  /** The page laid the buttons out at another size. */
+  private onSize(): void {
+    const height = this.el.offsetHeight;
+    if (height === this.height || (height === 0 && this.height === null)) return;
+    // Hidden, they have no height: it is measured anew when they show.
+    this.height = height > 0 ? height : null;
+    if (this.shown && height > 0) this.callbacks.onResize?.();
+  }
+
+  /** The height the buttons take, 0 before they are laid out. */
+  private measured(): number {
+    // No observer to say when it changes (an old browser): measured each time.
+    if (!this.resize) return this.el.offsetHeight;
+    if (this.height === null) {
+      const height = this.el.offsetHeight;
+      if (height > 0) this.height = height;
+      return height;
+    }
+    return this.height;
   }
 
   private button(side: OrderSide): [HTMLButtonElement, HTMLSpanElement] {
@@ -66,6 +98,7 @@ export class WidgetQuoteButtons {
 
   /** Show the buttons, or take them away (no trading, or the buttons switched off). */
   setShown(shown: boolean): void {
+    if (shown !== this.shown) this.height = null;
     this.shown = shown;
     this.el.hidden = !shown;
   }
@@ -102,10 +135,11 @@ export class WidgetQuoteButtons {
       this.el.style.left = `${Math.round(left)}px`;
       this.el.style.top = `${Math.round(top)}px`;
     }
-    return (this.el.offsetHeight || QUOTE_BUTTON_HEIGHT) + GAP_BELOW;
+    return (this.measured() || QUOTE_BUTTON_HEIGHT) + GAP_BELOW;
   }
 
   destroy(): void {
+    this.resize?.disconnect();
     this.el.remove();
   }
 }

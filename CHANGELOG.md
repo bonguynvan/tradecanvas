@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Changed
+
+- **Less work as the crosshair is followed** (`@tradecanvas/chart`): with a broker connected, the Sell and Buy buttons on the chart were measured from the page each time the legend was drawn, which laid the page out again in the middle of every frame; their height is kept, and followed when it changes. The Data Window keeps its rows and writes the figures that changed, where it built every row again at each move. The screen's pointer is asked for once, and a stream's tick reads nothing back from the page for the chart's spoken summary. On a 1600×900 widget with eight indicators and the Data Window open, the pointer moved for six seconds kept the page busy 1.7 to 1.9 s where it was 2.2 s (Chrome, a desktop; `benchmarks/2026-12-26.md`).
+
 ### Fixed
 
 - **A grid's active chart is ringed on all four sides** (`@tradecanvas/chart`): in a `ChartWidgetGrid` of several charts, the ring round the one in use was drawn under that chart's own toolbar, whose ground hid its top side and the start of the two beside it, so only the bottom and most of the sides showed. It is drawn over the chart's bars now, and under what opens over them (a menu, a dialog), in every look and both themes.
