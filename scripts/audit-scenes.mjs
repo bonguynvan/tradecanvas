@@ -1,7 +1,7 @@
 // The browser audit of the chart's states: each scene of scripts/audit/scenes.html
 // in both themes at a phone, a laptop and a wide screen, with what must hold
 // checked in the page (no two price axis tags overlap, a linked grid's legends
-// follow the pointer, every control takes a finger's press on the phone and a
+// follow the pointer and the ring round its active chart is whole, every control takes a finger's press on the phone and a
 // pointer's on the others, and a finger's again on a tablet with no picture
 // taken, no errors), a screenshot of each, and a sheet per scene
 // to look over. A change to the widget or the engine runs it before its pull
@@ -256,6 +256,55 @@ function linkedLegendChecks() {
     chart.chartLegend.hoverBar ? [] : [`chart ${i + 1}: its legend stays on the latest bar under a linked crosshair`]);
 }
 
+/**
+ * The ring round a grid's active chart: its box and its colour. Nothing where none is drawn: a grid
+ * too narrow for its charts side by side shows one, with no ring.
+ */
+function activeRing() {
+  const cell = document.querySelector('.tcw-grid-cell-active');
+  if (!cell) return null;
+  const ring = getComputedStyle(cell, '::after');
+  if (ring.display === 'none' || ring.content === 'none') return null;
+  const r = cell.getBoundingClientRect();
+  return { left: Math.round(r.left), top: Math.round(r.top), right: Math.round(r.right) - 1, bottom: Math.round(r.bottom) - 1, color: ring.borderTopColor };
+}
+
+/** How far a pixel of the picture may be from the ring's colour, its three channels together, and still be the ring's. */
+const RING_COLOUR_SLACK = 6;
+
+/**
+ * Each side of the ring that is not whole in the picture, as a sentence. Read from the picture: the
+ * page cannot be asked what lies over a pseudo-element, and a bar of the chart with a ground of its
+ * own, stacked over the ring, hid a side of it.
+ */
+async function ringChecks({ picture, ring, slack }) {
+  const image = new Image();
+  image.src = `data:image/png;base64,${picture}`;
+  await image.decode();
+  const canvas = document.createElement('canvas');
+  canvas.width = image.width;
+  canvas.height = image.height;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(image, 0, 0);
+  const want = ring.color.match(/\d+/g).slice(0, 3).map(Number);
+  const drawn = (x, y) => {
+    const got = ctx.getImageData(x, y, 1, 1).data;
+    return Math.abs(got[0] - want[0]) + Math.abs(got[1] - want[1]) + Math.abs(got[2] - want[2]) <= slack;
+  };
+  const across = Array.from({ length: ring.right - ring.left + 1 }, (_, i) => ring.left + i);
+  const down = Array.from({ length: ring.bottom - ring.top + 1 }, (_, i) => ring.top + i);
+  const sides = {
+    top: across.map((x) => [x, ring.top]),
+    bottom: across.map((x) => [x, ring.bottom]),
+    left: down.map((y) => [ring.left, y]),
+    right: down.map((y) => [ring.right, y]),
+  };
+  return Object.entries(sides).flatMap(([side, points]) => {
+    const shown = points.filter(([x, y]) => drawn(x, y)).length;
+    return shown === points.length ? [] : [`the active chart's ring shows ${shown} of ${points.length} px of its ${side} side`];
+  });
+}
+
 function serve() {
   const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.map': 'application/json' };
   const allowed = [join(ROOT, 'packages'), join(ROOT, 'scripts', 'audit')].map((p) => normalize(p) + sep);
@@ -301,7 +350,11 @@ async function shoot(browser, base, scene, theme, size) {
   // A scene's own checks, where it has some.
   errors.push(...await page.evaluate(() => window.stage.checks?.() ?? []));
   const file = `${sheetName(scene)}-${theme}-${size}.png`;
-  await page.screenshot({ path: join(OUT, file) });
+  const picture = await page.screenshot({ path: join(OUT, file) });
+  if (scene === 'linkedGrid') {
+    const ring = await page.evaluate(activeRing);
+    if (ring) errors.push(...await page.evaluate(ringChecks, { picture: picture.toString('base64'), ring, slack: RING_COLOUR_SLACK }));
+  }
   // After the picture, which is of the chart left alone: the check opens a legend row.
   errors.push(...await pressChecks(page, SIZES[size].hasTouch === true));
   await context.close();

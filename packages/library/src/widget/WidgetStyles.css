@@ -5197,7 +5197,9 @@
   inset: 0;
   border: 1px solid var(--tcw-accent);
   pointer-events: none;
-  z-index: 5;
+  /* Over the chart's own bars (its toolbar is at 20, with a ground that hid the ring's top side and the
+     start of the two beside it) and under what opens over them: a flyout at 30, a menu, a dialog. */
+  z-index: 21;
 }
 /* The arrangement button: the one in use, and the picker it opens. */
 .tcw-grid-layout-btn {
