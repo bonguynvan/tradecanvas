@@ -3778,13 +3778,15 @@
   .tcw-bracket-confirm:focus-visible { outline: 2px solid Highlight; }
 }
 
-/* === Drawing style + templates popover === */
+/* === Drawing style + templates popover ===
+ * It stays open beside the tools, so a tool group's list (30) opens over it: at 40 it covered the
+ * list's last rows. Over the toolbar and a grid's ring (20, 21). */
 
 .tcw-style-panel {
   position: absolute;
   bottom: 12px;
   inset-inline-start: var(--tcw-panel-left);
-  z-index: 40;
+  z-index: 29;
   width: 220px;
   display: flex;
   flex-direction: column;
@@ -5311,10 +5313,13 @@
   .tcw-pane-btn::after { inset: 0 0 -16px -14px; }
 }
 
-/* --- Typed interval --- */
+/* --- Typed interval ---
+ * What is being typed holds the keyboard, so it shows over all that floats on the chart: the dock's
+ * pages as a sheet in a narrow widget (38 to 40), which cut it off, a note and the bracket's bar
+ * (40, 45). Under a menu (50). */
 .tcw-interval-input {
   position: absolute;
-  z-index: 20;
+  z-index: 46;
   left: 50%;
   top: 40%;
   transform: translate(-50%, -50%);

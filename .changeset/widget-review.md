@@ -18,6 +18,8 @@ A review of `ChartWidget` and `ChartWidgetGrid`, and what it fixed.
 - The drawing toolbar's colour, width and style choices open inside the chart: above the toolbar when there is no room under it, and moved in from the right edge. In a narrow chart or a grid's cell they were cut.
 - A toast stands above the bar of a bracket being placed, where it was behind it, and the docked watchlist's column names stay under the page's header when the list is scrolled.
 - With a part of the host's page round the widget in fullscreen (a panel, a grid of charts), the widget's dialogs and menus open inside it; they opened on the page's body, unseen. A grid saving an unnamed layout with Ctrl+S while one of its charts is fullscreen leaves the fullscreen before it asks for the name.
+- A symbol or an interval picked on one chart while a grid opens a layout reaches the charts linked to it once the layout has opened; it stayed on that chart.
+- An interval being typed shows over the dock's sheet in a narrow widget, and a tool group's list opens over the drawing style panel; each was cut off by the other.
 - A tooltip shows over a dialog or a menu its control is in.
 - The keyboard's focus ring is whole on the account panel's tabs, the watchlist's sort buttons, the Buy and Sell quote buttons, the symbol search's kind tabs on a phone, and the first row of the indicators dialog, which also no longer scrolls under its heading.
 

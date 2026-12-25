@@ -556,6 +556,31 @@ describe('ChartWidgetGrid, what a review turned up', () => {
     }
   });
 
+  it('a symbol changed while a layout opens reaches the other charts once it has opened', async () => {
+    make({ sync: { symbol: true }, cells: [{ symbol: 'AAA' }, { symbol: 'AAA' }] });
+    const content = grid.captureLayout();
+    const opening = grid.restoreLayout(content);
+    // While it opens the grid passes nothing on: each chart is taking its own part of the layout.
+    await grid.getWidget(0)!.setSymbol('ZZZ');
+    await opening;
+    expect(grid.getWidgets().map((w) => w.getSymbol())).toEqual(['ZZZ', 'ZZZ']);
+  });
+
+  it('an interval changed while a layout opens reaches the other charts once it has opened', async () => {
+    make({ sync: { interval: true }, cells: [{ symbol: 'AAA' }, { symbol: 'BBB' }] });
+    const opening = grid.restoreLayout(grid.captureLayout());
+    await grid.getWidget(1)!.setTimeframe('4h');
+    await opening;
+    expect(grid.getWidgets().map((w) => w.getTimeframe())).toEqual(['4h', '4h']);
+  });
+
+  it('a layout opened with nothing changed meanwhile is shown as it was kept', async () => {
+    make({ sync: { interval: true }, cells: [{ symbol: 'AAA' }, { symbol: 'BBB' }] });
+    const content = grid.captureLayout();
+    await grid.restoreLayout(content);
+    expect(grid.captureLayout().cells.map((c) => [c.symbol, c.timeframe])).toEqual(content.cells.map((c) => [c.symbol, c.timeframe]));
+  });
+
   it('gives no picture once taken off the page, where it threw', async () => {
     make({ layout: '1x2' });
     grid.destroy();

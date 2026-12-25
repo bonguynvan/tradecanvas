@@ -504,10 +504,36 @@ export class ChartWidgetGrid {
     if (this.destroyed) return;
     // What asked to put drawings together while the layout opened is answered now.
     this.mergeDrawingsSoon();
+    this.passOnChangesSince(content, results);
     this.setActive(Math.min(Math.max(0, content.active), this.cells.length - 1));
     this.renderTabs();
     const failed = results.find((r): r is PromiseRejectedResult => r.status === 'rejected');
     if (failed) throw failed.reason;
+  }
+
+  /**
+   * While a layout opens the grid passes nothing on, each chart taking its own part of it, so a
+   * symbol or an interval picked on a chart meanwhile reached no other and the linked charts parted.
+   * A chart that opened its part and shows another than the layout gave it was changed by hand:
+   * the others follow it now.
+   */
+  private passOnChangesSince(content: WidgetGridLayoutContent, results: readonly PromiseSettledResult<void>[]): void {
+    const changedBy = (shown: (widget: ChartWidget) => string, given: (cell: WidgetLayoutContent) => string): Cell | undefined =>
+      this.cells.find((c, i) => content.cells[i] && results[i]?.status === 'fulfilled' && shown(c.widget) !== given(content.cells[i]));
+    if (this.sync.symbol) {
+      const source = changedBy((w) => w.getSymbol(), (c) => c.symbol);
+      if (source) {
+        const symbol = source.widget.getSymbol();
+        this.relay(source, (w) => void w.setSymbol(symbol));
+      }
+    }
+    if (this.sync.interval) {
+      const source = changedBy((w) => w.getTimeframe(), (c) => c.timeframe);
+      if (source) {
+        const timeframe = source.widget.getTimeframe();
+        this.relay(source, (w) => void w.setTimeframe(timeframe));
+      }
+    }
   }
 
   /** The grid as a string: its layout, its links and each chart's state. `applyLayoutContent` shows it again. */

@@ -32,6 +32,12 @@
 
 - **Dialogs and menus show when a part of the page round the widget is fullscreen** (`@tradecanvas/chart`): with the host's own panel, or a grid of charts, put in fullscreen, the widget's settings, symbol search, menus and every other dialog opened on the page's body, outside what was shown, unseen. They open inside the element that fills the screen, as they did only when that element was the widget itself. And a grid asked to save (Ctrl+S) an unnamed layout while one of its charts is fullscreen leaves the fullscreen first: the name was asked behind the chart.
 
+- **A symbol or an interval picked while a grid opens a layout reaches its linked charts** (`@tradecanvas/chart`): a grid passes nothing on while each chart takes its part of a layout, so a symbol or an interval changed on one chart in that time stayed on that chart, and charts linked by symbol or interval showed different ones. Once the layout has opened, the others follow the chart that was changed.
+
+- **An interval being typed shows over the dock's sheet** (`@tradecanvas/chart`): in a narrow widget, where the dock's pages open as a sheet over the chart, the box an interval is typed in opened under the sheet, cut off or unseen while it still took the keys.
+
+- **A tool group's list opens over the drawing style panel** (`@tradecanvas/chart`): with the style panel open beside the tools, the last rows of a tool group's list were under it.
+
 - **Tooltips show over dialogs and menus** (`@tradecanvas/chart`): the tooltip of a control in the layouts dialog, the order ticket or a menu was drawn under them.
 
 - **Whole focus rings** (`@tradecanvas/chart`): the keyboard's focus ring was cut on the account panel's tabs, the watchlist's sort buttons, the Buy and Sell quote buttons, the symbol search's kind tabs on a phone, and the first indicator under a heading of the indicators dialog; there the row gone to with the arrow keys could also stop under the heading.
