@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **A grid's active chart is ringed on all four sides** (`@tradecanvas/chart`): in a `ChartWidgetGrid` of several charts, the ring round the one in use was drawn under that chart's own toolbar, whose ground hid its top side and the start of the two beside it, so only the bottom and most of the sides showed. It is drawn over the chart's bars now, and under what opens over them (a menu, a dialog), in every look and both themes.
+
 ## 3.17.1 (2026-12-21)
 
 ### Fixed

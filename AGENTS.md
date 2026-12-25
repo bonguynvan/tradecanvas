@@ -191,7 +191,8 @@ These fail CI, often far from the line that caused them.
   order with a quote on, a linked grid under the pointer, a replay, compares,
   Renko, the day's limits, many indicators), in both themes at three widths.
   It checks that no two price axis tags overlap, that a linked grid's
-  legends follow the pointer, that every control takes a finger's press on
+  legends follow the pointer and the ring round its active chart is whole on
+  all four sides, that every control takes a finger's press on
   the phone and on a tablet (32 px each way) and a pointer's on the others
   (20 px), and that the chart drawn with no page is the
   chart's own picture pixel for pixel (scene `noPage`), and writes a sheet per scene to `.tmp/audit`
