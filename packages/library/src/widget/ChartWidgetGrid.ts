@@ -180,6 +180,14 @@ export class ChartWidgetGrid {
     // Ctrl/Cmd+S saves the grid once it was used (else the page keeps its own Ctrl+S).
     if (!this.layoutsUI || isTyping() || !isKeyTarget(this.root, true)) return;
     e.preventDefault();
+    // One of its charts fills the screen and the layout has no name yet: the grid would ask for one
+    // behind that chart, unseen and holding the keyboard. It is asked with the grid back in sight.
+    const full = document.fullscreenElement;
+    if (full && full !== this.root && this.root.contains(full) && !this.session?.current()) {
+      const ui = this.layoutsUI;
+      void Promise.resolve(document.exitFullscreen?.()).catch(() => {}).then(() => ui.save());
+      return;
+    }
     void this.layoutsUI.save();
   };
 

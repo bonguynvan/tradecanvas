@@ -535,6 +535,27 @@ describe('ChartWidgetGrid, what a review turned up', () => {
     expect(b.drawings).toEqual([{ id: 'd2' }]);
   });
 
+  it('leaves a chart’s fullscreen before asking for the layout’s name, which it asked behind the chart', async () => {
+    make();
+    host.querySelector<HTMLElement>('.tcw-grid-cell')!.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+    const cellRoot = host.querySelector<HTMLElement>('.tcw-grid-cell .tcw-root')!;
+    let full: Element | null = cellRoot;
+    Object.defineProperty(document, 'fullscreenElement', { get: () => full, configurable: true });
+    const exit = vi.fn(() => { full = null; return Promise.resolve(); });
+    (document as unknown as { exitFullscreen: () => Promise<void> }).exitFullscreen = exit;
+    try {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 's', ctrlKey: true, cancelable: true }));
+      expect(exit).toHaveBeenCalledTimes(1);
+      const asking = () => host.querySelector('.tcw-name-prompt')!.closest('.tcw-modal-backdrop')!.hasAttribute('hidden') === false;
+      expect(asking()).toBe(false);
+      await new Promise((r) => setTimeout(r, 0));
+      expect(asking()).toBe(true);
+    } finally {
+      delete (document as { fullscreenElement?: Element | null }).fullscreenElement;
+      delete (document as { exitFullscreen?: unknown }).exitFullscreen;
+    }
+  });
+
   it('gives no picture once taken off the page, where it threw', async () => {
     make({ layout: '1x2' });
     grid.destroy();

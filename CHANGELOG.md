@@ -30,6 +30,8 @@
 
 - **The docked watchlist's column names stay in sight** (`@tradecanvas/chart`): in the dock, the names held at the top as the rows scroll went behind the page's header once the list was scrolled. They stay under it.
 
+- **Dialogs and menus show when a part of the page round the widget is fullscreen** (`@tradecanvas/chart`): with the host's own panel, or a grid of charts, put in fullscreen, the widget's settings, symbol search, menus and every other dialog opened on the page's body, outside what was shown, unseen. They open inside the element that fills the screen, as they did only when that element was the widget itself. And a grid asked to save (Ctrl+S) an unnamed layout while one of its charts is fullscreen leaves the fullscreen first: the name was asked behind the chart.
+
 - **Tooltips show over dialogs and menus** (`@tradecanvas/chart`): the tooltip of a control in the layouts dialog, the order ticket or a menu was drawn under them.
 
 - **Whole focus rings** (`@tradecanvas/chart`): the keyboard's focus ring was cut on the account panel's tabs, the watchlist's sort buttons, the Buy and Sell quote buttons, the symbol search's kind tabs on a phone, and the first indicator under a heading of the indicators dialog; there the row gone to with the arrow keys could also stop under the heading.

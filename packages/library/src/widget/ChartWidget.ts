@@ -299,7 +299,8 @@ export class ChartWidget {
   /**
    * Modals (settings, search, command palette, hotkeys) mount here: it carries
    * the theme tokens to `document.body`, and moves inside the widget while
-   * the widget is fullscreen, where nothing outside it is shown.
+   * the widget is fullscreen, or inside the part of the page round it that
+   * is, where nothing outside it is shown.
    */
   private readonly portal = document.createElement('div');
   private stopKeyboardInset: (() => void) | null = null;
@@ -308,7 +309,11 @@ export class ChartWidget {
   /** The widget's own lists and calendar for its selects and date fields. */
   private stopFormControls: (() => void) | null = null;
   private readonly overlayHost = (): HTMLElement => {
-    const host = document.fullscreenElement === this.root ? this.root : document.body;
+    // Inside what fills the screen when the widget is in it: the widget itself, or a part of the
+    // host's page round it (a panel, a grid of charts). Nothing outside that element is shown, and
+    // on the page's body the dialogs and menus opened unseen.
+    const full = document.fullscreenElement;
+    const host = full instanceof HTMLElement && full.contains(this.root) ? full : document.body;
     if (this.portal.parentElement !== host) host.appendChild(this.portal);
     return this.portal;
   };
