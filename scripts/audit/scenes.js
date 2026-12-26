@@ -143,6 +143,21 @@ const SCENES = {
   },
 
   /**
+   * Instant orders on: Sell and Buy filled, the quantity a press sends between them, a position
+   * under them and two indicators' rows below. The − and + take a pointer's press, and a finger's.
+   */
+  async instantOrders() {
+    const s = await widget({ trading: true, instantOrders: true });
+    const last = lastClose(s.chart);
+    const broker = new PaperExecutionAdapter({ markPrice: last });
+    s.chart.connectExecution(broker);
+    await broker.placeOrder({ side: 'buy', type: 'market', price: last, quantity: 2 });
+    s.chart.setBidAsk({ bid: last * 0.9998, ask: last * 1.0003 });
+    for (const id of ['sma', 'ema']) s.chart.addIndicator(id);
+    return s;
+  },
+
+  /**
    * Orders in each state a broker gives, the account panel open on them: one sent, one working,
    * a triggered stop-limit, and one refused with a long reason. The refused and the sent are faint.
    */

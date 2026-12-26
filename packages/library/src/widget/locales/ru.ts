@@ -1033,6 +1033,8 @@ export const RU_MESSAGES: WidgetMessages = {
   'order.sellLimit': 'Лимитная продажа @ {price}',
   'order.buyStop': 'Стоп-покупка @ {price}',
   'order.sellStop': 'Стоп-продажа @ {price}',
+  'order.buyMarket': 'Покупка по рынку',
+  'order.sellMarket': 'Продажа по рынку',
   'order.refused': 'Брокер отклонил ордер: {reason}',
   'order.reopenTicket': 'Открыть заявку снова',
   'order.noLivePrice': 'Нет актуальной цены: заявка не отправлена',
@@ -1042,6 +1044,9 @@ export const RU_MESSAGES: WidgetMessages = {
   'confirm.order': '{order}, количество {quantity}, {symbol}',
   'confirm.place': 'Отправить заявку',
   'order.partDropped': 'Исполнено {filled} из {quantity}: остаток отменён',
+  'instant.menu': 'Мгновенные ордера',
+  'instant.on': 'Мгновенные ордера включены: кнопки «Продать» и «Купить» на графике отправляют по рынку',
+  'instant.off': 'Мгновенные ордера выключены: кнопки «Продать» и «Купить» открывают форму ордера',
 
   'toast.pinned': 'Закреплено в избранном',
   'toast.unpinned': 'Откреплено',

@@ -1033,6 +1033,8 @@ export const ZH_MESSAGES: WidgetMessages = {
   'order.sellLimit': '限价卖出 @ {price}',
   'order.buyStop': '止损买入 @ {price}',
   'order.sellStop': '止损卖出 @ {price}',
+  'order.buyMarket': '市价买入',
+  'order.sellMarket': '市价卖出',
   'order.refused': '经纪商拒绝了委托：{reason}',
   'order.reopenTicket': '重新打开下单窗口',
   'order.noLivePrice': '没有实时价格：订单未发送',
@@ -1042,6 +1044,9 @@ export const ZH_MESSAGES: WidgetMessages = {
   'confirm.order': '{order}，数量 {quantity}，{symbol}',
   'confirm.place': '下单',
   'order.partDropped': '已成交 {filled}，共 {quantity}：其余已撤单',
+  'instant.menu': '即时下单',
+  'instant.on': '即时下单已开启：图表上的卖出和买入按钮以市价发送',
+  'instant.off': '即时下单已关闭：卖出和买入按钮打开委托单',
 
   'toast.pinned': '已固定到收藏',
   'toast.unpinned': '已取消固定',

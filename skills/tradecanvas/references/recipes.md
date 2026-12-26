@@ -398,6 +398,12 @@ then keeps orders safe with these options:
 - `confirmOrders` (on unless `false`): a trade made in one press (a position closed or
   reversed, an order from the right-click menu or the depth ladder) asks first, saying side,
   quantity, price and symbol. The ticket's Place is its own confirmation.
+- `instantOrders` (off unless `true`; `widget.setInstantOrders(on)`, or the trader in the
+  toolbar's Trade menu): Sell and Buy on the chart send an order at the market for the
+  quantity typed between them, where they otherwise open the ticket. It is confirmed first
+  unless `confirmOrders` is `false`, and held back with no live price, in a halt, or off the
+  market's lot. The widget does not keep the choice: `onInstantOrdersChange` tells the app.
+  `features: { instantOrders: false }` never offers it.
 - `feedQuietAfter` (seconds, 60 unless set): a connected feed that tells nothing for that long
   no longer counts as live; the status bar says so and the ticket sends no market order. A
   feed that is not connected also holds back one-press orders and a confirmed bracket or draft.
@@ -417,6 +423,8 @@ const widget = new ChartWidget(document.getElementById('chart')!, {
   timeframe: '1m',
   adapter: new BinanceAdapter(),
   confirmOrders: true,
+  instantOrders: localStorage.getItem('instant') === '1',
+  onInstantOrdersChange: (on) => localStorage.setItem('instant', on ? '1' : '0'),
   feedQuietAfter: 30,
   ticketPlace: 'dock',
   orderRules: { orderKinds: [{ code: 'LO', label: 'Limit', type: 'limit' }, { code: 'MTL', type: 'market' }], timesInForce: ['day'], lot: 100 },

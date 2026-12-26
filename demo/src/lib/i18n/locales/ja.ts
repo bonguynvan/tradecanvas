@@ -392,7 +392,7 @@ const ja: SiteMessages = {
     },
     parts: {
       title: 'ウィジェットの部品はあなた次第',
-      stat: 'スイッチ 140 個',
+      stat: 'スイッチ 141 個',
       blurb:
         'ウィジェットのあらゆる部分にスイッチがあり、オフにするまではオン、動作中でも切り替えられます。機能まるごと（アラート、設定、キー操作）も、一か所（ツールバーのボタン、メニューの項目、描画ツールのグループ）も。自分のボタン、メニュー、ステータス項目はウィジェットの各バーに収まります。ここではリプレイ、描画ツール 2 グループ、データのダウンロードをオフにし、ツールバーにスイッチのメニューを加えています。',
       tryThis: [
@@ -805,7 +805,7 @@ const ja: SiteMessages = {
         { name: 'ウィジェットの 7 つの外観', detail: 'Graphite、Modern、Print、Studio、Terminal、Capsule、Desk。ui と setUI。--tcw-* CSS 変数' },
         { name: 'キー単位でのチャートの見た目', detail: '型付きの 128 キーに applyOverrides。ホスト層とユーザー層の 2 層' },
         { name: 'すべてのキーに届く設定', detail: '表示中のチャートタイプのスタイルタブと、トレードタブ' },
-        { name: '140 個の機能スイッチ', detail: 'features、setFeatures、isFeatureOn。実行中に変更可能' },
+        { name: '141 個の機能スイッチ', detail: 'features、setFeatures、isFeatureOn。実行中に変更可能' },
         { name: 'ウィジェットに独自のパーツ', detail: 'ツールバーのボタンとドロップダウン、サイドバーのボタン、ステータス項目、スロット、メニュー項目' },
         { name: '独自のショートカット', detail: 'キーボード配列に合わせた addHotkey' },
       ],

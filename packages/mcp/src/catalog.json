@@ -6390,6 +6390,7 @@
     "accountPanel",
     "orderTicket",
     "tradeButtons",
+    "instantOrders",
     "bracketOrders",
     "depthLadder",
     "tape",
@@ -7032,8 +7033,20 @@
       {
         "name": "confirmOrders",
         "type": "boolean",
-        "doc": "Ask before a trade that one press would make: a position closed or reversed (its row in the account panel, its buttons on the chart), an order from the right-click menu or the depth ladder. The dialog says what it is in full (side, quantity, price, symbol); Enter does it, Escape leaves it.",
+        "doc": "Ask before a trade that one press would make: a position closed or reversed (its row in the account panel, its buttons on the chart), an order from the right-click menu or the depth ladder, an instant order from Sell or Buy on the chart (`instantOrders`). The dialog says what it is in full (side, quantity, price, symbol); Enter does it, Escape leaves it.",
         "kind": "boolean"
+      },
+      {
+        "name": "instantOrders",
+        "type": "boolean",
+        "doc": "Start with instant orders on: a press on Sell or Buy on the chart then asks for an order at the market, for the quantity in the field between the two buttons, where it otherwise opens the order ticket. It is confirmed first, like any trade one press would make, unless `confirmOrders` is `false`.",
+        "kind": "boolean"
+      },
+      {
+        "name": "onInstantOrdersChange",
+        "type": "(on: boolean) => void",
+        "doc": "Instant orders were turned on or off: from the Trade menu, by `setInstantOrders`, or by their switch going off.",
+        "kind": "function"
       },
       {
         "name": "orderRules",

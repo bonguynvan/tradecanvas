@@ -1033,6 +1033,8 @@ export const RO_MESSAGES: WidgetMessages = {
   'order.sellLimit': 'Vânzare limită @ {price}',
   'order.buyStop': 'Cumpărare stop @ {price}',
   'order.sellStop': 'Vânzare stop @ {price}',
+  'order.buyMarket': 'Cumpărare la piață',
+  'order.sellMarket': 'Vânzare la piață',
   'order.refused': 'Brokerul a respins ordinul: {reason}',
   'order.reopenTicket': 'Redeschide ordinul',
   'order.noLivePrice': 'Fără preț în timp real: ordinul nu a fost trimis',
@@ -1042,6 +1044,9 @@ export const RO_MESSAGES: WidgetMessages = {
   'confirm.order': '{order}, cantitate {quantity}, {symbol}',
   'confirm.place': 'Plasează ordinul',
   'order.partDropped': 'Executat {filled} din {quantity}: restul a fost anulat',
+  'instant.menu': 'Ordine instant',
+  'instant.on': 'Ordine instant activate: Vânzare și Cumpărare de pe grafic trimit la piață',
+  'instant.off': 'Ordine instant dezactivate: Vânzare și Cumpărare deschid formularul de ordin',
 
   'toast.pinned': 'Fixat la favorite',
   'toast.unpinned': 'Fixare anulată',

@@ -1033,6 +1033,8 @@ export const KO_MESSAGES: WidgetMessages = {
   'order.sellLimit': '지정가 매도 @ {price}',
   'order.buyStop': '스톱 매수 @ {price}',
   'order.sellStop': '스톱 매도 @ {price}',
+  'order.buyMarket': '시장가 매수',
+  'order.sellMarket': '시장가 매도',
   'order.refused': '브로커가 주문을 거부했습니다: {reason}',
   'order.reopenTicket': '주문창 다시 열기',
   'order.noLivePrice': '실시간 가격이 없습니다: 주문을 보내지 않았습니다',
@@ -1042,6 +1044,9 @@ export const KO_MESSAGES: WidgetMessages = {
   'confirm.order': '{order}, 수량 {quantity}, {symbol}',
   'confirm.place': '주문하기',
   'order.partDropped': '{quantity} 중 {filled} 체결: 나머지는 취소되었습니다',
+  'instant.menu': '즉시 주문',
+  'instant.on': '즉시 주문 켜짐: 차트의 매도·매수 버튼이 시장가로 주문을 보냅니다',
+  'instant.off': '즉시 주문 꺼짐: 매도·매수 버튼이 주문 창을 엽니다',
 
   'toast.pinned': '즐겨찾기에 고정했습니다',
   'toast.unpinned': '고정을 해제했습니다',

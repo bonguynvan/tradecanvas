@@ -1045,6 +1045,8 @@ export const DA_MESSAGES: WidgetMessages = {
   'order.sellLimit': 'Sælg limit @ {price}',
   'order.buyStop': 'Køb stop @ {price}',
   'order.sellStop': 'Sælg stop @ {price}',
+  'order.buyMarket': 'Køb til markedspris',
+  'order.sellMarket': 'Sælg til markedspris',
   'order.refused': 'Mægleren afviste ordren: {reason}',
   'order.reopenTicket': 'Åbn ordren igen',
   'order.noLivePrice': 'Ingen livepris: ordren blev ikke sendt',
@@ -1054,6 +1056,9 @@ export const DA_MESSAGES: WidgetMessages = {
   'confirm.order': '{order}, antal {quantity}, {symbol}',
   'confirm.place': 'Afgiv ordre',
   'order.partDropped': 'Udført {filled} af {quantity}: resten blev annulleret',
+  'instant.menu': 'Øjeblikkelige ordrer',
+  'instant.on': 'Øjeblikkelige ordrer til: Sælg og Køb på diagrammet sender til markedspris',
+  'instant.off': 'Øjeblikkelige ordrer fra: Sælg og Køb åbner ordresedlen',
 
   // Toasts
   'toast.pinned': 'Fastgjort til favoritter',

@@ -1033,6 +1033,8 @@ export const SK_MESSAGES: WidgetMessages = {
   'order.sellLimit': 'Limitný predaj @ {price}',
   'order.buyStop': 'Stop nákup @ {price}',
   'order.sellStop': 'Stop predaj @ {price}',
+  'order.buyMarket': 'Kúpiť za trhovú cenu',
+  'order.sellMarket': 'Predať za trhovú cenu',
   'order.refused': 'Broker pokyn odmietol: {reason}',
   'order.reopenTicket': 'Znova otvoriť pokyn',
   'order.noLivePrice': 'Žiadna živá cena: príkaz nebol odoslaný',
@@ -1042,6 +1044,9 @@ export const SK_MESSAGES: WidgetMessages = {
   'confirm.order': '{order}, množstvo {quantity}, {symbol}',
   'confirm.place': 'Zadať príkaz',
   'order.partDropped': 'Vyplnené {filled} z {quantity}: zvyšok bol zrušený',
+  'instant.menu': 'Okamžité pokyny',
+  'instant.on': 'Okamžité pokyny zapnuté: Predať a Kúpiť v grafe odosielajú za trhovú cenu',
+  'instant.off': 'Okamžité pokyny vypnuté: Predať a Kúpiť otvárajú formulár pokynu',
 
   'toast.pinned': 'Pripnuté k obľúbeným',
   'toast.unpinned': 'Odopnuté',

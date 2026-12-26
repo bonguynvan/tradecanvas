@@ -1033,6 +1033,8 @@ export const ZH_HANT_MESSAGES: WidgetMessages = {
   'order.sellLimit': '限價賣出 @ {price}',
   'order.buyStop': '停損買進 @ {price}',
   'order.sellStop': '停損賣出 @ {price}',
+  'order.buyMarket': '市價買進',
+  'order.sellMarket': '市價賣出',
   'order.refused': '經紀商拒絕了委託：{reason}',
   'order.reopenTicket': '重新開啟下單視窗',
   'order.noLivePrice': '沒有即時價格：訂單未送出',
@@ -1042,6 +1044,9 @@ export const ZH_HANT_MESSAGES: WidgetMessages = {
   'confirm.order': '{order}，數量 {quantity}，{symbol}',
   'confirm.place': '下單',
   'order.partDropped': '已成交 {filled}，共 {quantity}：其餘已撤單',
+  'instant.menu': '即時下單',
+  'instant.on': '即時下單已開啟：圖表上的賣出與買進按鈕以市價送出',
+  'instant.off': '即時下單已關閉：賣出與買進按鈕開啟委託單',
 
   'toast.pinned': '已固定到我的最愛',
   'toast.unpinned': '已取消固定',

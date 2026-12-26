@@ -431,8 +431,8 @@ chart.on('sessionPhaseChange', (e) => console.log(e.payload.phase))   // { phase
 <h3 id="confirmations">Confirmations</h3>
 <p>
   A trade that one press would make is confirmed first in <code>ChartWidget</code>: a position closed or reversed
-  (its row in the account panel, its buttons on the chart), and an order from the right-click menu or the depth
-  ladder. The dialog says the trade in full (the side, the quantity, the price, the symbol); Enter does it, Escape
+  (its row in the account panel, its buttons on the chart), an order from the right-click menu or the depth
+  ladder, and an <a href="#instant-orders">instant order</a> from Sell or Buy on the chart. The dialog says the trade in full (the side, the quantity, the price, the symbol); Enter does it, Escape
   leaves it undone. <code>confirmOrders: false</code> is one-click trading, for a broker whose traders ask for it.
   The order ticket is not asked about twice: its Place is the confirmation. On the depth ladder a press on a bid
   places a buy limit at that price, joining the bids there, and a press on an ask a sell limit; each cell says so,
@@ -639,7 +639,8 @@ chart.on('priceAxisAdd', (e) => openMyMenu(e.payload.x, e.payload.y, e.payload.p
   buttons under the chart's legend, each with the price it would trade at: the best bid on Sell and the best ask
   on Buy with the spread between them (<code>chart.setBidAsk</code>, or a feed whose ticks carry them), else the
   last price on both, as on a replay or when the feed gives one side only. A press opens the order ticket on that
-  side. <code>executionChange</code> says when an adapter is connected or taken away, <code>bidAskChange</code>
+  side, or with <a href="#instant-orders">instant orders</a> on, asks for the order itself.
+  <code>executionChange</code> says when an adapter is connected or taken away, <code>bidAskChange</code>
   when the bid and the ask change, and the <code>tradeButtons</code> switch turns the buttons off.
 </p>
 <pre><code>{`const widget = new ChartWidget(host, {
@@ -652,6 +653,42 @@ widget.toggleAccountPanel(true)
 // The panel follows ordersChange, positionsChange, executionFill and each tick.
 
 widget.getChart().getActivityLog().at(-1)   // { time, kind: 'filled', side: 'buy', quantity: 1, price: 64_000, reason: 'order' }`}</code></pre>
+
+<h3 id="instant-orders">Instant orders</h3>
+<p>
+  With instant orders on, a quantity takes the spread's place between Sell and Buy on the chart, and a press on
+  either asks for an order at the market for that quantity, where it otherwise opens the ticket. The buttons are
+  filled while they do, and each says what a press sends. They are off until asked for:
+  <code>instantOrders: true</code> starts with them on, the trader turns them on and off in the toolbar's Trade
+  menu, <code>widget.setInstantOrders(on)</code> does it from code and <code>widget.isInstantOrders()</code> reads
+  it.
+</p>
+<p>
+  The order is confirmed first, as any trade one press would make is, so it takes
+  <code>confirmOrders: false</code> as well for one press to send it. It is held back where the ticket's own
+  market order is, with a note that says why: with no live price (a feed that is down, or quiet for longer than
+  <code>feedQuietAfter</code>), while trading is halted, without a quantity or with one the market's lot does not
+  take, and under a broker's rules that have no order at the market; where they have one, the order goes by its
+  name (<code>exchangeType</code>). The quantity starts on the market's lot (else 1), its − and + move it by
+  that, and it starts over with the symbol.
+</p>
+<p>
+  After an order goes, the buttons take no press until the broker answers it, and for half a second at least:
+  a double press is one order, however fast the broker is. With no answer in ten seconds they take a press
+  again and say to check the orders first. The widget does not keep the choice between visits:
+  <code>onInstantOrdersChange</code> says when it changes, for an app that does. The
+  <code>instantOrders</code> switch takes the entry out of the Trade menu and keeps them off, for a broker that
+  must not offer them.
+</p>
+<pre><code>{`const widget = new ChartWidget(host, {
+  trading: true,
+  instantOrders: localStorage.getItem('instant') === '1',                         // as the trader left it
+  onInstantOrdersChange: (on) => localStorage.setItem('instant', on ? '1' : '0'),
+  // confirmOrders: false,                 // one press sends, with no dialog
+  // features: { instantOrders: false },   // never offered
+})
+widget.setInstantOrders(true)
+widget.isInstantOrders()   // true`}</code></pre>
 <p>
   Fill marks belong to the symbol on the chart: switching symbol in the widget starts
   the next one with none.

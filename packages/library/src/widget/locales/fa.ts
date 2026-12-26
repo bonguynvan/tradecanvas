@@ -1045,6 +1045,8 @@ export const FA_MESSAGES: WidgetMessages = {
   'order.sellLimit': 'فروش لیمیت @ {price}',
   'order.buyStop': 'خرید استاپ @ {price}',
   'order.sellStop': 'فروش استاپ @ {price}',
+  'order.buyMarket': 'خرید با قیمت بازار',
+  'order.sellMarket': 'فروش با قیمت بازار',
   'order.refused': 'بروکر سفارش را رد کرد: {reason}',
   'order.reopenTicket': 'بازکردن دوباره سفارش',
   'order.noLivePrice': 'قیمت زنده وجود ندارد: سفارش ارسال نشد',
@@ -1054,6 +1056,9 @@ export const FA_MESSAGES: WidgetMessages = {
   'confirm.order': '{order}، مقدار {quantity}، {symbol}',
   'confirm.place': 'ثبت سفارش',
   'order.partDropped': '{filled} از {quantity} انجام شد: باقی‌مانده لغو شد',
+  'instant.menu': 'سفارش فوری',
+  'instant.on': 'سفارش فوری روشن است: دکمه‌های فروش و خرید روی نمودار با قیمت بازار می‌فرستند',
+  'instant.off': 'سفارش فوری خاموش است: دکمه‌های فروش و خرید فرم سفارش را باز می‌کنند',
 
   // Toasts
   'toast.pinned': 'به علاقه‌مندی‌ها سنجاق شد',

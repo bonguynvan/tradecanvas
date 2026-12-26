@@ -5,16 +5,17 @@ import { WidgetContextMenu, type ContextMenuEntry } from './WidgetContextMenu.js
 import type { Translator } from './i18n.js';
 import { markPart, type WidgetFeature } from './widgetFeatures.js';
 
-type TradeId = 'ticket' | 'long' | 'short' | 'ladder' | 'account';
+type TradeId = 'ticket' | 'long' | 'short' | 'instant' | 'ladder' | 'account';
 
 /** What the Trade menu offers: each with the switches that take it away. */
 type TradeItem = { id: TradeId; label: string; parts: WidgetFeature[]; run: () => void };
 
-/** The actions' icons; the panels show a tick while they are open instead. */
+/** The actions' icons; what is on or open shows a tick instead. */
 const ACTION_ICONS: Record<TradeId, string> = {
-  ticket: 'receipt', long: 'trendingUp', short: 'trendingDown', ladder: 'ladder', account: 'layers',
+  ticket: 'receipt', long: 'trendingUp', short: 'trendingDown', instant: 'play', ladder: 'ladder', account: 'layers',
 };
-const PANELS: readonly TradeId[] = ['ladder', 'account'];
+/** What the menu ticks: instant orders while they are on, a panel while it is open. */
+const TICKED: readonly TradeId[] = ['instant', 'ladder', 'account'];
 
 function tradeItems(callbacks: ToolbarCallbacks, t: Translator): TradeItem[] {
   const items: TradeItem[] = [];
@@ -24,20 +25,22 @@ function tradeItems(callbacks: ToolbarCallbacks, t: Translator): TradeItem[] {
     items.push({ id: 'long', label: t('toolbar.longBracket'), parts: ['bracketOrders', 'toolbar.bracketOrders'], run: () => onBracket('buy') });
     items.push({ id: 'short', label: t('toolbar.shortBracket'), parts: ['bracketOrders', 'toolbar.bracketOrders'], run: () => onBracket('sell') });
   }
+  // With the buttons it changes: where Sell and Buy are off the chart there is nothing to make instant.
+  if (callbacks.onToggleInstant) items.push({ id: 'instant', label: t('instant.menu'), parts: ['orderTicket', 'tradeButtons', 'instantOrders'], run: callbacks.onToggleInstant });
   if (callbacks.onToggleLadder) items.push({ id: 'ladder', label: t('toolbar.depthLadder'), parts: ['depthLadder', 'toolbar.depthLadder'], run: callbacks.onToggleLadder });
   if (callbacks.onToggleAccount) items.push({ id: 'account', label: t('toolbar.account'), parts: ['accountPanel', 'toolbar.accountPanel'], run: callbacks.onToggleAccount });
   return items;
 }
 
 /**
- * The toolbar's Trade menu: a new order, the brackets, the depth ladder and
- * the account panel, in one button. Each item goes with its own switches,
+ * The toolbar's Trade menu: a new order, the brackets, instant orders, the
+ * depth ladder and the account panel, in one button. Each item goes with its own switches,
  * and the button with them all.
  */
 export class WidgetTradeMenu {
   readonly button: HTMLButtonElement;
   private menu: WidgetContextMenu | null = null;
-  /** The panels open now, ticked in the menu. */
+  /** What is on or open now, ticked in the menu. */
   private open = new Set<TradeId>();
 
   /** A Trade menu for these callbacks, or `null` when the host gave none of them. */
@@ -76,9 +79,9 @@ export class WidgetTradeMenu {
     this.button.hidden = this.items.every((item) => this.isOff(item.parts));
   }
 
-  /** Tick a panel (`'ladder'`, `'account'`) while it is open; other roles are not the menu's. */
+  /** Tick a panel (`'ladder'`, `'account'`) while it is open and `'instant'` while instant orders are on; other roles are not the menu's. */
   setOpen(role: string, on: boolean): void {
-    const panel = PANELS.find((id) => id === role);
+    const panel = TICKED.find((id) => id === role);
     if (!panel) return;
     if (on) this.open.add(panel);
     else this.open.delete(panel);
@@ -103,9 +106,9 @@ export class WidgetTradeMenu {
     }
     const items = this.items.filter((item) => !this.isOff(item.parts));
     if (items.length === 0) return;
-    const actions = items.filter((item) => !PANELS.includes(item.id));
-    const panels = items.filter((item) => PANELS.includes(item.id));
-    // The orders, then a rule, then the panels (ticked while open).
+    const actions = items.filter((item) => !TICKED.includes(item.id));
+    const panels = items.filter((item) => TICKED.includes(item.id));
+    // The orders, then a rule, then what is ticked: instant orders while on, the panels while open.
     const entries: ContextMenuEntry[] = [
       ...actions.map((item) => ({ id: item.id, label: item.label, icon: ACTION_ICONS[item.id] })),
       ...(actions.length > 0 && panels.length > 0 ? ['separator' as const] : []),

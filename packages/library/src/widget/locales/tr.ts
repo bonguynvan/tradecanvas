@@ -1033,6 +1033,8 @@ export const TR_MESSAGES: WidgetMessages = {
   'order.sellLimit': 'Limit satış @ {price}',
   'order.buyStop': 'Stop alış @ {price}',
   'order.sellStop': 'Stop satış @ {price}',
+  'order.buyMarket': 'Piyasa fiyatından alış',
+  'order.sellMarket': 'Piyasa fiyatından satış',
   'order.refused': 'Aracı kurum emri reddetti: {reason}',
   'order.reopenTicket': 'Emri yeniden aç',
   'order.noLivePrice': 'Canlı fiyat yok: emir gönderilmedi',
@@ -1042,6 +1044,9 @@ export const TR_MESSAGES: WidgetMessages = {
   'confirm.order': '{order}, miktar {quantity}, {symbol}',
   'confirm.place': 'Emir ver',
   'order.partDropped': '{quantity} içinden {filled} gerçekleşti: kalanı iptal edildi',
+  'instant.menu': 'Anında emirler',
+  'instant.on': 'Anında emirler açık: grafikteki Sat ve Al piyasa fiyatından gönderir',
+  'instant.off': 'Anında emirler kapalı: Sat ve Al emir fişini açar',
 
   'toast.pinned': 'Favorilere sabitlendi',
   'toast.unpinned': 'Sabitleme kaldırıldı',

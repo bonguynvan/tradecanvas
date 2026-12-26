@@ -1046,6 +1046,8 @@ export const EN_MESSAGES = {
   'order.sellLimit': 'Sell limit @ {price}',
   'order.buyStop': 'Buy stop @ {price}',
   'order.sellStop': 'Sell stop @ {price}',
+  'order.buyMarket': 'Buy at the market',
+  'order.sellMarket': 'Sell at the market',
   'order.refused': 'The broker refused the order: {reason}',
   'order.reopenTicket': 'Reopen ticket',
   'order.noLivePrice': 'No live price: the order was not sent',
@@ -1055,6 +1057,9 @@ export const EN_MESSAGES = {
   'confirm.order': '{order}, quantity {quantity}, {symbol}',
   'confirm.place': 'Place order',
   'order.partDropped': 'Filled {filled} of {quantity}: the rest was cancelled',
+  'instant.menu': 'Instant orders',
+  'instant.on': 'Instant orders on: Sell and Buy on the chart send at the market',
+  'instant.off': 'Instant orders off: Sell and Buy open the order ticket',
 
   // Toasts
   'toast.pinned': 'Pinned to favorites',

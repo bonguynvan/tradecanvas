@@ -16,7 +16,7 @@ export const WIDGET_FEATURES = [
   // Capabilities, wherever they show.
   'alerts', 'objectTree', 'symbolInfo', 'symbolSearch', 'settings', 'indicatorSettings', 'drawingSettings',
   'dataWindow', 'commandPalette', 'hotkeySheet', 'goToDate', 'replay', 'screenshot', 'copyImage', 'shareView',
-  'autoFib', 'themeToggle', 'fullscreen', 'accountPanel', 'orderTicket', 'tradeButtons', 'bracketOrders', 'depthLadder', 'tape',
+  'autoFib', 'themeToggle', 'fullscreen', 'accountPanel', 'orderTicket', 'tradeButtons', 'instantOrders', 'bracketOrders', 'depthLadder', 'tape',
   'layouts', 'indicatorTemplates', 'compare', 'indicatorLegend', 'navigation', 'customTimeframes', 'marks',
   'intervalTyping', 'symbolTyping', 'dragDropImport', 'hotkeys', 'toasts', 'favoritesBar',
   // The toolbar's buttons.

@@ -1033,6 +1033,8 @@ export const NL_MESSAGES: WidgetMessages = {
   'order.sellLimit': 'Verkooplimiet @ {price}',
   'order.buyStop': 'Koopstop @ {price}',
   'order.sellStop': 'Verkoopstop @ {price}',
+  'order.buyMarket': 'Koop tegen marktprijs',
+  'order.sellMarket': 'Verkoop tegen marktprijs',
   'order.refused': 'De broker heeft de order geweigerd: {reason}',
   'order.reopenTicket': 'Ticket opnieuw openen',
   'order.noLivePrice': 'Geen live koers: de order is niet verzonden',
@@ -1042,6 +1044,9 @@ export const NL_MESSAGES: WidgetMessages = {
   'confirm.order': '{order}, hoeveelheid {quantity}, {symbol}',
   'confirm.place': 'Order plaatsen',
   'order.partDropped': '{filled} van {quantity} uitgevoerd: de rest is geannuleerd',
+  'instant.menu': 'Directe orders',
+  'instant.on': 'Directe orders aan: Verkopen en Kopen op de grafiek versturen tegen marktprijs',
+  'instant.off': 'Directe orders uit: Verkopen en Kopen openen het orderticket',
 
   'toast.pinned': 'Vastgezet bij favorieten',
   'toast.unpinned': 'Losgemaakt',

@@ -1,5 +1,6 @@
 import type { OrderSide } from '@tradecanvas/commons';
-import { EN_TRANSLATOR, type Translator } from './i18n.js';
+import { EN_TRANSLATOR, fill, type Translator } from './i18n.js';
+import { stepperField } from './settingsControls.js';
 
 export interface QuoteButtonsCallbacks {
   /** Sell or Buy was pressed: the order ticket opens on that side. */
@@ -7,6 +8,14 @@ export interface QuoteButtonsCallbacks {
   formatPrice: (price: number) => string;
   /** The buttons changed height (a look, a finger's size, a font come in): what is stacked under them is placed again. */
   onResize?: () => void;
+  /** The quantity field was typed in (instant orders); null when what is there is no quantity. */
+  onQuantity?: (quantity: number | null) => void;
+}
+
+/** Instant orders on the buttons: the quantity the field starts with, and what its − and + move it by. */
+export interface QuoteButtonsInstant {
+  quantity: number;
+  step: (quantity: number) => number;
 }
 
 /** What the buttons quote: the best bid and ask, or the last price for both where the feed gives none. */
@@ -24,6 +33,11 @@ const GAP_BELOW = 4;
  * Sell and Buy on the chart, under its legend, each with the price it would
  * trade at now and the spread between them. A press opens the order ticket
  * on that side.
+ *
+ * With instant orders on (`setInstant`), a quantity field takes the spread's
+ * place and a press asks for an order at the market for it: the buttons say
+ * so, and take no press while an order sent awaits its answer (`setBusy`).
+ * What a press does is the host's (`onTrade`) either way.
  */
 export class WidgetQuoteButtons {
   private readonly el: HTMLDivElement;
@@ -32,6 +46,18 @@ export class WidgetQuoteButtons {
   private readonly sellPrice: HTMLSpanElement;
   private readonly buyPrice: HTMLSpanElement;
   private readonly spread: HTMLSpanElement;
+  private readonly quantityEl: HTMLDivElement;
+  private readonly quantityInput: HTMLInputElement;
+  private quantityStep: (quantity: number) => number = () => 1;
+  private instant = false;
+  /** An order sent awaits its answer: no press is taken. */
+  private busy = false;
+  /** The button the keyboard was on when the buttons went busy: a button that is off loses it. */
+  private focusBack: HTMLButtonElement | null = null;
+  /** Whether each side has a price to trade at. */
+  private priced = { sell: false, buy: false };
+  /** The spread as written, kept while the quantity has its place. */
+  private gap = '';
   private shown = false;
   private placed = '';
   /**
@@ -53,7 +79,8 @@ export class WidgetQuoteButtons {
     [this.buy, this.buyPrice] = this.button('buy');
     this.spread = document.createElement('span');
     this.spread.className = 'tcw-quote-spread';
-    this.el.append(this.sell, this.spread, this.buy);
+    [this.quantityEl, this.quantityInput] = this.quantityField();
+    this.el.append(this.sell, this.spread, this.quantityEl, this.buy);
     host.appendChild(this.el);
     this.resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => this.onSize());
     // Its border box: padding or a border changed by a stylesheet moves what is under it as much as its content does.
@@ -96,6 +123,107 @@ export class WidgetQuoteButtons {
     return [btn, price];
   }
 
+  /** The quantity of an instant order, between the buttons: a number field with a − and a +, away until asked for. */
+  private quantityField(): [HTMLDivElement, HTMLInputElement] {
+    const name = this.t('ticket.quantity');
+    const input = document.createElement('input');
+    input.type = 'number';
+    input.className = 'tcw-indi-input';
+    input.step = 'any';
+    input.min = '0';
+    input.setAttribute('aria-label', name);
+    input.title = name;
+    input.addEventListener('input', () => {
+      this.markQuantity();
+      this.callbacks.onQuantity?.(this.quantity());
+    });
+    const stepper = stepperField(input, {
+      step: (value) => this.quantityStep(value),
+      // An empty field steps from nothing: + writes one step.
+      fallback: () => 0,
+      labels: { down: fill(this.t('ticket.stepDown'), { field: name }), up: fill(this.t('ticket.stepUp'), { field: name }) },
+    });
+    const box = document.createElement('div');
+    box.className = 'tcw-quote-quantity';
+    box.hidden = true;
+    box.appendChild(stepper.element);
+    return [box, input];
+  }
+
+  /**
+   * Instant orders on the buttons, or `null` for the ticket's. On, the quantity field shows with
+   * `quantity` unless it holds that already (what was typed is not written over), and the
+   * buttons say that a press sends at the market.
+   */
+  setInstant(instant: QuoteButtonsInstant | null): void {
+    this.instant = instant !== null;
+    this.el.toggleAttribute('data-instant', this.instant);
+    this.quantityEl.hidden = !this.instant;
+    if (instant) {
+      this.quantityStep = instant.step;
+      if (this.quantity() !== instant.quantity) this.quantityInput.value = String(instant.quantity);
+    }
+    this.markQuantity();
+    this.sell.title = this.instant ? this.t('order.sellMarket') : '';
+    this.buy.title = this.instant ? this.t('order.buyMarket') : '';
+    this.showSpread();
+    this.enable();
+  }
+
+  isInstant(): boolean {
+    return this.instant;
+  }
+
+  /** The quantity in the field; null with instant orders off, or when what is there is none (empty, zero, not a number). */
+  quantity(): number | null {
+    if (!this.instant) return null;
+    const text = this.quantityInput.value.trim();
+    const typed = text === '' ? Number.NaN : Number(text);
+    return Number.isFinite(typed) && typed > 0 ? typed : null;
+  }
+
+  /**
+   * An order sent awaits its answer (or no longer): the buttons that send take no press
+   * meanwhile, so one press is one order. The ticket's buttons are not held: a press on them
+   * sends nothing.
+   */
+  setBusy(busy: boolean): void {
+    if (busy && !this.busy) {
+      const focused = document.activeElement;
+      this.focusBack = focused === this.sell || focused === this.buy ? (focused as HTMLButtonElement) : null;
+    }
+    this.busy = busy;
+    this.enable();
+    if (busy) return;
+    // The keyboard goes back to the button it pressed, unless it went somewhere else since.
+    const back = this.focusBack;
+    this.focusBack = null;
+    const lost = document.activeElement === null || document.activeElement === document.body || document.activeElement === back;
+    if (back && lost && !back.disabled && this.shown) back.focus();
+  }
+
+  /** A field with no quantity is marked: a press then sends nothing, and says why. */
+  private markQuantity(): void {
+    const missing = this.instant && this.quantity() === null;
+    if (missing) this.quantityInput.setAttribute('aria-invalid', 'true');
+    else this.quantityInput.removeAttribute('aria-invalid');
+    this.quantityEl.toggleAttribute('data-invalid', missing);
+  }
+
+  /** Each button takes a press with a price to trade at, and, where a press sends, no order on its way. */
+  private enable(): void {
+    const held = this.busy && this.instant;
+    if (held) this.el.setAttribute('aria-busy', 'true');
+    else this.el.removeAttribute('aria-busy');
+    this.sell.disabled = held || !this.priced.sell;
+    this.buy.disabled = held || !this.priced.buy;
+  }
+
+  /** The spread between the buttons, where the quantity is not. */
+  private showSpread(): void {
+    this.spread.hidden = this.instant || this.gap === '';
+  }
+
   /** Show the buttons, or take them away (no trading, or the buttons switched off). */
   setShown(shown: boolean): void {
     if (shown !== this.shown) this.height = null;
@@ -109,17 +237,18 @@ export class WidgetQuoteButtons {
 
   /** The prices to quote. With none there is nothing to trade at: the buttons wait, off. */
   update(quote: TradeQuote): void {
-    const write = (btn: HTMLButtonElement, price: HTMLSpanElement, value: number | null) => {
+    const write = (price: HTMLSpanElement, value: number | null): boolean => {
       const text = value !== null && Number.isFinite(value) ? this.callbacks.formatPrice(value) : '';
       if (price.textContent !== text) price.textContent = text;
-      btn.disabled = text === '';
+      return text !== '';
     };
-    write(this.sell, this.sellPrice, quote.bid);
-    write(this.buy, this.buyPrice, quote.ask);
+    this.priced = { sell: write(this.sellPrice, quote.bid), buy: write(this.buyPrice, quote.ask) };
+    this.enable();
     const { bid, ask } = quote;
     const gap = bid !== null && ask !== null && Number.isFinite(bid) && Number.isFinite(ask) && ask > bid ? this.callbacks.formatPrice(ask - bid) : '';
     if (this.spread.textContent !== gap) this.spread.textContent = gap;
-    this.spread.hidden = gap === '';
+    this.gap = gap;
+    this.showSpread();
   }
 
   /**
