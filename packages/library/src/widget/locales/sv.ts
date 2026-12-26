@@ -1033,6 +1033,8 @@ export const SV_MESSAGES: WidgetMessages = {
   'order.sellLimit': 'Säljlimit @ {price}',
   'order.buyStop': 'Köpstopp @ {price}',
   'order.sellStop': 'Säljstopp @ {price}',
+  'order.buyMarket': 'Köp till marknadspris',
+  'order.sellMarket': 'Sälj till marknadspris',
   'order.refused': 'Mäklaren avvisade ordern: {reason}',
   'order.reopenTicket': 'Öppna ordern igen',
   'order.noLivePrice': 'Inget livepris: ordern skickades inte',
@@ -1042,6 +1044,9 @@ export const SV_MESSAGES: WidgetMessages = {
   'confirm.order': '{order}, antal {quantity}, {symbol}',
   'confirm.place': 'Lägg order',
   'order.partDropped': 'Utfört {filled} av {quantity}: resten annullerades',
+  'instant.menu': 'Direktorder',
+  'instant.on': 'Direktorder på: Sälj och Köp i diagrammet skickar till marknadspris',
+  'instant.off': 'Direktorder av: Sälj och Köp öppnar orderformuläret',
 
   'toast.pinned': 'Fäst bland favoriter',
   'toast.unpinned': 'Lossad',

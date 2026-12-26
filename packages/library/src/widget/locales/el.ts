@@ -1033,6 +1033,8 @@ export const EL_MESSAGES: WidgetMessages = {
   'order.sellLimit': 'Πώληση με όριο @ {price}',
   'order.buyStop': 'Αγορά stop @ {price}',
   'order.sellStop': 'Πώληση stop @ {price}',
+  'order.buyMarket': 'Αγορά στην τιμή αγοράς',
+  'order.sellMarket': 'Πώληση στην τιμή αγοράς',
   'order.refused': 'Ο broker απέρριψε την εντολή: {reason}',
   'order.reopenTicket': 'Επαναφορά εντολής',
   'order.noLivePrice': 'Χωρίς ζωντανή τιμή: η εντολή δεν στάλθηκε',
@@ -1042,6 +1044,9 @@ export const EL_MESSAGES: WidgetMessages = {
   'confirm.order': '{order}, ποσότητα {quantity}, {symbol}',
   'confirm.place': 'Υποβολή εντολής',
   'order.partDropped': 'Εκτελέστηκαν {filled} από {quantity}: το υπόλοιπο ακυρώθηκε',
+  'instant.menu': 'Άμεσες εντολές',
+  'instant.on': 'Άμεσες εντολές ενεργές: η Πώληση και η Αγορά στο γράφημα στέλνουν στην τιμή αγοράς',
+  'instant.off': 'Άμεσες εντολές ανενεργές: η Πώληση και η Αγορά ανοίγουν το δελτίο εντολής',
 
   'toast.pinned': 'Καρφιτσώθηκε στα αγαπημένα',
   'toast.unpinned': 'Ξεκαρφιτσώθηκε',

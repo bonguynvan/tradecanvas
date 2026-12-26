@@ -1045,6 +1045,8 @@ export const HE_MESSAGES: WidgetMessages = {
   'order.sellLimit': 'לימיט מכירה @ {price}',
   'order.buyStop': 'סטופ קנייה @ {price}',
   'order.sellStop': 'סטופ מכירה @ {price}',
+  'order.buyMarket': 'קנייה במחיר השוק',
+  'order.sellMarket': 'מכירה במחיר השוק',
   'order.refused': 'הברוקר דחה את הפקודה: {reason}',
   'order.reopenTicket': 'פתיחה מחדש של הפקודה',
   'order.noLivePrice': 'אין מחיר חי: ההוראה לא נשלחה',
@@ -1054,6 +1056,9 @@ export const HE_MESSAGES: WidgetMessages = {
   'confirm.order': '{order}, כמות {quantity}, {symbol}',
   'confirm.place': 'שליחת הוראה',
   'order.partDropped': 'בוצעו {filled} מתוך {quantity}: היתרה בוטלה',
+  'instant.menu': 'פקודות מיידיות',
+  'instant.on': 'פקודות מיידיות פועלות: מכירה וקנייה בגרף שולחות במחיר השוק',
+  'instant.off': 'פקודות מיידיות כבויות: מכירה וקנייה פותחות את טופס הפקודה',
 
   // Toasts
   'toast.pinned': 'הוצמד למועדפים',

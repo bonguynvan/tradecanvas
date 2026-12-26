@@ -1045,6 +1045,8 @@ export const NB_MESSAGES: WidgetMessages = {
   'order.sellLimit': 'Selg limit @ {price}',
   'order.buyStop': 'Kjøp stopp @ {price}',
   'order.sellStop': 'Selg stopp @ {price}',
+  'order.buyMarket': 'Kjøp til markedspris',
+  'order.sellMarket': 'Selg til markedspris',
   'order.refused': 'Megleren avviste ordren: {reason}',
   'order.reopenTicket': 'Åpne ordren igjen',
   'order.noLivePrice': 'Ingen sanntidspris: ordren ble ikke sendt',
@@ -1054,6 +1056,9 @@ export const NB_MESSAGES: WidgetMessages = {
   'confirm.order': '{order}, antall {quantity}, {symbol}',
   'confirm.place': 'Legg inn ordre',
   'order.partDropped': 'Utført {filled} av {quantity}: resten ble kansellert',
+  'instant.menu': 'Umiddelbare ordrer',
+  'instant.on': 'Umiddelbare ordrer på: Selg og Kjøp i diagrammet sender til markedspris',
+  'instant.off': 'Umiddelbare ordrer av: Selg og Kjøp åpner ordreseddelen',
 
   // Toasts
   'toast.pinned': 'Festet til favoritter',

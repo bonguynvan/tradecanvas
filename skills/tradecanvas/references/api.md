@@ -467,6 +467,8 @@ The chart with its toolbar, panels and dialogs: `new ChartWidget(host, options)`
 | `getSlot(name)` | A place for anything of yours: beside the toolbar's chart controls (`'toolbar.left'`) or its panel buttons (`'toolbar.right'`), under the drawing sidebar's switches, on the status bar's left or right, or over the chart (`'chart'`, a layer the pointer passes through). |
 | `setOrderRules(rules)` | The broker's rules for orders in the symbol now: the kinds of order it takes, by the exchange's names, the times in force and the lot. |
 | `toggleAccountPanel(open?)` | Open or close the account panel (no argument: the other way from now). |
+| `setInstantOrders(on)` | Instant orders on or off: on, a press on Sell or Buy on the chart asks for an order at the market, for the quantity in the field between the two buttons; off, it opens the order ticket. |
+| `isInstantOrders()` | Whether instant orders are on (`instantOrders`, `setInstantOrders`, the Trade menu). |
 | `setData(data)` | Load the widget's base series. |
 | `exportState()` | Encode the current view (symbol, timeframe, chart type, scale, indicators, drawings, and the Chart Settings changed from the defaults but the viewer's time zone and number format; for the switches the host's features set, from where they set them). |
 | `importState(encoded)` | Restore a view from an `exportState()` string. |

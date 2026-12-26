@@ -1045,6 +1045,8 @@ export const VI_MESSAGES: WidgetMessages = {
   'order.sellLimit': 'Bán giới hạn @ {price}',
   'order.buyStop': 'Mua stop @ {price}',
   'order.sellStop': 'Bán stop @ {price}',
+  'order.buyMarket': 'Mua theo giá thị trường',
+  'order.sellMarket': 'Bán theo giá thị trường',
   'order.refused': 'Broker từ chối order: {reason}',
   'order.reopenTicket': 'Mở lại order ticket',
   'order.noLivePrice': 'Không có giá trực tiếp: lệnh chưa được gửi',
@@ -1054,6 +1056,9 @@ export const VI_MESSAGES: WidgetMessages = {
   'confirm.order': '{order}, khối lượng {quantity}, {symbol}',
   'confirm.place': 'Đặt lệnh',
   'order.partDropped': 'Đã khớp {filled} trên {quantity}: phần còn lại đã huỷ',
+  'instant.menu': 'Đặt order ngay',
+  'instant.on': 'Đặt order ngay đang bật: nút Bán và Mua trên chart gửi theo giá thị trường',
+  'instant.off': 'Đặt order ngay đang tắt: nút Bán và Mua mở order ticket',
 
   // Toasts
   'toast.pinned': 'Đã ghim vào yêu thích',

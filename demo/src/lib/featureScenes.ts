@@ -303,8 +303,9 @@ chart.placeOrderIntent({ side: 'buy', type: 'limit', price, quantity: 1,
   stopLoss, takeProfit, timeInForce: 'gtc' })
 chart.reversePositionIntent(position.id)     // or ⇅ on the line
 chart.on('executionFill', (e) => e.payload.pnl)
-widget.toggleAccountPanel(true)`,
-    options: () => ({ symbol: 'DEMO', symbols: ['DEMO', 'ALPHA'], timeframe: '15m', trading: true }),
+widget.toggleAccountPanel(true)
+widget.setInstantOrders(true)                // Sell and Buy on the chart send at the market`,
+    options: () => ({ symbol: 'DEMO', symbols: ['DEMO', 'ALPHA'], timeframe: '15m', trading: true, instantOrders: true }),
     data: (symbol) => generateBars(500, symbol, 15 * 60_000, 2500),
     setup: async (widget, chart, env) => {
       const data = chart.getData();
@@ -668,10 +669,10 @@ chart.getStyleValue('series.bar.upColor')     // '#26a69a'`,
   },
   drawingMenuItems: ({ id, type }) => [{ label: \`\${type} · \${id}\`, onSelect: copy }],
 })
-widget.setFeatures({ sidebar: false })     // while running: 140 switches
+widget.setFeatures({ sidebar: false })     // while running: 141 switches
 widget.addToolbarDropdown({ id: 'parts', label: 'Parts', items: () => [...] })
 widget.addSidebarButton({ id: 'focus', label: 'Focus', icon: 'eye', onClick })
-widget.addStatusBarItem({ id: 'on', text: '137/140', label: 'Switches on' })
+widget.addStatusBarItem({ id: 'on', text: '138/141', label: 'Switches on' })
 widget.addHotkey({ keys: 'Alt+X', label: 'Focus', onPress })   // in the shortcut sheet (?) too
 widget.getSlot('chart')                    // a layer of your own over the chart`,
     options: () => ({

@@ -1033,6 +1033,8 @@ export const HU_MESSAGES: WidgetMessages = {
   'order.sellLimit': 'Eladási limit @ {price}',
   'order.buyStop': 'Vételi stop @ {price}',
   'order.sellStop': 'Eladási stop @ {price}',
+  'order.buyMarket': 'Vétel piaci áron',
+  'order.sellMarket': 'Eladás piaci áron',
   'order.refused': 'A bróker elutasította a megbízást: {reason}',
   'order.reopenTicket': 'Megbízás újranyitása',
   'order.noLivePrice': 'Nincs élő ár: a megbízás nem lett elküldve',
@@ -1042,6 +1044,9 @@ export const HU_MESSAGES: WidgetMessages = {
   'confirm.order': '{order}, mennyiség {quantity}, {symbol}',
   'confirm.place': 'Megbízás leadása',
   'order.partDropped': 'Teljesült {filled} / {quantity}: a maradék visszavonva',
+  'instant.menu': 'Azonnali megbízások',
+  'instant.on': 'Azonnali megbízások bekapcsolva: a grafikon Eladás és Vétel gombja piaci áron küld',
+  'instant.off': 'Azonnali megbízások kikapcsolva: az Eladás és a Vétel a megbízási űrlapot nyitja meg',
 
   'toast.pinned': 'Rögzítve a kedvencekhez',
   'toast.unpinned': 'Rögzítés feloldva',

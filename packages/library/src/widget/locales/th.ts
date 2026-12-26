@@ -1033,6 +1033,8 @@ export const TH_MESSAGES: WidgetMessages = {
   'order.sellLimit': 'ขายแบบลิมิต @ {price}',
   'order.buyStop': 'ซื้อแบบสต็อป @ {price}',
   'order.sellStop': 'ขายแบบสต็อป @ {price}',
+  'order.buyMarket': 'ซื้อที่ราคาตลาด',
+  'order.sellMarket': 'ขายที่ราคาตลาด',
   'order.refused': 'โบรกเกอร์ปฏิเสธคำสั่ง: {reason}',
   'order.reopenTicket': 'เปิดคำสั่งอีกครั้ง',
   'order.noLivePrice': 'ไม่มีราคาสด: ยังไม่ได้ส่งคำสั่ง',
@@ -1042,6 +1044,9 @@ export const TH_MESSAGES: WidgetMessages = {
   'confirm.order': '{order} จำนวน {quantity} {symbol}',
   'confirm.place': 'ส่งคำสั่ง',
   'order.partDropped': 'จับคู่แล้ว {filled} จาก {quantity}: ส่วนที่เหลือถูกยกเลิก',
+  'instant.menu': 'คำสั่งทันที',
+  'instant.on': 'เปิดคำสั่งทันที: ปุ่มขายและซื้อบนกราฟส่งคำสั่งที่ราคาตลาด',
+  'instant.off': 'ปิดคำสั่งทันที: ปุ่มขายและซื้อเปิดแบบฟอร์มคำสั่ง',
 
   'toast.pinned': 'ปักหมุดในรายการโปรดแล้ว',
   'toast.unpinned': 'เลิกปักหมุดแล้ว',

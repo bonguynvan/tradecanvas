@@ -1033,6 +1033,8 @@ export const ES_MESSAGES: WidgetMessages = {
   'order.sellLimit': 'Venta límite @ {price}',
   'order.buyStop': 'Compra stop @ {price}',
   'order.sellStop': 'Venta stop @ {price}',
+  'order.buyMarket': 'Compra a mercado',
+  'order.sellMarket': 'Venta a mercado',
   'order.refused': 'El bróker rechazó la orden: {reason}',
   'order.reopenTicket': 'Reabrir el ticket',
   'order.noLivePrice': 'Sin precio en vivo: la orden no se envió',
@@ -1042,6 +1044,9 @@ export const ES_MESSAGES: WidgetMessages = {
   'confirm.order': '{order}, cantidad {quantity}, {symbol}',
   'confirm.place': 'Enviar orden',
   'order.partDropped': 'Ejecutado {filled} de {quantity}: el resto se canceló',
+  'instant.menu': 'Órdenes instantáneas',
+  'instant.on': 'Órdenes instantáneas activadas: Vender y Comprar en el gráfico envían a mercado',
+  'instant.off': 'Órdenes instantáneas desactivadas: Vender y Comprar abren la boleta de orden',
 
   'toast.pinned': 'Fijado en favoritos',
   'toast.unpinned': 'Desfijado',

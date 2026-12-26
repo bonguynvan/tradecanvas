@@ -731,6 +731,7 @@ export class ChartWidget {
         onLayouts: options.layouts !== false ? (anchor) => void this.layouts.layoutsUI?.openMenu(anchor) : undefined,
         onBracket: options.trading !== false ? (side) => this.trading.startBracket(side) : undefined,
         onToggleLadder: options.trading !== false && options.depthLadder ? () => this.trading.toggleLadder() : undefined,
+        onToggleInstant: options.trading !== false ? () => this.setInstantOrders(!this.isInstantOrders()) : undefined,
         onOrderTicket: options.trading !== false ? () => this.trading.openOrderTicket() : undefined,
         onCompare: options.adapter && features.compareSymbols !== false ? () => this.comparing.handleAddCompare() : undefined,
         onUndo: () => this.chart.undo(),
@@ -1505,15 +1506,22 @@ export class ChartWidget {
           this.trading.refreshAccount();
         },
       }, this.t));
-      // Sell and Buy under the legend, each with its price: a press opens the ticket on that side.
+      // Sell and Buy under the legend, each with its price: a press opens the ticket on that side,
+      // or with instant orders on, asks for the order itself.
       this.trading.quoteButtons = new WidgetQuoteButtons(this.chartContainer, {
-        onTrade: (side) => this.trading.openOrderTicket(undefined, { side }),
+        onTrade: (side) => this.trading.quoteTrade(side),
         formatPrice: (p) => this.formatAlertPrice(p),
         onResize: () => this.legend.scheduleLegend(true),
       }, this.t);
+      // As the app last left them: nothing is said, and the app is not told what it asked for.
+      if (options.instantOrders) this.applyInstantOrders(true, false);
       if (this.trading.refreshQuote()) this.legend.scheduleLegend();
+      // The quantity between the buttons starts over with the symbol, and with the market's lot.
+      for (const event of ['symbolChange', 'marketChange'] as const) this.chart.on(event, () => this.trading.refreshQuote());
       // A broker connected, or gone: the buttons come and go with it, and the indicators' rows move.
       this.chart.on('executionChange', () => {
+        // An order the old broker was asked for has no answer to come.
+        this.trading.dropInstantWait();
         this.trading.refreshQuote();
         this.legend.scheduleLegend(true);
       });
@@ -1568,14 +1576,20 @@ export class ChartWidget {
         if (id === undefined || asked?.id !== id) return;
         this.ticketOrder = null;
         this.trading.orderTicket?.accepted(id);
-        // A note that stays (an earlier order refused) is not of this order: it gives way.
-        if (this.shownToast === null || this.shownToast === asked.note || this.shownToast === this.heldToast) this.say(asked.text);
+        this.saySent(asked.text, asked.note);
+      });
+      // The same for an instant order from Sell or Buy on the chart: the buttons take a press again.
+      this.chart.on('orderPlaced', (e) => {
+        const sent = this.trading.instantAnswered(e.payload.intent.clientOrderId);
+        if (sent) this.saySent(sent.text, sent.note);
       });
       this.chart.on('executionError', (e) => {
         if (e.payload.command === 'orderPlace') {
           // Refused: in the ticket that asked for it, which stays with what was typed; a note for an order asked for elsewhere.
           const { clientOrderId: id } = e.payload;
           if (id !== undefined && this.ticketOrder?.id === id) this.ticketOrder = null;
+          // An instant order: the buttons take a press again, and it is said below as any order refused.
+          this.trading.instantAnswered(id);
           const reason = refusalReason(e.payload);
           const ticket = this.trading.orderTicket;
           const inTicket = id !== undefined && ticket?.refused(id, reason) === true;
@@ -2528,6 +2542,7 @@ export class ChartWidget {
     this.trading.ticketPart?.destroy();
     if (this.trading.accountFrame) cancelAnimationFrame(this.trading.accountFrame);
     this.trading.bracketBar?.destroy();
+    this.trading.endInstantOrders();
     this.trading.quoteButtons?.destroy();
     this.alerting.alertNotifier?.destroy();
     this.trading.ladderPart?.destroy();
@@ -2709,6 +2724,8 @@ export class ChartWidget {
       ['dataWindow', () => this.docking.dock?.closePage('dataWindow')],
       ['accountPanel', () => this.trading.toggleAccountPanel(false)],
       ['orderTicket', () => this.trading.orderTicket?.close()],
+      // Not said: the app that switched them off knows; it is told, for the choice it keeps.
+      ['instantOrders', () => this.applyInstantOrders(false, false)],
       ['depthLadder', () => this.docking.dock?.closePage('depthLadder')],
       ['tape', () => this.docking.dock?.closePage('tape')],
       ['goToDate', () => this.goToDate?.close()],
@@ -2963,6 +2980,36 @@ export class ChartWidget {
   /** Open or close the account panel (no argument: the other way from now). */
   toggleAccountPanel(open?: boolean): void {
     return this.trading.toggleAccountPanel(open);
+  }
+
+  /**
+   * Instant orders on or off: on, a press on Sell or Buy on the chart asks for an order at the
+   * market, for the quantity in the field between the two buttons; off, it opens the order
+   * ticket. The order is confirmed first unless `confirmOrders` is `false`, and held back as
+   * the ticket's own is: with no live price, in a halt, for a quantity the market does not
+   * take. They stay off under their switch (`features: { instantOrders: false }`).
+   * `onInstantOrdersChange` is told.
+   */
+  setInstantOrders(on: boolean): void {
+    this.applyInstantOrders(on, true);
+  }
+
+  /** Whether instant orders are on (`instantOrders`, `setInstantOrders`, the Trade menu). */
+  isInstantOrders(): boolean {
+    return this.trading.isInstant();
+  }
+
+  /** Turn instant orders on or off; `byHand` says so in a note and tells the app, as a change from the menu or from code does. */
+  private applyInstantOrders(on: boolean, byHand: boolean): void {
+    if (!this.trading.setInstantOrders(on)) return;
+    const now = this.trading.isInstant();
+    // An order being asked about was an instant one: off, there is no such order to confirm.
+    if (!now) this.dropConfirmation('order');
+    this.markOpen('instant', now);
+    // The buttons changed width, not height: nothing under them moves.
+    if (byHand) this.say(this.t(now ? 'instant.on' : 'instant.off'));
+    // Switched off under the app's own switch it is still told: the choice it keeps is no longer so.
+    if (byHand || !now) this.options.onInstantOrdersChange?.(now);
   }
 
   /** The time now in the display zone ("14:05:09") and the zone's offset ("UTC+7"), for the status bar's clock. */
@@ -3761,6 +3808,15 @@ export class ChartWidget {
   private ticketOrder: { id: string; text: string; note: HTMLElement | null } | null = null;
 
   /**
+   * Say that an order the broker took was sent, unless something was said of it since `note`
+   * showed (a fill, a part dropped), which says more. A note that stays (an earlier order
+   * refused) is not of this order: it gives way.
+   */
+  private saySent(text: string, note: HTMLElement | null): void {
+    if (this.shownToast === null || this.shownToast === note || this.shownToast === this.heldToast) this.say(text);
+  }
+
+  /**
    * Show a transient toast inside the widget. It goes by itself: after 3.5 s,
    * or 8 s for an error, which is there to be read (an order refused).
    * Used by the drag-drop importer for success / failure feedback, but
@@ -4324,7 +4380,7 @@ export class ChartWidget {
    * the broker gone, a replay begun, the positions changed under a close or a reverse). Asked
    * again, it says what is so now.
    */
-  private dropConfirmation(about?: 'position'): void {
+  private dropConfirmation(about?: 'position' | 'order'): void {
     if (about && this.confirmAbout !== about) return;
     this.confirmDialog?.close();
   }
@@ -4476,6 +4532,7 @@ export class ChartWidget {
       sayHeld: (...args) => w.sayHeld(...args),
       setHeldAction: (...args) => w.setHeldAction(...args),
       confirm: (...args) => w.confirmTrade(...args),
+      shownNote: () => w.shownToast,
       get priceLimitOrder() { return w.options.priceLimitOrder; },
       get ticketPlace() { return w.options.ticketPlace === 'dialog' ? 'dialog' as const : 'dock' as const; },
       dockShown: () => w.docking.railShown(),

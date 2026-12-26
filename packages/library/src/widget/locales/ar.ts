@@ -1045,6 +1045,8 @@ export const AR_MESSAGES: WidgetMessages = {
   'order.sellLimit': 'بيع محدد @ {price}',
   'order.buyStop': 'شراء وقف @ {price}',
   'order.sellStop': 'بيع وقف @ {price}',
+  'order.buyMarket': 'شراء بسعر السوق',
+  'order.sellMarket': 'بيع بسعر السوق',
   'order.refused': 'رفض الوسيط الأمر: {reason}',
   'order.reopenTicket': 'إعادة فتح الأمر',
   'order.noLivePrice': 'لا يوجد سعر مباشر: لم يُرسل الأمر',
@@ -1054,6 +1056,9 @@ export const AR_MESSAGES: WidgetMessages = {
   'confirm.order': '{order}، الكمية {quantity}، {symbol}',
   'confirm.place': 'إرسال الأمر',
   'order.partDropped': 'تم تنفيذ {filled} من {quantity}: أُلغي الباقي',
+  'instant.menu': 'أوامر فورية',
+  'instant.on': 'الأوامر الفورية مفعّلة: زرّا «بيع» و«شراء» على الرسم يرسلان بسعر السوق',
+  'instant.off': 'الأوامر الفورية متوقفة: زرّا «بيع» و«شراء» يفتحان نموذج الأمر',
 
   // Toasts
   'toast.pinned': 'تم التثبيت في المفضلة',

@@ -1045,6 +1045,8 @@ export const MS_MESSAGES: WidgetMessages = {
   'order.sellLimit': 'Jual limit @ {price}',
   'order.buyStop': 'Beli stop @ {price}',
   'order.sellStop': 'Jual stop @ {price}',
+  'order.buyMarket': 'Beli pada harga pasaran',
+  'order.sellMarket': 'Jual pada harga pasaran',
   'order.refused': 'Broker menolak pesanan: {reason}',
   'order.reopenTicket': 'Buka semula tiket pesanan',
   'order.noLivePrice': 'Tiada harga langsung: pesanan tidak dihantar',
@@ -1054,6 +1056,9 @@ export const MS_MESSAGES: WidgetMessages = {
   'confirm.order': '{order}, kuantiti {quantity}, {symbol}',
   'confirm.place': 'Buat pesanan',
   'order.partDropped': 'Dipenuhi {filled} daripada {quantity}: bakinya dibatalkan',
+  'instant.menu': 'Pesanan segera',
+  'instant.on': 'Pesanan segera dihidupkan: Jual dan Beli pada carta menghantar pada harga pasaran',
+  'instant.off': 'Pesanan segera dimatikan: Jual dan Beli membuka tiket pesanan',
 
   // Toasts
   'toast.pinned': 'Disemat ke kegemaran',

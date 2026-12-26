@@ -1033,6 +1033,8 @@ export const JA_MESSAGES: WidgetMessages = {
   'order.sellLimit': '指値売り @ {price}',
   'order.buyStop': '逆指値買い @ {price}',
   'order.sellStop': '逆指値売り @ {price}',
+  'order.buyMarket': '成行買い',
+  'order.sellMarket': '成行売り',
   'order.refused': 'ブローカーが注文を拒否しました: {reason}',
   'order.reopenTicket': '注文票を再度開く',
   'order.noLivePrice': 'リアルタイム価格がありません：注文は送信されませんでした',
@@ -1042,6 +1044,9 @@ export const JA_MESSAGES: WidgetMessages = {
   'confirm.order': '{order}、数量 {quantity}、{symbol}',
   'confirm.place': '発注する',
   'order.partDropped': '{quantity} のうち {filled} が約定：残りは取消されました',
+  'instant.menu': '即時注文',
+  'instant.on': '即時注文オン：チャートの売り・買いボタンは成行で発注します',
+  'instant.off': '即時注文オフ：売り・買いボタンは注文チケットを開きます',
 
   'toast.pinned': 'お気に入りに固定しました',
   'toast.unpinned': '固定を解除しました',

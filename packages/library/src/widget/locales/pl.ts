@@ -1033,6 +1033,8 @@ export const PL_MESSAGES: WidgetMessages = {
   'order.sellLimit': 'Sprzedaż z limitem @ {price}',
   'order.buyStop': 'Kupno stop @ {price}',
   'order.sellStop': 'Sprzedaż stop @ {price}',
+  'order.buyMarket': 'Kupno po cenie rynkowej',
+  'order.sellMarket': 'Sprzedaż po cenie rynkowej',
   'order.refused': 'Broker odrzucił zlecenie: {reason}',
   'order.reopenTicket': 'Otwórz ponownie zlecenie',
   'order.noLivePrice': 'Brak ceny na żywo: zlecenie nie zostało wysłane',
@@ -1042,6 +1044,9 @@ export const PL_MESSAGES: WidgetMessages = {
   'confirm.order': '{order}, ilość {quantity}, {symbol}',
   'confirm.place': 'Złóż zlecenie',
   'order.partDropped': 'Zrealizowano {filled} z {quantity}: reszta została anulowana',
+  'instant.menu': 'Zlecenia natychmiastowe',
+  'instant.on': 'Zlecenia natychmiastowe włączone: Sprzedaj i Kup na wykresie wysyłają po cenie rynkowej',
+  'instant.off': 'Zlecenia natychmiastowe wyłączone: Sprzedaj i Kup otwierają formularz zlecenia',
 
   'toast.pinned': 'Przypięto do ulubionych',
   'toast.unpinned': 'Odpięto',

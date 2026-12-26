@@ -2013,6 +2013,13 @@ img.tcw-ss-badge {
   background: var(--tcw-side-fill);
   color: var(--tcw-fill-ink);
 }
+/* Instant orders: a press sends, so the quotes are filled at rest as the ticket's Place is, and a step deeper under the pointer and pressed. */
+.tcw-root[data-tcw-ui='graphite'] .tcw-quote-buttons[data-instant] .tcw-quote-btn {
+  background: var(--tcw-side-fill);
+  color: var(--tcw-fill-ink);
+}
+.tcw-root[data-tcw-ui='graphite'] .tcw-quote-buttons[data-instant] .tcw-quote-btn:hover:not(:disabled) { background: var(--tcw-side-fill-hover); }
+.tcw-root[data-tcw-ui='graphite'] .tcw-quote-buttons[data-instant] .tcw-quote-btn:active:not(:disabled) { background: var(--tcw-side-fill-active); }
 /*
  * Each has a state under the pointer and one pressed: a fill goes a step deeper each time, a
  * neutral ground a step lighter.

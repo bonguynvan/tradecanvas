@@ -3708,6 +3708,20 @@
 .tcw-quote-spread[hidden] { display: none; }
 /* A narrow widget has room for the two prices, not for what is between them. */
 .tcw-root[data-tcw-narrow] .tcw-quote-spread { display: none; }
+/* Instant orders: a press sends, so the buttons are filled, and the quantity it sends is between them, as tall as they are. */
+.tcw-quote-buttons[data-instant] .tcw-quote-btn { background: var(--tcw-side); color: var(--tcw-bg); }
+.tcw-quote-buttons[data-instant] .tcw-quote-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--tcw-side) 84%, var(--tcw-text)); }
+.tcw-quote-buttons[aria-busy='true'] .tcw-quote-btn { cursor: progress; }
+.tcw-quote-quantity { pointer-events: auto; flex: none; display: flex; }
+.tcw-quote-quantity[hidden] { display: none; }
+.tcw-quote-quantity .tcw-stepper { height: auto; min-height: 24px; }
+.tcw-quote-quantity .tcw-stepper .tcw-indi-input { width: 56px; padding-inline: var(--tcw-space-2); font-size: inherit; }
+.tcw-quote-quantity .tcw-stepper-btn { width: 24px; }
+.tcw-quote-quantity[data-invalid] .tcw-stepper { border-color: var(--tcw-red); }
+/* Inside the field: the strip cuts what is drawn outside it. */
+.tcw-quote-quantity .tcw-stepper:focus-within { box-shadow: inset var(--tcw-ring); }
+/* A narrow widget has room for the quantity, typed, not for its − and +. */
+.tcw-root[data-tcw-narrow] .tcw-quote-quantity .tcw-stepper-btn { display: none; }
 @media (forced-colors: active) {
   .tcw-quote-btn { border-color: ButtonText; }
   .tcw-quote-btn:focus-visible { outline: 2px solid Highlight; }
@@ -6257,6 +6271,11 @@
   /* A stepper's buttons and its field are inside its border: a finger's height of them, not of it. */
   .tcw-stepper {
     min-height: calc(var(--tcw-hit-finger) + 2 * var(--tcw-border-w));
+  }
+
+  /* The − and + between Sell and Buy are drawn narrow for a pointer: a finger's width of them here. */
+  .tcw-quote-quantity .tcw-stepper-btn {
+    width: var(--tcw-hit-finger);
   }
 
   /* A switch keeps its drawing: a press takes a finger's height of it, above and below. */

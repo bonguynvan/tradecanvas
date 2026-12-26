@@ -13,7 +13,7 @@ Use `ChartWidget` (`@tradecanvas/chart/widget`) for a complete trading UI, or `C
 - [API reference](https://tradecanvas.dev/docs/api): Chart and ChartWidget methods, options and events
 - [Indicators](https://tradecanvas.dev/docs/indicators): every built-in indicator with its id, inputs and lines
 - [Styling](https://tradecanvas.dev/docs/styling): the widget's look as tokens: the Print (default, kept to the golden ratio), Studio, Terminal, Capsule and Desk presets, your own theme, CSS variables
-- [Customization](https://tradecanvas.dev/docs/customization): every way to customise: themes, looks, style overrides, the widget's 140 feature switches, your own toolbar, sidebar, status bar, menu entries and shortcuts, your own CSS
+- [Customization](https://tradecanvas.dev/docs/customization): every way to customise: themes, looks, style overrides, the widget's 141 feature switches, your own toolbar, sidebar, status bar, menu entries and shortcuts, your own CSS
 - [Chart types](https://tradecanvas.dev/docs/chart-types): candlestick, Heikin-Ashi, Renko, Kagi, point & figure and more
 - [Drawing tools](https://tradecanvas.dev/docs/drawing-tools): trend lines, Fibonacci, Gann, patterns, text
 - [Realtime and replay](https://tradecanvas.dev/docs/realtime): data adapters (Binance, Coinbase, Bybit, Kraken, WebSocket, polling) and replay
@@ -934,6 +934,12 @@ then keeps orders safe with these options:
 - `confirmOrders` (on unless `false`): a trade made in one press (a position closed or
   reversed, an order from the right-click menu or the depth ladder) asks first, saying side,
   quantity, price and symbol. The ticket's Place is its own confirmation.
+- `instantOrders` (off unless `true`; `widget.setInstantOrders(on)`, or the trader in the
+  toolbar's Trade menu): Sell and Buy on the chart send an order at the market for the
+  quantity typed between them, where they otherwise open the ticket. It is confirmed first
+  unless `confirmOrders` is `false`, and held back with no live price, in a halt, or off the
+  market's lot. The widget does not keep the choice: `onInstantOrdersChange` tells the app.
+  `features: { instantOrders: false }` never offers it.
 - `feedQuietAfter` (seconds, 60 unless set): a connected feed that tells nothing for that long
   no longer counts as live; the status bar says so and the ticket sends no market order. A
   feed that is not connected also holds back one-press orders and a confirmed bracket or draft.
@@ -953,6 +959,8 @@ const widget = new ChartWidget(document.getElementById('chart')!, {
   timeframe: '1m',
   adapter: new BinanceAdapter(),
   confirmOrders: true,
+  instantOrders: localStorage.getItem('instant') === '1',
+  onInstantOrdersChange: (on) => localStorage.setItem('instant', on ? '1' : '0'),
   feedQuietAfter: 30,
   ticketPlace: 'dock',
   orderRules: { orderKinds: [{ code: 'LO', label: 'Limit', type: 'limit' }, { code: 'MTL', type: 'market' }], timesInForce: ['day'], lot: 100 },
@@ -3222,7 +3230,7 @@ Coming from TradingView's charting library or Lightweight Charts? Keep your data
 | **Workspace** | Grids of up to six linked charts, watchlists, compared symbols, saved layouts, bar replay and backtests. |
 | **Beyond the price chart** | Twenty-two more charts for the pages around it: depth, equity curve, waterfall, heatmap and sector map, donut, calendar, correlation matrix, gauge, options payoff, volatility smile, a 3D surface you turn by dragging, a backtest dashboard and more. |
 | **Anywhere** | Any chart as a sharp picture or a PDF. The price chart drawn in Node or a worker, with no page. Fingers on phones, and inside a WebView, React Native, Capacitor or Tauri. |
-| **Your look** | Seven looks, light or dark, 128 style keys and 140 feature switches. Plugins. 30 languages. |
+| **Your look** | Seven looks, light or dark, 128 style keys and 141 feature switches. Plugins. 30 languages. |
 
 <table>
   <tr>

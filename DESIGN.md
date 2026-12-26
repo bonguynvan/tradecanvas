@@ -205,7 +205,8 @@ none of these, it is taken out.
   "saved", "error" has its own red only because an error is a loss of the action).
 - **Buy and sell fills** (`buy-fill`, `sell-fill`) are deeper than up and down so white type
   reads on them at 4.5:1. They are only on what is pressed to trade. Over the pointer they go
-  deeper, never lighter.
+  deeper, never lighter. Sell and Buy on the chart are a tint of their side while a press opens
+  the ticket, and take the fill at rest only while a press sends the order (instant orders).
 - **The accent** is the brand's amber. In Graphite it marks what is the user's own on the chart
   (a selected drawing, an alert, the crosshair's tag) and a link. It does not mark "picked" in
   the chrome: a picked interval, tab or tool is the `picked` ground with `text` on it. It fills no

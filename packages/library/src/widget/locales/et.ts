@@ -1045,6 +1045,8 @@ export const ET_MESSAGES: WidgetMessages = {
   'order.sellLimit': 'Müügilimiit @ {price}',
   'order.buyStop': 'Ostustopp @ {price}',
   'order.sellStop': 'Müügistopp @ {price}',
+  'order.buyMarket': 'Ost turuhinnaga',
+  'order.sellMarket': 'Müük turuhinnaga',
   'order.refused': 'Maakler lükkas orderi tagasi: {reason}',
   'order.reopenTicket': 'Ava korraldus uuesti',
   'order.noLivePrice': 'Reaalajas hinda pole: orderit ei saadetud',
@@ -1054,6 +1056,9 @@ export const ET_MESSAGES: WidgetMessages = {
   'confirm.order': '{order}, kogus {quantity}, {symbol}',
   'confirm.place': 'Esita order',
   'order.partDropped': 'Täidetud {filled} / {quantity}: ülejäänu tühistati',
+  'instant.menu': 'Kiirorderid',
+  'instant.on': 'Kiirorderid sees: graafiku Müü ja Osta saadavad turuhinnaga',
+  'instant.off': 'Kiirorderid väljas: Müü ja Osta avavad orderivormi',
 
   // Toasts
   'toast.pinned': 'Lisatud lemmikutesse',

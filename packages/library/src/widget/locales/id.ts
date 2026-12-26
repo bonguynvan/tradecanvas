@@ -1033,6 +1033,8 @@ export const ID_MESSAGES: WidgetMessages = {
   'order.sellLimit': 'Jual limit @ {price}',
   'order.buyStop': 'Beli stop @ {price}',
   'order.sellStop': 'Jual stop @ {price}',
+  'order.buyMarket': 'Beli pada harga pasar',
+  'order.sellMarket': 'Jual pada harga pasar',
   'order.refused': 'Broker menolak order: {reason}',
   'order.reopenTicket': 'Buka lagi tiket order',
   'order.noLivePrice': 'Tidak ada harga langsung: order tidak dikirim',
@@ -1042,6 +1044,9 @@ export const ID_MESSAGES: WidgetMessages = {
   'confirm.order': '{order}, jumlah {quantity}, {symbol}',
   'confirm.place': 'Pasang order',
   'order.partDropped': 'Terisi {filled} dari {quantity}: sisanya dibatalkan',
+  'instant.menu': 'Order instan',
+  'instant.on': 'Order instan aktif: Jual dan Beli di grafik mengirim pada harga pasar',
+  'instant.off': 'Order instan nonaktif: Jual dan Beli membuka tiket order',
 
   'toast.pinned': 'Disematkan ke favorit',
   'toast.unpinned': 'Sematan dilepas',
