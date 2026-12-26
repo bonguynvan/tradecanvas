@@ -702,10 +702,6 @@
   width: 110px;
   height: auto;
   padding-inline: var(--tcw-space-3);
-  border: none;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
   font-family: var(--tcw-font-mono);
   font-variant-numeric: tabular-nums;
   text-align: end;
@@ -714,7 +710,17 @@
 }
 .tcw-stepper .tcw-indi-input::-webkit-inner-spin-button,
 .tcw-stepper .tcw-indi-input::-webkit-outer-spin-button { margin: 0; -webkit-appearance: none; }
-.tcw-stepper .tcw-indi-input:focus { outline: none; box-shadow: none; }
+/*
+ * One edge, one corner and one ring to a field: the stepper's, not its input's inside it, which
+ * keeps the fields' ground under its figure. As heavy as the fields' own rule (whose list holds a
+ * `:not`) and after it: two classes lost to it, and every look but Graphite drew a box in a box.
+ */
+.tcw-root .tcw-stepper input.tcw-indi-input {
+  border: none;
+  border-radius: 0;
+  outline: none;
+  box-shadow: none;
+}
 .tcw-stepper-btn {
   display: inline-flex;
   flex: none;
