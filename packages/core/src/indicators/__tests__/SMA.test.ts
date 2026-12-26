@@ -33,4 +33,16 @@ describe('SMAIndicator', () => {
     const nullCount = series!.filter((v) => v === null).length;
     expect(nullCount).toBe(9);
   });
+
+  it.each([1, 3])('stays at the price of a flat series in every window of period %i', (period) => {
+    const price = 101.37;
+    const data = bars(new Array(10).fill(price));
+    const { series } = sma.calculate(data, indicatorConfig('sma', { period }));
+
+    expect(series).toHaveLength(data.length);
+    expect(series!.slice(0, period - 1)).toEqual(new Array(period - 1).fill(null));
+    for (const point of series!.slice(period - 1)) {
+      expect(point?.value).toBeCloseTo(price, 10);
+    }
+  });
 });
