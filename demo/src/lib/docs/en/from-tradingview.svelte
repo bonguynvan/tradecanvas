@@ -120,7 +120,7 @@ new ChartWidget(el, { feed, symbol: 'AAPL', timeframe: '1d' })`}</code></pre>
   </tbody>
 </table>
 
-<h2 id="not-carried">What does not carry over</h2>
+<h3 id="numeric-times">Numeric times: seconds in, milliseconds here</h3> <p>   TradingView and Lightweight Charts numeric bar times are seconds since the epoch. A   TradeCanvas <code>bar.time</code> is milliseconds since the epoch, so multiply a numeric   time from either of those APIs by 1000 when you build a bar yourself. For example,   <code>1_700_000_000</code> seconds becomes <code>1_700_000_000_000</code> milliseconds.   Divide by 1000 to go back the other way. </p> <pre><code>{`const bar = { time: seconds * 1000, open, high, low, close, volume }`}</code></pre> <p>   Values that are already in milliseconds need no conversion. <code>Date.parse(...)</code>   and <code>Date.now()</code> already return milliseconds, so pass their results through   unchanged, and drawing anchors take milliseconds too. The one exception to keep in mind   is the datafeed boundary: the <code>from</code> and <code>to</code> values the bridge   passes to <code>getBars</code> are still in seconds, as TradingView expects. </p>  <h2 id="not-carried">What does not carry over</h2>
 <ul>
   <li>
     <strong>Saved charts.</strong> Layouts, drawings and studies saved in TradingView's format do not load: users
