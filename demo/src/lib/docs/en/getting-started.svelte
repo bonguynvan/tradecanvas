@@ -72,6 +72,40 @@ const chart = new Chart(host, {
 chart.setData(bars)
 chart.addIndicator('sma', { period: 20 })`}</code></pre>
 
+<h3 id="empty-chart">Troubleshooting an empty chart</h3>
+<p>
+  A <code>Chart</code> fills its host element and leaves its size to CSS. A host
+  with no height of its own — a bare, empty <code>&lt;div&gt;</code> is 0 px tall —
+  gives an empty 0 px canvas. Give the host a height before creating the chart,
+  for example <code>&lt;div id="chart" style="height: 420px"&gt;&lt;/div&gt;</code>;
+  the chart follows the host's size by itself, including a height added later.
+</p>
+<p>
+  If the host has a height and the chart is still empty, check the bars.
+  <code>setData(bars)</code> keeps only valid bars: each needs a finite numeric
+  <code>time</code>, <code>open</code>, <code>high</code>, <code>low</code> and
+  <code>close</code>, with non-negative prices and <code>high</code> not below
+  <code>low</code>; <code>volume</code> is optional, defaults to <code>0</code>,
+  and when given must be finite and not negative. Use one time unit per series
+  (<code>time</code> in milliseconds or in seconds, not both). Empty input, missing
+  or non-numeric fields, or <code>NaN</code> prices are dropped, so a series with no
+  valid bar draws nothing.
+</p>
+<pre><code>{`const chart = new Chart(host, { chartType: 'candlestick', theme: 'dark' })
+chart.setData([
+  { time: 1700000000000, open: 100, high: 102, low: 99, close: 101, volume: 12 },
+])`}</code></pre>
+<p>
+  To tell the two apart in the browser, inspect the host element in the elements
+  panel: a zero-height host and its canvas are 0 px tall, so set a height on the
+  host first. If the canvas fills the host but no bars appear, open the console
+  and check <code>chart.getData().length</code> (or log the payload of
+  <code>chart.on('dataUpdate', (event) =&gt; console.log(event.payload))</code>
+  after <code>setData(bars)</code>): a length of <code>0</code> means no valid bar
+  reached the chart — check that <code>bars</code> is non-empty and that each bar
+  has the fields above.
+</p>
+
 <h2>Framework wrappers</h2>
 <p>
   React, Vue, and Svelte wrappers are available in the
