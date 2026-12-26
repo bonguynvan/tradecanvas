@@ -1464,9 +1464,17 @@ export class Chart {
 
   // --- Data ---
 
-  /** Show these bars, oldest first (put in time order when they are not; the last given for a time is kept). */
+  /**
+   * Show these bars, oldest first (put in time order when they are not; the last given for a time is kept).
+   * A bar the chart cannot take is left out, and the console told how many were: one whose time
+   * or prices are not numbers (a price as text is not read as a number), with a price below zero
+   * or a high under its low.
+   */
   setData(data: DataSeries): void {
     this.loadSeries(data, false);
+    const leftOut = this.series.leftOut();
+    // An empty chart with no word of why is the hardest to work out: say it once per load.
+    if (leftOut > 0) console.warn(`setData left out ${leftOut} of ${data.length} bars: a bar needs numbers for time, open, high, low and close (a price as text, "101.5", is not read as a number), no price below zero and a high not under its low.`);
   }
 
   /**

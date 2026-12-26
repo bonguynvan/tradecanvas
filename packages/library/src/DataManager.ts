@@ -2,11 +2,18 @@ import type { OHLCBar, DataSeries } from '@tradecanvas/commons';
 import { barTimeUnit, buyVolumeOf, mergeBar, normalizeBarTime } from '@tradecanvas/commons';
 
 /** Whether a bar is one the chart takes: its time and prices numbers, none below zero, its high not under its low, its volume (if any) not below zero. */
+/**
+ * A number, and a finite one. A price as text ("101.5", as a feed's JSON often gives it) or as
+ * null is not one: `isFinite` alone reads both as numbers, and a series of such bars loaded and
+ * drew no bar and no price axis in any chart type.
+ */
+const isNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
+
 export function isValidBar(bar: OHLCBar): boolean {
-  if (!bar || typeof bar.time !== 'number' || !Number.isFinite(bar.time)) return false;
+  if (!bar || !isNumber(bar.time)) return false;
   const { open, high, low, close } = bar;
-  // Reject NaN / Infinity
-  if (!isFinite(open) || !isFinite(high) || !isFinite(low) || !isFinite(close)) return false;
+  // Reject what is not a number, NaN and Infinity
+  if (!isNumber(open) || !isNumber(high) || !isNumber(low) || !isNumber(close)) return false;
   // Reject negative prices
   if (open < 0 || high < 0 || low < 0 || close < 0) return false;
   // High must be >= low
@@ -91,6 +98,8 @@ export class DataManager {
   private data: DataSeries = [];
   /** Moves on every write to the bars, in place or not. */
   private changes = 0;
+  /** How many bars the last `setData` could not take. */
+  private invalid = 0;
 
   private withSeriesTime<T extends { time: number }>(item: T): T {
     return withTimeOf(this.data, item);
@@ -108,6 +117,11 @@ export class DataManager {
     return this.changes;
   }
 
+  /** How many bars the last `setData` left out as no bar (see `isValidBar`): none of those it left out as a second bar of a time. */
+  leftOut(): number {
+    return this.invalid;
+  }
+
   setData(data: DataSeries): void {
     // Drop invalid bars and sanitize the rest in one pass. Bars that are
     // already well-formed (the norm for exchange data) are kept as-is rather
@@ -122,6 +136,7 @@ export class DataManager {
       if (ordered && out.length > 0 && bar.time <= out[out.length - 1].time) ordered = false;
       out.push(isSanitized(bar) ? bar : sanitizeBar(bar));
     }
+    this.invalid = data.length - out.length;
     // Everything after reads the bars in time order, one per time (a search by time, the axis, the indicators).
     this.data = ordered ? out : inTimeOrder(out);
     this.changes++;

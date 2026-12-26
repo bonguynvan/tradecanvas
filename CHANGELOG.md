@@ -12,6 +12,8 @@
 
 ### Fixed
 
+- **A bar whose prices are not numbers is no bar, and `setData` says what it left out** (`@tradecanvas/chart`): prices given as text (`"101.5"`, as a feed's JSON often has them) or as `null` passed for prices. The bars loaded (`getData()` gave them back, the legend showed their values) and no chart type drew them: a plot with no bars and no price axis. They are left out now, by `setData`, `appendBar`, `updateBar` and every other write, like a bar with a price that is `NaN`, so `chart.getData().length` tells what the chart has. And an empty chart no longer says nothing: when `setData` leaves bars out it writes one line to the console with how many of how many, and what a bar needs. Convert a feed's text to numbers (`Number(text)`) before the bars are given.
+
 - **A number between a − and a + is one field in every look** (`@tradecanvas/chart`): in Modern, Print, Studio, Terminal, Capsule and Desk the figure of a stepper (the order ticket's quantity and prices, the bracket bar's quantity, the quantity between Sell and Buy) kept an edge, a corner and a focus line of its own inside the stepper's: a box in a box, and two lines round it in focus. It has the stepper's alone now, as in Graphite, where its ground no longer has corners of its own either.
 
 - **The intervals in one track take a finger's press on a tablet** (`@tradecanvas/chart`): with `ui.intervals: 'segmented'` (Studio, Capsule) the interval buttons are drawn 26 px high inside their track, and that was all a finger had of them on a tablet. A press takes 32 px of each now, into the track's own padding; their drawing is the same.

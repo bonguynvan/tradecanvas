@@ -37,6 +37,10 @@ also works on a widget.
    `time` may be milliseconds or seconds: the unit is decided once per series
    from its newest bar (from 1e11 up it is milliseconds, below it seconds), so
    keep one unit per series.
+   The time and the prices are numbers: a bar with a price as text (`"101.5"`,
+   as an exchange's JSON gives it) is left out, so convert first (`Number(text)`).
+   `setData` says in the console how many bars it left out; `chart.getData().length`
+   is what it kept.
 5. **Indicator ids are short** — `'rsi'`, `'bb'`, `'psar'`, `'stochastic'` — see
    [references/indicators.md](references/indicators.md). The types know them
    too: `BuiltInIndicators` (from `@tradecanvas/chart`) has each one's inputs
