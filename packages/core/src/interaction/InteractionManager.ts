@@ -13,6 +13,8 @@ import { TapTracker } from './TapTracker.js';
 
 /** Every attached chart, and the one pressed last: drawing shortcuts go to one chart. */
 const attachedCharts = new Set<HTMLElement>();
+/** Their managers: asked, on Enter, which of them has something to confirm. */
+const attachedManagers = new Set<InteractionManager>();
 let lastPressedChart: HTMLElement | null = null;
 
 /** Where the axis strips are around the plot. */
@@ -63,6 +65,12 @@ function focusInOverlay(): boolean {
   return active instanceof Element && active.closest('[aria-modal="true"], [role="dialog"], [role="menu"]') !== null;
 }
 
+/** Whether focus is in a text field: keys there are typing. */
+function typingInField(): boolean {
+  const active = typeof document !== 'undefined' ? (document.activeElement as HTMLElement | null) : null;
+  return !!active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.tagName === 'SELECT' || active.isContentEditable);
+}
+
 export class InteractionManager {
   private panHandler: PanHandler | null = null;
   private zoomHandler: ZoomHandler | null = null;
@@ -102,6 +110,7 @@ export class InteractionManager {
   private onAltClick: ((pos: Point) => void) | null = null;
   private onEscape: (() => void) | null = null;
   private onConfirm: (() => boolean) | null = null;
+  private confirmPending: (() => boolean) | null = null;
   private onClick: ((pos: Point) => void) | null = null;
   /** Signal markers: the one under a point, and who hears when the hovered one changes. */
   private markerAt: ((pos: Point) => unknown | null) | null = null;
@@ -206,9 +215,22 @@ export class InteractionManager {
     this.onEscape = handler;
   }
 
-  /** Wire an `Enter` keydown — used to confirm bracket placement. Return true if handled. */
-  setConfirmHandler(handler: () => boolean): void {
+  /**
+   * Wire an `Enter` keydown — used to confirm bracket placement. Return true if handled. `pending`
+   * says whether there is something to confirm, without confirming it: with several charts on a
+   * page, Enter then goes to the one of them placing, and of several placing to the one in use.
+   */
+  setConfirmHandler(handler: () => boolean, pending?: () => boolean): void {
     this.onConfirm = handler;
+    this.confirmPending = pending ?? null;
+  }
+
+  /**
+   * This chart is the one in use, as after a press on it: what its own keys go to among several
+   * charts. For what starts on it from outside its surface (a bracket from a toolbar).
+   */
+  claimKeys(): void {
+    lastPressedChart = this.element;
   }
 
   /**
@@ -367,6 +389,7 @@ export class InteractionManager {
   attach(): void {
     const getVP = () => this.viewportGetter?.() ?? null;
     attachedCharts.add(this.element);
+    attachedManagers.add(this);
     // The chart handles its own touch gestures: no page pinch-zoom or
     // scrolling starts on it, save those it leaves to the page.
     this.savedTouchAction = this.element.style.getPropertyValue('touch-action');
@@ -892,7 +915,7 @@ export class InteractionManager {
       if (e.key === 'Escape' && this.onEscape) {
         this.onEscape();
       }
-      if (e.key === 'Enter' && this.onConfirm && this.onConfirm()) {
+      if (e.key === 'Enter' && this.onConfirm && this.confirmsHere() && this.onConfirm()) {
         e.preventDefault();
         return;
       }
@@ -1219,6 +1242,7 @@ export class InteractionManager {
 
   detach(): void {
     attachedCharts.delete(this.element);
+    attachedManagers.delete(this);
     if (this.savedTouchAction) this.element.style.setProperty('touch-action', this.savedTouchAction);
     else this.element.style.removeProperty('touch-action');
     if (lastPressedChart === this.element) lastPressedChart = null;
@@ -1254,14 +1278,34 @@ export class InteractionManager {
    * (so clicking a toolbar button beside it keeps them working); else any.
    */
   private ownsShortcuts(): boolean {
+    if (typingInField()) return false;
     const active = document.activeElement as HTMLElement | null;
-    if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.tagName === 'SELECT' || active.isContentEditable)) {
-      return false;
-    }
     for (const chart of attachedCharts) {
       if (active && chart.contains(active)) return chart === this.element;
     }
     return lastPressedChart === null || lastPressedChart === this.element;
+  }
+
+  /**
+   * Whether Enter confirms on this chart. Never from a text field, where Enter is typing: an order
+   * is not sent by a search box. Of several charts with something to confirm, only the one in use
+   * (holding focus, else pressed last); with none of them in use, none: an order is not sent on a
+   * guess. A handler that does not say what is pending is asked as before.
+   */
+  private confirmsHere(): boolean {
+    if (typingInField()) return false;
+    if (!this.confirmPending) return true;
+    if (!this.confirmPending()) return false;
+    let others = false;
+    for (const manager of attachedManagers) {
+      if (manager !== this && manager.confirmPending?.()) others = true;
+    }
+    if (!others) return true;
+    const active = document.activeElement;
+    for (const chart of attachedCharts) {
+      if (active && chart.contains(active)) return chart === this.element;
+    }
+    return lastPressedChart === this.element;
   }
 
   private getMousePos(e: MouseEvent): Point {

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import type { ChartOptions } from '@tradecanvas/commons';
+import { DARK_THEME, type ChartOptions } from '@tradecanvas/commons';
 import { memoryLayouts, type LayoutStorage } from '../../state/layoutStorage.js';
 
 /** Stand-in for the canvas-backed Chart: records what the grid asks of it. */
@@ -33,6 +33,8 @@ class FakeChart {
   saveState(): string { return JSON.stringify({ version: 2, chartType: 'candlestick', drawings: this.drawings }); }
   loadState(json: string): void { this.drawings = (JSON.parse(json) as { drawings: unknown[] }).drawings; }
   getData(): { time: number }[] { return this.data; }
+  /** The times on screen: every bar's, unless a test says otherwise. */
+  getVisibleTimeRange(): { from: number; to: number } | null { return { from: this.data[0].time, to: this.data[this.data.length - 1].time }; }
   getFeatures(): { screenshot: boolean } { return { screenshot: true }; }
   getActiveIndicators(): unknown[] { return []; }
   getIndicatorPanes(): unknown[] { return []; }
@@ -46,6 +48,14 @@ class FakeChart {
   getIndicatorOutput(): null { return null; }
   overrides: unknown[] = [];
   applyOverrides(patch: unknown): void { this.overrides.push(patch); }
+  loads: string[] = [];
+  loadStateFromStorage(key: string): boolean { this.loads.push(key); return false; }
+  autoSave: string[] = [];
+  setAutoSave(key: string): void { this.autoSave.push(key); }
+  claims = 0;
+  claimKeys(): void { this.claims++; }
+  themes: { background: string }[] = [];
+  setTheme(theme: { background: string }): void { this.themes.push(theme); }
   formatPrice(v: number): string { return v.toFixed(2); }
   replay: (string | number)[] = [];
   replaying = false;
@@ -358,6 +368,256 @@ describe('ChartWidgetGrid', () => {
     document.dispatchEvent(event);
     expect(event.defaultPrevented).toBe(true);
     expect(host.querySelector('.tcw-name-prompt')!.closest('.tcw-modal-backdrop')!.hasAttribute('hidden')).toBe(false);
+  });
+});
+
+describe('ChartWidgetGrid, what a review turned up', () => {
+  const roots = () => [...host.querySelectorAll<HTMLElement>('.tcw-grid-cell .tcw-root')];
+
+  it('gives the charts it adds later the theme the others were switched to', () => {
+    make({ layout: '1x2' });
+    grid.setTheme('light');
+    expect(roots().map((r) => r.dataset.tcwTheme)).toEqual(['light', 'light']);
+    grid.setLayout('2x2');
+    expect(roots().map((r) => r.dataset.tcwTheme)).toEqual(['light', 'light', 'light', 'light']);
+  });
+
+  it('gives them the theme a chart’s own switch put on the others, too', () => {
+    make({ layout: '1x2' });
+    grid.getWidget(1)!.setTheme('light');
+    charts()[1].emit('themeChange');
+    expect(roots().map((r) => r.dataset.tcwTheme)).toEqual(['light', 'light']);
+    grid.setLayout('1x3');
+    expect(roots().map((r) => r.dataset.tcwTheme)).toEqual(['light', 'light', 'light']);
+  });
+
+  it('a chart’s own switch moves the others to dark or light, each keeping the theme its host gave it', () => {
+    const brand = { ...DARK_THEME, background: '#010203' };
+    make({ layout: '1x2', widget: { watchlist: false, theme: brand } });
+    const [a, b] = charts();
+    // The first chart's own switch, to light and back.
+    grid.getWidget(0)!.setThemeMode(false);
+    a.emit('themeChange');
+    expect(roots().map((r) => r.dataset.tcwTheme)).toEqual(['light', 'light']);
+    grid.getWidget(0)!.setThemeMode(true);
+    a.emit('themeChange');
+    expect(roots().map((r) => r.dataset.tcwTheme)).toEqual(['dark', 'dark']);
+    expect(b.themes.at(-1)!.background).toBe('#010203');
+  });
+
+  it('with drawings in sync, a chart the grid adds on a symbol already shown takes that symbol’s drawings, and its own edit loses none', async () => {
+    make({ layout: '1x1', cells: [{ symbol: 'AAA' }], sync: { symbol: true, drawings: true } });
+    charts()[0].drawings = [{ id: 'd1' }];
+    grid.setLayout('1x2');
+    await nextFrame();
+    const [a, b] = charts();
+    expect(symbols()).toEqual(['AAA', 'AAA']);
+    expect(b.drawings).toEqual([{ id: 'd1' }]);
+    b.drawings = [...b.drawings, { id: 'd2' }];
+    b.emit('drawingCreate');
+    await nextFrame();
+    expect(a.drawings).toEqual([{ id: 'd1' }, { id: 'd2' }]);
+  });
+
+  it('with drawings in sync, a chart switched to a symbol another shows joins its drawings to theirs', async () => {
+    make({ sync: { drawings: true } });
+    const [a, b] = charts();
+    a.drawings = [{ id: 'd1' }];
+    b.drawings = [{ id: 'd2' }];
+    await grid.getWidget(1)!.setSymbol('AAA');
+    await nextFrame();
+    expect(a.drawings).toEqual([{ id: 'd1' }, { id: 'd2' }]);
+    expect(b.drawings).toEqual([{ id: 'd1' }, { id: 'd2' }]);
+  });
+
+  it('an edit on one chart leaves the other the drawings it came to hold on its own, and gives them to the first', async () => {
+    make({ sync: { drawings: true }, cells: [{ symbol: 'AAA' }, { symbol: 'AAA' }] });
+    const [a, b] = charts();
+    a.drawings = [{ id: 'd1' }];
+    a.emit('drawingCreate');
+    await nextFrame();
+    expect(b.drawings).toEqual([{ id: 'd1' }]);
+    // As a layout kept for the symbol, read once its bars are in, long after the chart joined: no edit, no event.
+    b.drawings = [{ id: 'd1' }, { id: 'kept' }];
+    a.drawings = [{ id: 'd1' }, { id: 'd3' }];
+    a.emit('drawingCreate');
+    await nextFrame();
+    expect(b.drawings).toEqual([{ id: 'd1' }, { id: 'd3' }, { id: 'kept' }]);
+    expect(a.drawings).toEqual([{ id: 'd1' }, { id: 'd3' }, { id: 'kept' }]);
+  });
+
+  it('a drawing removed on one chart goes from the others that had it from the sync', async () => {
+    make({ sync: { drawings: true }, cells: [{ symbol: 'AAA' }, { symbol: 'AAA' }] });
+    const [a, b] = charts();
+    a.drawings = [{ id: 'd1' }, { id: 'd2' }];
+    a.emit('drawingCreate');
+    await nextFrame();
+    expect(b.drawings).toEqual([{ id: 'd1' }, { id: 'd2' }]);
+    b.drawings = [{ id: 'd2' }];
+    b.emit('drawingRemove', { id: 'd1' });
+    await nextFrame();
+    expect(a.drawings).toEqual([{ id: 'd2' }]);
+    expect(b.drawings).toEqual([{ id: 'd2' }]);
+  });
+
+  it('a drawing removed on one chart goes from another that read it from a layout of its own, too', async () => {
+    make({ sync: { drawings: true }, cells: [{ symbol: 'AAA' }, { symbol: 'AAA' }] });
+    const [a, b] = charts();
+    // Both read the same kept drawings, each from its own layout: the sync gave neither of them.
+    a.drawings = [{ id: 'k1' }, { id: 'k2' }];
+    b.drawings = [{ id: 'k1' }, { id: 'k2' }];
+    a.drawings = [{ id: 'k2' }];
+    a.emit('drawingRemove', { id: 'k1' });
+    await nextFrame();
+    expect(a.drawings).toEqual([{ id: 'k2' }]);
+    expect(b.drawings).toEqual([{ id: 'k2' }]);
+  });
+
+  it('gives the drawing keys to the chart made active, and to the first when the active one is shrunk away', () => {
+    make({ layout: '1x3', cells: [{ symbol: 'AAA' }, { symbol: 'BBB' }, { symbol: 'CCC' }] });
+    grid.setActive(2);
+    expect(charts().map((c) => c.claims)).toEqual([0, 0, 1]);
+    grid.setLayout('1x2');
+    expect(charts().map((c) => c.claims)).toEqual([1, 0]);
+    // A press in a chart, on its toolbar as on its plot, is its widget's own claim.
+    host.querySelectorAll('.tcw-grid-cell .tcw-toolbar')[1].dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    expect(charts().map((c) => c.claims)).toEqual([1, 2]);
+  });
+
+  it('keeps what each chart holds of a symbol under a prefix of its own, reading the shared one until it has', () => {
+    make({ widget: { watchlist: false, persistLayouts: true }, cells: [{ symbol: 'AAA' }, { symbol: 'AAA' }] });
+    // As each widget does once its symbol's bars are in.
+    for (const widget of grid.getWidgets()) (widget as unknown as { layouts: { applySymbolLayout(symbol: string): void } }).layouts.applySymbolLayout('AAA');
+    const [a, b] = charts();
+    // Two charts on one symbol no longer write over each other.
+    expect(a.autoSave.at(-1)).toBe('tcw:layout:AAA');
+    expect(b.autoSave.at(-1)).toBe('tcw:layout:1:AAA');
+    // What was kept before the charts had prefixes of their own is still found.
+    expect(b.loads.slice(-2)).toEqual(['tcw:layout:1:AAA', 'tcw:layout:AAA']);
+  });
+
+  it('a layout cleared on a chart that reads the shared prefix stays cleared', () => {
+    make({ widget: { watchlist: false, persistLayouts: true }, cells: [{ symbol: 'AAA' }, { symbol: 'AAA' }] });
+    const second = grid.getWidgets()[1];
+    second.clearSavedLayout('AAA');
+    (second as unknown as { layouts: { applySymbolLayout(symbol: string): void } }).layouts.applySymbolLayout('AAA');
+    // Its own key is asked; the first chart's layout under the shared prefix is not brought back.
+    expect(charts()[1].loads).toEqual(['tcw:layout:1:AAA']);
+    localStorage.removeItem('tcw:layout:1:AAA');
+  });
+
+  it('an edit in the frame a chart joins a symbol takes nothing from the chart that was alone on it', async () => {
+    make({ sync: { drawings: true } });
+    const [a, b] = charts();
+    a.drawings = [{ id: 'd1' }];
+    a.emit('drawingCreate');
+    await nextFrame();
+    await grid.getWidget(1)!.setSymbol('AAA');
+    b.drawings = [{ id: 'd2' }];
+    b.emit('drawingCreate');
+    await nextFrame();
+    await nextFrame();
+    expect(a.drawings.map((d) => d.id).sort()).toEqual(['d1', 'd2']);
+    expect(b.drawings.map((d) => d.id).sort()).toEqual(['d1', 'd2']);
+  });
+
+  it('a drawing removed on one chart in the frame another is edited in stays removed', async () => {
+    make({ sync: { drawings: true }, cells: [{ symbol: 'AAA' }, { symbol: 'AAA' }] });
+    const [a, b] = charts();
+    a.drawings = [{ id: 'd1' }, { id: 'd2' }];
+    a.emit('drawingCreate');
+    await nextFrame();
+    a.drawings = [{ id: 'd2' }];
+    a.emit('drawingRemove', { id: 'd1' });
+    b.emit('drawingUpdate');
+    await nextFrame();
+    expect(a.drawings).toEqual([{ id: 'd2' }]);
+    expect(b.drawings).toEqual([{ id: 'd2' }]);
+  });
+
+  it('leaves a chart’s fullscreen before asking for the layout’s name, which it asked behind the chart', async () => {
+    make();
+    host.querySelector<HTMLElement>('.tcw-grid-cell')!.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+    const cellRoot = host.querySelector<HTMLElement>('.tcw-grid-cell .tcw-root')!;
+    let full: Element | null = cellRoot;
+    Object.defineProperty(document, 'fullscreenElement', { get: () => full, configurable: true });
+    const exit = vi.fn(() => { full = null; return Promise.resolve(); });
+    (document as unknown as { exitFullscreen: () => Promise<void> }).exitFullscreen = exit;
+    try {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 's', ctrlKey: true, cancelable: true }));
+      expect(exit).toHaveBeenCalledTimes(1);
+      const asking = () => host.querySelector('.tcw-name-prompt')!.closest('.tcw-modal-backdrop')!.hasAttribute('hidden') === false;
+      expect(asking()).toBe(false);
+      await new Promise((r) => setTimeout(r, 0));
+      expect(asking()).toBe(true);
+    } finally {
+      delete (document as { fullscreenElement?: Element | null }).fullscreenElement;
+      delete (document as { exitFullscreen?: unknown }).exitFullscreen;
+    }
+  });
+
+  it('a symbol changed while a layout opens reaches the other charts once it has opened', async () => {
+    make({ sync: { symbol: true }, cells: [{ symbol: 'AAA' }, { symbol: 'AAA' }] });
+    const content = grid.captureLayout();
+    const opening = grid.restoreLayout(content);
+    // While it opens the grid passes nothing on: each chart is taking its own part of the layout.
+    await grid.getWidget(0)!.setSymbol('ZZZ');
+    await opening;
+    expect(grid.getWidgets().map((w) => w.getSymbol())).toEqual(['ZZZ', 'ZZZ']);
+  });
+
+  it('an interval changed while a layout opens reaches the other charts once it has opened', async () => {
+    make({ sync: { interval: true }, cells: [{ symbol: 'AAA' }, { symbol: 'BBB' }] });
+    const opening = grid.restoreLayout(grid.captureLayout());
+    await grid.getWidget(1)!.setTimeframe('4h');
+    await opening;
+    expect(grid.getWidgets().map((w) => w.getTimeframe())).toEqual(['4h', '4h']);
+  });
+
+  it('a layout opened with nothing changed meanwhile is shown as it was kept', async () => {
+    make({ sync: { interval: true }, cells: [{ symbol: 'AAA' }, { symbol: 'BBB' }] });
+    const content = grid.captureLayout();
+    await grid.restoreLayout(content);
+    expect(grid.captureLayout().cells.map((c) => [c.symbol, c.timeframe])).toEqual(content.cells.map((c) => [c.symbol, c.timeframe]));
+  });
+
+  it('gives no picture once taken off the page, where it threw', async () => {
+    make({ layout: '1x2' });
+    grid.destroy();
+    expect(grid.toCanvas()).toBeNull();
+    expect(grid.screenshotDataURL()).toBeNull();
+    expect(grid.print()).toBe(false);
+    expect(await grid.toPdf()).toBeNull();
+  });
+
+  it('opens a saved layout of fewer charts without keeping the charts it had beyond them', async () => {
+    make({ layout: '1x2' });
+    const pair = await grid.getLayoutSession()!.saveAs('Pair');
+    grid.setLayout('2x2');
+    expect(await grid.getLayoutSession()!.open(pair.id)).toBe(true);
+    expect(grid.getLayout()).toBe('1x2');
+    // The two charts of the layout, and none of the four it was opened over.
+    expect(grid.captureLayout().cells.map((c) => c.symbol)).toEqual(['AAA', 'BBB']);
+    grid.setLayout('2x2');
+    await nextFrame();
+    expect(grid.captureLayout().cells).toHaveLength(4);
+  });
+
+  it('moves the others to the times on screen, read from the series drawn (bricks, not the bars under them)', () => {
+    make({ sync: { time: true } });
+    const [a, b] = charts();
+    // A Renko chart: its viewport counts bricks, and its bars are another series.
+    (a as unknown as { getVisibleTimeRange: () => { from: number; to: number } }).getVisibleTimeRange = () => ({ from: 150, to: 250 });
+    a.emit('visibleRangeChange', { from: 0, to: 2 });
+    expect(b.ranges).toEqual([[150, 250]]);
+  });
+
+  it('sends the keys to its active chart after a press on its own bar', async () => {
+    const { isKeyTarget } = await import('../keyTarget.js');
+    make({ layout: '1x2' });
+    grid.setActive(1);
+    host.querySelector('.tcw-grid-bar')!.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    expect(roots().map((r) => isKeyTarget(r))).toEqual([false, true]);
   });
 });
 

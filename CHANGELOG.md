@@ -2,9 +2,49 @@
 
 ## Unreleased
 
+### Changed
+
+- **Less work as the crosshair is followed** (`@tradecanvas/chart`): with a broker connected, the Sell and Buy buttons on the chart were measured from the page each time the legend was drawn, which laid the page out again in the middle of every frame; their height is kept, and followed when it changes. The Data Window keeps its rows and writes the figures that changed, where it built every row again at each move. The screen's pointer is asked for once, and a stream's tick reads nothing back from the page for the chart's spoken summary. On a 1600×900 widget with eight indicators and the Data Window open, the pointer moved for six seconds kept the page busy 1.7 to 1.9 s where it was 2.2 s (Chrome, a desktop; `benchmarks/2026-12-26.md`).
+
 ### Fixed
 
 - **A grid's active chart is ringed on all four sides** (`@tradecanvas/chart`): in a `ChartWidgetGrid` of several charts, the ring round the one in use was drawn under that chart's own toolbar, whose ground hid its top side and the start of the two beside it, so only the bottom and most of the sides showed. It is drawn over the chart's bars now, and under what opens over them (a menu, a dialog), in every look and both themes.
+
+- **Enter places a bracket only on the chart in use** (`@tradecanvas/chart`, `@tradecanvas/core`): Enter typed in a text field elsewhere on the page placed the bracket being drawn, one Enter placed the brackets of every chart drawing one, and Enter on the bracket bar's Cancel, or on its − and + buttons, placed the order too. Now a text field keeps its Enter, of several charts placing a bracket only the one in use takes it (the one holding focus, else pressed last, else the one whose bracket was started last; none when none of them is), and Enter on one of the bar's buttons presses that button.
+
+- **Synced drawings are not lost when a chart joins a symbol** (`@tradecanvas/chart`): in a `ChartWidgetGrid` with Drawings synced, a chart that came to show a symbol another chart already showed (added by a larger layout, changed to that symbol, or brought back) took part with its own drawings, and the first drawing made on either wiped the other's. The charts of a symbol now put their drawings together when one joins, as they did only when the sync was switched on, and an edit on one leaves the others the drawings the sync never gave them (read from a layout kept for the symbol): only what was removed on it is removed from them.
+
+- **A grid's shortcuts go to its active chart** (`@tradecanvas/chart`, `@tradecanvas/core`): after a press on the grid's own bar no chart took the widget's shortcuts; before any chart was pressed they went to the first chart, not the active one; and a chart added by a larger layout never took them by focus. The drawing shortcuts (undo, redo, delete, copy, paste) followed the plot pressed last, so a press on another chart's toolbar left them on the first: they now follow the chart whose widget was pressed, and the chart a grid makes active.
+
+- **Charts a grid adds later open in its theme** (`@tradecanvas/chart`): after `grid.setTheme()`, or a switch between dark and light on one chart, a chart added by a larger layout opened in the theme the grid was created with. And that switch gave the other charts the built-in dark or light theme in place of the host's own `Theme`: each now keeps its own.
+
+- **A saved layout of fewer charts opens alone** (`@tradecanvas/chart`): a grid that opened a layout of two charts over one of four kept the other two put away, and a later larger layout brought them back in place of new charts.
+
+- **Time sync from a chart that draws bars of its own** (`@tradecanvas/chart`): a grid's Time sync led by a Renko, Kagi, Point & Figure or Range chart sent the others the times of its source bars at the drawn bars' places, far from what was on screen. It sends the times on screen.
+
+- **A grid's charts keep a symbol's layout each** (`@tradecanvas/chart`): with `persistLayouts` in a grid's `widget` options every chart wrote a symbol's indicators and drawings under one key, so two charts on a symbol wrote over each other's. Each chart after the first keeps them under a prefix of its own (`tcw:layout:1:`…) and reads the shared one until it has kept something, so nothing kept before is lost. New `persistLayouts.readFrom` names a prefix to read from the same way for a widget moved to another `keyPrefix`.
+
+- **A grid taken off the page gives no picture** (`@tradecanvas/chart`): `toCanvas`, `screenshotDataURL`, `screenshotBlob`, `print` and `toPdf` of a destroyed `ChartWidgetGrid` return null (false for `print`) where they threw.
+
+- **A tall menu stays inside the window** (`@tradecanvas/chart`): a menu as tall as the room beside its button (the interval list, the chart types in a short window) passed the window's edge by its own padding and border, cutting its first line.
+
+- **The drawing toolbar's choices open inside the chart** (`@tradecanvas/chart`): the colours, widths and line styles of a selected drawing's toolbar always opened under the toolbar from their button, and were cut at the bottom or the right of a narrow chart or a grid's cell. They open above the toolbar when there is no room under it, and are moved in from the edge.
+
+- **A toast shows over the bar of a bracket being placed** (`@tradecanvas/chart`): the two stood in one place with the bar on top, so what the widget said while a bracket was in hand (an order refused, the day's limits) was behind it. The toast stands above the bar.
+
+- **The docked watchlist's column names stay in sight** (`@tradecanvas/chart`): in the dock, the names held at the top as the rows scroll went behind the page's header once the list was scrolled. They stay under it.
+
+- **Dialogs and menus show when a part of the page round the widget is fullscreen** (`@tradecanvas/chart`): with the host's own panel, or a grid of charts, put in fullscreen, the widget's settings, symbol search, menus and every other dialog opened on the page's body, outside what was shown, unseen. They open inside the element that fills the screen, as they did only when that element was the widget itself. And a grid asked to save (Ctrl+S) an unnamed layout while one of its charts is fullscreen leaves the fullscreen first: the name was asked behind the chart.
+
+- **A symbol or an interval picked while a grid opens a layout reaches its linked charts** (`@tradecanvas/chart`): a grid passes nothing on while each chart takes its part of a layout, so a symbol or an interval changed on one chart in that time stayed on that chart, and charts linked by symbol or interval showed different ones. Once the layout has opened, the others follow the chart that was changed.
+
+- **An interval being typed shows over the dock's sheet** (`@tradecanvas/chart`): in a narrow widget, where the dock's pages open as a sheet over the chart, the box an interval is typed in opened under the sheet, cut off or unseen while it still took the keys.
+
+- **A tool group's list opens over the drawing style panel** (`@tradecanvas/chart`): with the style panel open beside the tools, the last rows of a tool group's list were under it.
+
+- **Tooltips show over dialogs and menus** (`@tradecanvas/chart`): the tooltip of a control in the layouts dialog, the order ticket or a menu was drawn under them.
+
+- **Whole focus rings** (`@tradecanvas/chart`): the keyboard's focus ring was cut on the account panel's tabs, the watchlist's sort buttons, the Buy and Sell quote buttons, the symbol search's kind tabs on a phone, and the first indicator under a heading of the indicators dialog; there the row gone to with the arrow keys could also stop under the heading.
 
 ## 3.17.1 (2026-12-21)
 

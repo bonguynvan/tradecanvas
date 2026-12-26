@@ -44,6 +44,10 @@ export class WidgetDataWindow {
   private bodyEl: HTMLDivElement;
   private callbacks: DataWindowCallbacks;
   private open = false;
+  /** What the rows shown list (their labels, in order); null before the first. */
+  private shape: string | null = null;
+  /** The figures shown, in the rows' order: each one's element and what was written in it. */
+  private values: { el: HTMLSpanElement; value: string; tone: string }[] = [];
 
   constructor(host: HTMLElement, callbacks: DataWindowCallbacks, private readonly t: Translator = EN_TRANSLATOR) {
     this.callbacks = callbacks;
@@ -103,54 +107,84 @@ export class WidgetDataWindow {
 
   render(model: DataWindowModel): void {
     if (!this.open) return;
-    this.bodyEl.replaceChildren();
-
-    if (!model.ohlc) {
-      const empty = document.createElement('div');
-      empty.className = 'tcw-datawin-empty';
-      // A finger has no hover: it touches the chart to put the crosshair on a bar.
-      empty.textContent = this.t(coarsePointer() ? 'dataWindow.touch' : 'dataWindow.hover');
-      this.bodyEl.appendChild(empty);
+    const lines = this.lines(model);
+    // The pointer went to another bar: the same rows, other figures. Building every row again at
+    // each move was most of what the panel cost while the crosshair is followed.
+    const shape = lines.map((l) => ('value' in l ? `v:${l.label}` : `${l.kind}:${l.text}`)).join('\n');
+    if (shape !== this.shape) {
+      this.shape = shape;
+      this.build(lines);
       return;
     }
+    let at = 0;
+    for (const line of lines) {
+      if (!('value' in line)) continue;
+      const shown = this.values[at++];
+      // Against what was written, not what the page holds: nothing is read back from it.
+      if (shown.value !== line.value) shown.el.textContent = shown.value = line.value;
+      if (shown.tone !== line.tone) shown.el.className = valueClass((shown.tone = line.tone));
+    }
+  }
 
+  /** What the panel lists for `model`, top to bottom. */
+  private lines(model: DataWindowModel): DataWindowLine[] {
+    // A finger has no hover: it touches the chart to put the crosshair on a bar.
+    if (!model.ohlc) return [{ kind: 'empty', text: this.t(coarsePointer() ? 'dataWindow.touch' : 'dataWindow.hover') }];
     const fp = this.callbacks.formatPrice;
     const o = model.ohlc;
-    this.bodyEl.appendChild(this.row(this.t('dataWindow.open'), fp(o.open)));
-    this.bodyEl.appendChild(this.row(this.t('dataWindow.high'), fp(o.high)));
-    this.bodyEl.appendChild(this.row(this.t('dataWindow.low'), fp(o.low)));
-    this.bodyEl.appendChild(this.row(this.t('dataWindow.close'), fp(o.close)));
     const tone = model.change > 0 ? 'up' : model.change < 0 ? 'down' : '';
     const sign = model.change > 0 ? '+' : '';
     const pct = this.callbacks.formatPercent?.(model.changePct) ?? model.changePct.toFixed(PERCENT_DECIMALS);
     const changeText = model.changeText ?? fp(model.change);
-    this.bodyEl.appendChild(this.row(this.t('dataWindow.change'), `${sign}${changeText} (${sign}${pct}%)`, tone));
-    this.bodyEl.appendChild(this.row(this.t('dataWindow.volume'), (this.callbacks.formatVolume ?? shortVolume)(o.volume)));
-
+    const lines: DataWindowLine[] = [
+      { label: this.t('dataWindow.open'), value: fp(o.open), tone: '' },
+      { label: this.t('dataWindow.high'), value: fp(o.high), tone: '' },
+      { label: this.t('dataWindow.low'), value: fp(o.low), tone: '' },
+      { label: this.t('dataWindow.close'), value: fp(o.close), tone: '' },
+      { label: this.t('dataWindow.change'), value: `${sign}${changeText} (${sign}${pct}%)`, tone },
+      { label: this.t('dataWindow.volume'), value: (this.callbacks.formatVolume ?? shortVolume)(o.volume), tone: '' },
+    ];
     for (const ind of model.indicators) {
-      const head = document.createElement('div');
-      head.className = 'tcw-datawin-sub';
-      head.textContent = ind.name;
-      this.bodyEl.appendChild(head);
-      for (const v of ind.values) {
-        this.bodyEl.appendChild(this.row(v.key, v.text ?? formatNumber(v.value)));
-      }
+      lines.push({ kind: 'head', text: ind.name });
+      for (const v of ind.values) lines.push({ label: v.key, value: v.text ?? formatNumber(v.value), tone: '' });
     }
+    return lines;
   }
 
-  private row(label: string, value: string, tone = ''): HTMLDivElement {
+  /** The rows built anew: what the panel lists changed. */
+  private build(lines: readonly DataWindowLine[]): void {
+    this.values = [];
+    this.bodyEl.replaceChildren(...lines.map((line) => {
+      if ('value' in line) return this.row(line.label, line.value, line.tone);
+      const el = document.createElement('div');
+      el.className = line.kind === 'empty' ? 'tcw-datawin-empty' : 'tcw-datawin-sub';
+      el.textContent = line.text;
+      return el;
+    }));
+  }
+
+  private row(label: string, value: string, tone: string): HTMLDivElement {
     const row = document.createElement('div');
     row.className = 'tcw-datawin-row';
     const l = document.createElement('span');
     l.className = 'tcw-datawin-label';
     l.textContent = label;
     const v = document.createElement('span');
-    v.className = `tcw-datawin-value${tone ? ` tcw-${tone}` : ''}`;
+    v.className = valueClass(tone);
     v.textContent = value;
+    this.values.push({ el: v, value, tone });
     row.appendChild(l);
     row.appendChild(v);
     return row;
   }
+}
+
+/** A line of the panel: a figure with its label, an indicator's name over its figures, or the hint with no bar. */
+type DataWindowLine = { label: string; value: string; tone: string } | { kind: 'head' | 'empty'; text: string };
+
+/** A figure's class, with its tone (`up`, `down`) when it has one. */
+function valueClass(tone: string): string {
+  return `tcw-datawin-value${tone ? ` tcw-${tone}` : ''}`;
 }
 
 function formatNumber(v: number): string {

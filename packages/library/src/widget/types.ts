@@ -415,6 +415,12 @@ export interface ChartWidgetOptions {
   persistLayouts?: boolean | {
     /** localStorage key prefix. The active symbol is appended. Default `tcw:layout:`. */
     keyPrefix?: string;
+    /**
+     * A prefix to read a symbol's layout from while there is none under `keyPrefix` yet; nothing is
+     * written there. For moving to another prefix without losing what was kept. A grid uses it: each of
+     * its charts keeps its layouts under a prefix of its own, and reads the shared one until it has.
+     */
+    readFrom?: string;
     /** Debounce window before flushing to storage. Default 1500 ms. */
     debounceMs?: number;
   };

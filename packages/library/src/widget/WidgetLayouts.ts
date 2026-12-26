@@ -20,6 +20,11 @@ import type { ChartWidget } from './ChartWidget.js';
 const FEATURE_SET_SETTINGS: readonly (keyof ChartSettingsState)[] = ['legendVisible', 'volumeVisible', 'barCountdown', 'indicatorValueLabels', 'alignAxisLabels'];
 
 /** What the layouts read of the widget around them, and ask of it. */
+/** The prefix of the keys `persistLayouts` keeps a symbol's layout under, unless told another. */
+export const DEFAULT_LAYOUT_KEY_PREFIX = 'tcw:layout:';
+/** What is kept for a symbol whose layout was cleared while another prefix is read from: no layout, and not none yet. */
+const CLEARED_LAYOUT = '';
+
 export interface LayoutsHost {
   allowedSettings: ChartWidget['chartSettings']['allowedSettings'];
   applyChartType: ChartWidget['applyChartType'];
@@ -60,6 +65,8 @@ export class WidgetLayouts {
   layoutsUI: WidgetLayoutsUI | null = null;
 
   layoutKeyPrefix: string | null = null;
+  /** A prefix a symbol's layout is read from while there is none under the widget's own (`persistLayouts.readFrom`). */
+  layoutReadPrefix: string | null = null;
 
   layoutDebounceMs = 1500;
 
@@ -248,7 +255,10 @@ export class WidgetLayouts {
     if (!this.layoutKeyPrefix) return;
     const target = symbol ?? this.host.state.symbol;
     try {
-      localStorage.removeItem(this.layoutKeyPrefix + target);
+      // Read from another prefix while it has nothing of its own, a key taken away would bring that
+      // prefix's layout back: an empty one is kept in its place, which says "nothing", not "not yet".
+      if (this.layoutReadPrefix !== null) localStorage.setItem(this.layoutKeyPrefix + target, CLEARED_LAYOUT);
+      else localStorage.removeItem(this.layoutKeyPrefix + target);
     } catch { /* localStorage may be unavailable (private mode, SSR, etc.) */ }
   }
 
@@ -261,7 +271,9 @@ export class WidgetLayouts {
       // Best-effort load. If parsing or any restore step throws, we silently
       // fall back to a fresh layout — a corrupted layout shouldn't break the
       // chart.
-      const ok = this.host.chart.loadStateFromStorage(key);
+      // Nothing kept under its own prefix yet: what was kept under the one it moved from, read and left there.
+      const ok = this.host.chart.loadStateFromStorage(key)
+        || (this.layoutReadPrefix !== null && localStorage.getItem(key) === null && this.host.chart.loadStateFromStorage(this.layoutReadPrefix + symbol));
       if (ok) this.host.syncIndicatorsFromChart();
     } catch { /* swallow — layout will be rebuilt from user actions */ }
 

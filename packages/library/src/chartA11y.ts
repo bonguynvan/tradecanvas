@@ -49,6 +49,8 @@ export class ChartA11y {
   /** The container's own attributes before, put back on destroy. */
   private readonly before = new Map<string, string | null>();
   private summaryAt = 0;
+  /** The summary the container carries: kept, so a stream's tick reads nothing back from the page. */
+  private told = '';
   private summaryTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly onBlur = () => {
     this.cursor = null;
@@ -86,11 +88,12 @@ export class ChartA11y {
   refresh(force = false): void {
     const wait = SUMMARY_MS - (Date.now() - this.summaryAt);
     // The first bars are told at once; a stream's ticks at most once a second.
-    if (force || wait <= 0 || this.container.getAttribute('aria-label') === this.labels.empty) {
+    if (force || wait <= 0 || this.told === this.labels.empty) {
       if (this.summaryTimer) clearTimeout(this.summaryTimer);
       this.summaryTimer = null;
       this.summaryAt = Date.now();
-      this.container.setAttribute('aria-label', this.summary());
+      this.told = this.summary();
+      this.container.setAttribute('aria-label', this.told);
       return;
     }
     this.summaryTimer ??= setTimeout(() => {

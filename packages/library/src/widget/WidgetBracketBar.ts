@@ -90,6 +90,11 @@ export class WidgetBracketBar {
 
     this.el.appendChild(cancel);
     this.el.appendChild(confirm);
+    // Enter on one of the bar's buttons presses that button. The chart, which reads Enter anywhere
+    // on the page as "place", is not told: on Cancel, or on − and +, it sent the order.
+    this.el.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && e.target instanceof HTMLButtonElement) e.stopPropagation();
+    });
     host.appendChild(this.el);
   }
 

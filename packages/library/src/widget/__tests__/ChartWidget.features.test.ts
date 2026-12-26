@@ -433,6 +433,31 @@ describe('ChartWidget scale and screen', () => {
 });
 
 describe('ChartWidget overlays and shortcuts', () => {
+  it('opens its dialogs inside a part of the page round it that fills the screen, where they were unseen', () => {
+    make();
+    host.querySelector<HTMLButtonElement>('.tcw-btn-icon[title="Chart Settings"]')!.click();
+    const portal = document.querySelector('.tcw-portal')!;
+    expect(portal.parentElement).toBe(document.body);
+    let full: Element | null = host;
+    Object.defineProperty(document, 'fullscreenElement', { get: () => full, configurable: true });
+    try {
+      document.dispatchEvent(new Event('fullscreenchange'));
+      expect(portal.parentElement).toBe(host);
+      // Another part of the page fills the screen: the widget is not in it, and its layer stays on the page.
+      const other = document.createElement('div');
+      document.body.appendChild(other);
+      full = other;
+      document.dispatchEvent(new Event('fullscreenchange'));
+      expect(portal.parentElement).toBe(document.body);
+      other.remove();
+      full = null;
+      document.dispatchEvent(new Event('fullscreenchange'));
+      expect(portal.parentElement).toBe(document.body);
+    } finally {
+      delete (document as { fullscreenElement?: Element | null }).fullscreenElement;
+    }
+  });
+
   it('opens settings in a themed portal, inside the widget while it is fullscreen', () => {
     make({ theme: 'light' });
     const root = host.querySelector('.tcw-root')!;

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { installFormControls } from '../formControls.js';
+import { coarsePointer, installFormControls } from '../formControls.js';
 import { monthGrid, weekStart } from '../calendarPopup.js';
 
 const labels = { prevMonth: 'Previous month', nextMonth: 'Next month', today: 'Today' };
@@ -376,5 +376,31 @@ describe('monthGrid / weekStart', () => {
     expect(weekStart('en-GB')).toBe(1);
     expect(weekStart('vi')).toBe(1);
     expect(monthGrid(2026, 1, 0)[0]).toEqual({ year: 2026, month: 1, day: 1 });
+  });
+});
+
+describe('coarsePointer', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('asks the page once and follows its answer, where it asked again at every frame of the legend', () => {
+    const list = { matches: false };
+    const ask = vi.fn(() => list);
+    vi.stubGlobal('matchMedia', ask);
+    expect([coarsePointer(), coarsePointer(), coarsePointer()]).toEqual([false, false, false]);
+    expect(ask).toHaveBeenCalledTimes(1);
+    expect(ask).toHaveBeenCalledWith('(pointer: coarse)');
+    // A tablet's keyboard taken off: the screen's pointer is a finger now.
+    list.matches = true;
+    expect(coarsePointer()).toBe(true);
+    expect(ask).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks a page’s matchMedia put in its place, and is a mouse where there is none', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    expect(coarsePointer()).toBe(true);
+    vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    expect(coarsePointer()).toBe(false);
+    vi.stubGlobal('matchMedia', undefined);
+    expect(coarsePointer()).toBe(false);
   });
 });

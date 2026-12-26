@@ -1382,7 +1382,7 @@ export class Chart {
         return true;
       }
       return false;
-    });
+    }, () => this.features.trading && this.tradingManager.isBracketActive());
 
     // Shift-drag measure tool — transient overlay. Coords resolved via
     // viewport + displayData so the ruler sticks to the data during zoom.
@@ -3740,6 +3740,8 @@ export class Chart {
     const multiplier = this.marketConfig?.contractMultiplier;
     const sized = size && size.risk !== undefined && size.multiplier === undefined && multiplier !== undefined ? { ...size, multiplier } : size;
     this.tradingManager.startBracket(side, price, sized);
+    // Started from a toolbar or by the host, not by a press on the chart: of several charts placing, Enter is this one's.
+    this.interactionManager.claimKeys();
     return true;
   }
 
@@ -3751,6 +3753,16 @@ export class Chart {
   /** The bracket being placed: its side, its three prices and the quantity its size gives it now. Null with none. */
   getBracket(): BracketDraft | null {
     return this.features.trading ? this.tradingManager.getBracket() : null;
+  }
+
+  /**
+   * Among several charts on a page, this one is the one in use, as after a press on its surface: the
+   * drawing shortcuts (undo, delete, copy and paste) and Enter go to it. Its widget says so on a press
+   * anywhere in it, and a grid for its active chart.
+   * @internal
+   */
+  claimKeys(): void {
+    this.interactionManager.claimKeys();
   }
 
   /** Drop the bracket being placed. */

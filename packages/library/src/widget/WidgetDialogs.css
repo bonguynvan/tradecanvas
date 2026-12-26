@@ -163,6 +163,8 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 0 var(--tcw-space-4) var(--tcw-space-5);
+  /* A row the keyboard goes to stops under the kind's name held at the top, not behind it. */
+  scroll-padding-top: calc(var(--tcw-space-5) + var(--tcw-space-2) + 1lh);
 }
 
 /* Each kind's name stays at the top while its indicators scroll under it. */
@@ -220,6 +222,8 @@
   outline: none;
   box-shadow: var(--tcw-ring);
 }
+/* Inside the row: the kind's name held above the first row covered the ring's top side. */
+.tcw-ip-add:focus-visible { box-shadow: inset var(--tcw-ring); }
 
 .tcw-ip-add svg {
   flex: none;
@@ -1239,6 +1243,8 @@ img.tcw-ss-badge {
     overflow-x: auto;
     scrollbar-width: none;
   }
+  /* On one scrolling line, which cuts what is drawn outside a tab: the ring is drawn inside it. */
+  .tcw-ss-type:focus-visible { box-shadow: inset var(--tcw-ring); }
 
   .tcw-ss-kinds::-webkit-scrollbar {
     display: none;

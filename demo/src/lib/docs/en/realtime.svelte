@@ -93,7 +93,19 @@ feed.setBars('AAPL', '1d', history)
 chart.connect({ feed, symbol: 'AAPL', timeframe: '1d' })
 
 feed.pushBar('AAPL', '1d', formingBar)        // again and again as it forms
-feed.pushBar('AAPL', '1d', finalBar, true)    // closed`}</code></pre>
+feed.pushBar('AAPL', '1d', finalBar, true)    // closed
+
+// Later: the exchange revises a bar already in the history.
+const old = history[history.length - 5]
+feed.pushBar('AAPL', '1d', { ...old, close: 187.4 })   // same time as the old bar: replaces it`}</code></pre>
+<p>
+  A correction is matched by <code>time</code> alone, so it must be exactly the <code>time</code> of
+  the bar it replaces, not just one in the same day. It replaces the whole bar, so send every value,
+  not only the changed one. An older bar is final whatever the fourth argument says. If no bar of the
+  series has that <code>time</code>, <code>pushBar</code> throws a <code>RangeError</code> and changes
+  nothing: it doesn't insert a missing bar. To add one, call <code>setBars</code> with the full
+  history. That reaches the chart on its next load, not at once.
+</p>
 
 <h2>DataAdapter interface</h2>
 <pre><code>{`interface DataAdapter {
