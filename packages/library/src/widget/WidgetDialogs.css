@@ -1997,13 +1997,6 @@ img.tcw-ss-badge {
   background: var(--tcw-active-bg);
 }
 .tcw-root[data-tcw-ui='graphite'] .tcw-order-ticket .tcw-stepper-btn { background: var(--tcw-active-bg); }
-/* One edge and one ring to a field: the stepper's, not its input's inside it. */
-.tcw-root[data-tcw-ui='graphite'] .tcw-stepper .tcw-indi-input,
-.tcw-root[data-tcw-ui='graphite'] .tcw-stepper .tcw-indi-input:focus {
-  border: none;
-  outline: none;
-  box-shadow: none;
-}
 /* The quotes on the chart: a tint of their side with no border, the side's fill under the pointer. */
 .tcw-root[data-tcw-ui='graphite'] .tcw-quote-btn {
   border: none;

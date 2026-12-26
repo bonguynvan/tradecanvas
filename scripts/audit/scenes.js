@@ -1503,6 +1503,43 @@ const SCENES = {
     return s;
   },
 
+  /**
+   * A number between a − and a + is one field in every look: the quantity on the chart and the
+   * bracket bar's, drawn in Capsule and measured in each look. The field inside kept an edge, a
+   * corner and a focus line of its own in the looks other than Graphite: a box in a box.
+   */
+  async stepperLooks() {
+    const shown = ui ?? 'capsule';
+    const s = await widget({ ui: shown, trading: true, instantOrders: true });
+    const last = lastClose(s.chart);
+    s.chart.connectExecution(new PaperExecutionAdapter({ markPrice: last }));
+    s.chart.setBidAsk({ bid: last * 0.9998, ask: last * 1.0003 });
+    s.widget.startBracket('buy', { quantity: 2 });
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    const checks = () => {
+      const problems = [];
+      const fields = [...host.querySelectorAll('.tcw-stepper input')].filter((field) => field.getClientRects().length > 0);
+      if (fields.length < 2) problems.push(`${fields.length} steppers are shown, the chart's and the bracket bar's are`);
+      for (const look of ['graphite', 'modern', 'print', 'studio', 'terminal', 'capsule', 'desk']) {
+        s.widget.setUI(look);
+        for (const field of fields) {
+          const where = `${look}: the field in ${field.closest('.tcw-quote-quantity') ? 'the chart’s' : 'the bracket bar’s'} stepper`;
+          for (const state of ['at rest', 'in focus']) {
+            if (state === 'in focus') field.focus();
+            const style = getComputedStyle(field);
+            if (style.borderTopStyle !== 'none' && style.borderTopWidth !== '0px') problems.push(`${where} has an edge of its own ${state} (${style.borderTopWidth} ${style.borderTopColor})`);
+            if (style.borderTopLeftRadius !== '0px') problems.push(`${where} has a corner of its own ${state} (${style.borderTopLeftRadius})`);
+            if (style.boxShadow !== 'none') problems.push(`${where} has a ring of its own ${state}`);
+            field.blur();
+          }
+        }
+      }
+      s.widget.setUI(shown);
+      return problems;
+    };
+    return { ...s, checks };
+  },
+
   /** A note said while a bracket is being placed (an order refused): it stands above the bracket's bar, not behind it. */
   async bracketToast() {
     const s = await widget({ trading: true });

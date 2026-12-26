@@ -12,6 +12,10 @@
 
 ### Fixed
 
+- **A number between a − and a + is one field in every look** (`@tradecanvas/chart`): in Modern, Print, Studio, Terminal, Capsule and Desk the figure of a stepper (the order ticket's quantity and prices, the bracket bar's quantity, the quantity between Sell and Buy) kept an edge, a corner and a focus line of its own inside the stepper's: a box in a box, and two lines round it in focus. It has the stepper's alone now, as in Graphite, where its ground no longer has corners of its own either.
+
+- **The intervals in one track take a finger's press on a tablet** (`@tradecanvas/chart`): with `ui.intervals: 'segmented'` (Studio, Capsule) the interval buttons are drawn 26 px high inside their track, and that was all a finger had of them on a tablet. A press takes 32 px of each now, into the track's own padding; their drawing is the same.
+
 - **A grid's active chart is ringed on all four sides** (`@tradecanvas/chart`): in a `ChartWidgetGrid` of several charts, the ring round the one in use was drawn under that chart's own toolbar, whose ground hid its top side and the start of the two beside it, so only the bottom and most of the sides showed. It is drawn over the chart's bars now, and under what opens over them (a menu, a dialog), in every look and both themes.
 
 - **Enter places a bracket only on the chart in use** (`@tradecanvas/chart`, `@tradecanvas/core`): Enter typed in a text field elsewhere on the page placed the bracket being drawn, one Enter placed the brackets of every chart drawing one, and Enter on the bracket bar's Cancel, or on its − and + buttons, placed the order too. Now a text field keeps its Enter, of several charts placing a bracket only the one in use takes it (the one holding focus, else pressed last, else the one whose bracket was started last; none when none of them is), and Enter on one of the bar's buttons presses that button.
