@@ -292,3 +292,29 @@ describe('the phone’s drawing button', () => {
     expect(fab).not.toContain('bottom: 44px');
   });
 });
+
+describe('a number between a − and a +', () => {
+  // `.tcw-stepper .tcw-indi-input` lost to the fields' rule, whose list holds a `:not`: outside
+  // Graphite, which said it again for itself, the field kept its edge and corner inside the stepper's.
+  it('is one field in every look: its input has no edge and no corner of its own', () => {
+    const controls = read('WidgetControls.css');
+    const [field] = blocks(controls, '.tcw-root .tcw-stepper input.tcw-indi-input');
+    expect(field).toMatch(/border:\s*none/);
+    expect(field).toMatch(/border-radius:\s*0/);
+    expect(field).toMatch(/box-shadow:\s*none/);
+    // After the fields' rule, which is as heavy.
+    expect(controls.indexOf('.tcw-root .tcw-stepper input.tcw-indi-input')).toBeGreaterThan(controls.indexOf('border: 1px solid var(--tcw-field-line)'));
+    // Said once, for every look.
+    expect(dialogs).not.toMatch(/\[data-tcw-ui='graphite'\] \.tcw-stepper \.tcw-indi-input/);
+  });
+});
+
+describe('the intervals in one track', () => {
+  // On a tablet they are drawn 26 px high in the track: under a finger a press took 26 of them.
+  it('take a finger’s height of a press, into the track’s padding', () => {
+    const coarse = css.slice(css.indexOf('@media (pointer: coarse)', css.indexOf("=== A finger's press ===")));
+    const [press] = blocks(coarse, ".tcw-root[data-tcw-intervals='segmented'] > .tcw-toolbar > .tcw-tf-group .tcw-btn::after");
+    expect(press).toMatch(/position:\s*absolute/);
+    expect(press).toMatch(/inset:\s*min\(0px, calc\(\(100% - var\(--tcw-hit-finger\)\) \/ 2\)\) 0/);
+  });
+});

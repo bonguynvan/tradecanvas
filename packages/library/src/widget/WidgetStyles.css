@@ -6278,6 +6278,17 @@
     width: var(--tcw-hit-finger);
   }
 
+  /* The intervals in one track are drawn 3 px inside it: on a tablet, where they keep that
+     drawing, a press takes a finger's height of each, into the track's own padding. */
+  .tcw-root[data-tcw-intervals='segmented'] > .tcw-toolbar > .tcw-tf-group .tcw-btn {
+    position: relative;
+  }
+  .tcw-root[data-tcw-intervals='segmented'] > .tcw-toolbar > .tcw-tf-group .tcw-btn::after {
+    content: '';
+    position: absolute;
+    inset: min(0px, calc((100% - var(--tcw-hit-finger)) / 2)) 0;
+  }
+
   /* A switch keeps its drawing: a press takes a finger's height of it, above and below. */
   .tcw-toggle::before {
     content: '';
