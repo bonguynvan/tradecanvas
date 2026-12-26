@@ -58,6 +58,12 @@ const adapter = new BinanceAdapter()
   />
 </template>`}</code></pre>
 
+<p>Removing the component — with <code>v-if</code>, say — is enough: the wrapper disconnects its stream and destroys its chart when it unmounts, so the parent does not call <code>destroy()</code> as well. Clean up only what the parent itself owns, such as a timer:</p>
+<pre><code>{`import { onUnmounted } from 'vue'
+
+const timer = setInterval(refresh, 60_000)
+onUnmounted(() => clearInterval(timer))`}</code></pre>
+
 <h2>Svelte</h2>
 <pre><code>{'<' + `script lang="ts">
   import { TradeCanvas } from '@tradecanvas/svelte'
