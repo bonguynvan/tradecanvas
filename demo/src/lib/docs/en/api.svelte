@@ -22,7 +22,7 @@
 <table>
   <thead><tr><th>Method</th><th>Purpose</th></tr></thead>
   <tbody>
-    <tr><td><code>setData(data)</code></td><td>Replace the entire series. Bars out of order are put in time order, one per time: of two at a time, the one given last.</td></tr>
+    <tr><td><code>setData(data)</code></td><td>Replace the entire series. Bars out of order are put in time order, one per time: of two at a time, the one given last. A bar the chart cannot take is left out, and the console says how many were: one whose <code>time</code> or prices are not numbers (a price as text, <code>"101.5"</code>, is not read as a number: convert it), with a price below zero or a <code>high</code> under its <code>low</code>.</td></tr>
     <tr><td><code>appendBar(bar)</code></td><td>Append a new bar; auto-scroll if enabled.</td></tr>
     <tr><td><code>appendBars(bars)</code></td><td>Batch append; recalculates indicators once.</td></tr>
     <tr><td><code>updateLastBar(bar)</code></td><td>Mutate the current forming bar.</td></tr>

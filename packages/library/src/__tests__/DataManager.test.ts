@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { mergeBar, type OHLCBar } from '@tradecanvas/commons';
-import { DataManager } from '../DataManager.js';
+import { DataManager, isValidBar } from '../DataManager.js';
 
 const bar = (time: number, o: number, h: number, l: number, c: number, volume?: number): OHLCBar =>
   ({ time, open: o, high: h, low: l, close: c, ...(volume !== undefined ? { volume } : {}) });
@@ -225,5 +225,40 @@ describe('DataManager.version', () => {
     dm.appendBar({ ...bar(30, 1, 2, 1, 2), high: Number.NaN });
     dm.updateLastBarFromTick({ time: 20, price: -1 });
     expect(dm.version()).toBe(before);
+  });
+});
+
+// A feed's JSON often gives its prices as text ("101.5"). They passed as prices, and no chart
+// type drew them: a plot with no bars and no price axis over 48 bars loaded.
+describe('a bar whose prices are not numbers', () => {
+  const texts = (b: OHLCBar): OHLCBar => ({ ...b, open: String(b.open), high: String(b.high), low: String(b.low), close: String(b.close) }) as unknown as OHLCBar;
+  const without = (b: OHLCBar): OHLCBar => ({ ...b, open: null, high: null, low: null, close: null }) as unknown as OHLCBar;
+
+  it('is no bar: a price as text or as null is not read as a number', () => {
+    expect(isValidBar(bar(1, 10, 12, 9, 11, 5))).toBe(true);
+    expect(isValidBar(texts(bar(1, 10, 12, 9, 11, 5)))).toBe(false);
+    expect(isValidBar(without(bar(1, 10, 12, 9, 11, 5)))).toBe(false);
+    // One price as text is enough.
+    expect(isValidBar({ ...bar(1, 10, 12, 9, 11, 5), close: '11' } as unknown as OHLCBar)).toBe(false);
+    expect(isValidBar({ ...bar(1, 10, 12, 9, 11, 5), open: '' } as unknown as OHLCBar)).toBe(false);
+  });
+
+  it('is left out by every write, and counted by setData', () => {
+    const dm = new DataManager();
+    dm.setData([bar(1, 10, 12, 9, 11, 5), texts(bar(2, 11, 13, 10, 12, 5)), without(bar(3, 12, 14, 11, 13, 5))]);
+    expect(dm.getData().map((b) => b.time)).toEqual([1]);
+    expect(dm.leftOut()).toBe(2);
+    dm.appendBar(texts(bar(4, 12, 14, 11, 13, 5)));
+    dm.updateLastBar(texts(bar(1, 12, 14, 11, 13, 5)));
+    expect(dm.replaceBar(texts(bar(1, 12, 14, 11, 13, 5))).index).toBe(-1);
+    expect(dm.prependBars([texts(bar(0, 9, 10, 8, 9, 1))])).toBe(0);
+    expect(dm.getData()).toEqual([bar(1, 10, 12, 9, 11, 5)]);
+  });
+
+  it('none left out is counted as none, and two of a time are not counted as left out', () => {
+    const dm = new DataManager();
+    dm.setData([bar(1, 10, 12, 9, 11, 5), bar(1, 10, 12, 9, 11.5, 5), bar(2, 11, 13, 10, 12, 5)]);
+    expect(dm.getData()).toHaveLength(2);
+    expect(dm.leftOut()).toBe(0);
   });
 });

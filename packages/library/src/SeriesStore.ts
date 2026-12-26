@@ -117,6 +117,11 @@ export class SeriesStore {
     private readonly onLiveChange: (change: LiveChange) => void = () => {},
   ) {}
 
+  /** How many bars the last `load` could not take: bars that are no bar (a price that is not a number…). */
+  leftOut(): number {
+    return (this.aside ?? this.shown).leftOut();
+  }
+
   /** The bars the chart shows. */
   bars(): DataSeries {
     return this.shown.getData();
