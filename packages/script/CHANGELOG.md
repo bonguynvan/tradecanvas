@@ -1,5 +1,13 @@
 # @tradecanvas/script
 
+## 0.13.6
+
+### Patch Changes
+
+- Updated dependencies [148fecb]
+  - @tradecanvas/core@3.18.0
+  - @tradecanvas/commons@3.18.0
+
 ## 0.13.5
 
 ### Patch Changes
