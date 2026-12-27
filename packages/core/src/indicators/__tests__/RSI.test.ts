@@ -30,4 +30,30 @@ describe('RSIIndicator', () => {
     const firstIdx = series!.findIndex((v) => v !== null);
     expect(firstIdx).toBe(14);
   });
+
+  it('is unchanged by positive price scaling', () => {
+    const closes = [
+      100, 102, 102, 101, 104, 103, 103, 106, 105, 108,
+      107, 107, 109, 106, 108, 110, 110, 107, 109, 112,
+      111, 111, 114, 113, 115, 112, 112, 116, 114, 117,
+    ];
+    const cfg = indicatorConfig('rsi', { period: 14 });
+    const base = rsi.calculate(bars(closes), cfg).series!;
+    const scaled = rsi.calculate(bars(closes.map((c) => c * 100)), cfg).series!;
+
+    expect(scaled).toHaveLength(base.length);
+    let interiorCount = 0;
+    for (let i = 0; i < base.length; i++) {
+      if (base[i] === null) {
+        expect(scaled[i]).toBeNull();
+      } else {
+        expect(scaled[i]).not.toBeNull();
+        expect(scaled[i]!.value).toBeCloseTo(base[i]!.value, 6);
+        if (base[i]!.value > 0 && base[i]!.value < 100) {
+          interiorCount++;
+        }
+      }
+    }
+    expect(interiorCount).toBeGreaterThan(0);
+  });
 });
