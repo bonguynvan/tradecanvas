@@ -78,4 +78,47 @@ describe('Portfolio', () => {
     p.applyFill(fill('long', 10, 100, 0, 5));
     expect(p.getCash()).toBe(8_995);
   });
+
+  describe('a trade after its commission', () => {
+    it('is a loss when opening and closing cost more than the price moved', () => {
+      const p = new Portfolio({ initialCash: 10_000 });
+      p.applyFill(fill('long', 1, 100, 0, 2));
+      p.applyFill(fill('short', 1, 102, 1, 2));
+      expect(p.getTrades()[0]).toMatchObject({ pnl: -2, pnlPct: -0.02, commission: 4 });
+      expect(p.getRealizedPnl()).toBe(-2);
+      expect(p.getCash()).toBe(9_998);
+    });
+
+    it('takes its share of the opening commission when closed in parts', () => {
+      const p = new Portfolio({ initialCash: 10_000 });
+      p.applyFill(fill('long', 6, 100, 0, 5));
+      p.applyFill(fill('long', 4, 100, 1, 3));
+      p.applyFill(fill('short', 2.5, 110, 2, 1));
+      p.applyFill(fill('short', 7.5, 110, 3, 1));
+      expect(p.getTrades().map(t => t.commission)).toEqual([3, 7]);
+      expect(p.getTrades().map(t => t.pnl)).toEqual([22, 68]);
+    });
+
+    it('splits the commission of a fill that turns the position round', () => {
+      const p = new Portfolio({ initialCash: 10_000 });
+      p.applyFill(fill('long', 5, 100, 0, 1));
+      p.applyFill(fill('short', 20, 110, 1, 8)); // 5 close, 15 open
+      p.applyFill(fill('long', 15, 100, 2, 3));
+      expect(p.getTrades().map(t => t.commission)).toEqual([3, 9]);
+      expect(p.getTrades().map(t => t.pnl)).toEqual([47, 141]);
+    });
+
+    it('adds up to what the account made once it is flat', () => {
+      const p = new Portfolio({ initialCash: 10_000 });
+      p.applyFill(fill('short', 3, 101, 0, 1.1));
+      p.applyFill(fill('long', 7, 97, 1, 2.3));
+      p.applyFill(fill('long', 2, 99, 2, 0.7));
+      p.applyFill(fill('short', 5, 104, 3, 1.9));
+      p.applyFill(fill('short', 1, 95, 4, 0.4));
+      expect(p.getPosition()).toBeNull();
+      const made = p.getTrades().reduce((sum, t) => sum + t.pnl, 0);
+      expect(made).toBeCloseTo(p.getCash() - p.getInitialCash());
+      expect(p.getRealizedPnl()).toBeCloseTo(made);
+    });
+  });
 });

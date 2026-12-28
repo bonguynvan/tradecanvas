@@ -74,6 +74,10 @@ console.log(result.metrics.sharpe, result.metrics.maxDrawdownPct)`}</code></pre>
   <li><code>PercentSlippage(rate)</code> — adverse fraction of price.</li>
   <li><code>RangeBasedSlippage(factor)</code> — proportional to the bar's range.</li>
 </ul>
+<p>
+  A closed trade's <code>pnl</code> is after commission: its share of what opening cost, and what closing cost.
+  <code>winRate</code>, <code>profitFactor</code>, <code>expectancy</code> and <code>runMonteCarlo</code> count trades by it.
+</p>
 
 <h2>Portfolio</h2>
 <p>Tracks cash, one net position, realized P&amp;L, and the equity curve.</p>

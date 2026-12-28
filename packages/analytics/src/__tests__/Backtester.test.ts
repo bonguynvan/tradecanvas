@@ -52,6 +52,15 @@ describe('Backtester', () => {
     expect(result.trades[0].pnl).toBeCloseTo(50);
   });
 
+  it('counts a trade that lost money to its commission as a loss', () => {
+    const bt = new Backtester({ initialCash: 10_000, commission: new FixedCommission(2) });
+    const result = bt.run(bars([100, 100, 102, 102]), (ctx) => {
+      if (ctx.index === 0) ctx.placeOrder({ side: 'long', type: 'market', quantity: 1 });
+      else if (ctx.index === 1) ctx.close();
+    });
+    expect(result.metrics).toMatchObject({ totalReturn: -2, winRate: 0, profitFactor: 0, expectancy: -2 });
+  });
+
   it('applies fixed commission per fill', () => {
     const bt = new Backtester({
       initialCash: 10_000,
