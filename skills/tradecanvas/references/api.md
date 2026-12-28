@@ -102,6 +102,7 @@ The chart: `new Chart(host, options)`.
 | `getPriceFormatter()` | The chart's price format as a function (`priceFormat`), or null for decimals. |
 | `setTimeFormatter(formatter)` | How times read on the time axis, the crosshair and the tooltip; null for the chart's own. |
 | `formatPrice(price)` | A price as the price axis writes it: in the chart's price format when it has one (`priceFormat`), else at the market's precision or the visible range's, in the number locale. |
+| `formatOrderPrice(price)` | A price an order rests at, or a fill was at, as the chart writes it: `formatPrice`, but for one with a decimal or two more than the market's or the symbol's, written whole. |
 | `setDrawingTool(type)` | Pick a drawing tool to draw with the pointer; null puts it down. |
 | `getDrawingTool()` | The drawing tool picked now, or null. |
 | `setStayInDrawingMode(enabled)` | Keep the drawing tool after each drawing, to draw several in a row (Esc ends). |

@@ -32,6 +32,11 @@ describe('stepDecimals', () => {
     ['0.00000001', 8],
     [0.5, 1],
     [0.25, 2],
+    // A step too small for the tolerance read as a whole number, and prices were rounded to nothing.
+    [1e-10, 10],
+    [5e-10, 10],
+    ['0.000000000001', 12],
+    [1e-14, 12],
     ['bad', 0],
   ] as const)('%s has %i decimals', (step, decimals) => {
     expect(stepDecimals(step)).toBe(decimals);

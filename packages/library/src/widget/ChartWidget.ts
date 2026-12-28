@@ -924,8 +924,11 @@ export class ChartWidget {
       // adapter's resolveSymbol answers late): write their prices again.
       this.refreshPriceTexts();
     });
-    // A market set after the bars may name the zone their days start in.
-    this.chart.on('marketChange', () => this.rebuildForZone());
+    // A market set after the bars may name the zone their days start in, and the decimals prices are written with.
+    this.chart.on('marketChange', () => {
+      this.rebuildForZone();
+      this.refreshPriceTexts();
+    });
     this.refreshSymbolTitle();
 
     // Symbol info: the panel, and the market's status in the status bar,
@@ -1490,6 +1493,8 @@ export class ChartWidget {
         onCancelOrder: (id) => this.chart.cancelOrderIntent(id),
         onNewOrder: () => this.trading.openOrderTicket(),
         formatPrice: (p) => this.formatAlertPrice(p),
+        // An order resting off today's price step, and a fill at one, at its own price.
+        formatOrderPrice: (p) => (this.chart.getPriceFormatter?.() || this.chartSetsDecimals() ? this.chart.formatOrderPrice(p) : this.formatAlertPrice(p)),
         // Another symbol's rows, in its own decimals where its symbol's information has them.
         pricePrecisionOf: (symbol) => this.symbolInfoOf(symbol)?.pricePrecision,
         formatTime: (ms) => {
@@ -3515,7 +3520,8 @@ export class ChartWidget {
   /** The prices the panels show, written again in the decimals the chart has now. */
   private refreshPriceTexts(): void {
     this.alerting.refreshAlerts();
-    this.trading.refreshAccountSoon();
+    // The account's rows are the same and their prices are written anew; a ticket that is open checks its price by the step there is now.
+    this.trading.rewritePrices();
     if (this.dataWindow?.isOpen()) this.dataWindow.render(this.docking.buildDataWindowModel());
   }
 
@@ -3623,7 +3629,9 @@ export class ChartWidget {
   /** Whether the market or the symbol sets the decimals prices show (the market's win, as on the chart). */
   private chartSetsDecimals(): boolean {
     // `!= null`: a feed's JSON can send null for a field it has none of, and the chart takes that as unset.
-    return this.chart.getMarket?.()?.pricePrecision != null || this.chart.getSymbolInfo?.()?.pricePrecision != null;
+    const info = this.chart.getSymbolInfo?.();
+    // A symbol's price step gives the decimals where it gives no precision.
+    return this.chart.getMarket?.()?.pricePrecision != null || info?.pricePrecision != null || (typeof info?.minTick === 'number' && info.minTick > 0);
   }
 
   /** The user picked a chart type: applied, and undoable. */

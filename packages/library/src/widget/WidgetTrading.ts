@@ -462,10 +462,13 @@ export class WidgetTrading {
       ...(broker.timesInForce ? { timesInForce: broker.timesInForce } : {}),
       ...(broker.lot !== undefined ? { lot: broker.lot } : {}),
     } : {};
-    if (!market) return given;
-    const stepped = market.priceStep !== undefined || (market.priceSteps?.length ?? 0) > 0;
+    // The symbol's own step is a grid as a market's is: the chart snaps a price set by hand to it.
+    const tick = this.host.chart.getSymbolInfo()?.minTick;
+    const roundPrice = (p: number) => this.host.chart.roundPrice(p);
+    if (!market) return typeof tick === 'number' && tick > 0 ? { roundPrice, ...given } : given;
+    const stepped = market.priceStep !== undefined || (market.priceSteps?.length ?? 0) > 0 || (typeof tick === 'number' && tick > 0);
     return {
-      roundPrice: stepped ? (p) => this.host.chart.roundPrice(p) : undefined,
+      roundPrice: stepped ? roundPrice : undefined,
       limits: this.host.chart.getPriceLimits(),
       limitOrder: this.host.priceLimitOrder,
       lot: market.volumeUnit,
@@ -499,6 +502,21 @@ export class WidgetTrading {
     });
   }
 
+  /**
+   * What prices are written with, or the step they keep to, changed (the symbol's details, the
+   * market: an exchange changes a contract's price step): the account panel's rows are written
+   * again with the next redraw, the same as they are, and a ticket that is open is checked by the
+   * rules there are now, so a price off the new step is said before the order goes.
+   */
+  rewritePrices(): void {
+    this.accountStale = true;
+    this.refreshAccountSoon();
+    this.orderTicket?.recheck(this.orderRules());
+  }
+
+  /** Whether the panel's rows are to be written again though none changed. */
+  private accountStale = false;
+
   refreshAccount(): void {
     this.refreshQuote();
     // An account that moved with the price where it was (a fill, a cancel) is still news to the ticket.
@@ -517,6 +535,10 @@ export class WidgetTrading {
       log: this.activityLog(),
       multiplier: this.host.chart.getMarket()?.contractMultiplier,
     });
+    if (this.accountStale && this.accountPanel) {
+      this.accountStale = false;
+      this.accountPanel.rewrite();
+    }
     this.orderTicket?.setLastPrice(price, this.quote());
   }
 

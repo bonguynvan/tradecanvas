@@ -18,6 +18,11 @@ export interface AccountPanelCallbacks {
   /** A price of the chart's symbol, as the chart writes it. */
   formatPrice: (price: number) => string;
   /**
+   * A price an order of the chart's symbol rests at, or a fill of it was at: one off today's
+   * price step is written whole (`Chart.formatOrderPrice`). Unset, as `formatPrice` writes it.
+   */
+  formatOrderPrice?: (price: number) => string;
+  /**
    * The decimals another symbol's prices are written with, where its symbol says (`pricePrecision`).
    * Unset or undefined, they are read from its rows' prices.
    */
@@ -298,6 +303,12 @@ export class WidgetAccountPanel {
     if (this.open) this.render();
   }
 
+  /** The rows written again as they are: what writes their prices changed (the symbol's decimals), and no row did. */
+  rewrite(): void {
+    this.renderTabs();
+    if (this.open) this.render();
+  }
+
   destroy(): void {
     this.el.remove();
   }
@@ -406,8 +417,8 @@ export class WidgetAccountPanel {
    * A price of a row: in the chart's format for the chart's symbol; another symbol's in its own
    * decimals, or those its prices have, where the chart's would write a coin's 0.00000382 as 0.00.
    */
-  private priceOf(item: { symbol?: string }, value: number): string {
-    if (this.ofChart(item)) return this.callbacks.formatPrice(value);
+  private priceOf(item: { symbol?: string }, value: number, resting = false): string {
+    if (this.ofChart(item)) return (resting ? this.callbacks.formatOrderPrice?.(value) : undefined) ?? this.callbacks.formatPrice(value);
     const symbol = item.symbol!;
     // Its information by its name as written, else by its ticker (a row of "BINANCE:PEPEUSDT", a list of "PEPEUSDT").
     const own = this.callbacks.pricePrecisionOf?.(symbol) ?? this.callbacks.pricePrecisionOf?.(tickerOf(symbol));
@@ -673,7 +684,7 @@ export class WidgetAccountPanel {
 
   private renderOrders(): void {
     const named = this.namesSymbols();
-    const formatPrice = (o: TradingOrder, value: number) => this.priceOf(o, value);
+    const formatPrice = (o: TradingOrder, value: number) => this.priceOf(o, value, true);
     const rows = this.snapshot.orders.map((o) => {
       const type = known(ORDER_TYPES, o.type, 'limit');
       // A stop-limit's two prices, its stop before its limit as its name has them: one figure, left to right in any row.
@@ -739,7 +750,7 @@ export class WidgetAccountPanel {
         formatTime(f.time),
         this.sideCell(f.side, 'trade'),
         String(f.quantity),
-        this.priceOf(f, f.price),
+        this.priceOf(f, f.price, true),
         this.t(`account.reason.${known(REASONS, f.reason, 'order')}` as MessageKey),
         pnl,
       ];
@@ -765,7 +776,7 @@ export class WidgetAccountPanel {
       this.t(`account.event.${known(EVENTS, entry.kind, 'placed')}` as MessageKey),
       entry.side ? this.sideCell(entry.side, 'trade') : NONE,
       entry.quantity !== undefined ? String(entry.quantity) : NONE,
-      entry.price !== undefined ? this.priceOf(ofOrder(entry), entry.price) : NONE,
+      entry.price !== undefined ? this.priceOf(ofOrder(entry), entry.price, true) : NONE,
       // A refusal's own words; a fill's reason.
       entry.message ?? (entry.reason ? this.t(`account.reason.${known(REASONS, entry.reason, 'order')}` as MessageKey) : NONE),
     ]);

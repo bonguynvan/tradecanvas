@@ -178,6 +178,48 @@ const SCENES = {
   },
 
   /**
+   * A price step that grew while the chart ran: the symbol gave a step of a
+   * hundredth and no precision, two orders were placed on it, and the step is
+   * a tenth now. The scale writes one decimal; the orders rest where they
+   * were, and their tags and their rows write them whole.
+   */
+  async priceStepChange() {
+    const s = await widget({ trading: true });
+    const symbol = s.chart.getSymbol();
+    const last = lastClose(s.chart);
+    const onHundredths = (price) => Math.floor(price) + 0.37;
+    s.chart.setSymbolInfo({ symbol, minTick: 0.01 });
+    const orders = [
+      { id: 'buy', side: 'buy', type: 'limit', price: onHundredths(last * 0.997), quantity: 1 },
+      { id: 'sell', side: 'sell', type: 'limit', price: onHundredths(last * 1.003), quantity: 2 },
+    ];
+    s.chart.setOrders(orders);
+    const before = s.chart.formatPrice(orders[0].price);
+    s.chart.setSymbolInfo({ symbol, minTick: 0.1 });
+    s.widget.toggleAccountPanel(true);
+    // Its code loads when first opened: wait for the panel, then show its orders (the second tab, in any language).
+    for (let i = 0; i < 50 && !document.querySelector('.tcw-account-tab'); i++) await new Promise((done) => setTimeout(done, 20));
+    host.querySelectorAll('.tcw-account-tab')[1]?.click();
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const checks = () => {
+      const problems = [];
+      const decimals = (text) => (text.split('.')[1] ?? '').length;
+      if (decimals(before) !== 2) problems.push(`a step of a hundredth with no precision wrote ${before}`);
+      if (decimals(s.chart.formatPrice(last)) !== 1) problems.push(`the scale writes ${s.chart.formatPrice(last)} on a step of a tenth`);
+      if (s.chart.getPriceStep() !== 0.1) problems.push(`the step is ${s.chart.getPriceStep()}`);
+      const cells = [...host.querySelectorAll('tbody td')].map((cell) => cell.textContent);
+      for (const order of orders) {
+        if (s.chart.getOrders().find((kept) => kept.id === order.id)?.price !== order.price) problems.push(`the ${order.id} order moved off its price`);
+        const whole = s.chart.formatOrderPrice(order.price);
+        if (decimals(whole) !== 2) problems.push(`the ${order.id} order at ${order.price} is written ${whole}`);
+        if (!cells.includes(whole)) problems.push(`the account panel does not write the ${order.id} order at ${whole}`);
+      }
+      return problems;
+    };
+    return { ...s, checks };
+  },
+
+  /**
    * An order from the ticket refused after the ticket was shut: the note that stays, with the
    * button that opens the ticket again and the one that closes it.
    */

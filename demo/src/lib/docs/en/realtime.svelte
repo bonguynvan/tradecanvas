@@ -183,6 +183,29 @@ chart.updateLastBar(bar(T + 60_000, 102, 3))   // a newer candle: 2 bars, volume
 </p>
 <pre><code>{`emit('symbolInfo', { symbol: 'VNM', pricePrecision: 0, minTick: 10, currency: 'VND' })   // as your adapter sends its other events`}</code></pre>
 
+<h3 id="price-step-change">When the exchange changes the price step</h3>
+<p>
+  An exchange changes a contract's price step while it trades. Send the symbol's details again, in a
+  <code>symbolInfo</code> event or with <code>chart.setSymbolInfo</code>, and the chart follows at once: prices set by
+  hand land on the new grid (<code>roundPrice</code>, <code>getPriceStep</code>), the scale's ticks keep to it, and
+  every price is written in its decimals. A <code>minTick</code> with no <code>pricePrecision</code> gives the decimals
+  itself: a step of 0.000001 writes six. The widget's account panel writes its rows again, with no bar or order to
+  prompt it, and its order ticket holds a price to the symbol's step as it does to a market's: a price typed off it,
+  or left in an open ticket when the step grew, is named before the order goes.
+</p>
+<p>
+  The orders placed before rest where they were, as they do on the exchange. Where the step grew, such an order is
+  off the new grid, and the scale's decimals would write it at a price it is not at (0.241375 as 0.24138): its tag on
+  the price axis, and its row and its fills in the account panel, write it whole. <code>chart.formatOrderPrice(price)</code>
+  writes a price that way for a list of your own; a price with more than two decimals over the scale's is taken for
+  a value worked out, and written as <code>formatPrice</code> writes it. Moved by hand, such an order lands on the new grid.
+</p>
+<pre><code>{`chart.setSymbolInfo({ symbol: 'DYMUSDT', minTick: 0.00001 })   // 0.24137
+chart.setSymbolInfo({ symbol: 'DYMUSDT', minTick: 0.000001 })  // the step now: 0.241370, and a drag lands on 0.241375
+
+chart.formatPrice(0.241375)       // "0.24138" on a scale of five decimals
+chart.formatOrderPrice(0.241375)  // "0.241375": where the order rests`}</code></pre>
+
 <h2 id="corrections">A bar the feed corrects</h2>
 <p>
   A feed corrects a bar by sending it again, closed, with its own time: <code>{'{'} bar, closed: true {'}'}</code> from <code>parseMessage</code>, or a <code>bar</code> event. A closed bar older than the newest the stream has seen is the feed's last word on it, a venue's final that came after the next bar's first frame or a revision: the chart replaces the bar with that time wherever it is (<code>updateBar</code>), computes its indicators again from it, and keeps the view. It is no live price: the price line, the orders and the alerts stay with the market. A forming frame older than the newest is stale and left out; it moves nothing. The built-in adapters (<code>WebSocketAdapter</code>, <code>PollingAdapter</code>, the feeds built on them and <code>BinanceAdapter</code>) make a tick from a bar's close only for the newest bar, counting the last bar of the history they served, so a last closed bar a feed sends again on subscribing makes none; an adapter of your own that makes ticks from its bars should leave older ones out too. Without an adapter, call <code>chart.updateBar(bar)</code>.

@@ -360,6 +360,26 @@ describe('WidgetAccountPanel: an account against its margin', () => {
     expect(totals()[3]).toBe('Margin level: 87,4%');
   });
 
+  // A market's step grew: an order resting at 30.125 read 30.13, a price it is not at.
+  it('writes an order’s and a fill’s price as the chart writes an order’s, and a position’s as it writes any price', () => {
+    panel.destroy();
+    panel = new WidgetAccountPanel(host, { ...(callbacks as unknown as AccountPanelCallbacks), formatOrderPrice: (price) => `=${price}` });
+    panel.update({
+      ...current,
+      orders: [{ id: 'o1', side: 'buy', type: 'limit', price: 30.125, quantity: 1 }],
+      fills: [{ orderId: 'a', side: 'buy', price: 30.125, quantity: 1, time: 1, reason: 'order' }],
+      log: [{ time: 1, kind: 'filled' as const, orderId: 'a', side: 'buy' as const, quantity: 1, price: 30.125, reason: 'order' as const }],
+    });
+    panel.openPanel();
+    expect(cells()[0]).toContain('100.00');
+    tab(/Orders/).click();
+    expect(cells()[0]).toContain('=30.125');
+    tab(/History/).click();
+    expect(cells()[0]).toContain('=30.125');
+    tab(/Log/).click();
+    expect(cells()[0]).toContain('=30.125');
+  });
+
   it('names a fill that closed a position out', () => {
     panel.openPanel();
     panel.update({ ...current, fills: [...current.fills, { orderId: 'c', side: 'sell', price: 84, quantity: 50, time: 3, reason: 'liquidation', pnl: -800 }] });
