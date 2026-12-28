@@ -1325,6 +1325,55 @@ const SCENES = {
   },
 
   /**
+   * The band a futures exchange takes limits in, counted from the mark price: the most a buy goes
+   * at and the least a sell does over the ticket's price, and a stop-limit whose limit is over the
+   * most, named in sight over the ticket's foot. With the account panel open the dock is short:
+   * what was wrong sat beneath the foot, and Place read as broken.
+   */
+  async orderPriceBand() {
+    const s = await widget({ trading: true });
+    const last = s.chart.roundPrice(lastClose(s.chart));
+    const band = { maxBuy: s.chart.roundPrice(last * 1.01), minSell: s.chart.roundPrice(last * 0.99) };
+    s.chart.setOrderPriceBand(band);
+    s.widget.toggleAccountPanel(true);
+    s.widget.trading.openOrderTicket(undefined, { side: 'buy' });
+    const settle = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    for (let i = 0; i < 50 && !host.querySelector('.tcw-order-ticket [data-ticket-field="type"]'); i++) await new Promise((done) => setTimeout(done, 20));
+    host.querySelector('.tcw-order-ticket [data-ticket-field="type"] [data-value="stopLimit"]')?.click();
+    await settle();
+    const type = (name, value) => {
+      const input = host.querySelector(`.tcw-order-ticket input[data-ticket-field="${name}"]`);
+      if (!input) return;
+      input.value = String(value);
+      input.dispatchEvent(new Event('input'));
+    };
+    type('stopPrice', s.chart.roundPrice(last * 1.005));
+    type('price', s.chart.roundPrice(last * 1.02));
+    await settle();
+    const checks = () => {
+      const problems = [];
+      const cells = [...host.querySelectorAll('.tcw-ticket-band .tcw-ticket-limit')];
+      if (cells.map((cell) => cell.dataset.limit).join() !== 'maxBuy,minSell') problems.push(`the ticket's band shows "${cells.map((cell) => cell.textContent).join(' | ')}"`);
+      const ticket = host.querySelector('.tcw-order-ticket').getBoundingClientRect();
+      for (const cell of cells) {
+        const box = cell.getBoundingClientRect();
+        if (box.left < ticket.left - 0.5 || box.right > ticket.right + 0.5) problems.push(`"${cell.textContent}" reaches outside the ticket`);
+      }
+      const said = host.querySelector('.tcw-ticket-problems');
+      if (!said?.textContent) return [...problems, 'a limit over the most a buy goes at is not named'];
+      if (!host.querySelector('.tcw-ticket-place')?.disabled) problems.push('Place is on for a limit over the most a buy goes at');
+      // In sight: over the foot, and what is at its middle is its own text.
+      const box = said.getBoundingClientRect();
+      const foot = host.querySelector('.tcw-order-ticket .tcw-modal-footer').getBoundingClientRect();
+      if (box.bottom > foot.top + 0.5) problems.push(`what is wrong (${Math.round(box.top)}–${Math.round(box.bottom)}) is under the foot (from ${Math.round(foot.top)})`);
+      const at = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+      if (!at || !said.contains(at)) problems.push('what is wrong is covered');
+      return problems;
+    };
+    return { ...s, checks };
+  },
+
+  /**
    * The order ticket under a broker's rules for HOSE: its kinds by the exchange's names, the one
    * time in force it takes, its lot. It offered Market, Limit, Stop and Stop-limit, good till
    * cancelled, on every market.

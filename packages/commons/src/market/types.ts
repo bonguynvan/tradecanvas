@@ -91,6 +91,20 @@ export interface PriceLimitInfo {
   reference: number;
 }
 
+/**
+ * The band an exchange takes limit orders in now, a side each: a buy at
+ * `maxBuy` or under, a sell at `minSell` or over. It is counted from the mark
+ * price and moves with it, so it is given again as the feed sends it
+ * (`chart.setOrderPriceBand`). Unlike the day's limits it holds one side
+ * each: a buy may be as low as it likes.
+ */
+export interface OrderPriceBand {
+  /** The most a buy limit is taken at. */
+  maxBuy?: number;
+  /** The least a sell limit is taken at. */
+  minSell?: number;
+}
+
 /** One listed VN30 index futures contract. */
 export interface VN30FContract {
   /** `VN30F` with the year and month of expiry: `VN30F2611`. */

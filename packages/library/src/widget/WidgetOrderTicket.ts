@@ -21,10 +21,13 @@ import {
   ticketTimeInForce,
   ticketTimesInForce,
   ticketTimesTaken,
+  ORDER_BAND_SIDES,
+  bandPrice,
   ticketKind,
   ticketTakeProfitLevels,
   ticketTargets,
   TICKET_MAX_TARGETS,
+  type OrderBandSide,
   type PriceLimitName,
 } from './orderTicket.js';
 
@@ -175,6 +178,8 @@ export class WidgetOrderTicket {
   private marketStop: MessageKey | null = null;
   /** Rules given while an order was on its way: taken once it is answered. */
   private rulesToCome: OrderTicketRules | null = null;
+  /** A side of the exchange's band came or went while an order was on its way: its row is drawn once that is answered. */
+  private bandRowStale = false;
   private answerTimer: ReturnType<typeof setTimeout> | null = null;
   /** What was switched off while an order is on its way, to be switched on again. */
   private held: (HTMLInputElement | HTMLButtonElement | HTMLSelectElement | HTMLTextAreaElement)[] = [];
@@ -534,6 +539,10 @@ export class WidgetOrderTicket {
     this.rulesToCome = null;
     if (rules && this.draft) this.setRules(rules);
     else if (rules) this.rules = rules;
+    // A side of the band came or went meanwhile: its row is drawn as it is now.
+    const stale = this.bandRowStale;
+    this.bandRowStale = false;
+    if (stale && !rules && this.draft) this.render();
   }
 
   destroy(): void {
@@ -643,6 +652,38 @@ export class WidgetOrderTicket {
     if (this.draft) this.render();
   }
 
+  /**
+   * The band the exchange takes limits in, as it is now: it comes with every tick of the mark
+   * price, so the row's figures are written in place and the order checked, and nothing else is
+   * touched (what is typed, the focus, what the broker said). Drawn anew only when a side comes
+   * or goes.
+   */
+  setBand(band: OrderTicketRules['band']): void {
+    this.rules = { ...this.rules, band };
+    if (this.rulesToCome) this.rulesToCome = { ...this.rulesToCome, band };
+    if (!this.draft) return;
+    const cells = [...this.body.querySelectorAll<HTMLElement>('.tcw-ticket-band .tcw-ticket-limit')];
+    const sides = this.bandSides();
+    if (cells.map((cell) => cell.dataset.limit).join() !== sides.join()) {
+      // An order on its way keeps the ticket as it was sent from: the row follows once it is answered.
+      if (this.waiting === null) this.render();
+      else this.bandRowStale = true;
+      return;
+    }
+    for (const cell of cells) {
+      const price = bandPrice(band, cell.dataset.limit as OrderBandSide);
+      const figure = cell.querySelector('.tcw-ticket-limit-price');
+      if (figure && price !== undefined) figure.textContent = this.callbacks.formatPrice(price);
+    }
+    this.check();
+  }
+
+  /** The sides of the band the ticket shows now: those given, and none for a market order, which has no price to hold. */
+  private bandSides(): OrderBandSide[] {
+    if (!this.draft || this.draft.type === 'market') return [];
+    return ORDER_BAND_SIDES.filter((side) => bandPrice(this.rules.band, side) !== undefined);
+  }
+
   /** Another kind of order. A stop-limit starts with its stop where the order's price was, its limit with it: to be set apart. */
   private setType(type: OrderTicketDraft['type'], kind?: string): void {
     const draft = this.draft;
@@ -736,6 +777,8 @@ export class WidgetOrderTicket {
       const priceKey: MessageKey = twoPrices ? 'ticket.limitPrice' : 'ticket.price';
       const limits = this.limitsRow();
       if (limits) this.body.append(limits);
+      const band = this.bandRow();
+      if (band) this.body.append(band);
       this.body.append(
         this.row(priceKey, this.priceField('price', draft.price, (price) => this.set({ price }), priceKey)),
         this.row('ticket.timeInForce', this.choices('timeInForce', ticketTimesInForce(draft.type, ticketTimesTaken(draft, this.rules)), ticketTimeInForce(draft, this.rules), 'ticket.timeInForce', (timeInForce: TimeInForce) => this.setTimeInForce(timeInForce))),
@@ -857,29 +900,50 @@ export class WidgetOrderTicket {
     for (const name of names) {
       const price = limits[name];
       if (price === undefined || !Number.isFinite(price)) continue;
-      const cell = document.createElement('button');
-      cell.type = 'button';
-      cell.className = 'tcw-ticket-limit';
-      cell.dataset.limit = name;
-      // Found again after the ticket is drawn anew: the focus stays on the price pressed.
-      field(`limit-${name}`, cell);
-      const label = document.createElement('span');
-      label.className = 'tcw-ticket-limit-name';
-      label.textContent = this.t(`ticket.${name}` as MessageKey);
-      // A name cut short in a narrow dock is whole under the pointer.
-      cell.title = label.textContent;
-      const figure = document.createElement('span');
-      figure.className = 'tcw-ticket-limit-price';
-      figure.textContent = this.callbacks.formatPrice(price);
-      cell.append(label, ' ', figure);
-      cell.addEventListener('click', () => {
-        // What was typed gives way to the price pressed.
-        this.typed.delete('price');
-        this.set({ price }, true);
-      });
-      row.appendChild(cell);
+      row.appendChild(this.priceCell(name, price, () => this.rules.limits?.[name]));
     }
     return row.childElementCount > 0 ? row : null;
+  }
+
+  /**
+   * The most a buy limit is taken at and the least a sell is, under the day's prices: what the
+   * exchange counts from the mark price. A press on one is the order's price. None with no band.
+   */
+  private bandRow(): HTMLElement | null {
+    const sides = this.bandSides();
+    if (sides.length === 0) return null;
+    const row = document.createElement('div');
+    row.className = 'tcw-ticket-limits tcw-ticket-band';
+    // Read when pressed: the band has moved since the cell was drawn.
+    for (const side of sides) row.appendChild(this.priceCell(side, bandPrice(this.rules.band, side)!, () => bandPrice(this.rules.band, side)));
+    return row;
+  }
+
+  /** A price of the market named and shown over the order's own: a press makes it the order's (`now` reads it then). */
+  private priceCell(name: PriceLimitName | OrderBandSide, price: number, now: () => number | undefined): HTMLButtonElement {
+    const cell = document.createElement('button');
+    cell.type = 'button';
+    cell.className = 'tcw-ticket-limit';
+    cell.dataset.limit = name;
+    // Found again after the ticket is drawn anew: the focus stays on the price pressed.
+    field(`limit-${name}`, cell);
+    const label = document.createElement('span');
+    label.className = 'tcw-ticket-limit-name';
+    label.textContent = this.t(`ticket.${name}` as MessageKey);
+    // A name cut short in a narrow dock is whole under the pointer.
+    cell.title = label.textContent;
+    const figure = document.createElement('span');
+    figure.className = 'tcw-ticket-limit-price';
+    figure.textContent = this.callbacks.formatPrice(price);
+    cell.append(label, ' ', figure);
+    cell.addEventListener('click', () => {
+      const pressed = now();
+      if (pressed === undefined) return;
+      // What was typed gives way to the price pressed.
+      this.typed.delete('price');
+      this.set({ price: pressed }, true);
+    });
+    return cell;
   }
 
   /** A price field: stepped by the market's step, an empty one from the market's price. Named by `label`, else by what it is. */
@@ -1135,6 +1199,10 @@ export class WidgetOrderTicket {
     const { limits, lot } = this.rules;
     if (problem === 'priceLimits' && limits) {
       return fill(text, { floor: this.callbacks.formatPrice(limits.floor), ceiling: this.callbacks.formatPrice(limits.ceiling) });
+    }
+    if (problem === 'maxBuy' || problem === 'minSell') {
+      const price = bandPrice(this.rules.band, problem);
+      return price === undefined ? text : fill(text, { price: this.callbacks.formatPrice(price) });
     }
     return problem === 'lot' ? fill(text, { lot: lot ?? 1 }) : text;
   }

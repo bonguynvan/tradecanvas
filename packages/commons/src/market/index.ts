@@ -1,4 +1,4 @@
-export type { MarketType, StockExchange, MarketConfig, PriceStepBand, TradingSession, MarketColorScheme, PriceLimitInfo, VN30FContract } from './types.js';
+export type { MarketType, StockExchange, MarketConfig, PriceStepBand, TradingSession, MarketColorScheme, PriceLimitInfo, OrderPriceBand, VN30FContract } from './types.js';
 export {
   VN_COLORS,
   KR_COLORS,

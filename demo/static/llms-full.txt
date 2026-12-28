@@ -898,6 +898,10 @@ chart.setSessionPhase({ phase: 'halted', reason: 'Volatility pause', until: Date
 chart.setSessionPhase('regular'); // 'premarket' | 'postmarket' | 'overnight' | 'auction' | 'closed' | 'maintenance'; null: back to the hours
 // ChartWidget says it in its status bar; halted or in maintenance, its ticket sends no market order and positions are not
 // closed (orders at a price still go). Another symbol starts with none; 'sessionPhaseChange' tells each change.
+// The band a futures exchange takes limits in, from its ticker (it moves with the mark price: give it each time):
+chart.setOrderPriceBand({ maxBuy: 67_553.9, minSell: 66_216.3 }); // one side alone is fine; null takes it away
+// A limit order dragged stops at its side's price; ChartWidget's ticket shows both and sends no limit past its side's.
+// Another symbol starts with none; 'orderPriceBandChange' tells each change. getOrderPriceBand() gives each side on the price grid, from inside.
 // ChartWidget: orderRules / widget.setOrderRules({ orderKinds: [{ code: 'ATO', type: 'market' }], timesInForce: ['day'], lot: 100 })
 // give a broker's own kinds of order; the exchange's name goes with the order as exchangeType.
 // The chart names it on what it asks for; name it in an adapter of your own, and on the prices a paper account is fed:
@@ -3087,7 +3091,7 @@ skills/tradecanvas/references/events.md
 
 # Chart events
 
-82 events. `chart.on(name, (e) => …)` gives `e.payload`, typed by `ChartEventMap`; `chart.off(name, listener)`
+83 events. `chart.on(name, (e) => …)` gives `e.payload`, typed by `ChartEventMap`; `chart.off(name, listener)`
 takes one away. The payload is shown by its fields (`?`: not always there); the note says when the event comes.
 The published types say more about each field.
 
@@ -3137,6 +3141,7 @@ The published types say more about each field.
 | `ordersChange` | `{ orders }` | The orders on the chart changed (`setOrders`, or the execution adapter): all of them. |
 | `positionsChange` | `{ positions }` | The positions on the chart changed (`setPositions`, or the execution adapter): all of them. |
 | `bidAskChange` | `{ bid?, ask? } \| null` | The best bid and ask marked on the chart changed (`setBidAsk`, or the feed's quotes); null: taken off. |
+| `orderPriceBandChange` | `{ band }` | The band the exchange takes limit orders in changed (`setOrderPriceBand`); null: taken away, or another symbol shows. |
 | `executionChange` | `{ connected }` | An execution adapter was connected to the chart, or the one it had was taken away. |
 | `accountChange` | `{ account }` | The account's money changed (the execution adapter's `account`); null once no adapter keeps one. |
 | `marginCall` | `MarginCall` | The account was warned: its equity fell under the part of its margin it is to keep (the execution adapter's `marginCall`). |

@@ -1851,7 +1851,9 @@ img.tcw-ss-badge {
 
 /* Cancel and Place alone, at the end, as tall as each other. */
 .tcw-order-ticket .tcw-modal-footer { justify-content: flex-end; }
-.tcw-order-ticket .tcw-modal-footer button { height: var(--tcw-menu-item-h); padding-block: 0; }
+/* Their height by name: the dock keeps what is wrong with the order in sight over the foot, by the foot's height. */
+.tcw-order-ticket { --tcw-ticket-foot-btn-h: var(--tcw-menu-item-h); }
+.tcw-order-ticket .tcw-modal-footer button { height: var(--tcw-ticket-foot-btn-h); padding-block: 0; }
 .tcw-ticket-place {
   height: var(--tcw-menu-item-h);
   padding-inline: var(--tcw-space-6);
@@ -1946,7 +1948,7 @@ img.tcw-ss-badge {
 .tcw-root[data-tcw-ui='graphite'] .tcw-ticket-side-btn { height: 36px; font-size: var(--tcw-font-size); }
 .tcw-root[data-tcw-ui='graphite'] .tcw-order-ticket .tcw-stepper { height: 36px; }
 .tcw-root[data-tcw-ui='graphite'] .tcw-order-ticket .tcw-segment { height: 28px; }
-.tcw-root[data-tcw-ui='graphite'] .tcw-order-ticket .tcw-modal-footer button { height: 40px; }
+.tcw-root[data-tcw-ui='graphite'] .tcw-order-ticket { --tcw-ticket-foot-btn-h: 40px; }
 .tcw-root[data-tcw-ui='graphite'] .tcw-order-ticket .tcw-modal-footer .tcw-ticket-place { flex: 1; }
 /*
  * Its rows have no rules between them: their room tells them apart, and the one line left is the

@@ -138,6 +138,7 @@ export type {
   MarketColorScheme,
   TradingSession,
   PriceLimitInfo,
+  OrderPriceBand,
   DataAdapter,
   DataAdapterConfig,
   DataAdapterEventType,

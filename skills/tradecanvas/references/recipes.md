@@ -358,6 +358,10 @@ chart.setSessionPhase({ phase: 'halted', reason: 'Volatility pause', until: Date
 chart.setSessionPhase('regular'); // 'premarket' | 'postmarket' | 'overnight' | 'auction' | 'closed' | 'maintenance'; null: back to the hours
 // ChartWidget says it in its status bar; halted or in maintenance, its ticket sends no market order and positions are not
 // closed (orders at a price still go). Another symbol starts with none; 'sessionPhaseChange' tells each change.
+// The band a futures exchange takes limits in, from its ticker (it moves with the mark price: give it each time):
+chart.setOrderPriceBand({ maxBuy: 67_553.9, minSell: 66_216.3 }); // one side alone is fine; null takes it away
+// A limit order dragged stops at its side's price; ChartWidget's ticket shows both and sends no limit past its side's.
+// Another symbol starts with none; 'orderPriceBandChange' tells each change. getOrderPriceBand() gives each side on the price grid, from inside.
 // ChartWidget: orderRules / widget.setOrderRules({ orderKinds: [{ code: 'ATO', type: 'market' }], timesInForce: ['day'], lot: 100 })
 // give a broker's own kinds of order; the exchange's name goes with the order as exchangeType.
 // The chart names it on what it asks for; name it in an adapter of your own, and on the prices a paper account is fed:

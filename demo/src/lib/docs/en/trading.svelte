@@ -428,6 +428,34 @@ chart.getFeedTime()   // when the stream last told anything, ms; null before it 
   : s.phase))   // 'premarket', 'regular'…
 chart.on('sessionPhaseChange', (e) => console.log(e.payload.phase))   // { phase: 'halted', reason: 'Volatility pause', until: … } or null`}</code></pre>
 
+<h3 id="order-price-band">The band an exchange takes limits in</h3>
+<p>
+  A futures exchange takes a limit order only so far from the mark price: a buy at a price or under, a sell at a
+  price or over, and it sends both with its ticker (a "max buy price" and a "min sell price", or a buy and a sell
+  limit). Give them with <code>chart.setOrderPriceBand</code>, again each time the feed sends them: they move with the
+  mark price. One side alone is taken. Unlike the day's limits (<code>setPriceLimits</code>), each holds one side: a
+  buy may be as low as it likes.
+</p>
+<p>
+  A limit order dragged on the chart stops at its side's price, and a stop-limit's limit with it. A stop order's
+  own price is where it wakes, not what it trades at, and is not held. <code>ChartWidget</code>'s order ticket shows
+  both over its price (a press on one is the order's price), names a limit past its side's before the order goes,
+  and follows the band as it moves without being drawn anew; a limit asked for from the chart's menu or the depth
+  ladder past its side's is not sent, with a note. On a market with a ceiling and a floor too, an order is held by
+  whichever is nearer. The band is the symbol's: another symbol starts with none, and <code>null</code> takes it
+  away. <code>orderPriceBandChange</code> tells each change.
+</p>
+<p>
+  An exchange counts the band from the mark price, which is seldom a price of the grid:
+  <code>getOrderPriceBand</code> and the event give each side as a price an order may be at, the highest step not
+  over the most a buy goes at and the lowest not under the least a sell does. The order draft, a bracket's entry
+  and the headless chart's own right-click menu are held by the day's limits alone: past the band, the exchange
+  answers, and <code>executionError</code> tells it.
+</p>
+<pre><code>{`feed.on('ticker', (t) => chart.setOrderPriceBand({ maxBuy: t.buyLimit, minSell: t.sellLimit }))
+chart.getOrderPriceBand()   // { maxBuy: 67553.9, minSell: 66216.3 } on a step of 0.1, or null
+chart.on('orderPriceBandChange', (e) => console.log(e.payload.band))`}</code></pre>
+
 <h3 id="confirmations">Confirmations</h3>
 <p>
   A trade that one press would make is confirmed first in <code>ChartWidget</code>: a position closed or reversed

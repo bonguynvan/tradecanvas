@@ -22,7 +22,7 @@ import { buttonAt, sameLineAction, type LineButton, type LineButtonAction } from
 import { renderFillMarks } from './fillMarks.js';
 import { drawAxisBadge, drawTags, spreadAxisBadges, tagAt, type AxisBadge, type TagBox, type TagRect } from './tradingTags.js';
 import { clampToPlot } from './plot.js';
-import { boundsOnGrid, isWithinBounds, onGrid, onGridBeyond, withinBounds, type PriceBounds, type PriceRounding } from '../viewport/priceGrid.js';
+import { boundsOnGrid, isWithinBounds, onGrid, onGridBeyond, withinBounds, type OrderBounds, type PriceRounding } from '../viewport/priceGrid.js';
 import { stopSide } from './positionStops.js';
 import { AXIS_LABEL_HEIGHT } from '../ui/axisValueLabels.js';
 
@@ -92,8 +92,8 @@ export class TradingManager {
     this.orderDraft.setRound(round);
   }
 
-  /** The prices an order may be set at by hand today (see `setOrderPriceBounds`). */
-  private orderBounds: () => PriceBounds | null = () => null;
+  /** The prices an order may be set at by hand (see `setOrderPriceBounds`). */
+  private orderBounds: OrderBounds = () => null;
 
   /**
    * Keep the orders set by hand inside the day's limits: an order's line (and
@@ -103,10 +103,14 @@ export class TradingManager {
    * time (the day's limits change with the reference price); it gives null
    * where the market has none. A position's stop, target and levels are not
    * held: they are no orders of today's. Null takes the limits away.
+   *
+   * An order's own line dragged asks with the order (its side and type), so
+   * that bounds of one side can be given for it: the most an exchange takes a
+   * buy limit at, with `-Infinity` for a floor. The rest ask with none.
    */
-  setOrderPriceBounds(bounds: (() => PriceBounds | null) | null): void {
+  setOrderPriceBounds(bounds: OrderBounds | null): void {
     // As prices of the market's grid: a limit that is a per cent of a reference is a sum no order can be at.
-    this.orderBounds = bounds ? () => boundsOnGrid(this.round, bounds()) : () => null;
+    this.orderBounds = bounds ? (order) => boundsOnGrid(this.round, bounds(order)) : () => null;
     this.dragHandler.setOrderBounds(this.orderBounds);
     this.bracket.setOrderBounds(this.orderBounds);
     this.orderDraft.setOrderBounds(this.orderBounds);

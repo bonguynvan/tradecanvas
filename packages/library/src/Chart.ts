@@ -29,6 +29,7 @@ import type {
   TradingConfig,
   MarketConfig,
   PriceLimitInfo,
+  OrderPriceBand,
   Locale,
   StreamConfig,
   ConnectionState,
@@ -54,7 +55,8 @@ import type { BarLayout, ChartDensity, ChartImageOptions, ChartPdfOptions, Chart
 import type { ResolvedLayout, ChartStyleKey, ChartStyleOverrides, ChartStyleOverridesPatch, IndicatorIntervals, IndicatorStyleConfig, PaneStyle, ResolvedChartStyle, StyleLayer } from '@tradecanvas/commons';
 import { readChartTypeOptions, tickBarCount, barTimeUnit, readChartStyleOverrides, readIndicatorPlotStyles, readPaneStyle } from '@tradecanvas/commons';
 import { PriceLines, type BidAsk, SymbolSeriesStore, CompareSymbolIndicator, CompareSymbolPaneIndicator, SpreadIndicator, CorrelationCoefficientIndicator, CorrelationLogIndicator, axisTimes, HiLoRenderer, PointAndFigureRenderer, isPriceLevelAlert, loadWebGL, gpuContextsLeft, whenGpuContextFree, idleCssCursor, isCrosshairCursor } from '@tradecanvas/core';
-import type { GpuRenderer, IndicatorReplaced, RendererMode } from '@tradecanvas/core';
+import type { BoundedOrder, GpuRenderer, IndicatorReplaced, PriceBounds, RendererMode } from '@tradecanvas/core';
+import { boundsOnGrid } from '@tradecanvas/core';
 import { canCopyImage, canvasBlob, canvasDataURL, canvasReadable, canvasesToPdf, copyImage, downloadImage, imageFileName, imageRatio, picturePixels, pictureSize, printCanvas } from '@tradecanvas/core';
 import { barShapeOf, heirOf, indicatorWorkerPool, INDICATOR_WORKER_MIN_BARS, THEME_LOOK_KEYS, valuePlots, panelScale, panelScaleTexts, panelTagText, type IndicatorWorkerLease } from '@tradecanvas/core';
 import { regularHoursFilter } from './regularHours.js';
@@ -246,6 +248,18 @@ const FULL_HEIGHT_DRAWINGS = new Set(['verticalLine', 'crossLine']);
 function soundLimits(limits: PriceLimitInfo): boolean {
   const { ceiling, floor, reference } = limits;
   return [ceiling, floor, reference].every(Number.isFinite) && floor > 0 && floor <= reference && reference <= ceiling;
+}
+
+/** The band as it is kept: each side that is a price above zero, or null with neither. */
+function readOrderPriceBand(band: OrderPriceBand | null): OrderPriceBand | null {
+  const price = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value > 0;
+  if (!band || (!price(band.maxBuy) && !price(band.minSell))) return null;
+  return { ...(price(band.maxBuy) ? { maxBuy: band.maxBuy } : {}), ...(price(band.minSell) ? { minSell: band.minSell } : {}) };
+}
+
+/** Whether an order's price is one the band holds: a limit's, and a stop-limit's limit. A stop's is where it wakes. */
+function bandHolds(order: BoundedOrder | undefined): order is BoundedOrder {
+  return order !== undefined && (order.type === 'limit' || order.type === 'stopLimit');
 }
 
 export class Chart {
@@ -554,6 +568,8 @@ export class Chart {
   private feedToldAt: number | null = null;
   /** Where the market's day stands, as the host said it (`setSessionPhase`); null: not said, for the symbol on the chart. */
   private sessionPhase: SessionPhaseInfo | null = null;
+  /** The band the exchange takes limit orders in now (`setOrderPriceBand`); null with none. */
+  private orderPriceBand: OrderPriceBand | null = null;
   /** Asked before a button on the chart closes or reverses a position (`setPositionGuard`). */
   private positionGuard: ((action: 'positionClose' | 'positionReverse', positionId: string, send: () => void) => void) | null = null;
   /** Asked before a bracket or a draft order is sent on being confirmed (`setOrderGate`). */
@@ -767,7 +783,7 @@ export class Chart {
     // A price set by hand (a line dragged, a bracket, the right-click menu) is a price of the market: on its step.
     this.tradingManager.setPriceRounding((price) => this.roundPrice(price));
     // And an order's own is one of today's: inside the day's ceiling and floor, where the market has them.
-    this.tradingManager.setOrderPriceBounds(() => this.getPriceLimits());
+    this.tradingManager.setOrderPriceBounds((order) => this.orderBounds(order));
     this.tradingManager.setEventCallback((event, data) => {
       // An order asked for on the chart itself (a draft confirmed, the engine's own menu) goes out with an id, as one asked for by code.
       const payload = event === 'orderPlace' ? this.withClientOrderId(data as import('@tradecanvas/commons').OrderPlaceIntent) : data;
@@ -3718,6 +3734,8 @@ export class Chart {
   setSymbol(symbol: string): void {
     // The phase said was the last symbol's; said while the bars had no name, it is this one's.
     if (symbol !== this.tradedSymbol && this.tradedSymbol !== '') this.setSessionPhase(null);
+    // And the band orders are taken in, which is counted from that symbol's mark price.
+    if (symbol !== this.tradedSymbol && this.tradedSymbol !== '') this.setOrderPriceBand(null);
     this.showTradingOf(symbol);
     this.tellIndicatorsSymbol(true);
   }
@@ -4444,6 +4462,7 @@ export class Chart {
       // The phase said was the other symbol's: this one's is not known until the host says it. Taken
       // back first, so what follows symbolChange reads none.
       if (previousSymbol !== null) this.setSessionPhase(null);
+      if (previousSymbol !== null) this.setOrderPriceBand(null);
       this.eventBus.emit('symbolChange', { symbol, previous: previousSymbol });
     }
     // Its bars are still to come, and compute everything: the old ones are not computed for the new interval.
@@ -4510,6 +4529,61 @@ export class Chart {
     if (next?.phase === was?.phase && next?.reason === was?.reason && next?.until === was?.until) return;
     this.sessionPhase = next;
     this.eventBus.emit('sessionPhaseChange', { phase: next ? { ...next } : null });
+  }
+
+  /**
+   * The band the exchange takes limit orders in now: a buy at `maxBuy` or
+   * under, a sell at `minSell` or over (a futures exchange counts both from
+   * the mark price, and sends them with its ticker). Give it again as the
+   * feed sends it; one side alone is taken, and a side that is no price above
+   * zero is left out. A limit order dragged on the chart stops at its side's
+   * price, a stop-limit's limit with it; a stop order's own price is where it
+   * wakes, and is not held. `ChartWidget` shows both in its order ticket and
+   * sends no limit past its side's. It is the symbol's: another symbol starts
+   * with none. Null takes it away. `orderPriceBandChange` tells each change.
+   *
+   * ```ts
+   * feed.on('ticker', (t) => chart.setOrderPriceBand({ maxBuy: t.buyLimit, minSell: t.sellLimit }));
+   * ```
+   */
+  setOrderPriceBand(band: OrderPriceBand | null): void {
+    const next = readOrderPriceBand(band);
+    const was = this.orderPriceBand;
+    if (next?.maxBuy === was?.maxBuy && next?.minSell === was?.minSell) return;
+    this.orderPriceBand = next;
+    this.eventBus.emit('orderPriceBandChange', { band: this.getOrderPriceBand() });
+  }
+
+  /**
+   * The band given with `setOrderPriceBand`, or null: each side as a price an
+   * order may be at, on the market's grid from inside (the highest step not
+   * over the most a buy goes at, the lowest not under the least a sell does).
+   * An exchange counts it from the mark price, which is seldom on the grid.
+   */
+  getOrderPriceBand(): OrderPriceBand | null {
+    const band = this.orderPriceBand;
+    if (!band) return null;
+    const round = (price: number): number => this.roundPrice(price);
+    const maxBuy = band.maxBuy === undefined ? undefined : boundsOnGrid(round, { floor: -Infinity, ceiling: band.maxBuy })?.ceiling;
+    const minSell = band.minSell === undefined ? undefined : boundsOnGrid(round, { floor: band.minSell, ceiling: Infinity })?.floor;
+    return { ...(maxBuy === undefined ? {} : { maxBuy }), ...(minSell === undefined ? {} : { minSell }) };
+  }
+
+  /**
+   * The prices an order may be set at by hand: inside the day's limits, and for a limit's own
+   * price inside its side of the exchange's band, whichever is nearer. Asked with no order (a
+   * draft, the menu), the day's limits alone.
+   */
+  private orderBounds(order?: BoundedOrder): PriceBounds | null {
+    const day = this.getPriceLimits();
+    const band = bandHolds(order) ? this.orderPriceBand : null;
+    if (!band || !order) return day;
+    const dayFloor = day?.floor ?? -Infinity;
+    const dayCeiling = day?.ceiling ?? Infinity;
+    // A band past the day's limits leaves the day's price nearest it: the day's limits hold whatever the band says.
+    const ceiling = order.side === 'buy' ? Math.max(Math.min(dayCeiling, band.maxBuy ?? Infinity), dayFloor) : dayCeiling;
+    const floor = order.side === 'sell' ? Math.min(Math.max(dayFloor, band.minSell ?? -Infinity), dayCeiling) : dayFloor;
+    return Number.isFinite(ceiling) || Number.isFinite(floor) ? { floor, ceiling } : null;
   }
 
   /** The session phase the host gave with `setSessionPhase` (a copy), or null. */
