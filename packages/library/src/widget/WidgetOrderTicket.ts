@@ -561,10 +561,15 @@ export class WidgetOrderTicket {
     return this.step(dir > 0 ? price : price * BELOW_EDGE);
   }
 
-  /** A price as a field writes it: to the decimals of the market's step there, when the chart gave one. */
+  /**
+   * A price as a field writes it: to the decimals of the market's step there, when the chart gave
+   * one. A price with more (the step grew under an open ticket) is written whole: rounded, the
+   * field would show a price the order does not go at.
+   */
   private writePrice(price: number): string {
     if (!Number.isFinite(price)) return '';
-    return this.step === defaultStep ? String(price) : price.toFixed(stepDecimals(this.step(price)));
+    if (this.step === defaultStep) return String(price);
+    return price.toFixed(Math.max(stepDecimals(this.step(price)), stepDecimals(Math.abs(price))));
   }
 
   /** Whether the price on the chart is live: a feed that is down or tells nothing leaves the last one standing. */
@@ -621,6 +626,21 @@ export class WidgetOrderTicket {
     if (!draft) return;
     const kind = ticketKind(draft, rules) ?? rules.kinds?.find((k) => k.type === draft.type) ?? rules.kinds?.[0];
     this.setType(kind ? kind.type : draft.type, kind?.code);
+  }
+
+  /**
+   * The same order checked by the rules as they are now: the step its prices keep to changed, or
+   * what writes them (the symbol's details, the market). Nothing of the order changes: what the
+   * broker said of it stands, and a field emptied to be typed again stays empty. While an order is
+   * on its way they wait, as other rules do.
+   */
+  recheck(rules: OrderTicketRules): void {
+    if (this.waiting !== null) {
+      this.rulesToCome = rules;
+      return;
+    }
+    this.rules = rules;
+    if (this.draft) this.render();
   }
 
   /** Another kind of order. A stop-limit starts with its stop where the order's price was, its limit with it: to be set apart. */

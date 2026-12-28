@@ -43,6 +43,23 @@ export function priceTagText(
   return formatPrice(price, decimals, viewport.numberLocale ?? 'en-US');
 }
 
+/** How many decimals more than the scale's a price may have and be a price of a finer step; with more it is a value worked out. */
+const FINER_STEP_DECIMALS = 2;
+
+/**
+ * The decimals a price an order rests at, or a fill was at, is written with on
+ * a scale of `decimals`: its own where it has one or two more. A market's step
+ * grows and the orders placed before rest where they were, off today's grid:
+ * in the scale's decimals one at 0.241375 would read 0.24138, a price it is
+ * not at. A price with more decimals than that is a value worked out (an
+ * average, a stop a per cent away), written as the scale writes it.
+ */
+export function restingPriceDecimals(price: number, decimals: number): number {
+  if (!Number.isFinite(price)) return decimals;
+  const own = stepDecimals(Math.abs(price));
+  return own > decimals && own <= decimals + FINER_STEP_DECIMALS ? own : decimals;
+}
+
 /** Most decimals a price is written with: within what every `Intl.NumberFormat` takes (20). */
 export const MAX_PRICE_DECIMALS = 16;
 
@@ -96,6 +113,7 @@ const SMALL_PRICE_FIGURES = 4;
 import type { PriceScaleMode, ViewportState } from '../types/rendering.js';
 import type { PriceFormatter, PriceFraction } from '../types/chart.js';
 import { computeTickStep } from './math.js';
+import { stepDecimals } from './symbols.js';
 
 /** Decimals a percentage on the price scale shows. */
 const PERCENT_DECIMALS = 2;

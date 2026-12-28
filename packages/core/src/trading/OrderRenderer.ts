@@ -1,6 +1,6 @@
 import type { TradingOrder, TradingConfig, ViewportState, Theme } from '@tradecanvas/commons';
 import { priceToY } from '../viewport/ScaleMapping.js';
-import { UI_ICONS, isOffBook, orderQuantityText, priceTagText } from '@tradecanvas/commons';
+import { UI_ICONS, isOffBook, orderQuantityText, priceTagText, restingPriceDecimals } from '@tradecanvas/commons';
 import type { LineButton } from './lineButtons.js';
 import { inPlot, levelLine } from './plot.js';
 import { amountAt, amountDecimals, formatAmount } from './positionFormat.js';
@@ -253,6 +253,8 @@ export class OrderRenderer {
   axisBadges(orders: TradingOrder[], viewport: ViewportState, config: TradingConfig, dragState: DragState | null): AxisBadge[] {
     const colors = colorsOf(config);
     const badges: AxisBadge[] = [];
+    // An order resting off the scale's decimals (its market's step grew since) is written at its own price.
+    const decimals = (price: number) => (config.pricePrecision === undefined ? undefined : restingPriceDecimals(price, config.pricePrecision));
     for (const order of orders) {
       const color = order.side === 'buy' ? colors.buy : colors.sell;
       // Faint, as its line is, for one not on the book.
@@ -260,7 +262,7 @@ export class OrderRenderer {
       // The order's price, and a stop-limit's stop.
       for (const price of [priceOf(order, dragState), stopOf(order, dragState)]) {
         const y = price === undefined ? NaN : priceToY(price, viewport);
-        if (price !== undefined && inPlot(y, viewport)) badges.push({ y, text: priceTagText(price, viewport, config.pricePrecision), color, ...faint });
+        if (price !== undefined && inPlot(y, viewport)) badges.push({ y, text: priceTagText(price, viewport, decimals(price)), color, ...faint });
       }
     }
     return badges;

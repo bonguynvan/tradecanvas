@@ -157,6 +157,36 @@ describe('a ticket whose order waits on a broker', () => {
     expect(sent.map((intent) => intent.quantity)).toEqual([3, 2]);
   });
 
+  // The symbol's details came again (its price step changed): the ticket took its rules as for another kind of order.
+  it('leaves a stop emptied to be typed again when its rules are read again', () => {
+    ticket.open({ lastPrice: 100, price: 100.37, step: () => 0.01, round: (p) => p });
+    radios('type').find((r) => r.dataset.value === 'stopLimit')!.click();
+    const stop = () => host.querySelector<HTMLInputElement>('input[data-ticket-field="stopPrice"]')!;
+    stop().value = '';
+    stop().dispatchEvent(new Event('input'));
+    ticket.recheck({ roundPrice: (p) => Math.round(p * 2) / 2 });
+    expect(stop().value).toBe('');
+  });
+
+  it('says a price is off the step the rules read again have, and keeps the broker’s word beside it', () => {
+    ticket.open({ lastPrice: 100, price: 100.37, step: () => 0.01, round: (p) => p });
+    place().click();
+    expect(ticket.refused('c1', 'Price off the tick')).toBe(true);
+    ticket.recheck({ roundPrice: (p) => Math.round(p * 2) / 2 });
+    expect(problems()).toContain('Price off the tick');
+    expect(problems()).toContain('price steps');
+    expect(place().disabled).toBe(true);
+  });
+
+  // The step grew a thousand times under an open ticket: the field read 100.4 for an order that would go at 100.375.
+  it('writes a price off its step whole in its field', () => {
+    ticket.open({ lastPrice: 100, price: 100.375, step: () => 1, round: (p) => p });
+    expect(host.querySelector<HTMLInputElement>('input[data-ticket-field="price"]')!.value).toBe('100.375');
+    ticket.close();
+    ticket.open({ lastPrice: 100, price: 100.4, step: () => 0.01, round: (p) => p });
+    expect(host.querySelector<HTMLInputElement>('input[data-ticket-field="price"]')!.value).toBe('100.40');
+  });
+
   // Place had the focus and is switched off: with the focus left on it, no key reached the ticket, Escape among them.
   it('keeps the keyboard: the focus goes to the button that shuts it while it waits, and back to Place when the order is refused', () => {
     ticket.open({ lastPrice: 100 });

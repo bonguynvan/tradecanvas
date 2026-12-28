@@ -73,6 +73,8 @@ export function stepDecimals(step: number | string): number {
   if (!Number.isFinite(value) || value <= 0) return 0;
   for (let decimals = 0; decimals <= 12; decimals++) {
     const scaled = value * 10 ** decimals;
+    // A step that is not nothing has no fewer decimals than its first digit: 1e-10 is within the tolerance of 0, and has ten.
+    if (Math.round(scaled) === 0) continue;
     if (Math.abs(scaled - Math.round(scaled)) < 1e-9 * Math.max(1, scaled)) return decimals;
   }
   return 12;

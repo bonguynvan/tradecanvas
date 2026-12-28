@@ -48,7 +48,7 @@ import type {
   ExecutionConfig,
   CrosshairCursor,
 } from '@tradecanvas/commons';
-import { isValidTimeZone, sessionMinute, symbolTimeZone, tradingDayStart, LayerType, setLocale as setGlobalLocale, computePriceLimits, readSessionPhase, createMarketTheme, priceStepAt, PRICE_AXIS_WIDTH, autoPricePrecision, formatPrice, stepDecimals, priceFormatterFor, fractionTick, priceDecimals } from '@tradecanvas/commons';
+import { restingPriceDecimals, isValidTimeZone, sessionMinute, symbolTimeZone, tradingDayStart, LayerType, setLocale as setGlobalLocale, computePriceLimits, readSessionPhase, createMarketTheme, priceStepAt, PRICE_AXIS_WIDTH, autoPricePrecision, formatPrice, stepDecimals, priceFormatterFor, fractionTick, priceDecimals } from '@tradecanvas/commons';
 import { CHART_SPACING } from '@tradecanvas/commons';
 import type { BarLayout, ChartDensity, ChartImageOptions, ChartPdfOptions, ChartPrintOptions, ChartSpacing, ChartTypeOptions, DataUpdatePayload, FontConfig, IndicatorId, IndicatorParamsFor, PriceFormatter, PriceFraction, ShapeConfig, TimeFormatter } from '@tradecanvas/commons';
 import type { ResolvedLayout, ChartStyleKey, ChartStyleOverrides, ChartStyleOverridesPatch, IndicatorIntervals, IndicatorStyleConfig, PaneStyle, ResolvedChartStyle, StyleLayer } from '@tradecanvas/commons';
@@ -3000,6 +3000,19 @@ export class Chart {
     if (this.priceFormatter) return this.priceFormatter(price);
     const { min, max } = this.viewport.getState().priceRange;
     return formatPrice(price, this.marketPricePrecision ?? autoPricePrecision(min, max), this.numberLocale);
+  }
+
+  /**
+   * A price an order rests at, or a fill was at, as the chart writes it:
+   * `formatPrice`, but for one with a decimal or two more than the market's
+   * or the symbol's, written whole. An order placed before its market's
+   * price step grew rests off today's grid, and the scale's decimals would
+   * write it at a price it is not at (0.241375 as 0.24138). The order's tag
+   * on the price axis is written this way.
+   */
+  formatOrderPrice(price: number): string {
+    if (this.priceFormatter || this.marketPricePrecision == null) return this.formatPrice(price);
+    return formatPrice(price, restingPriceDecimals(price, this.marketPricePrecision), this.numberLocale);
   }
 
   // --- Drawing tools ---
@@ -6084,7 +6097,10 @@ export class Chart {
   /**
    * What is known about the symbol on the chart — usually from the stream's
    * adapter (`resolveSymbol`), which a connected chart asks by itself. Its
-   * price precision applies unless `setMarket` set one; its zone
+   * price precision applies unless `setMarket` set one, and with none its
+   * price step's decimals (`minTick`). Give it again when the exchange
+   * changes the step: the grid, the scale and every price written follow at
+   * once, and the orders placed before rest where they were. Its zone
    * (`timeZone`) backs `setTimeZone('exchange')` and dates daily bars; its
    * hours feed the session shading.
    */
@@ -6102,7 +6118,7 @@ export class Chart {
     this.engine.requestRender(LayerType.Hover);
     this.priceAxis.setPriceTick(this.symbolInfo?.minTick ?? null);
     if (this.marketConfig?.pricePrecision === undefined) {
-      this.applyPricePrecision(this.symbolInfo?.pricePrecision ?? null);
+      this.applyPricePrecision(this.symbolInfo?.pricePrecision ?? this.tickDecimals());
     }
     const windows = (this.symbolInfo?.sessions ?? []).flatMap((session) => {
       const startMinute = sessionMinute(session.start);
@@ -6120,6 +6136,12 @@ export class Chart {
     this.tellIndicatorsSymbol(compute);
     this.updateViewportAndRender();
     this.eventBus.emit('symbolInfoChange', { info: this.symbolInfo });
+  }
+
+  /** The decimals of the symbol's price step (`minTick`), where it gives one: prices on a grid are written in the grid's decimals. */
+  private tickDecimals(): number | null {
+    const tick = this.symbolInfo?.minTick;
+    return typeof tick === 'number' && Number.isFinite(tick) && tick > 0 ? stepDecimals(tick) : null;
   }
 
   /** What is known of the symbol: its name, exchange, tick size (`setSymbolInfo`, or the feed's). */

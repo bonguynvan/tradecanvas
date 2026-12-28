@@ -673,7 +673,11 @@ the `SymbolInfo`, as it sends its other events (`emitEvent('symbolInfo', info)`
 in a subclass of these adapters). The chart applies it: the price scale,
 legend and tags take the symbol's decimals, and so do drawing labels, price
 limits and the widget's data window, alerts list and order ticket; the scale's
-ticks take its price step.
+ticks take its price step. Send it again when the exchange changes the price
+step: the grid, the scale and every price written follow at once, a `minTick`
+with no `pricePrecision` gives the decimals itself, and an order placed before
+rests where it was (`chart.formatOrderPrice(price)` writes one that is off the
+new grid whole, where `formatPrice` would round it to a price it is not at).
 
 ## React, Vue, Svelte
 
