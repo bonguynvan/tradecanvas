@@ -3947,7 +3947,8 @@ export class Chart {
    * The account's fills, oldest first, of every symbol (the latest 1000): the
    * execution adapter's, or `addFill`'s. Each has its `symbol`: its own, else
    * its position's or its order's, else the one the chart showed as it came.
-   * The chart marks those of the symbol it shows.
+   * The chart marks those of the symbol it shows, but for the ones the
+   * exchange made to restate a position (`reason: 'adjustment'`).
    */
   getFills(): import('@tradecanvas/commons').FillEvent[] {
     return this.book.getFills();
@@ -3958,15 +3959,24 @@ export class Chart {
     return this.book.realisedPnl();
   }
 
-  /** A fill of the account (without an execution adapter, a host reports its own): marked on the chart of its symbol. */
+  /**
+   * A fill of the account (without an execution adapter, a host reports its
+   * own; with one, what its stream does not tell of, read from the broker's
+   * history): marked on the chart of its symbol. One that names an `id` the
+   * account was told already, of the same symbol, is that fill come again:
+   * it is left out, and no `executionFill` follows it. Fills are kept in the
+   * order they are told, so one read late is the last of them whatever its
+   * time.
+   */
   addFill(fill: import('@tradecanvas/commons').FillEvent): void {
     if (!this.features.trading) return;
     this.tellFill(fill);
   }
 
-  /** A fill kept with its symbol, marked where the chart shows that symbol, and told. */
+  /** A fill kept with its symbol, marked where the chart shows that symbol, and told. One the account has already (by its `id`) is not told again. */
   private tellFill(fill: import('@tradecanvas/commons').FillEvent): void {
     const told = this.book.addFill(fill, this.tradedSymbol);
+    if (told === null) return;
     if (ofSymbol([told], this.tradedSymbol).length > 0) this.tradingManager.addFill(told);
     this.eventBus.emit('executionFill', told);
   }

@@ -1057,6 +1057,39 @@ const SCENES = {
   },
 
   /**
+   * Fills as a broker tells them: one of an order and one that closed a
+   * position, marked on their bars; the two a split restated the position
+   * with, listed as adjustments and not marked; and the close told a second
+   * time with its id, as from the broker's history, which is no fifth fill.
+   */
+  async fillAdjustments() {
+    const s = await widget({ trading: true });
+    const bars = s.chart.getData();
+    const at = (back) => bars[bars.length - back];
+    const closed = { id: 't2', orderId: 'o2', side: 'sell', price: at(30).high, quantity: 1, time: at(30).time, reason: 'close', pnl: 12.5 };
+    s.chart.addFill({ id: 't1', orderId: 'o1', side: 'buy', price: at(40).low, quantity: 2, time: at(40).time, reason: 'order' });
+    s.chart.addFill(closed);
+    s.chart.addFill({ id: 'r1', orderId: 'x1', side: 'sell', price: at(20).close, quantity: 1, time: at(20).time, reason: 'adjustment' });
+    s.chart.addFill({ id: 'r2', orderId: 'x2', side: 'buy', price: at(20).low, quantity: 2, time: at(20).time, reason: 'adjustment' });
+    s.chart.addFill({ ...closed });
+    s.widget.toggleAccountPanel(true);
+    // Its code loads when first opened: wait for the panel, then show its fills (the third tab, in any language).
+    for (let i = 0; i < 50 && !document.querySelector('.tcw-account-tab'); i++) await new Promise((done) => setTimeout(done, 20));
+    host.querySelectorAll('.tcw-account-tab')[2]?.click();
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const checks = () => {
+      const problems = [];
+      if (s.chart.getFills().length !== 4) problems.push(`the fill told twice by its id is kept ${s.chart.getFills().length - 3} times`);
+      if (s.chart.getRealisedPnl() !== 12.5) problems.push('the profit of the fill told twice is counted twice');
+      if (s.chart.getActivityLog().filter((entry) => entry.kind === 'filled').length !== 4) problems.push('the fill told twice is logged twice');
+      const named = [...host.querySelectorAll('tbody td')].filter((cell) => cell.textContent === 'Adjustment').length;
+      if (!locale && named !== 2) problems.push(`the history names ${named} of the split's two fills an adjustment`);
+      return problems;
+    };
+    return { ...s, checks };
+  },
+
+  /**
    * A feed that is connected and tells nothing (the widget waits a second here, a minute by
    * default): the status bar no longer says it is live, and the ticket sends no market order. It
    * said "Live" two minutes after the stream's last word, and the order went out.

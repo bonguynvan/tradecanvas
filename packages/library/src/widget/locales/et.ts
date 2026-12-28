@@ -590,6 +590,7 @@ export const ET_MESSAGES: WidgetMessages = {
   'account.reason.stopLoss': 'Stop-loss',
   'account.reason.takeProfit': 'Take-profit',
   'account.reason.liquidation': 'Likvideerimine',
+  'account.reason.adjustment': 'Korrigeerimine',
   'account.reverse': 'Pööra positsioon',
   'account.closePosition': 'Sulge positsioon',
   'account.cancelOrder': 'Tühista order',

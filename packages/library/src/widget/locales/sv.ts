@@ -584,6 +584,7 @@ export const SV_MESSAGES: WidgetMessages = {
   'account.reason.stopLoss': 'Stop loss',
   'account.reason.takeProfit': 'Take profit',
   'account.reason.liquidation': 'Likvidering',
+  'account.reason.adjustment': 'Justering',
   'account.reverse': 'Vänd position',
   'account.closePosition': 'Stäng position',
   'account.cancelOrder': 'Makulera order',

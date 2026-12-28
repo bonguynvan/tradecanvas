@@ -590,6 +590,7 @@ export const MS_MESSAGES: WidgetMessages = {
   'account.reason.stopLoss': 'Stop loss',
   'account.reason.takeProfit': 'Take profit',
   'account.reason.liquidation': 'Likuidasi',
+  'account.reason.adjustment': 'Pelarasan',
   'account.reverse': 'Terbalikkan posisi',
   'account.closePosition': 'Tutup posisi',
   'account.cancelOrder': 'Batalkan pesanan',

@@ -584,6 +584,7 @@ export const RO_MESSAGES: WidgetMessages = {
   'account.reason.stopLoss': 'Stop-loss',
   'account.reason.takeProfit': 'Take-profit',
   'account.reason.liquidation': 'Lichidare',
+  'account.reason.adjustment': 'Ajustare',
   'account.reverse': 'Inversare poziție',
   'account.closePosition': 'Închidere poziție',
   'account.cancelOrder': 'Anulare ordin',

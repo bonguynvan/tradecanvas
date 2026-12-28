@@ -590,6 +590,7 @@ export const VI_MESSAGES: WidgetMessages = {
   'account.reason.stopLoss': 'Cắt lỗ',
   'account.reason.takeProfit': 'Chốt lời',
   'account.reason.liquidation': 'Thanh lý',
+  'account.reason.adjustment': 'Điều chỉnh',
   'account.reverse': 'Đảo position',
   'account.closePosition': 'Đóng position',
   'account.cancelOrder': 'Huỷ order',

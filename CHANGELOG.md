@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **A fill has an id, and is kept once** (`@tradecanvas/chart`): `FillEvent.id` is the fill's own id as the broker gives it (a trade or an execution id). A fill that comes again with an id the account was told already, of the same `symbol`, is that fill, not another: it is left out, by an execution adapter's `fill` and by `chart.addFill` alike, so one read from the broker's history after its stream told of it is marked, logged and counted in the realised P&L once, and no second `executionFill` follows it. What a stream leaves out can now be read from the history and given to `addFill`. A fill that names no id is a fill of its own, as every fill was.
+- **A fill the exchange made to restate a position is told apart** (`@tradecanvas/chart`, `@tradecanvas/core`): `reason: 'adjustment'` is for the fills an exchange makes of its own after a stock split or a reverse split, one closing the position at its old size and one opening it at the new. They are kept with the fills and logged; the widget's History and Log name them "Adjustment" (in its 30 languages), where a reason the widget did not know read "Order", a trade the trader never made; and the chart puts no mark on their bars. `FillReason` has one member more: a map written over every reason needs an entry for it.
+
 ## 3.18.0 (2026-12-27)
 
 ### Added

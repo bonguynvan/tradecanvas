@@ -510,17 +510,38 @@ chart.modifyPositionIntent({ positionId: 'pos-1', trailingStop: 150 }) // the st
 
 <h2>Fills on the chart</h2>
 <p>
-  Each fill shows as a small mark on its bar: solid where it opened a position,
+  A fill shows as a small mark on its bar: solid where it opened a position,
   hollow where it closed one. The chart records the fills an adapter reports and
   emits <code>executionFill</code> with why it happened (<code>'order'</code>,
   <code>'close'</code>, <code>'reverse'</code>, <code>'stopLoss'</code>,
-  <code>'takeProfit'</code>) and the profit or loss it realised.
+  <code>'takeProfit'</code>, <code>'liquidation'</code>, or <code>'adjustment'</code>,
+  which has no mark: see below) and the profit or loss it realised.
+</p>
+<p id="fill-ids">
+  Give a fill the <code>id</code> the broker gives it (a trade or an execution id) and it is kept once: one that
+  comes again with an id the account was told already is that fill, not another, and is left out, so a fill read
+  from the broker's history after its stream told of it is marked, logged and counted once, as it was first
+  told, and no second <code>executionFill</code> follows. That is how to bring in what a stream leaves out: read
+  the history and give each fill to <code>addFill</code>. An id is the fill's own within the
+  <code>symbol</code> it names (some exchanges number their trades symbol by symbol), so name the symbol, the
+  same each time; the ids are remembered until <code>clearFills</code>. Fills are kept in the order they are
+  told: one read late is the last of them, whatever its time. A fill with no <code>id</code> is always a fill
+  of its own.
+</p>
+<p id="fill-adjustments">
+  Some fills are no trade of the trader's: after a stock split or a reverse split an exchange restates a
+  position with a fill that closes it at the old size and one that opens it at the new one. Give those
+  <code>reason: 'adjustment'</code>. They are kept with the fills, and the widget's History and Log name them
+  "Adjustment" where an unknown reason reads "Order"; the chart puts no mark on their bars, since nothing was
+  traded at their price. Their <code>pnl</code>, if they carry one, is counted like any fill's.
 </p>
 <pre><code>{`chart.on('executionFill', (e) => {
-  const { side, price, quantity, reason, pnl } = e.payload
+  const { id, side, price, quantity, reason, pnl } = e.payload
 })
 
-chart.addFill({ orderId: 'o-7', side: 'buy', price: 64_150, quantity: 1, time: Date.now() })
+chart.addFill({ id: 't-91', symbol: 'BTCUSDT', orderId: 'o-7', side: 'buy', price: 64_150, quantity: 1, time: Date.now() })
+chart.addFill({ id: 't-91', symbol: 'BTCUSDT', orderId: 'o-7', side: 'buy', price: 64_150, quantity: 1, time: Date.now() })  // the same fill: left out
+chart.addFill({ id: 't-92', symbol: 'AAPL', orderId: 'o-8', side: 'sell', price: 180, quantity: 10, time: Date.now(), reason: 'adjustment' })
 chart.getFills()        // the latest 1000
 chart.getRealisedPnl()  // every fill's P&L since the last clearFills
 chart.clearFills()

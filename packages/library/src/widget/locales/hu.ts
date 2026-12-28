@@ -584,6 +584,7 @@ export const HU_MESSAGES: WidgetMessages = {
   'account.reason.stopLoss': 'Stop-loss',
   'account.reason.takeProfit': 'Take-profit',
   'account.reason.liquidation': 'Likvidálás',
+  'account.reason.adjustment': 'Kiigazítás',
   'account.reverse': 'Pozíció megfordítása',
   'account.closePosition': 'Pozíció zárása',
   'account.cancelOrder': 'Megbízás visszavonása',

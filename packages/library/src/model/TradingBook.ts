@@ -1,8 +1,20 @@
 import type { FillEvent, TradingOrder, TradingPosition } from '@tradecanvas/commons';
-import { sameSymbol } from '@tradecanvas/commons';
+import { sameSymbol, tickerOf } from '@tradecanvas/commons';
 
 /** How many of the latest fills are kept; the profit they realised is kept of all of them. */
 const FILLS_KEPT = 1000;
+
+/**
+ * What tells a fill from every other of the account: its id within the symbol it names itself
+ * (some exchanges number their trades symbol by symbol), under either of the symbol's names.
+ * Null for a fill with no id: an empty one, or the null of a feed's JSON, is none.
+ */
+function fillKey(fill: FillEvent): string | null {
+  const id: unknown = fill.id;
+  if (id === undefined || id === null || id === '') return null;
+  const symbol = fill.symbol === undefined ? '' : tickerOf(fill.symbol.toUpperCase());
+  return `${symbol}\n${String(id)}`;
+}
 
 /** What an account holds may name the symbol it is of. */
 interface OfSymbol {
@@ -34,6 +46,8 @@ export class TradingBook {
   private positions: TradingPosition[] = [];
   private fills: FillEvent[] = [];
   private realised = 0;
+  /** The fills told that name an id, all of them since they were last forgotten: more than are kept, as the profit counted is of more. */
+  private told = new Set<string>();
 
   /** The orders now, all of them, in place of those kept. */
   setOrders(orders: readonly TradingOrder[]): void {
@@ -45,18 +59,35 @@ export class TradingBook {
     this.positions = [...positions];
   }
 
-  /** A fill, as it is told on: with its symbol. `shown` is the symbol the chart shows as it comes, `''` with none. */
-  addFill(fill: FillEvent, shown: string): FillEvent {
+  /**
+   * A fill, as it is told on: with its symbol. `shown` is the symbol the chart shows as it comes, `''` with none.
+   * Null for one that names an id told already: the same fill come again (from the broker's history, after its
+   * stream), which is not a second one.
+   */
+  addFill(fill: FillEvent, shown: string): FillEvent | null {
+    const key = fillKey(fill);
+    if (key !== null) {
+      if (this.told.has(key)) return null;
+      this.told.add(key);
+    }
     const told = this.named(fill, shown);
     this.fills = [...this.fills.slice(-(FILLS_KEPT - 1)), told];
     this.realised += fill.pnl ?? 0;
     return told;
   }
 
-  /** The fills there are, in place of those kept: the profit realised starts again from them. */
+  /** The fills there are, in place of those kept: the profit realised starts again from them. One of each id, the first. */
   setFills(fills: readonly FillEvent[], shown: string): void {
-    this.fills = fills.slice(-FILLS_KEPT).map((fill) => this.named(fill, shown));
-    this.realised = fills.reduce((sum, fill) => sum + (fill.pnl ?? 0), 0);
+    this.told = new Set();
+    const each = fills.filter((fill) => {
+      const key = fillKey(fill);
+      if (key === null) return true;
+      if (this.told.has(key)) return false;
+      this.told.add(key);
+      return true;
+    });
+    this.fills = each.slice(-FILLS_KEPT).map((fill) => this.named(fill, shown));
+    this.realised = each.reduce((sum, fill) => sum + (fill.pnl ?? 0), 0);
   }
 
   getOrders(): TradingOrder[] {

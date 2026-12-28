@@ -584,6 +584,7 @@ export const KO_MESSAGES: WidgetMessages = {
   'account.reason.stopLoss': '손절',
   'account.reason.takeProfit': '익절',
   'account.reason.liquidation': '강제 청산',
+  'account.reason.adjustment': '조정',
   'account.reverse': '포지션 반전',
   'account.closePosition': '포지션 청산',
   'account.cancelOrder': '주문 취소',

@@ -584,6 +584,7 @@ export const TR_MESSAGES: WidgetMessages = {
   'account.reason.stopLoss': 'Zarar kes',
   'account.reason.takeProfit': 'Kâr al',
   'account.reason.liquidation': 'Likidasyon',
+  'account.reason.adjustment': 'Düzeltme',
   'account.reverse': 'Pozisyonu ters çevir',
   'account.closePosition': 'Pozisyonu kapat',
   'account.cancelOrder': 'Emri iptal et',

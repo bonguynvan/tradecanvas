@@ -590,6 +590,7 @@ export const FA_MESSAGES: WidgetMessages = {
   'account.reason.stopLoss': 'حد ضرر',
   'account.reason.takeProfit': 'حد سود',
   'account.reason.liquidation': 'لیکوئید شد',
+  'account.reason.adjustment': 'تعدیل',
   'account.reverse': 'معکوس کردن پوزیشن',
   'account.closePosition': 'بستن پوزیشن',
   'account.cancelOrder': 'لغو سفارش',

@@ -584,6 +584,7 @@ export const ES_MESSAGES: WidgetMessages = {
   'account.reason.stopLoss': 'Stop loss',
   'account.reason.takeProfit': 'Take profit',
   'account.reason.liquidation': 'Liquidación',
+  'account.reason.adjustment': 'Ajuste',
   'account.reverse': 'Invertir posición',
   'account.closePosition': 'Cerrar posición',
   'account.cancelOrder': 'Cancelar orden',

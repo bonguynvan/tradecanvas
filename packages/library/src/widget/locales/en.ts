@@ -591,6 +591,7 @@ export const EN_MESSAGES = {
   'account.reason.stopLoss': 'Stop-loss',
   'account.reason.takeProfit': 'Take-profit',
   'account.reason.liquidation': 'Liquidation',
+  'account.reason.adjustment': 'Adjustment',
   'account.reverse': 'Reverse position',
   'account.closePosition': 'Close position',
   'account.cancelOrder': 'Cancel order',

@@ -88,10 +88,14 @@ export interface AccountSummary {
 
 /**
  * Why a fill happened: an order, a position closed by hand or reversed, its
- * stop-loss or take-profit, or `'liquidation'`: the account closed the
- * position itself, its equity having fallen under its stop-out level.
+ * stop-loss or take-profit, `'liquidation'`: the account closed the
+ * position itself, its equity having fallen under its stop-out level, or
+ * `'adjustment'`: the exchange restated the position itself (a stock split
+ * or a reverse split closes it at the old size and opens it at the new one).
+ * An adjustment is no trade of the trader's: it is listed with the fills and
+ * in the log under its name, and the chart puts no mark on its bar.
  */
-export type FillReason = 'order' | 'close' | 'reverse' | 'stopLoss' | 'takeProfit' | 'liquidation';
+export type FillReason = 'order' | 'close' | 'reverse' | 'stopLoss' | 'takeProfit' | 'liquidation' | 'adjustment';
 
 /** An account warned: its equity has fallen under the part of the margin held it is to keep. */
 export interface MarginCall {
@@ -104,6 +108,18 @@ export interface MarginCall {
 }
 
 export interface FillEvent {
+  /**
+   * The fill's own id, as the broker gives it (a trade or an execution id):
+   * one order filled in parts has an id for each. A fill that comes again
+   * with an id the account was told already is that fill, not another, and
+   * is left out: one read from the broker's history after its stream told
+   * of it is marked, logged and counted once, as it was first told. An id
+   * is the fill's own within the `symbol` it names (some exchanges number
+   * their trades symbol by symbol), so give a fill the same `symbol` each
+   * time it is told. The ids are remembered until `clearFills`. Left out,
+   * or empty, every fill told is a fill of its own.
+   */
+  id?: string;
   orderId: string;
   /** The symbol the fill is of. Left out, its position's or its order's, else the one the chart showed as it came. */
   symbol?: string;
