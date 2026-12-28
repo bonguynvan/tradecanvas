@@ -89,6 +89,12 @@ export class Portfolio {
     this.cash -= signed * fill.price;
     this.cash -= fill.commission;
 
+    if (fill.quantity === 0) {
+      // Nothing is opened or closed. What it cost counts with the position held, or the next one.
+      this.openCommission += fill.commission;
+      return;
+    }
+
     if (!this.position) {
       this.position = {
         side: fill.side,
@@ -97,7 +103,7 @@ export class Portfolio {
         openedAt: fill.time,
         tag: fill.tag,
       };
-      this.openCommission = fill.commission;
+      this.openCommission += fill.commission;
       return;
     }
 

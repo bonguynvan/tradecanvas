@@ -108,6 +108,38 @@ describe('Portfolio', () => {
       expect(p.getTrades().map(t => t.pnl)).toEqual([47, 141]);
     });
 
+    it('leaves the figures alone on a fill of no quantity', () => {
+      const p = new Portfolio({ initialCash: 10_000 });
+      p.applyFill(fill('long', 1, 100, 0, 1));
+      p.applyFill(fill('short', 0, 100, 1, 0));
+      expect(p.getTrades()).toEqual([]);
+      expect(p.getRealizedPnl()).toBe(0);
+      expect(p.getPosition()).toMatchObject({ side: 'long', quantity: 1, averagePrice: 100 });
+      p.applyFill(fill('short', 1, 110, 2, 1));
+      expect(p.getTrades()).toHaveLength(1);
+      expect(p.getTrades()[0]).toMatchObject({ pnl: 8, pnlPct: 0.08, commission: 2 });
+    });
+
+    it('counts what a fill of no quantity cost, also before a position is open', () => {
+      const p = new Portfolio({ initialCash: 10_000 });
+      p.applyFill(fill('short', 0, 100, 0, 1));
+      expect(p.getPosition()).toBeNull();
+      p.applyFill(fill('long', 1, 100, 1, 2));
+      p.applyFill(fill('short', 0, 105, 2, 3));
+      p.applyFill(fill('short', 1, 110, 3, 2));
+      expect(p.getTrades().map(t => t.pnl)).toEqual([2]);
+      expect(p.getCash()).toBe(10_002);
+    });
+
+    it('starts each trade with its own commission', () => {
+      const p = new Portfolio({ initialCash: 10_000 });
+      p.applyFill(fill('long', 1, 100, 0, 1));
+      p.applyFill(fill('short', 1, 110, 1, 1));
+      p.applyFill(fill('long', 1, 100, 2, 1));
+      p.applyFill(fill('short', 1, 110, 3, 1));
+      expect(p.getTrades().map(t => t.pnl)).toEqual([8, 8]);
+    });
+
     it('adds up to what the account made once it is flat', () => {
       const p = new Portfolio({ initialCash: 10_000 });
       p.applyFill(fill('short', 3, 101, 0, 1.1));
