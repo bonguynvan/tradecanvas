@@ -107,6 +107,31 @@ feed.pushBar('AAPL', '1d', { ...old, close: 187.4 })   // same time as the old b
   history. That reaches the chart on its next load, not at once.
 </p>
 
+<h3 id="repeated-snapshots">Snapshots your own socket repeats</h3>
+<p>
+  If your app writes whole bar snapshots straight to a headless chart, a socket that reconnects may send
+  the latest snapshot again. <code>chart.updateLastBar(bar)</code> (or <code>appendBar</code>) places a bar by its
+  <code>time</code>: a bar at the last bar's time replaces it, a later one is added, an older one is left out.
+  The same snapshot twice leaves one bar, and a revised one at that time overwrites it. This holds when
+  <code>volume</code> is the bar's total so far, as a snapshot carries it. Send the total, never add each
+  receipt to the bar's volume yourself: that counts a repeated snapshot twice. Trade sizes are different, each
+  trade is new volume, and <code>updateLastBarFromTick</code> adds it to the forming bar.
+</p>
+<pre><code>{`const T = 1_700_000_000_000   // the bar's start, in ms
+const bar = (time: number, close: number, volume: number) =>
+  ({ time, open: close, high: close, low: close, close, volume })
+
+// the chart starts empty
+chart.updateLastBar(bar(T, 100, 10))           // 1 bar, volume 10
+chart.updateLastBar(bar(T, 100, 10))           // same snapshot again after the reconnect: still 1 bar, volume 10
+chart.updateLastBar(bar(T, 101, 12))           // revised snapshot at T: still 1 bar, volume 12
+chart.updateLastBar(bar(T + 60_000, 102, 3))   // a newer candle: 2 bars, volumes 12 and 3`}</code></pre>
+<p>
+  The chart does not promise to skip the repeat: the call still runs, with the same values. If your code
+  counts receipts, such as a running volume total kept outside the chart, compare the bar's <code>time</code>
+  and <code>volume</code> with the last one you took first.
+</p>
+
 <h2>DataAdapter interface</h2>
 <pre><code>{`interface DataAdapter {
   name: string
