@@ -701,3 +701,18 @@
   bottom: 0;
   background: var(--tcw-bg-surface);
 }
+/*
+ * Why Place is off stays in sight over the foot: under a form longer than its page it was beneath
+ * the foot, a scroll away, and the button read as broken. Its place is the foot's height: the
+ * buttons', the foot's padding above and below, and its rule. Wider than a phone, where the
+ * ticket is a sheet and its foot is padded for the screen's own edge.
+ */
+@media (min-width: 641px) {
+  .tcw-ticket-docked > .tcw-ticket-problems:not(:empty) {
+    position: sticky;
+    bottom: calc(var(--tcw-ticket-foot-btn-h) + 2 * var(--tcw-space-5) + 1px);
+    z-index: 1;
+    padding-top: var(--tcw-space-2);
+    background: var(--tcw-bg-surface);
+  }
+}

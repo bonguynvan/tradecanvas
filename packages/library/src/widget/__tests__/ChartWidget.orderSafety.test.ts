@@ -39,6 +39,9 @@ class FakeChart {
   getExecutionAdapter(): object | null { return this.broker; }
   getData(): unknown[] { return [{ time: 1, open: 100, high: 100, low: 100, close: 100, volume: 1 }]; }
   getPriceLimits(): null { return null; }
+  /** The band the exchange takes limits in, as the host gave it. */
+  band: { maxBuy?: number; minSell?: number } | null = null;
+  getOrderPriceBand(): { maxBuy?: number; minSell?: number } | null { return this.band; }
   roundPrice(price: number): number { return price; }
   getPriceStep(): number { return 0.01; }
   getDrawings(): unknown[] { return []; }
@@ -122,6 +125,54 @@ describe('ChartWidget: the quantity of an order asked for in one press', () => {
     trading().placeOrderAt('buyLimit', 95);
     trading().placeLadderOrder('buy', 94);
     expect(FakeChart.last.placed.map((order) => order.quantity)).toEqual([1, 1]);
+  });
+});
+
+// An exchange takes a buy limit up to a price and a sell limit down to one, counted from the mark price.
+describe('ChartWidget: the band an exchange takes limits in', () => {
+  const band = () => [...host.querySelectorAll('.tcw-ticket-band .tcw-ticket-limit')].map((cell) => cell.textContent);
+  const move = (next: { maxBuy?: number; minSell?: number } | null) => {
+    FakeChart.last.band = next;
+    FakeChart.last.emit('orderPriceBandChange', { band: next });
+  };
+
+  it('is shown in the ticket and follows the chart’s as it moves', () => {
+    widget = new ChartWidget(host, { symbol: 'AAA', trading: true, confirmOrders: false });
+    FakeChart.last.band = { maxBuy: 105, minSell: 95 };
+    trading().openOrderTicket(99);
+    expect(band()).toEqual(['Max buy 105.00', 'Min sell 95.00']);
+    move({ maxBuy: 106, minSell: 96 });
+    expect(band()).toEqual(['Max buy 106.00', 'Min sell 96.00']);
+    move(null);
+    expect(band()).toEqual([]);
+  });
+
+  it('holds a limit asked for in one press on its own side, and says what the side goes at', () => {
+    widget = new ChartWidget(host, { symbol: 'AAA', trading: true, confirmOrders: false });
+    FakeChart.last.band = { maxBuy: 105, minSell: 95 };
+    trading().placeOrderAt('buyLimit', 106);
+    expect(toasts().at(-1)).toContain('105.00');
+    trading().placeLadderOrder('sell', 94);
+    expect(toasts().at(-1)).toContain('95.00');
+    expect(FakeChart.last.placed).toEqual([]);
+    // A stop's price is where it wakes; the other side of each has no bound; the bound itself is taken.
+    trading().placeOrderAt('buyStop', 106);
+    trading().placeOrderAt('sellLimit', 106);
+    trading().placeOrderAt('buyLimit', 105);
+    trading().placeLadderOrder('buy', 94);
+    expect(FakeChart.last.placed.map((order) => [order.side, order.type, order.price])).toEqual([
+      ['buy', 'stop', 106], ['sell', 'limit', 106], ['buy', 'limit', 105], ['buy', 'limit', 94],
+    ]);
+  });
+
+  it('is asked again when the order is confirmed: it moves with the mark price while the question stands', () => {
+    widget = new ChartWidget(host, { symbol: 'AAA', trading: true });
+    FakeChart.last.band = { maxBuy: 105, minSell: 95 };
+    trading().placeOrderAt('buyLimit', 104);
+    move({ maxBuy: 103, minSell: 93 });
+    host.querySelector<HTMLButtonElement>('.tcw-confirm .tcw-done-btn')!.click();
+    expect(FakeChart.last.placed).toEqual([]);
+    expect(toasts().at(-1)).toContain('103.00');
   });
 });
 

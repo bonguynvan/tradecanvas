@@ -1,12 +1,12 @@
 import type { WidgetAccountPanel } from './WidgetAccountPanel.js';
 import type { LazyPanel } from './lazyPart.js';
 import type { WidgetOrderTicket, OrderTicketStart } from './WidgetOrderTicket.js';
-import { ticketTimeInForce, type OrderTicketRules, type PriceLimitName } from './orderTicket.js';
+import { bandPrice, ticketTimeInForce, type OrderTicketRules, type PriceLimitName } from './orderTicket.js';
 import { instantOrder, type InstantOrderProblem } from './instantOrder.js';
 import { WidgetBracketBar } from './WidgetBracketBar.js';
 import type { WidgetDepthLadder } from './WidgetDepthLadder.js';
 import type { WidgetQuoteButtons } from './WidgetQuoteButtons.js';
-import type { DepthData, ExecutionErrorPayload, FillEvent, OrderPlaceIntent, OrderSide, SessionPhase } from '@tradecanvas/commons';
+import type { DepthData, ExecutionErrorPayload, FillEvent, OrderPlaceIntent, OrderPriceBand, OrderSide, SessionPhase } from '@tradecanvas/commons';
 import { stepDecimals, stopsMarketOrders, tickerOf } from '@tradecanvas/commons';
 import { fill, type MessageKey } from './i18n.js';
 import { positionLevels, type BracketSize } from '@tradecanvas/core';
@@ -465,9 +465,12 @@ export class WidgetTrading {
     // The symbol's own step is a grid as a market's is: the chart snaps a price set by hand to it.
     const tick = this.host.chart.getSymbolInfo()?.minTick;
     const roundPrice = (p: number) => this.host.chart.roundPrice(p);
-    if (!market) return typeof tick === 'number' && tick > 0 ? { roundPrice, ...given } : given;
+    // What the exchange takes limits in now is the symbol's, on a market with rules of its own or none.
+    const band = this.host.chart.getOrderPriceBand();
+    if (!market) return typeof tick === 'number' && tick > 0 ? { band, roundPrice, ...given } : { band, ...given };
     const stepped = market.priceStep !== undefined || (market.priceSteps?.length ?? 0) > 0 || (typeof tick === 'number' && tick > 0);
     return {
+      band,
       roundPrice: stepped ? roundPrice : undefined,
       limits: this.host.chart.getPriceLimits(),
       limitOrder: this.host.priceLimitOrder,
@@ -669,11 +672,31 @@ export class WidgetTrading {
     return false;
   }
 
+  /**
+   * Whether a limit of `side` may be at `price` now: on its side of the band the exchange takes
+   * limits in (`chart.setOrderPriceBand`). Past it, it says what the side goes at, in the ticket's
+   * own words, and answers no.
+   */
+  private insideBand(side: 'buy' | 'sell', price: number): boolean {
+    const which = side === 'buy' ? 'maxBuy' : 'minSell';
+    const bound = bandPrice(this.host.chart.getOrderPriceBand(), which);
+    if (bound === undefined || (side === 'buy' ? price <= bound + LIMIT_EPSILON : price >= bound - LIMIT_EPSILON)) return true;
+    this.host.say(fill(this.host.t(`ticket.problem.${which}`), { price: this.host.formatAlertPrice(bound) }), 'error');
+    return false;
+  }
+
+  /** The band the exchange takes limits in moved (`orderPriceBandChange`): a ticket that is open shows it and checks its order by it. */
+  setOrderPriceBand(band: OrderPriceBand | null): void {
+    this.orderTicket?.setBand(band);
+  }
+
   /** Ask for a limit or stop order at `price`, for the market's lot, and say so. Past the day's limits it is not asked for. */
   placeOrderAt(kind: 'buyLimit' | 'sellLimit' | 'buyStop' | 'sellStop', price: number): void {
     if (!this.feedUp() || !this.allowedToday(price)) return;
     const side = kind.startsWith('buy') ? 'buy' : 'sell';
     const stop = kind.endsWith('Stop');
+    // A stop's price is where it wakes: the exchange's band holds a limit's alone.
+    if (!stop && !this.insideBand(side, price)) return;
     const quantity = this.quickQuantity();
     // Under a broker's rules it is one of the broker's kinds, by the exchange's name and with a time in force it takes.
     const rules = this.orderRules();
@@ -695,6 +718,8 @@ export class WidgetTrading {
     }, () => {
       // Asked a moment ago: the feed may have gone since, and the price was this symbol's.
       if (this.host.state.symbol !== symbol || !this.feedUp()) return;
+      // The band moves with the mark price: it may have left the order outside it.
+      if (!stop && !this.insideBand(side, price)) return;
       this.host.chart.placeOrderIntent(stop ? { side, type: 'stop', price, stopPrice: price, quantity, ...named } : { side, type: 'limit', price, quantity, ...named });
       this.host.say(order);
     });

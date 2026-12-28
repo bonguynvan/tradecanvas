@@ -1,14 +1,29 @@
+import type { OrderSide, OrderType } from '@tradecanvas/commons';
+
 /**
  * How a price is put on a market's grid: its smallest step there, or the
  * decimals it is written to. A chart gives its own (`chart.roundPrice`).
  */
 export type PriceRounding = (price: number) => number;
 
-/** The prices an order may be at today: the day's floor and its ceiling. */
+/**
+ * The prices an order may be at: the day's floor and its ceiling. Open on a
+ * side with `-Infinity` for the floor or `Infinity` for the ceiling (the most
+ * a buy is taken at has no least beside it).
+ */
 export interface PriceBounds {
   floor: number;
   ceiling: number;
 }
+
+/** The order the bounds are asked for: one side's limit may be held where the other's, or a stop, is not. */
+export interface BoundedOrder {
+  side: OrderSide;
+  type: OrderType;
+}
+
+/** The bounds of an order's price, asked as they are needed; of any order's with none named. Null: none. */
+export type OrderBounds = (order?: BoundedOrder) => PriceBounds | null;
 
 /**
  * `price` kept inside `bounds`: the ceiling for one over it, the floor for
@@ -18,7 +33,9 @@ export interface PriceBounds {
 export function withinBounds(bounds: PriceBounds | null | undefined, price: number): number {
   if (!bounds || !Number.isFinite(price)) return price;
   const { floor, ceiling } = bounds;
-  if (!Number.isFinite(floor) || !Number.isFinite(ceiling) || floor > ceiling) return price;
+  if (Number.isNaN(floor) || Number.isNaN(ceiling) || floor > ceiling) return price;
+  // Open the wrong way (a floor with no end over it), they hold no price at all.
+  if (floor === Infinity || ceiling === -Infinity) return price;
   return Math.min(Math.max(price, floor), ceiling);
 }
 
@@ -44,12 +61,17 @@ function over(a: number, b: number): boolean {
  * grid has no step between them.
  */
 export function boundsOnGrid(round: PriceRounding | null, bounds: PriceBounds | null): PriceBounds | null {
-  if (!round || !bounds || !Number.isFinite(bounds.floor) || !Number.isFinite(bounds.ceiling)) return bounds;
-  const top = onGrid(round, bounds.ceiling);
-  const ceiling = over(top, bounds.ceiling) ? nextOnGrid(round, bounds.ceiling, -1) : top;
-  const bottom = onGrid(round, bounds.floor);
-  const floor = over(bounds.floor, bottom) ? nextOnGrid(round, bounds.floor, 1) : bottom;
+  if (!round || !bounds || Number.isNaN(bounds.floor) || Number.isNaN(bounds.ceiling)) return bounds;
+  const ceiling = Number.isFinite(bounds.ceiling) ? gridInside(round, bounds.ceiling, -1) : bounds.ceiling;
+  const floor = Number.isFinite(bounds.floor) ? gridInside(round, bounds.floor, 1) : bounds.floor;
   return floor <= ceiling ? { floor, ceiling } : bounds;
+}
+
+/** `bound` on the grid, from inside: itself there, else the step next to it on the `way` side (-1 under a ceiling, 1 over a floor). */
+function gridInside(round: PriceRounding, bound: number, way: 1 | -1): number {
+  const near = onGrid(round, bound);
+  const outside = way < 0 ? over(near, bound) : over(bound, near);
+  return outside ? nextOnGrid(round, bound, way) : near;
 }
 
 /**
@@ -63,6 +85,19 @@ export function boundsWithRoom(bounds: PriceBounds | null, room: number): PriceB
   const floor = bounds.floor - Math.min(room, 0);
   const ceiling = bounds.ceiling - Math.max(room, 0);
   return floor <= ceiling ? { floor, ceiling } : bounds;
+}
+
+/**
+ * The prices both bounds take: for a price held by two rules at once (a
+ * stop-limit's limit, by the day's limits with its stop beside it and by its
+ * own side of the exchange's band). Either alone with no other; the first
+ * where the two share no price.
+ */
+export function boundsInBoth(first: PriceBounds | null, second: PriceBounds | null): PriceBounds | null {
+  if (!first || !second) return first ?? second;
+  const floor = Math.max(first.floor, second.floor);
+  const ceiling = Math.min(first.ceiling, second.ceiling);
+  return floor <= ceiling ? { floor, ceiling } : first;
 }
 
 /** How many times the reach is doubled to find the next step of a grid: from a billionth of the price to past any step. */

@@ -2,7 +2,7 @@ import type { TradingOrder, TradingPosition, ViewportState, Point } from '@trade
 import { priceToY, yToPrice } from '../viewport/ScaleMapping.js';
 import { canMove, stopOf, type DragState } from './OrderRenderer.js';
 import { inPlot } from './plot.js';
-import { boundsWithRoom, onGrid, withinBounds, type PriceBounds, type PriceRounding } from '../viewport/priceGrid.js';
+import { boundsInBoth, boundsWithRoom, onGrid, withinBounds, type BoundedOrder, type OrderBounds, type PriceBounds, type PriceRounding } from '../viewport/priceGrid.js';
 
 export interface DragResult {
   sourceType: 'order' | 'orderStop' | 'stopLoss' | 'takeProfit' | 'level';
@@ -29,12 +29,19 @@ export class TradingDragHandler {
     this.round = round;
   }
 
-  /** The prices an order may be dragged to today, asked as it is dragged; none holds it nowhere. */
-  private bounds: () => PriceBounds | null = () => null;
+  /** The prices an order may be dragged to, asked as it is dragged; none holds it nowhere. */
+  private bounds: OrderBounds = () => null;
 
-  setOrderBounds(bounds: () => PriceBounds | null): void {
+  setOrderBounds(bounds: OrderBounds): void {
     this.bounds = bounds;
   }
+
+  /**
+   * The order whose own line is dragged: its bounds may be its side's alone (the most a buy limit
+   * is taken at). Null for a stop-limit's stop, which is where the order wakes and no price it
+   * trades at, and for a position's lines.
+   */
+  private bounded: BoundedOrder | null = null;
 
   /** A press at `pos`: the first order line within `tolerance`, else the first stop or target, else the take-profit level nearest it. */
   onPointerDown(
@@ -80,7 +87,7 @@ export class TradingDragHandler {
     // A stop-limit takes its stop with it: how far apart the two are is kept, at the day's limits too.
     const stop = stopOf(order, null);
     const state: DragState = { orderId: order.id, sourceType: 'order', startPrice: order.price, currentPrice: order.price };
-    return this.start(stop === undefined ? state : { ...state, room: stop - order.price }, y);
+    return this.start(stop === undefined ? state : { ...state, room: stop - order.price }, y, { side: order.side, type: order.type });
   }
 
   /** Drag the stop of a stop-limit `order`, pressed at `y`: the stop alone, the order where it is. */
@@ -126,8 +133,9 @@ export class TradingDragHandler {
     return this.start({ orderId: position.id, sourceType: which, startPrice: price, currentPrice: price, created: true }, y);
   }
 
-  private start(state: DragState, y: number): boolean {
+  private start(state: DragState, y: number, bounded: BoundedOrder | null = null): boolean {
     this.dragState = state;
+    this.bounded = bounded;
     this.startY = y;
     this.dragging = false;
     return true;
@@ -144,10 +152,19 @@ export class TradingDragHandler {
     const price = onGrid(this.round, yToPrice(pos.y, viewport));
     // An order's own price (and a stop-limit's stop) is one of today's: a position's stop or target need not be.
     const ordered = this.dragState.sourceType === 'order' || this.dragState.sourceType === 'orderStop';
-    // With its stop beside it, it stops where the nearer of the two reaches the limit.
-    const bounds = ordered ? boundsWithRoom(this.bounds(), this.dragState.room ?? 0) : null;
-    this.dragState.currentPrice = withinBounds(bounds, price);
+    this.dragState.currentPrice = withinBounds(ordered ? this.orderedBounds(this.dragState.room ?? 0) : null, price);
     return true;
+  }
+
+  /**
+   * Where the order's price in hand may be. With its stop beside it, `room` away, it stops where
+   * the nearer of the two reaches the day's limit; what holds the order alone (its side of the
+   * exchange's band) holds its own price, and gives the stop no room it has not got.
+   */
+  private orderedBounds(room: number): PriceBounds | null {
+    const own = this.bounds(this.bounded ?? undefined);
+    if (room === 0 || !this.bounded) return boundsWithRoom(own, room);
+    return boundsInBoth(boundsWithRoom(this.bounds(), room), own);
   }
 
   onPointerUp(): DragResult | null {

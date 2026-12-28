@@ -4,7 +4,7 @@ import type { Point } from './rendering.js';
 import type { IndicatorValue } from './indicator.js';
 import type { DrawingToolType } from './drawing.js';
 import type { SessionPhaseInfo, SymbolInfo } from './symbol.js';
-import type { MarketConfig } from '../market/types.js';
+import type { MarketConfig, OrderPriceBand } from '../market/types.js';
 import type { AccountSummary, FillEvent, MarginCall } from './execution.js';
 import type { DepthData, TradingOrder, TradingPosition } from './trading.js';
 
@@ -68,6 +68,7 @@ export type ChartEventType =
   | 'bookStale'
   | 'executionChange'
   | 'bidAskChange'
+  | 'orderPriceBandChange'
   | 'executionError'
   | 'bracketPlace'
   /** A confirmed bracket the execution adapter took, as the order it placed. */
@@ -585,6 +586,8 @@ export interface ChartEventMap {
   positionsChange: { positions: TradingPosition[] };
   /** The best bid and ask marked on the chart changed (`setBidAsk`, or the feed's quotes); null: taken off. */
   bidAskChange: { bid?: number; ask?: number } | null;
+  /** The band the exchange takes limit orders in changed (`setOrderPriceBand`); null: taken away, or another symbol shows. */
+  orderPriceBandChange: { band: OrderPriceBand | null };
   /** An execution adapter was connected to the chart, or the one it had was taken away. */
   executionChange: { connected: boolean };
   /** The account's money changed (the execution adapter's `account`); null once no adapter keeps one. */

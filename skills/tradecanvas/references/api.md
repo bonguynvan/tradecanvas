@@ -218,6 +218,8 @@ The chart: `new Chart(host, options)`.
 | `setDataTimeframe(timeframe)` | The interval of the bars given with `setData`, where no stream says it: the legend's title line names it, `timeframeChange` reports it, and indicators kept to some intervals follow it. |
 | `getFeedTime()` | When the connected stream last told anything: its bars, a bar's update, a quote or a price, by the clock (ms); null before it has, and with bars set by hand. |
 | `setSessionPhase(phase)` | Where the market's day stands, as your feed or broker says it: regular hours, before or after them, overnight, an auction, closed, trading halted, or the venue down for maintenance, with the reason and when it ends if known. |
+| `setOrderPriceBand(band)` | The band the exchange takes limit orders in now: a buy at `maxBuy` or under, a sell at `minSell` or over (a futures exchange counts both from the mark price, and sends them with its ticker). |
+| `getOrderPriceBand()` | The band given with `setOrderPriceBand`, or null: each side as a price an order may be at, on the market's grid from inside (the highest step not over the most a buy goes at, the lowest not under the least a sell does). |
 | `getSessionPhase()` | The session phase the host gave with `setSessionPhase` (a copy), or null. |
 | `switchStream(symbol, timeframe)` | Switch symbol or timeframe on an active stream without full reconnect. |
 | `isIndicatorAllowed(id)` | Whether `addIndicator(id)` may add one: indicators on, and `id` listed when `features.indicatorIds` lists any. |

@@ -96,6 +96,8 @@ export type OrderTicketProblem =
   | 'priceStep'
   /** A limit or stop price beyond the day's ceiling or floor. */
   | 'priceLimits'
+  | 'maxBuy'
+  | 'minSell'
   /** More than a lot, but not whole lots. */
   | 'lot'
   /** A part of a share, on a market traded in whole ones. */
@@ -119,12 +121,30 @@ export interface OrderKind {
 /** One of the day's three prices, as the ticket's row names them. */
 export type PriceLimitName = 'ceiling' | 'reference' | 'floor';
 
+/** A side of the band an exchange takes limits in, as the ticket's row names them. */
+export type OrderBandSide = 'maxBuy' | 'minSell';
+
+/** The band's sides in the ticket's row: what a buy goes at first. */
+export const ORDER_BAND_SIDES: readonly OrderBandSide[] = ['maxBuy', 'minSell'];
+
+/** The side of `band` that is a price, or undefined: one alone may be given, and a feed may send what is none. */
+export function bandPrice(band: OrderTicketRules['band'], side: OrderBandSide): number | undefined {
+  const price = band?.[side];
+  return typeof price === 'number' && Number.isFinite(price) && price > 0 ? price : undefined;
+}
+
 /** A market's own rules for a ticket: its price step, the day's limits, its lot. */
 export interface OrderTicketRules {
   /** A price on the market's step; a price it changes is off the step. */
   roundPrice?: (price: number) => number;
   /** The day's ceiling and floor, and the reference they are of where it is known: the ticket shows them over the price. */
   limits?: { ceiling: number; floor: number; reference?: number } | null;
+  /**
+   * The band the exchange takes limits in now (`chart.setOrderPriceBand`): a buy at `maxBuy` or
+   * under, a sell at `minSell` or over. The ticket shows both over the price and checks a limit's
+   * own side; a stop's price, where it wakes, is not held.
+   */
+  band?: { maxBuy?: number; minSell?: number } | null;
   /** The order the ticket shows them in. Unset: ceiling, reference, floor. */
   limitOrder?: readonly PriceLimitName[];
   /** The kinds of order the broker takes for the symbol now, in place of the chart's own four. */
@@ -227,6 +247,7 @@ function marketProblems(draft: OrderTicketDraft, rules: OrderTicketRules): Order
   const own = draft.type === 'market' ? [] : draft.type === 'stopLimit' ? [draft.price, ticketStopPrice(draft)] : [draft.price];
   const priced = [...own, draft.stopLoss, draft.takeProfit].filter((p): p is number => p !== null && Number.isFinite(p) && p > 0);
   const { roundPrice, limits, lot } = rules;
+  problems.push(...bandProblems(draft, rules.band));
   if (roundPrice && priced.some((p) => Math.abs(roundPrice(p) - p) > PRICE_EPSILON)) problems.push('priceStep');
   // Past the day's limits a limit is no price to take, and a stop is never reached.
   if (limits && own.some((p) => p > 0 && (p > limits.ceiling + PRICE_EPSILON || p < limits.floor - PRICE_EPSILON))) problems.push('priceLimits');
@@ -234,6 +255,17 @@ function marketProblems(draft: OrderTicketDraft, rules: OrderTicketRules): Order
   if (lot !== undefined && lot > 1 && draft.quantity > 0 && !Number.isInteger(draft.quantity)) problems.push('wholeUnits');
   else if (lot !== undefined && lot > 1 && draft.quantity > lot && draft.quantity % lot !== 0) problems.push('lot');
   return problems;
+}
+
+/** A limit's own price past its side of the band the exchange takes limits in: a buy over the most, a sell under the least. */
+function bandProblems(draft: OrderTicketDraft, band: OrderTicketRules['band']): OrderTicketProblem[] {
+  // A stop's price is where it wakes, and a market order has none: neither is a price the exchange refuses.
+  if ((draft.type !== 'limit' && draft.type !== 'stopLimit') || !(draft.price > 0)) return [];
+  const side: OrderBandSide = draft.side === 'buy' ? 'maxBuy' : 'minSell';
+  const bound = bandPrice(band, side);
+  if (bound === undefined) return [];
+  const past = side === 'maxBuy' ? draft.price > bound + PRICE_EPSILON : draft.price < bound - PRICE_EPSILON;
+  return past ? [side] : [];
 }
 
 /** How long a ticket's order may work, by its type: one that waits for its stop cannot fill at once or not at all. */

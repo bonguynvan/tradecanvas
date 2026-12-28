@@ -1531,6 +1531,7 @@ export class ChartWidget {
         this.legend.scheduleLegend(true);
       });
       // indicatorUpdate comes once per tick, so open P&L follows the price.
+      this.chart.on('orderPriceBandChange', (event) => this.trading.setOrderPriceBand(event.payload.band));
       for (const event of ['ordersChange', 'positionsChange', 'executionFill', 'executionError', 'accountChange', 'bidAskChange', 'replayState', 'dataUpdate', 'indicatorUpdate'] as const) {
         this.chart.on(event, () => this.trading.refreshAccountSoon());
       }

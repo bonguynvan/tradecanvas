@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { boundsOnGrid, isWithinBounds, nextOnGrid, onGrid, onGridBeyond, withinBounds } from '../priceGrid.js';
+import { boundsInBoth, boundsOnGrid, isWithinBounds, nextOnGrid, onGrid, onGridBeyond, withinBounds } from '../priceGrid.js';
 
 /** Prices to two decimals, as an axis writes them. */
 const cents = (price: number): number => Number(price.toFixed(2));
@@ -39,6 +39,10 @@ describe('the prices an order may be at today', () => {
     expect([withinBounds(day, 92), withinBounds(day, 12), withinBounds(day, 60)]).toEqual([80, 40, 60]);
     expect([isWithinBounds(day, 80), isWithinBounds(day, 80.5), isWithinBounds(null, 999)]).toEqual([true, false, true]);
     for (const odd of [null, undefined, { floor: Number.NaN, ceiling: 80 }, { floor: 80, ceiling: 40 }]) expect(withinBounds(odd, 92)).toBe(92);
+    // Open on a side: held on the other alone.
+    expect([withinBounds({ floor: -Infinity, ceiling: 80 }, 92), withinBounds({ floor: -Infinity, ceiling: 80 }, 3)]).toEqual([80, 3]);
+    expect([withinBounds({ floor: 40, ceiling: Infinity }, 12), withinBounds({ floor: 40, ceiling: Infinity }, 500)]).toEqual([40, 500]);
+    expect(isWithinBounds({ floor: 40, ceiling: Infinity }, 12)).toBe(false);
   });
 
   it('are put on the grid from inside: the highest step not over the ceiling, the lowest not under the floor', () => {
@@ -62,8 +66,27 @@ describe('the prices an order may be at today', () => {
   it('are as they were with no grid, and none stay none', () => {
     const raw = { floor: 23.5755, ceiling: 27.1245 };
     expect(boundsOnGrid(null, raw)).toEqual(raw);
+    // Open on a side (the most a buy goes at, with no least): that side stays open, the other goes on the grid.
+    expect(boundsOnGrid(halves, { floor: -Infinity, ceiling: 79.8 })).toEqual({ floor: -Infinity, ceiling: 79.5 });
+    expect(boundsOnGrid(halves, { floor: 40.3, ceiling: Infinity })).toEqual({ floor: 40.5, ceiling: Infinity });
     expect(boundsOnGrid(cents, null)).toBeNull();
     // A grid with no step between them holds nothing: left to say so themselves.
     expect(boundsOnGrid((price) => Math.round(price / 100) * 100, { floor: 110, ceiling: 190 })).toEqual({ floor: 110, ceiling: 190 });
+  });
+});
+
+describe('bounds open the wrong way, and two bounds at once', () => {
+  it('holds no price in bounds that are open where they should end', () => {
+    expect(withinBounds({ floor: Infinity, ceiling: Infinity }, 50)).toBe(50);
+    expect(withinBounds({ floor: -Infinity, ceiling: -Infinity }, 50)).toBe(50);
+  });
+
+  it('takes the prices both bounds take, either alone with no other, and the first where they share none', () => {
+    expect(boundsInBoth({ floor: 20, ceiling: 74 }, { floor: -Infinity, ceiling: 75 })).toEqual({ floor: 20, ceiling: 74 });
+    expect(boundsInBoth({ floor: 20, ceiling: 78 }, { floor: 65, ceiling: Infinity })).toEqual({ floor: 65, ceiling: 78 });
+    expect(boundsInBoth(null, { floor: 65, ceiling: Infinity })).toEqual({ floor: 65, ceiling: Infinity });
+    expect(boundsInBoth({ floor: 20, ceiling: 78 }, null)).toEqual({ floor: 20, ceiling: 78 });
+    expect(boundsInBoth(null, null)).toBeNull();
+    expect(boundsInBoth({ floor: 20, ceiling: 60 }, { floor: 65, ceiling: Infinity })).toEqual({ floor: 20, ceiling: 60 });
   });
 });

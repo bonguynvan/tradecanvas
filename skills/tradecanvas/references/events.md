@@ -2,7 +2,7 @@
 
 # Chart events
 
-82 events. `chart.on(name, (e) => …)` gives `e.payload`, typed by `ChartEventMap`; `chart.off(name, listener)`
+83 events. `chart.on(name, (e) => …)` gives `e.payload`, typed by `ChartEventMap`; `chart.off(name, listener)`
 takes one away. The payload is shown by its fields (`?`: not always there); the note says when the event comes.
 The published types say more about each field.
 
@@ -52,6 +52,7 @@ The published types say more about each field.
 | `ordersChange` | `{ orders }` | The orders on the chart changed (`setOrders`, or the execution adapter): all of them. |
 | `positionsChange` | `{ positions }` | The positions on the chart changed (`setPositions`, or the execution adapter): all of them. |
 | `bidAskChange` | `{ bid?, ask? } \| null` | The best bid and ask marked on the chart changed (`setBidAsk`, or the feed's quotes); null: taken off. |
+| `orderPriceBandChange` | `{ band }` | The band the exchange takes limit orders in changed (`setOrderPriceBand`); null: taken away, or another symbol shows. |
 | `executionChange` | `{ connected }` | An execution adapter was connected to the chart, or the one it had was taken away. |
 | `accountChange` | `{ account }` | The account's money changed (the execution adapter's `account`); null once no adapter keeps one. |
 | `marginCall` | `MarginCall` | The account was warned: its equity fell under the part of its margin it is to keep (the execution adapter's `marginCall`). |

@@ -14,4 +14,5 @@ export { PaperExecutionAdapter } from './PaperExecutionAdapter.js';
 export type { PaperExecutionOptions, PaperCommission } from './PaperExecutionAdapter.js';
 export { OrderDraftTool, inferOrderType } from './OrderDraftTool.js';
 export type { OrderDraft } from './OrderDraftTool.js';
-export type { PriceBounds, PriceRounding } from '../viewport/priceGrid.js';
+export type { BoundedOrder, OrderBounds, PriceBounds, PriceRounding } from '../viewport/priceGrid.js';
+export { boundsOnGrid } from '../viewport/priceGrid.js';
