@@ -584,6 +584,7 @@ export const JA_MESSAGES: WidgetMessages = {
   'account.reason.stopLoss': '損切り',
   'account.reason.takeProfit': '利確',
   'account.reason.liquidation': '強制決済',
+  'account.reason.adjustment': '調整',
   'account.reverse': 'ポジションをドテン',
   'account.closePosition': 'ポジションを決済',
   'account.cancelOrder': '注文をキャンセル',

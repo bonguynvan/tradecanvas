@@ -590,6 +590,7 @@ export const DA_MESSAGES: WidgetMessages = {
   'account.reason.stopLoss': 'Stop-loss',
   'account.reason.takeProfit': 'Take-profit',
   'account.reason.liquidation': 'Likvidation',
+  'account.reason.adjustment': 'Justering',
   'account.reverse': 'Vend position',
   'account.closePosition': 'Luk position',
   'account.cancelOrder': 'Annuller ordre',

@@ -366,6 +366,17 @@ describe('WidgetAccountPanel: an account against its margin', () => {
     tab(/History/).click();
     expect(cells()[0][4]).toBe('Liquidation');
   });
+
+  // A split's two records read "Order": two trades the trader never made.
+  it('names a fill the exchange made to restate a position, in the history and in the log', () => {
+    panel.openPanel();
+    const log = [{ time: 3, kind: 'filled' as const, orderId: 'c', side: 'sell' as const, quantity: 2, price: 50, reason: 'adjustment' as const }];
+    panel.update({ ...current, fills: [...current.fills, { orderId: 'c', side: 'sell', price: 50, quantity: 2, time: 3, reason: 'adjustment' }], log });
+    tab(/History/).click();
+    expect(cells()[0][4]).toBe('Adjustment');
+    tab(/Log/).click();
+    expect(cells()[0].at(-1)).toBe('Adjustment');
+  });
 });
 
 describe('WidgetAccountPanel: an order that fills in parts', () => {

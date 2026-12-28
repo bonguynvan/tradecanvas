@@ -1005,6 +1005,32 @@ chart.setPositionGuard((action, positionId, send) => {
 });
 ```
 
+Fills: give each the broker's own `id` (a trade or an execution id) and its `symbol`, and it
+is kept once, so what a stream leaves out can be read from the broker's history and given to
+`addFill` with no fill marked, logged or counted twice (one that comes again is left out, and
+no second `executionFill` follows; an id is a fill's own within its symbol, and is remembered
+until `clearFills`). A fill the exchange made to restate a position after a split is no
+trade of the trader's: `reason: 'adjustment'` lists it as "Adjustment" in the widget's History
+and Log and puts no mark on its bar.
+
+```ts
+import type { Chart, FillEvent } from '@tradecanvas/chart';
+
+declare const chart: Chart;
+/** Your broker's fills of the day, each with the id the broker gives it; a split's records flagged. */
+declare function fetchFills(): Promise<{ tradeId: string; symbol: string; orderId: string; side: 'buy' | 'sell'; price: number; size: number; time: number; pnl?: number; rebase: boolean }[]>;
+
+async function reconcileFills(): Promise<void> {
+  for (const row of await fetchFills()) {
+    // With its symbol: a fill that names none is taken for the symbol the chart shows as it comes.
+    const fill: FillEvent = { id: row.tradeId, symbol: row.symbol, orderId: row.orderId, side: row.side, price: row.price, quantity: row.size, time: row.time, pnl: row.pnl };
+    // Those the stream told of already are left out by their id.
+    chart.addFill(row.rebase ? { ...fill, reason: 'adjustment' } : fill);
+  }
+}
+void reconcileFills();
+```
+
 ## Another symbol's change beside yours, in percent
 
 ETH's line on BTC's chart, each reading its change since the first bar on

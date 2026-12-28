@@ -584,6 +584,7 @@ export const EL_MESSAGES: WidgetMessages = {
   'account.reason.stopLoss': 'Stop-loss',
   'account.reason.takeProfit': 'Take-profit',
   'account.reason.liquidation': 'Εκκαθάριση',
+  'account.reason.adjustment': 'Προσαρμογή',
   'account.reverse': 'Αντιστροφή θέσης',
   'account.closePosition': 'Κλείσιμο θέσης',
   'account.cancelOrder': 'Ακύρωση εντολής',

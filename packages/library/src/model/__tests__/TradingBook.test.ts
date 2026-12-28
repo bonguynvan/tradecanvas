@@ -75,6 +75,72 @@ describe('TradingBook: fills', () => {
   });
 });
 
+// A fill read again from the broker's history, after its stream told of it, was a second fill: marked twice, its profit counted twice.
+describe('TradingBook: a fill told twice', () => {
+  it('keeps a fill with an id once, as it was first told, and counts its profit once', () => {
+    expect(book.addFill(fill('o1', { id: 'f1', pnl: 4, symbol: 'BTCUSDT' }), '')).toEqual(expect.objectContaining({ id: 'f1' }));
+    expect(book.addFill(fill('o1', { id: 'f1', pnl: 4, price: 101, symbol: 'BTCUSDT' }), '')).toBeNull();
+    expect(book.getFills()).toEqual([expect.objectContaining({ id: 'f1', price: 100 })]);
+    expect(book.realisedPnl()).toBe(4);
+  });
+
+  it('keeps each fill that names no id: two alike are two fills', () => {
+    book.addFill(fill('o1', { pnl: 1 }), '');
+    book.addFill(fill('o1', { pnl: 1 }), '');
+    expect(book.getFills()).toHaveLength(2);
+    expect(book.realisedPnl()).toBe(2);
+  });
+
+  it('takes the parts of one order as fills of their own: each has its id', () => {
+    book.addFill(fill('o1', { id: 'f1' }), '');
+    book.addFill(fill('o1', { id: 'f2' }), '');
+    expect(book.getFills().map((f) => f.id)).toEqual(['f1', 'f2']);
+  });
+
+  it('takes an id again once the fills are forgotten', () => {
+    book.addFill(fill('o1', { id: 'f1', pnl: 4 }), '');
+    book.setFills([], '');
+    expect(book.addFill(fill('o1', { id: 'f1', pnl: 4 }), '')).not.toBeNull();
+    expect(book.realisedPnl()).toBe(4);
+  });
+
+  // The day's history read after more fills than are kept: each one read pushed the next out, and all were counted again.
+  it('knows a fill it no longer keeps: a history longer than what is kept is counted once', () => {
+    const day = Array.from({ length: 1200 }, (_, i) => fill('o1', { id: `f${i}`, pnl: 1, time: i }));
+    for (const one of day) book.addFill(one, '');
+    expect(day.map((one) => book.addFill(one, '')).filter((told) => told !== null)).toEqual([]);
+    expect(book.realisedPnl()).toBe(1200);
+    expect(book.getFills()).toHaveLength(1000);
+  });
+
+  // Some exchanges number their trades symbol by symbol.
+  it('takes an id as the fill’s own within its symbol: the same id of another symbol is another fill', () => {
+    expect(book.addFill(fill('o1', { id: '7', symbol: 'BTCUSDT' }), '')).not.toBeNull();
+    expect(book.addFill(fill('o2', { id: '7', symbol: 'ETHUSDT' }), '')).not.toBeNull();
+    expect(book.addFill(fill('o1', { id: '7', symbol: 'BINANCE:btcusdt' }), '')).toBeNull();
+    expect(book.getFills().map((f) => f.symbol)).toEqual(['BTCUSDT', 'ETHUSDT']);
+  });
+
+  it('knows a fill that names no symbol by its id alone, whatever the chart shows as it comes', () => {
+    expect(book.addFill(fill('o1', { id: '7' }), 'BTCUSDT')).not.toBeNull();
+    expect(book.addFill(fill('o1', { id: '7' }), 'ETHUSDT')).toBeNull();
+  });
+
+  it('takes an empty id, or none of a feed’s JSON, for no id: each such fill is kept', () => {
+    for (const id of ['', null, undefined]) {
+      book.addFill(fill('o1', { id: id as unknown as string }), '');
+      book.addFill(fill('o1', { id: id as unknown as string }), '');
+    }
+    expect(book.getFills()).toHaveLength(6);
+  });
+
+  it('keeps one of each id of a list given whole, the first of them', () => {
+    book.setFills([fill('o1', { id: 'f1', pnl: 4 }), fill('o1', { id: 'f1', pnl: 4 }), fill('o2', { pnl: 1 })], '');
+    expect(book.getFills()).toHaveLength(2);
+    expect(book.realisedPnl()).toBe(5);
+  });
+});
+
 describe('ofSymbol: what a chart draws of an account', () => {
   const all = [position('a', { symbol: 'BTCUSDT' }), position('b', { symbol: 'ETHUSDT' }), position('c')];
 

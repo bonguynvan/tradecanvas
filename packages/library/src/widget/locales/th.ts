@@ -584,6 +584,7 @@ export const TH_MESSAGES: WidgetMessages = {
   'account.reason.stopLoss': 'ตัดขาดทุน',
   'account.reason.takeProfit': 'ทำกำไร',
   'account.reason.liquidation': 'บังคับปิด',
+  'account.reason.adjustment': 'ปรับสถานะ',
   'account.reverse': 'กลับสถานะ',
   'account.closePosition': 'ปิดสถานะ',
   'account.cancelOrder': 'ยกเลิกคำสั่ง',

@@ -584,6 +584,7 @@ export const ZH_HANT_MESSAGES: WidgetMessages = {
   'account.reason.stopLoss': '停損',
   'account.reason.takeProfit': '停利',
   'account.reason.liquidation': '強制平倉',
+  'account.reason.adjustment': '調整',
   'account.reverse': '反手',
   'account.closePosition': '平倉',
   'account.cancelOrder': '取消委託',

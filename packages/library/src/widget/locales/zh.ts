@@ -584,6 +584,7 @@ export const ZH_MESSAGES: WidgetMessages = {
   'account.reason.stopLoss': '止损',
   'account.reason.takeProfit': '止盈',
   'account.reason.liquidation': '强制平仓',
+  'account.reason.adjustment': '调整',
   'account.reverse': '反手',
   'account.closePosition': '平仓',
   'account.cancelOrder': '撤销委托',

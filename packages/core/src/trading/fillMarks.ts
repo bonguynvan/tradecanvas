@@ -20,7 +20,8 @@ export function fillBarTime(timeMs: number, viewport: ViewportState): number {
  * A small triangle at each fill's price and bar: under the price pointing up
  * for a buy, over it pointing down for a sell. A fill that opened a position
  * is solid; one that closed it (by hand, a reverse, its stop or target) is
- * hollow.
+ * hollow. A fill the exchange made to restate a position (`'adjustment'`) has
+ * none: the trader traded nothing at its price.
  */
 export function renderFillMarks(
   ctx: CanvasRenderingContext2D,
@@ -34,6 +35,7 @@ export function renderFillMarks(
   const sellColor = config.orderColors?.sell ?? '#e8505b';
   ctx.lineWidth = 1.5;
   for (const fill of fills) {
+    if (fill.reason === 'adjustment') continue;
     const x = timeToX(fillBarTime(fill.time, viewport), viewport);
     const y = priceToY(fill.price, viewport);
     if (x < chartRect.x || x > chartRect.x + chartRect.width || y < chartRect.y || y > chartRect.y + chartRect.height) continue;

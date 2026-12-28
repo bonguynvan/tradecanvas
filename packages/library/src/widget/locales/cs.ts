@@ -584,6 +584,7 @@ export const CS_MESSAGES: WidgetMessages = {
   'account.reason.stopLoss': 'Stop-loss',
   'account.reason.takeProfit': 'Take-profit',
   'account.reason.liquidation': 'Likvidace',
+  'account.reason.adjustment': 'Úprava',
   'account.reverse': 'Otočit pozici',
   'account.closePosition': 'Uzavřít pozici',
   'account.cancelOrder': 'Zrušit pokyn',

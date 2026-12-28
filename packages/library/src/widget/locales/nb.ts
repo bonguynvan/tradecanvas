@@ -590,6 +590,7 @@ export const NB_MESSAGES: WidgetMessages = {
   'account.reason.stopLoss': 'Stop-loss',
   'account.reason.takeProfit': 'Take-profit',
   'account.reason.liquidation': 'Likvidering',
+  'account.reason.adjustment': 'Justering',
   'account.reverse': 'Snu posisjonen',
   'account.closePosition': 'Lukk posisjonen',
   'account.cancelOrder': 'Kanseller ordre',

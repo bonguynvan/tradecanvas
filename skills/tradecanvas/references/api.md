@@ -198,7 +198,7 @@ The chart: `new Chart(host, options)`.
 | `getTradingTime()` | The moment an order placed now is placed at, in milliseconds: the clock's, or, while a paper account trades on a replay, the replay's (the time of the last price the account was given). |
 | `getFills()` | The account's fills, oldest first, of every symbol (the latest 1000): the execution adapter's, or `addFill`'s. |
 | `getRealisedPnl()` | The P&L the fills realised since the last `clearFills`, all of them, of every symbol (the marks keep the latest 1000). |
-| `addFill(fill)` | A fill of the account (without an execution adapter, a host reports its own): marked on the chart of its symbol. |
+| `addFill(fill)` | A fill of the account (without an execution adapter, a host reports its own; with one, what its stream does not tell of, read from the broker's history): marked on the chart of its symbol. |
 | `clearFills()` | Forget the fills, of every symbol: their marks, and the profit they realised. |
 | `cancelOrderIntent(orderId)` | Ask for an order to be cancelled: emits `orderCancel`, which an execution adapter carries out (as the × on the order's line does). |
 | `closePositionIntent(positionId)` | Ask for a position to be closed: emits `positionClose`. |

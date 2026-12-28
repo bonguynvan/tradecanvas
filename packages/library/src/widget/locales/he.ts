@@ -590,6 +590,7 @@ export const HE_MESSAGES: WidgetMessages = {
   'account.reason.stopLoss': 'סטופ לוס',
   'account.reason.takeProfit': 'טייק פרופיט',
   'account.reason.liquidation': 'חיסול',
+  'account.reason.adjustment': 'התאמה',
   'account.reverse': 'היפוך פוזיציה',
   'account.closePosition': 'סגירת פוזיציה',
   'account.cancelOrder': 'ביטול פקודה',

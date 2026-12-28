@@ -584,6 +584,7 @@ export const ID_MESSAGES: WidgetMessages = {
   'account.reason.stopLoss': 'Stop loss',
   'account.reason.takeProfit': 'Take profit',
   'account.reason.liquidation': 'Likuidasi',
+  'account.reason.adjustment': 'Penyesuaian',
   'account.reverse': 'Balik posisi',
   'account.closePosition': 'Tutup posisi',
   'account.cancelOrder': 'Batalkan order',

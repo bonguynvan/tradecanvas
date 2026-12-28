@@ -59,7 +59,7 @@ type Tab = 'positions' | 'orders' | 'history' | 'log';
 const symbolKey = (symbol: string): string => tickerOf(symbol.toUpperCase());
 const TABS: readonly Tab[] = ['positions', 'orders', 'history', 'log'];
 const EVENTS = ['placed', 'moved', 'cancelled', 'filled', 'rejected'] as const;
-const REASONS = ['order', 'close', 'reverse', 'stopLoss', 'takeProfit', 'liquidation'] as const;
+const REASONS = ['order', 'close', 'reverse', 'stopLoss', 'takeProfit', 'liquidation', 'adjustment'] as const;
 const ORDER_TYPES = ['market', 'limit', 'stop', 'stopLimit'] as const;
 /** Where an order stands, of those its row names (a working order's names nothing more). */
 const ORDER_STATES = ['submitted', 'triggered', 'rejected'] as const;

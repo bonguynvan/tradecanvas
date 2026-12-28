@@ -590,6 +590,7 @@ export const AR_MESSAGES: WidgetMessages = {
   'account.reason.stopLoss': 'وقف الخسارة',
   'account.reason.takeProfit': 'جني الأرباح',
   'account.reason.liquidation': 'تصفية',
+  'account.reason.adjustment': 'تعديل',
   'account.reverse': 'عكس المركز',
   'account.closePosition': 'إغلاق المركز',
   'account.cancelOrder': 'إلغاء الأمر',
