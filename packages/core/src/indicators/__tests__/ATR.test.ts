@@ -69,4 +69,46 @@ describe('ATRIndicator', () => {
       if (v !== null) expect(v.value!).toBeGreaterThanOrEqual(0);
     }
   });
+
+  it('is unchanged when every price is shifted by the same constant', () => {
+    // True range is built from price differences only, so a constant added to
+    // every open, high, low and close cancels out. Bars 3 and 5 gap away from
+    // the previous close, so the |high − prevClose| and |low − prevClose| terms
+    // are the ones that set the true range there.
+    const rows = [
+      { o: 100, h: 102, l: 99, c: 101 },
+      { o: 101, h: 103, l: 100, c: 102 },
+      { o: 102, h: 104, l: 101, c: 103 },
+      { o: 110, h: 112, l: 109, c: 111 }, // gap up: TR = |112 − 103| = 9
+      { o: 111, h: 112, l: 108, c: 109 },
+      { o: 101, h: 102, l: 99, c: 100 }, // gap down: TR = |99 − 109| = 10
+      { o: 100, h: 101.5, l: 98.5, c: 99 },
+    ];
+    const shift = 1000.25;
+    const shiftedRows = rows.map((r) => ({
+      o: r.o + shift,
+      h: r.h + shift,
+      l: r.l + shift,
+      c: r.c + shift,
+    }));
+    const cfg = indicatorConfig('atr', { period: 3 });
+
+    const base = atr.calculate(ohlcBars(rows), cfg).series!;
+    const shifted = atr.calculate(ohlcBars(shiftedRows), cfg).series!;
+
+    // Same warm-up: the first two bars are empty in both, the third is the seed.
+    expect(shifted).toHaveLength(base.length);
+    expect(base.map((v) => v === null)).toEqual([true, true, false, false, false, false, false]);
+    expect(shifted.map((v) => v === null)).toEqual(base.map((v) => v === null));
+
+    // Pin the base values, so a mistake shared by both runs cannot pass: the
+    // seed is (3 + 3 + 3) / 3, and each gap then enters through Wilder smoothing.
+    expect(base[2]!.value!).toBeCloseTo(3, 9);
+    expect(base[3]!.value!).toBeCloseTo(5, 9);
+    expect(base[5]!.value!).toBeCloseTo(58 / 9, 9);
+
+    for (let i = 2; i < base.length; i++) {
+      expect(shifted[i]!.value!).toBeCloseTo(base[i]!.value!, 9);
+    }
+  });
 });
