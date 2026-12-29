@@ -359,8 +359,10 @@ export class Chart {
   private lastEmittedPriceRange: { min: number; max: number } | null = null;
   private lastEmittedBarWidth: number | null = null;
   private chartLegend: ChartLegend;
-  /** The legend's logo as `setSymbolLogo` gave it (null: none); undefined, the one the symbol's details give. */
+  /** The legend's logo as `setSymbolLogo` gave it (null: none); undefined, the widget's, or the one the symbol's details give. */
   private ownLogo: string | null | undefined;
+  /** The logo the chart's widget knows for the symbol (null: none); undefined with no widget, or before it has said. */
+  private widgetLogo: string | null | undefined;
   /** Loads the legend's logo: the title line is drawn again when it has come. */
   private readonly legendLogos = new ImageStore(() => this.showSymbolLogo());
   /** What a host lays under the legend (`setLegendStack`), for drawing labels to keep clear of. */
@@ -3740,6 +3742,8 @@ export class Chart {
     if (symbol !== this.tradedSymbol && this.tradedSymbol !== '') this.setSessionPhase(null);
     // And the band orders are taken in, which is counted from that symbol's mark price.
     if (symbol !== this.tradedSymbol && this.tradedSymbol !== '') this.setOrderPriceBand(null);
+    // And a logo set by hand; one set while the bars had no name is this symbol's.
+    if (symbol !== this.tradedSymbol && this.tradedSymbol !== '') this.letGoOfOwnLogo();
     this.showTradingOf(symbol);
     this.tellIndicatorsSymbol(true);
   }
@@ -6432,9 +6436,30 @@ export class Chart {
     this.showSymbolLogo();
   }
 
+  /**
+   * The symbol's logo as the chart's widget knows it, from the symbols it was given and the symbol's
+   * details; null for none. The legend shows it in place of the details' own, and one set with
+   * `setSymbolLogo` stands over it: the widget says its own again whenever the details change, and
+   * that never takes the place of what an app set by hand.
+   * @internal
+   */
+  setWidgetSymbolLogo(logo: string | null): void {
+    this.widgetLogo = logo;
+    this.showSymbolLogo();
+  }
+
+  /** Another symbol's bars: a logo set by hand was the last symbol's. */
+  private letGoOfOwnLogo(): void {
+    if (this.ownLogo === undefined) return;
+    this.ownLogo = undefined;
+    this.showSymbolLogo();
+  }
+
   /** The symbol's logo in the legend, once it has come; the title stands without one until then. */
   private showSymbolLogo(): void {
-    const address = (this.ownLogo === undefined ? this.symbolInfo?.logo : this.ownLogo) ?? undefined;
+    // The one set by hand first, then the widget's, then the details' own.
+    const known = this.ownLogo !== undefined ? this.ownLogo : this.widgetLogo !== undefined ? this.widgetLogo : this.symbolInfo?.logo;
+    const address = known ?? undefined;
     this.legendLogos.keep([address]);
     this.chartLegend.setLogo(this.legendLogos.get(address));
     this.engine.requestRender(LayerType.Hover);

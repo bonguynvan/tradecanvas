@@ -36,9 +36,12 @@ class FakeChart {
   getAlerts(): unknown[] { return []; }
   getRequiredSymbols(): string[] { return []; }
   formatPrice(v: number): string { return v.toFixed(2); }
-  /** The logos the legend was given, newest last. */
+  /** The logos the widget gave the legend, newest last. */
   logos: (string | null)[] = [];
-  setSymbolLogo(logo: string | null): void { this.logos.push(logo); }
+  setWidgetSymbolLogo(logo: string | null): void { this.logos.push(logo); }
+  /** The logos set as an app sets one by hand: the widget sets none that way. */
+  byHand: (string | null)[] = [];
+  setSymbolLogo(logo: string | null): void { this.byHand.push(logo); }
 }
 
 vi.mock('../../Chart.js', () => ({ Chart: FakeChart }));
@@ -196,5 +199,15 @@ describe('ChartWidget: the logo in the chart’s legend', () => {
     FakeChart.info = { symbol: 'VNM', logo: 'https://feed.example/vnm.svg' };
     FakeChart.last.emit('symbolInfoChange', { info: FakeChart.info });
     expect(FakeChart.last.logos.at(-1)).toBe('https://feed.example/vnm.svg');
+  });
+
+  it('never takes the place of one the app set by hand: it goes to the chart as the widget’s own', async () => {
+    widget = new ChartWidget(host, { symbols: [VNM, 'FPT'], symbol: 'VNM', timeframe: '1h' });
+    FakeChart.last.emit('symbolInfoChange', { info: null });
+    FakeChart.last.emit('symbolChange', { symbol: 'VNM', previous: null });
+    widget.setSymbols([VNM]);
+    await widget.setSymbol('FPT');
+    expect(FakeChart.last.byHand).toEqual([]);
+    expect(FakeChart.last.logos.length).toBeGreaterThan(3);
   });
 });

@@ -929,7 +929,7 @@ export class ChartWidget {
       this.rebuildForZone();
       this.refreshPriceTexts();
     });
-    // The chart lets go of a logo when its symbol changes: the new symbol's goes on it.
+    // The chart shows another symbol: that one's logo goes on it.
     this.chart.on('symbolChange', () => this.refreshSymbolTitle());
     this.refreshSymbolTitle();
 
@@ -2060,7 +2060,8 @@ export class ChartWidget {
   private refreshSymbolTitle(): void {
     const info = this.displayInfo();
     this.toolbar?.setSymbolDescription(symbolTitle(info));
-    this.chart.setSymbolLogo(info?.logo ?? null);
+    // As the widget's own: a logo the app set on the chart by hand stands over it.
+    this.chart.setWidgetSymbolLogo(info?.logo ?? null);
   }
 
   // --- Watchlists ---

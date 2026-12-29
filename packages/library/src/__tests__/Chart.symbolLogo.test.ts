@@ -108,4 +108,62 @@ describe('Chart: the symbol’s logo in the legend', () => {
     await vi.advanceTimersByTimeAsync(50);
     expect(shown).toBeNull();
   });
+
+  it('shows the widget’s over the details’, and the one set by hand over both', () => {
+    chart.setSymbolInfo({ symbol: 'NQ', logo: NQ });
+    come(NQ);
+    const details = shown;
+    chart.setWidgetSymbolLogo(ES);
+    come(ES);
+    const widgets = shown;
+    expect(widgets).not.toBeNull();
+    expect(widgets).not.toBe(details);
+    // None known to the widget is none shown, whatever the details kept say.
+    chart.setWidgetSymbolLogo(null);
+    expect(shown).toBeNull();
+    chart.setSymbolLogo(NQ);
+    come(NQ);
+    const own = shown;
+    expect(own).not.toBeNull();
+    // The widget says its own again, as it does when the symbol's details come: the one set by hand stays.
+    chart.setWidgetSymbolLogo(ES);
+    expect(shown).toBe(own);
+    chart.setWidgetSymbolLogo(null);
+    expect(shown).toBe(own);
+    chart.setSymbolLogo(null);
+    expect(shown).toBeNull();
+  });
+
+  it('lets go of the one set by hand when the bars are said to be another symbol’s', () => {
+    // Said before the bars had a name, it is that symbol's.
+    chart.setSymbolLogo(NQ);
+    come(NQ);
+    chart.setSymbol('NQ');
+    expect(shown).not.toBeNull();
+    chart.setSymbol('NQ');
+    expect(shown).not.toBeNull();
+    chart.setSymbol('ES');
+    expect(shown).toBeNull();
+  });
+
+  it('keeps the widget’s when a stream shows another symbol, and lets go of the one set by hand', async () => {
+    const adapter = {
+      name: 'fake', connect: async () => {}, disconnect: () => {}, subscribe: () => {}, unsubscribe: () => {},
+      fetchHistory: async () => bars, on: () => {}, off: () => {}, isConnected: () => true, dispose: () => {},
+    };
+    void chart.connect({ adapter: adapter as never, symbol: 'NQ', timeframe: '1h' });
+    await vi.advanceTimersByTimeAsync(50);
+    // The widget says the new symbol's as the chart announces it.
+    chart.on('symbolChange', () => chart.setWidgetSymbolLogo(ES));
+    chart.setWidgetSymbolLogo(NQ);
+    chart.setSymbolLogo('https://cdn.example/own.svg');
+    come('https://cdn.example/own.svg');
+    const own = shown;
+    void chart.connect({ adapter: adapter as never, symbol: 'ES', timeframe: '1h' });
+    await vi.advanceTimersByTimeAsync(50);
+    come(ES);
+    expect(shown).not.toBeNull();
+    expect(shown).not.toBe(own);
+    expect(asked().at(-1)).toBe(ES);
+  });
 });
