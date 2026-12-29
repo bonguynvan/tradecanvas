@@ -346,6 +346,7 @@ The chart: `new Chart(host, options)`.
 | `setLegend(config)` | The legend's settings: shown or not, what it lists, where it sits. |
 | `isLegendVisible()` | Whether the legend is drawn: shown by `setLegend`, and `features.legend` not off. |
 | `setSymbolName(symbol)` | The name the legend writes for the symbol. |
+| `setSymbolLogo(logo)` | The logo the legend shows before the symbol's name, in place of the one its details give (`SymbolInfo.logo`, which says what addresses it may have), until the symbol changes; null for none. |
 | `setStatusText(text)` | Set a status text displayed in the chart legend area (e.g., "LIVE . |
 | `setRenderer(mode)` | Draw the bars and volume with WebGL 2 (`'webgl'`; `'auto'` only on a real GPU, not a software one) or with Canvas 2D (`'canvas'`). |
 | `getRenderer()` | What draws the bars and volume now. |

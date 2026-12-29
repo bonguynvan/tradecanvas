@@ -54,7 +54,7 @@ import { CHART_SPACING } from '@tradecanvas/commons';
 import type { BarLayout, ChartDensity, ChartImageOptions, ChartPdfOptions, ChartPrintOptions, ChartSpacing, ChartTypeOptions, DataUpdatePayload, FontConfig, IndicatorId, IndicatorParamsFor, PriceFormatter, PriceFraction, ShapeConfig, TimeFormatter } from '@tradecanvas/commons';
 import type { ResolvedLayout, ChartStyleKey, ChartStyleOverrides, ChartStyleOverridesPatch, IndicatorIntervals, IndicatorStyleConfig, PaneStyle, ResolvedChartStyle, StyleLayer } from '@tradecanvas/commons';
 import { readChartTypeOptions, tickBarCount, barTimeUnit, readChartStyleOverrides, readIndicatorPlotStyles, readPaneStyle } from '@tradecanvas/commons';
-import { PriceLines, type BidAsk, SymbolSeriesStore, CompareSymbolIndicator, CompareSymbolPaneIndicator, SpreadIndicator, CorrelationCoefficientIndicator, CorrelationLogIndicator, axisTimes, HiLoRenderer, PointAndFigureRenderer, isPriceLevelAlert, loadWebGL, gpuContextsLeft, whenGpuContextFree, idleCssCursor, isCrosshairCursor } from '@tradecanvas/core';
+import { ImageStore, PriceLines, type BidAsk, SymbolSeriesStore, CompareSymbolIndicator, CompareSymbolPaneIndicator, SpreadIndicator, CorrelationCoefficientIndicator, CorrelationLogIndicator, axisTimes, HiLoRenderer, PointAndFigureRenderer, isPriceLevelAlert, loadWebGL, gpuContextsLeft, whenGpuContextFree, idleCssCursor, isCrosshairCursor } from '@tradecanvas/core';
 import type { BoundedOrder, GpuRenderer, IndicatorReplaced, PriceBounds, RendererMode } from '@tradecanvas/core';
 import { boundsOnGrid } from '@tradecanvas/core';
 import { canCopyImage, canvasBlob, canvasDataURL, canvasReadable, canvasesToPdf, copyImage, downloadImage, imageFileName, imageRatio, picturePixels, pictureSize, printCanvas } from '@tradecanvas/core';
@@ -359,6 +359,10 @@ export class Chart {
   private lastEmittedPriceRange: { min: number; max: number } | null = null;
   private lastEmittedBarWidth: number | null = null;
   private chartLegend: ChartLegend;
+  /** The legend's logo as `setSymbolLogo` gave it (null: none); undefined, the one the symbol's details give. */
+  private ownLogo: string | null | undefined;
+  /** Loads the legend's logo: the title line is drawn again when it has come. */
+  private readonly legendLogos = new ImageStore(() => this.showSymbolLogo());
   /** What a host lays under the legend (`setLegendStack`), for drawing labels to keep clear of. */
   private legendStack: { width: number; height: number } | null = null;
   private watermark: Watermark;
@@ -4455,9 +4459,11 @@ export class Chart {
     this.tellIndicatorsSymbol(false);
     this.tickStream = tickBarCount(timeframe) !== null;
     this.applyTimeSpacing();
-    // The legend's title line names them (a name set with setSymbolName stands until the symbol changes).
-    if (symbol !== previousSymbol) this.chartLegend.setSymbol(symbol);
+    // The legend's title line names them (a name set with setSymbolName stands until the symbol changes, as a logo does).
     if (symbol !== previousSymbol) {
+      this.chartLegend.setSymbol(symbol);
+      this.ownLogo = undefined;
+      this.showSymbolLogo();
       this.announcedSymbol = symbol;
       // The phase said was the other symbol's: this one's is not known until the host says it. Taken
       // back first, so what follows symbolChange reads none.
@@ -6189,6 +6195,7 @@ export class Chart {
   private useSymbolInfo(info: SymbolInfo | null, compute: boolean): void {
     this.symbolInfo = info ? { ...info, sessions: info.sessions?.map((session) => ({ ...session })) } : null;
     this.chartLegend.setExchange(this.symbolInfo?.exchange ?? '');
+    this.showSymbolLogo();
     this.engine.requestRender(LayerType.Hover);
     this.priceAxis.setPriceTick(this.symbolInfo?.minTick ?? null);
     if (this.marketConfig?.pricePrecision === undefined) {
@@ -6412,6 +6419,24 @@ export class Chart {
   /** The name the legend writes for the symbol. */
   setSymbolName(symbol: string): void {
     this.chartLegend.setSymbol(symbol);
+    this.engine.requestRender(LayerType.Hover);
+  }
+
+  /**
+   * The logo the legend shows before the symbol's name, in place of the one
+   * its details give (`SymbolInfo.logo`, which says what addresses it may
+   * have), until the symbol changes; null for none.
+   */
+  setSymbolLogo(logo: string | null): void {
+    this.ownLogo = logo;
+    this.showSymbolLogo();
+  }
+
+  /** The symbol's logo in the legend, once it has come; the title stands without one until then. */
+  private showSymbolLogo(): void {
+    const address = (this.ownLogo === undefined ? this.symbolInfo?.logo : this.ownLogo) ?? undefined;
+    this.legendLogos.keep([address]);
+    this.chartLegend.setLogo(this.legendLogos.get(address));
     this.engine.requestRender(LayerType.Hover);
   }
 
@@ -8342,6 +8367,7 @@ export class Chart {
     if (this.countdownInterval) clearInterval(this.countdownInterval);
     // A loader of the host's own: no page lands in, or is asked for by, a destroyed chart.
     this.history.setLoader(null);
+    this.legendLogos.destroy();
     this.disableAutoSave();
     this.disconnectStream();
     this.disconnectExecution();

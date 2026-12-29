@@ -850,7 +850,8 @@ new ChartWidget(host, { features: { 'dock.dataWindow': false } })  // no button 
 </p>
 <p>
   Give <code>symbols</code> as <code>SymbolInfo</code> and the list opens with names, kinds, exchanges and logos;
-  the toolbar's symbol and the symbol info panel take a name and an exchange from them where the chart knows none.
+  the toolbar's symbol and the symbol info panel take a name and an exchange from them where the chart knows none,
+  and the chart's legend shows the logo before the symbol's name.
   A feed's search results win over these words and keep your logo; what the chart knows of its own symbol gives the search only a name or a logo it lacks, as it may name the kind and the exchange in other words than your list (stock for Cổ phiếu, a broker for the exchange). Price steps and hours given here are not applied to the chart: those come from the adapter's
   <code>resolveSymbol</code> or <code>chart.setSymbolInfo</code>.
 </p>

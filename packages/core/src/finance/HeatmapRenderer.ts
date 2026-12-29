@@ -2,6 +2,7 @@ import type { HeatmapCell, HeatmapOptions, Theme } from '@tradecanvas/commons';
 import { lerpColor } from '@tradecanvas/commons';
 import type { GroupRect, LayoutRect } from './HeatmapLayout.js';
 import type { CellImage } from './ImageStore.js';
+import { drawLogo } from '../ui/drawLogo.js';
 import { drawTooltip, fitText, type TooltipLine } from './chartKit.js';
 import { readableText, resolveColorScale } from './colorScale.js';
 
@@ -98,8 +99,6 @@ const LOGO_GAP = 4;
 const CELL_PAD = 4;
 /** How round a logo's plate is, as a share of its side. */
 const LOGO_CORNER = 0.22;
-/** The plate under a logo: white, as the page most logos are drawn for, whatever the cell's colour. */
-const LOGO_PLATE = '#FFFFFF';
 
 /** A line a cell writes, and the size it is written in. */
 interface CellLine {
@@ -198,20 +197,6 @@ function logoSide(rw: number, rh: number, textH: number): number {
   return side >= LOGO_LEAST ? side : 0;
 }
 
-/** A logo on its plate, a square with round corners: the picture whole inside it, whatever its shape. */
-function drawLogo(ctx: CanvasRenderingContext2D, image: CellImage, x: number, y: number, side: number): void {
-  ctx.save();
-  roundRect(ctx, x, y, side, side, side * LOGO_CORNER);
-  ctx.fillStyle = LOGO_PLATE;
-  ctx.fill();
-  ctx.clip();
-  const scale = Math.min(side / image.width, side / image.height);
-  const width = image.width * scale;
-  const height = image.height * scale;
-  ctx.drawImage(image.source, x + (side - width) / 2, y + (side - height) / 2, width, height);
-  ctx.restore();
-}
-
 /** A cell's name, its value, and whatever else it carries, as the tooltip's lines. */
 function tooltipLines(cell: HeatmapCell, color: string | undefined, formatLabel: (c: HeatmapCell) => string, formatValue: (v: number) => string): TooltipLine[] {
   const lines: TooltipLine[] = [{ text: formatLabel(cell), bold: true }];
@@ -305,7 +290,7 @@ export function renderHeatmap(
     if (image) {
       // The logo and the text under it, together in the middle of the cell.
       const top = Math.round(cy - (side + (besideH > 0 ? LOGO_GAP + besideH : 0)) / 2);
-      drawLogo(ctx, image, Math.round(cx - side / 2), top, side);
+      drawLogo(ctx, image, Math.round(cx - side / 2), top, side, side * LOGO_CORNER);
       const ty = top + side + LOGO_GAP + (beside?.label && beside.value ? beside.label.size + LINE_GAP : besideH / 2);
       if (beside) drawCellText(ctx, beside, cx, ty, rw, theme, ink);
     } else if (text) {
