@@ -36,6 +36,29 @@
   </tbody>
 </table>
 
+<p id="history-pages">
+  A page of older history goes in with <code>prependBars(bars)</code>, which returns how many bars it added. Where your history endpoint includes the boundary candle, the first loaded bar comes back in the page: it is skipped, not inserted twice.
+</p>
+<pre><code>{`import { Chart } from '@tradecanvas/chart'
+
+const chart = new Chart(host, { chartType: 'candlestick' })
+
+const MINUTE = 60_000
+const start = Date.UTC(2026, 0, 5, 12, 0)
+const candle = (minute) => ({ time: start + minute * MINUTE, open: 100, high: 102, low: 99, close: 101, volume: 10 })
+
+chart.setData([candle(0), candle(1), candle(2)])
+
+// two older candles, and the first loaded one again
+const page = [candle(-2), candle(-1), candle(0)]
+chart.prependBars(page) // 2
+chart.prependBars(page) // 0: nothing in it is older than the first bar now
+
+chart.getData().length // 5, in time order, one per time`}</code></pre>
+<p>
+  The counts are those of a candlestick chart with no session filter. <code>prependBars</code> skips every bar at or after the first loaded one, even one whose prices differ. So if the page brings a correction of the boundary candle, pass that candle to <code>updateBar</code> as well, whole: <code>chart.updateBar({'{'} ...candle(0), close: 100 {'}'})</code>. Here <code>candle(0)</code> is still loaded, so it returns <code>true</code> and the count stays 5.
+</p>
+
 <p id="live-price">
   A bar from <code>appendBar</code>, <code>appendBars</code> or <code>updateLastBar</code>, and a tick, is the live price: the price line, the alerts and the orders' P&amp;L follow it, as they follow a connected stream and <code>setCurrentPrice</code>. A new bar sends <code>dataUpdate</code>; a tick on the forming bar sends none. Each bar is placed by its time, as a stream's is: one at the last bar's time is that bar again, a later one is a new bar, and an older one is left out, price and all (correct it with <code>updateBar</code>).
 </p>
