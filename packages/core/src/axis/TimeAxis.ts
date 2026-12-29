@@ -5,6 +5,7 @@ import { MARK_WEIGHT, TimeMarker, markKind, type MarkKind, type TimeMark } from 
 import { axisTimes } from '../charts/transforms/axisTimes.js';
 import { hLine } from '../charts/pixelGrid.js';
 import { writtenDate, writtenMonth } from './writtenDate.js';
+import { axisFigureFont } from '../ui/chartType.js';
 
 const _pad2 = (n: number) => n < 10 ? '0' + n : '' + n;
 
@@ -212,12 +213,12 @@ export class TimeAxis {
     const unit = barTimeUnit(times);
     const rightTime = times.length > 0 ? barIndexToTime(Math.min(to, times.length - 1), times) : Date.now();
     const tzText = tzLabel(this.tz, rightTime * unit);
-    const tzFont = `500 ${theme.font.sizeSmall - 1}px ${theme.font.family}`;
+    const tzFont = axisFigureFont(theme.font.sizeSmall - 1, theme.font.family);
     const tzRight = chartRect.x + chartRect.width - 4;
     ctx.font = tzFont;
     const tzLeft = tzRight - ctx.measureText(tzText).width - TZ_LABEL_GAP_PX;
 
-    const plain = `500 ${theme.font.sizeSmall}px ${theme.font.family}`;
+    const plain = axisFigureFont(theme.font.sizeSmall, theme.font.family);
     const bold = `600 ${theme.font.sizeSmall}px ${theme.font.family}`;
     ctx.textBaseline = 'top';
     ctx.textAlign = 'center';

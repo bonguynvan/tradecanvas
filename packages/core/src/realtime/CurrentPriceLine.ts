@@ -4,6 +4,7 @@ import { PRICE_AXIS_WIDTH, autoPricePrecision, formatPrice, lineDash } from '@tr
 import { AXIS_TAG_TEXT_INSET, fillTag } from '../ui/shapes.js';
 import { hLine } from '../charts/pixelGrid.js';
 import { labelTextColor, tagFill } from '../ui/axisValueLabels.js';
+import { axisFigureFont, axisTagSize } from '../ui/chartType.js';
 import { priceScaleText } from '../axis/PriceAxis.js';
 
 /** Where the last-price tag went on the axis, and its colours: the countdown hangs under it. */
@@ -171,7 +172,7 @@ export class CurrentPriceLine {
     const text = relative ? priceScaleText(this.price, viewport, RELATIVE_DECIMALS, this.locale)
       : viewport.formatPrice ? viewport.formatPrice(this.price) : formatPrice(this.price, precision, this.locale);
     // The size the axis's width is measured with (`requiredPriceAxisWidth`).
-    ctx.font = `bold ${Math.max(theme.font.sizeSmall, 11)}px ${theme.font.family}`;
+    ctx.font = axisFigureFont(axisTagSize(theme.font.sizeSmall), theme.font.family);
     // The axis's width, as every tag on it is: an order's, an alert's and this one line up edge to edge.
     const badgeWidth = (viewport.priceAxisWidth ?? PRICE_AXIS_WIDTH) - 2;
 

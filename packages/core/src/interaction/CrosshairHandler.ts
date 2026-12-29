@@ -4,6 +4,7 @@ import { crosshairLooks } from './crosshairLooks.js';
 import { crispX, crispY } from '../charts/pixelGrid.js';
 import { panelPrecision, priceScaleText, roundStep } from '../axis/PriceAxis.js';
 import { AXIS_TAG_TEXT_INSET, fillTag } from '../ui/shapes.js';
+import { axisFigureFont } from '../ui/chartType.js';
 import { axisTimes } from '../charts/transforms/axisTimes.js';
 import { xToBarIndex, yToPrice, barIndexToX, barIndexToTime, priceToY, timeToX } from '../viewport/ScaleMapping.js';
 import { onGrid, type PriceRounding } from '../viewport/priceGrid.js';
@@ -349,7 +350,7 @@ export class CrosshairHandler {
       x = barIndexToX(slot, viewport);
     }
 
-    const font = `600 ${theme.font.sizeSmall}px ${theme.font.family}`;
+    const font = axisFigureFont(theme.font.sizeSmall, theme.font.family);
 
     // ── Price pill (right axis) ──
     if (!this.priceHeld()) this.drawPricePill(ctx, viewport, theme, y, font, priceRows);
@@ -378,7 +379,7 @@ export class CrosshairHandler {
     timeAxisY?: number,
     timeColumns: readonly TimeColumn[] = [],
   ): void {
-    const font = `600 ${theme.font.sizeSmall}px ${theme.font.family}`;
+    const font = axisFigureFont(theme.font.sizeSmall, theme.font.family);
     const tint = withAlpha(span.color, SPAN_TINT_ALPHA);
     const fg = readableText(span.color);
     if (span.prices.length > 0) this.renderPriceSpan(ctx, span, theme, font, tint, fg, main);
@@ -496,7 +497,6 @@ export class CrosshairHandler {
     drawAxisPill(ctx, {
       text: priceText,
       below: change ?? undefined,
-      belowFont: `500 ${theme.font.sizeSmall}px ${theme.font.family}`,
       anchorX: priceAxisX,
       anchorY: at,
       orientation: 'right',
@@ -525,7 +525,7 @@ export class CrosshairHandler {
     // Past either end of the data the time is extrapolated.
     const time = barIndexToTime(slot, times);
     const timeText = this.timeText(time, times);
-    const font = `600 ${theme.font.sizeSmall}px ${theme.font.family}`;
+    const font = axisFigureFont(theme.font.sizeSmall, theme.font.family);
     const axisY = timeAxisY ?? (viewport.chartRect.y + viewport.chartRect.height);
     ctx.font = font;
     const half = Math.ceil(ctx.measureText(timeText).width) / 2 + PILL_PAD_X;
@@ -599,7 +599,6 @@ interface AxisPillOptions {
   axisWidth?: number;
   /** A second line under the text, on the price axis: the tag is then two lines tall. */
   below?: string;
-  belowFont?: string;
   bg: string;
   fg: string;
   font: string;
@@ -710,7 +709,6 @@ function drawAxisPill(ctx: CanvasRenderingContext2D, opts: AxisPillOptions): voi
       ctx.clip();
       const line = (opts.theme.font.sizeSmall + TWO_LINE_GAP) / 2;
       ctx.fillText(opts.text, x + AXIS_TAG_TEXT_INSET, opts.anchorY - line);
-      if (opts.belowFont) ctx.font = opts.belowFont;
       ctx.fillText(opts.below, x + AXIS_TAG_TEXT_INSET, opts.anchorY + line);
     }
   } else {

@@ -15,6 +15,14 @@
 - **The symbol's logo in the legend** (`@tradecanvas/chart`, `@tradecanvas/core`): a symbol with a `logo` (`SymbolInfo.logo`, from the feed, `setSymbolInfo` or the widget's `symbols`) shows it on a disc before its name, so the charts of a grid tell apart at a glance. A symbol without one looks as before. `chart.setSymbolLogo(address)` gives one yourself until the symbol changes, on a `ChartWidget`'s chart over the one its `symbols` give, and `setLegend({ showLogo: false })` leaves it out. A logo from another site has to be served with CORS headers, as one in a heatmap's cell does; without them it is not drawn, and the chart can still be saved as a picture.
 - **Grids of up to sixteen charts** (`@tradecanvas/chart`): `'2x5'`, `'2x6'`, `'3x4'` and `'4x4'` join the layouts of `ChartGrid` and `ChartWidgetGrid` (rows × columns), for ten, twelve and sixteen charts where nine were the most: two markets over five or six intervals, say, a row each. The widget grid's picker lists them after the ones it had, and `layoutChoices` narrows it as before. `GridLayout` has four members more: a map over every layout needs an entry for each.
 
+### Changed
+
+- **The figures on the chart's axes are plain** (`@tradecanvas/core`, `@tradecanvas/chart`): the last price's tag, an indicator's, an order's and a pane's were written bold, the crosshair's price and time at 600, and the scales' own labels at 500, so the axis read as a column of heavy type with each tag wider than the labels around it. All of them are at 400 now: a tag's fill or outline says what it is.
+  - The percentage under the crosshair's price is in the same font as the price. On the time axis the hours and the timezone are plain; a new day, month or year stays strong, so where one day ends is read at a glance.
+  - The card beside the crosshair (`crosshairTooltip`) is plain throughout: its values were at 500 and its change at 600. It names the volume "Vol", as the legend does, where it wrote "VOL".
+  - The price axis is measured in the font it is drawn in, so it is a few pixels narrower where a bold tag set its width.
+  - `axisFigureFont(size, family)` and `axisTagSize(sizeSmall)` are exported from `@tradecanvas/core`: the font and the size a figure on an axis is written in, for a renderer of your own that draws there.
+
 ### Fixed
 
 - **A price step that changes while the chart runs** (`@tradecanvas/chart`, `@tradecanvas/core`): an exchange changes a contract's price step with orders resting on the step before. Given the symbol's details again (`setSymbolInfo`, or a feed's `symbolInfo` event), the chart followed in its grid and its scale, and three things did not:

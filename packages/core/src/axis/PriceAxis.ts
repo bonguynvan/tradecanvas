@@ -1,5 +1,6 @@
 import type { ViewportState, Theme } from '@tradecanvas/commons';
 import { autoPricePrecision, computeTickStep, formatPriceScaleLabel } from '@tradecanvas/commons';
+import { axisFigureFont } from '../ui/chartType.js';
 
 /**
  * A price on a scale: rebased on a percent / indexed scale, else in the
@@ -298,7 +299,7 @@ export class PriceAxis {
     const ticks = this.ticks(viewport);
     const mode = viewport.scaleMode ?? (viewport.logScale ? 'logarithmic' : 'regular');
     const decimals = mode === 'regular' || mode === 'logarithmic' ? tickDecimals(ticks, precision) : precision;
-    const font = `500 ${theme.font.sizeSmall}px ${theme.font.family}`;
+    const font = axisFigureFont(theme.font.sizeSmall, theme.font.family);
 
     // Collect label positions
     const labels: { y: number; text: string }[] = [];
