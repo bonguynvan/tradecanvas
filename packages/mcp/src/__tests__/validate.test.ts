@@ -85,7 +85,7 @@ describe('validateOptions', () => {
     expect(problems('Chart', { features: { drawing: true } })[0].suggestion).toBe('drawings');
     expect(problems('ChartWidgetGrid', { layout: '2x2', widget: { theme: 'dim' } })[0].path).toBe('widget.theme');
     expect(problems('ChartWidgetGrid', { cells: [{ symbol: 'ETHUSDT' }, { simbol: 'BTCUSDT' }] })[0].path).toBe('cells[1].simbol');
-    expect(problems('ChartWidgetGrid', { layout: '4x4' })[0].path).toBe('layout');
+    expect(problems('ChartWidgetGrid', { layout: '5x5' })[0].path).toBe('layout');
   });
 
   it('accepts a function written as a placeholder string, since JSON has no functions', () => {

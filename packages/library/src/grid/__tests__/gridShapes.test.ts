@@ -36,6 +36,7 @@ describe('grid shapes', () => {
     expect(counts).toEqual({
       '1x1': 1, '1x2': 2, '2x1': 2, '1x3': 3, '3x1': 3, '1+2': 3, '2+1': 3, '1/2': 3, '2/1': 3,
       '2x2': 4, '1x4': 4, '4x1': 4, '1+3': 4, '1/3': 4, '2x3': 6, '3x2': 6, '2x4': 8, '3x3': 9,
+      '2x5': 10, '2x6': 12, '3x4': 12, '4x4': 16,
     });
     for (const l of GRID_LAYOUTS) expect(gridAreas(GRID_LAYOUT_SHAPES[l])).toHaveLength(counts[l]);
   });
@@ -50,6 +51,8 @@ describe('grid shapes', () => {
     expect(GRID_LAYOUT_SHAPES['4x1']).toEqual({ cols: 1, rows: 4 });
     expect(GRID_LAYOUT_SHAPES['2x4']).toEqual({ cols: 4, rows: 2 });
     expect(GRID_LAYOUT_SHAPES['3x3']).toEqual({ cols: 3, rows: 3 });
+    expect(GRID_LAYOUT_SHAPES['2x6']).toEqual({ cols: 6, rows: 2 });
+    expect(GRID_LAYOUT_SHAPES['3x4']).toEqual({ cols: 4, rows: 3 });
   });
 
   it('puts the large chart first, but last in 2+1 and 2/1', () => {
@@ -80,7 +83,7 @@ describe('grid shapes', () => {
   });
 
   it('knows the new arrangements, and no property names', () => {
-    for (const l of ['1x4', '4x1', '2x4', '3x3', '1+2', '2+1', '1/2', '2/1', '1+3', '1/3']) expect(isGridLayout(l)).toBe(true);
-    for (const l of ['constructor', 'toString', '4x4', '', 2, null]) expect(isGridLayout(l)).toBe(false);
+    for (const l of ['1x4', '4x1', '2x4', '3x3', '2x5', '2x6', '3x4', '4x4', '1+2', '2+1', '1/2', '2/1', '1+3', '1/3']) expect(isGridLayout(l)).toBe(true);
+    for (const l of ['constructor', 'toString', '5x5', '', 2, null]) expect(isGridLayout(l)).toBe(false);
   });
 });

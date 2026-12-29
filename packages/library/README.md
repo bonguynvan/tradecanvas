@@ -79,7 +79,7 @@ Coming from TradingView's charting library or Lightweight Charts? Keep your data
 | **Order flow** | Footprint bars of buy and sell volume, a tape of trades, volume delta and volume profile. |
 | **Live data** | Binance, Bybit, Coinbase, Kraken and Upbit built in, or your own feed in about twenty lines. |
 | **Scripts** | [`@tradecanvas/script`](https://github.com/bonguynvan/tradecanvas/blob/main/packages/script/README.md): indicators written bar by bar, with plots, fills and gradients, candles, marks, alerts and logs, run on the page or in a worker. |
-| **Workspace** | Grids of up to six linked charts, watchlists, compared symbols, saved layouts, bar replay and backtests. |
+| **Workspace** | Grids of up to sixteen linked charts, watchlists, compared symbols, saved layouts, bar replay and backtests. |
 | **Beyond the price chart** | Twenty-two more charts for the pages around it: depth, equity curve, waterfall, heatmap and sector map, donut, calendar, correlation matrix, gauge, options payoff, volatility smile, a 3D surface you turn by dragging, a backtest dashboard and more. |
 | **Anywhere** | Any chart as a sharp picture or a PDF. The price chart drawn in Node or a worker, with no page. Fingers on phones, and inside a WebView, React Native, Capacitor or Tauri. |
 | **Your look** | Seven looks, light or dark, 128 style keys and 141 feature switches. Plugins. 30 languages. |
@@ -98,7 +98,7 @@ Coming from TradingView's charting library or Lightweight Charts? Keep your data
   <tr>
     <td width="50%" valign="top">
       <img src="https://raw.githubusercontent.com/bonguynvan/tradecanvas/main/.github/assets/clips/grid.webp" alt="Four charts in a two-by-two grid on different intervals, the crosshair following across all of them">
-      <br><b>Grids</b>: up to six charts, linked by symbol, interval, crosshair or time.
+      <br><b>Grids</b>: up to sixteen charts, linked by symbol, interval, crosshair or time.
     </td>
     <td width="50%" valign="top">
       <img src="https://raw.githubusercontent.com/bonguynvan/tradecanvas/main/.github/assets/clips/looks.webp" alt="One chart switching between the Graphite, Terminal, Capsule and Studio looks, dark and light">

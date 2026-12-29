@@ -1514,7 +1514,7 @@ grid.setLayout('1x2')`}</code></pre>
 
 <p>
   Layouts, the same for <code>ChartGrid</code> and <code>ChartWidgetGrid</code>.
-  Plain grids are named rows × columns (<code>'1x2'</code> is one row of two): <code>'1x1'</code>, <code>'1x2'</code>, <code>'2x1'</code>, <code>'1x3'</code>, <code>'3x1'</code>, <code>'2x2'</code>, <code>'1x4'</code>, <code>'4x1'</code>, <code>'2x3'</code>, <code>'3x2'</code>, <code>'2x4'</code>, <code>'3x3'</code>.
+  Plain grids are named rows × columns (<code>'1x2'</code> is one row of two): <code>'1x1'</code>, <code>'1x2'</code>, <code>'2x1'</code>, <code>'1x3'</code>, <code>'3x1'</code>, <code>'2x2'</code>, <code>'1x4'</code>, <code>'4x1'</code>, <code>'2x3'</code>, <code>'3x2'</code>, <code>'2x4'</code>, <code>'3x3'</code>, <code>'2x5'</code>, <code>'2x6'</code>, <code>'3x4'</code>, <code>'4x4'</code>.
   The others have one large chart: <code>'1+2'</code> and <code>'1+3'</code> (large on the left, two or three
   stacked on the right), <code>'2+1'</code> (two stacked on the left, large on the right),
   <code>'1/2'</code> and <code>'1/3'</code> (large on top, two or three below), <code>'2/1'</code> (two on top, wide below).

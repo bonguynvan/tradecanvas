@@ -684,10 +684,10 @@ describe('ChartWidgetGrid arrangements', () => {
     make({ layout: '1/3' });
     const content = grid.getLayoutContent();
     expect(readGridLayout(JSON.parse(content))?.layout).toBe('1/3');
-    for (const layout of ['1x4', '4x1', '2x4', '3x3', '1+2', '2+1', '1/2', '2/1', '1+3']) {
+    for (const layout of ['1x4', '4x1', '2x4', '3x3', '2x5', '2x6', '3x4', '4x4', '1+2', '2+1', '1/2', '2/1', '1+3']) {
       expect(readGridLayout({ v: 1, kind: 'grid', layout, cells: [] })?.layout).toBe(layout);
     }
-    expect(readGridLayout({ v: 1, kind: 'grid', layout: '4x4', cells: [] })).toBeNull();
+    expect(readGridLayout({ v: 1, kind: 'grid', layout: '5x5', cells: [] })).toBeNull();
     grid.setLayout('1x1');
     await expect(grid.applyLayoutContent(content)).resolves.toBe(true);
     expect(grid.getLayout()).toBe('1/3');

@@ -2002,7 +2002,7 @@ arrangement and the sync, and saves the whole grid as a named layout.
 
 Both grids take the same layouts. Plain ones are rows × columns: `'1x1'`,
 `'1x2'` (one row of two), `'2x1'`, `'1x3'`, `'3x1'`, `'2x2'`, `'1x4'`, `'4x1'`,
-`'2x3'`, `'3x2'`, `'2x4'`, `'3x3'`. The others have one large chart: `'1+2'`
+`'2x3'`, `'3x2'`, `'2x4'`, `'3x3'`, `'2x5'`, `'2x6'`, `'3x4'`, `'4x4'`. The others have one large chart: `'1+2'`
 and `'1+3'` (large on the left), `'2+1'` (large on the right), `'1/2'` and
 `'1/3'` (large on top), `'2/1'` (wide at the bottom). The large chart is the
 first, except in `'2+1'` and `'2/1'`, where it is the last. `GRID_SHAPES`

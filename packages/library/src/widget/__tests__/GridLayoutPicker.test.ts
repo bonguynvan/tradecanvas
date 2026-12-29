@@ -51,6 +51,18 @@ describe('shapeIcon', () => {
     expect(rects('1/3')).toBe(4);
     expect(rects('3x3')).toBe(9);
     expect(rects('2x4')).toBe(8);
+    expect(rects('4x4')).toBe(16);
+  });
+
+  it('fills the boxes where more than four go across: outlined, they would have no inside', () => {
+    for (const layout of ['2x5', '2x6'] as const) {
+      const svg = shapeIcon(GRID_LAYOUT_SHAPES[layout]);
+      expect(svg).toContain('fill="currentColor"');
+      expect(svg).not.toContain('stroke=');
+    }
+    for (const layout of ['2x4', '3x4', '4x4'] as const) {
+      expect(shapeIcon(GRID_LAYOUT_SHAPES[layout])).toContain('fill="none" stroke="currentColor"');
+    }
   });
 
   it('draws a large chart as one box over its cells', () => {
@@ -90,8 +102,8 @@ describe('GridLayoutPicker', () => {
     expect(btn().getAttribute('aria-expanded')).toBe('true');
     expect(panel()!.getAttribute('role')).toBe('menu');
     const groups = [...panel()!.querySelectorAll<HTMLElement>('[role="group"]')];
-    expect(groups.map((g) => g.getAttribute('aria-label'))).toEqual(['One chart', '2 charts', '3 charts', '4 charts', '6 charts', '8 charts', '9 charts']);
-    expect(groups.map((g) => g.querySelector('.tcw-grid-picker-count')!.textContent)).toEqual(['1', '2', '3', '4', '6', '8', '9']);
+    expect(groups.map((g) => g.getAttribute('aria-label'))).toEqual(['One chart', '2 charts', '3 charts', '4 charts', '6 charts', '8 charts', '9 charts', '10 charts', '12 charts', '16 charts']);
+    expect(groups.map((g) => g.querySelector('.tcw-grid-picker-count')!.textContent)).toEqual(['1', '2', '3', '4', '6', '8', '9', '10', '12', '16']);
     expect([...groups[2].querySelectorAll('[data-layout]')].map((b) => b.getAttribute('data-layout'))).toEqual(['1x3', '3x1', '1+2', '2+1', '1/2', '2/1']);
     expect(items()).toHaveLength(GRID_LAYOUTS.length);
     expect(items().filter((b) => b.getAttribute('aria-checked') === 'true').map((b) => b.dataset.layout)).toEqual(['1x2']);
@@ -136,11 +148,11 @@ describe('GridLayoutPicker', () => {
     key('ArrowUp');
     expect(document.activeElement).toBe(item('1x1'));
     key('ArrowUp');
-    expect(document.activeElement).toBe(item('3x3'));
+    expect(document.activeElement).toBe(item('4x4'));
     key('Home');
     expect(document.activeElement).toBe(item('1x1'));
     key('End');
-    expect(document.activeElement).toBe(item('3x3'));
+    expect(document.activeElement).toBe(item('4x4'));
   });
 
   it('picks with Enter', () => {
