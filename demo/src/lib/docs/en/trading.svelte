@@ -575,6 +575,33 @@ chart.getRealisedPnl()  // every fill's P&L since the last clearFills
 chart.clearFills()
 chart.setTradingConfig({ fillMarks: false })  // no marks`}</code></pre>
 
+<h3>Three fills in one five-minute candle</h3>
+<p>
+  Start with a fresh chart with trading enabled and no broker connected. The first candle runs from
+  14:30 to 14:35 UTC. In that interval the journal records one entry for two units and two exits for
+  one unit each.
+</p>
+<pre><code>{`const start = Date.UTC(2025, 0, 6, 14, 30)
+const minute = 60_000
+chart.setData([
+  { time: start,              open: 100, high: 104, low: 99,  close: 103, volume: 80 },
+  { time: start + 5 * minute, open: 103, high: 105, low: 101, close: 104, volume: 60 },
+])
+chart.clearFills()
+chart.addFill({ orderId: 'entry', side: 'buy',  price: 100, quantity: 2, time: start + minute })
+chart.addFill({ orderId: 'exit1', side: 'sell', price: 102, quantity: 1, time: start + 2 * minute })
+chart.addFill({ orderId: 'exit2', side: 'sell', price: 103, quantity: 1, time: start + 4 * minute })
+
+chart.getFills().map(({ time, side, price, quantity }) => [
+  new Date(time).toISOString().slice(11, 16), side, price, quantity,
+])
+// [['14:31', 'buy', 100, 2], ['14:32', 'sell', 102, 1], ['14:34', 'sell', 103, 1]]`}</code></pre>
+<p>
+  The candle summarizes market prices for five minutes. The fills keep their individual times, sides,
+  prices and quantities. Marks on the same candle can overlap, so use <code>getFills()</code> to count
+  the executions and check the two exits.
+</p>
+
 <h2>Right-click menus and the “+” by the price axis</h2>
 <p>
   A right-click on the chart emits <code>chartContextMenu</code> with the part that was
