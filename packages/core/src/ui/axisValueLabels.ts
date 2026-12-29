@@ -1,6 +1,7 @@
 import type { Theme } from '@tradecanvas/commons';
 import { contrastRatio, inkOn, readableOn } from '@tradecanvas/commons';
 import { AXIS_TAG_TEXT_INSET, fillTag, outlineTag } from './shapes.js';
+import { axisFigureFont } from './chartType.js';
 
 /** A coloured tag on a value axis: an indicator line's latest value. */
 export interface AxisValueLabel {
@@ -158,7 +159,7 @@ export function drawAxisValueLabels(
 ): void {
   if (labels.length === 0) return;
   ctx.save();
-  ctx.font = `bold ${theme.font.sizeSmall}px ${theme.font.family}`;
+  ctx.font = axisFigureFont(theme.font.sizeSmall, theme.font.family);
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'left';
   const half = AXIS_LABEL_HEIGHT / 2;

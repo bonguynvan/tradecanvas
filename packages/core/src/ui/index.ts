@@ -18,4 +18,5 @@ export type { AxisValueLabel } from './axisValueLabels.js';
 export { PriceLines } from './PriceLines.js';
 export type { PriceLineKind, PriceLineLevel, BidAsk } from './PriceLines.js';
 export { fillTag } from './shapes.js';
+export { axisFigureFont, axisTagSize } from './chartType.js';
 export { drawIcon } from './drawIcon.js';

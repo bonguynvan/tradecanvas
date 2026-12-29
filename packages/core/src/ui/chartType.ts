@@ -23,6 +23,26 @@ export function chartTypeSize(theme: Theme, down = 0, box?: number): number {
   return box === undefined ? sized : Math.min(sized, box - BOX_ROOM);
 }
 
+/** The smallest size the last price's tag is written in (px), under a theme whose small size is smaller. */
+const TAG_MIN_SIZE = 11;
+
+/**
+ * The canvas font of a figure on the chart's axes, at `size` px in `family`:
+ * a scale's label, the last price's tag, a value's tag, the crosshair's
+ * pills. Plain, every one: a tag's fill or outline says what it is, and a
+ * heavier figure in a column of plain ones only read as louder and took
+ * more of the axis's width. What draws a figure there and what measures the
+ * axis's width for it (`requiredPriceAxisWidth`) both ask here.
+ */
+export function axisFigureFont(size: number, family: string): string {
+  return `${size}px ${family}`;
+}
+
+/** The size of the figure on the last price's tag and a pane's, from a theme's small size. */
+export function axisTagSize(sizeSmall: number): number {
+  return Math.max(sizeSmall, TAG_MIN_SIZE);
+}
+
 /** A canvas font in the theme's face at `chartTypeSize(theme, down, box)`, with a weight where one is given. */
 export function chartFont(theme: Theme, down = 0, weight = '', box?: number): string {
   return `${weight ? `${weight} ` : ''}${chartTypeSize(theme, down, box)}px ${theme.font.family}`;

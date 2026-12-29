@@ -139,7 +139,8 @@ export class CrosshairTooltip {
     // card is in the chart's small size throughout, as the legend and the axes are.
     this.dirEl = div({ display: 'var(--tcw-chart-card-tick, block)', width: '3px', height: '12px', borderRadius: '2px', flex: 'none' });
     this.timeEl = div({ flex: '1' });
-    this.changeEl = div({ padding: 'var(--tcw-chart-card-chip-pad, 1px 6px)', borderRadius: '999px', fontWeight: '600' });
+    // Plain, as every figure on the card is: its colour says which way the bar went.
+    this.changeEl = div({ padding: 'var(--tcw-chart-card-chip-pad, 1px 6px)', borderRadius: '999px' });
     header.append(this.dirEl, this.timeEl, this.changeEl);
 
     // O / H / L / C grid, labels muted, values aligned.
@@ -148,7 +149,7 @@ export class CrosshairTooltip {
       const l = div({});
       l.textContent = label;
       this.labelEls.push(l);
-      const v = div({ textAlign: 'right', fontWeight: '500' });
+      const v = div({ textAlign: 'right' });
       grid.append(l, v);
       return v;
     };
@@ -160,9 +161,9 @@ export class CrosshairTooltip {
     this.dividerEl = div({ height: '1px', margin: '6px 0 5px' });
     const footer = div({ display: 'flex', justifyContent: 'space-between', gap: '12px' });
     const volLabel = div({});
-    volLabel.textContent = 'VOL';
+    volLabel.textContent = 'Vol';
     this.labelEls.push(volLabel);
-    const volume = div({ fontWeight: '500' });
+    const volume = div({});
     footer.append(volLabel, volume);
 
     this.valueEls = { open, high, low, close, volume };

@@ -220,9 +220,10 @@ none of these, it is taken out.
   table, a field's name, a segment and the bars under the chart. **15 px** is for a dialog's
   title, the symbol and an order's value. **10 px** is left to a character inside a set shape (the letter in a badge:
   `--tcw-font-size-glyph`), and to nothing a trader reads: the smallest type token is 12 too.
-- **Weight 600 means "first" or "picked"**: the last price, a profit, a picked tab or interval,
+- **Weight 600 means "first" or "picked"**: the symbol's name, a profit, a picked tab or interval,
   the button that sends, a title. Everything else is 400. A heading of a column is not strong:
-  its place says what it is.
+  its place says what it is. On the chart a tag's fill does that work, so its figure is plain
+  (see The chart).
 - Figures are in the system's sans, whose digits are one width (`font-variant-numeric: tabular-nums`), set
   right in a column, so a price can be compared with the one above it.
 - Labels are written as sentences: "Time in force", not "TIME IN FORCE" and not "Time In Force".
@@ -248,10 +249,15 @@ The chart is the page; everything above is its frame. On it:
 - The chart's figures (axes, tags, the legend's prices) are the chrome's small size, 12 px, in
   the same face with digits of one width. A figure on the chart and one beside it are the same size.
 - **The crosshair's price says how far it is from the last.** Under the price on the axis, the
-  distance in percent, in the same ink at a plainer weight: the question a pointer on a chart asks.
+  distance in percent, in the same ink and weight: the question a pointer on a chart asks.
 - **A card over the chart is a menu.** A bar's values beside the crosshair, and a bar pinned: the
   raised ground, the one corner, the one shadow, nothing seen through, all of it in the small size.
   The change is a figure in its colour, with no pill behind it and no tick of colour at the card's head.
+- **A figure on an axis is plain.** A scale's labels, the last price's tag, a value's, an order's,
+  the crosshair's pills and the card beside the crosshair are all at 400. The fill, the outline or
+  the colour says which one a figure is; a bold one in a column of plain ones only reads as louder,
+  and takes more of the axis. On the time axis a new day, month or year alone is strong, so where
+  one day ends is read at a glance.
 - The grid is the quietest thing drawn.
 
 ## Layout

@@ -1,4 +1,4 @@
-import { chartFont } from '../ui/chartType.js';
+import { axisFigureFont, chartFont } from '../ui/chartType.js';
 import { LayerType } from '@tradecanvas/commons';
 import type { Size, ViewportState, Theme, DataSeries, Rect, PaneStyle, IndicatorLevelLook } from '@tradecanvas/commons';
 import type { VolumeProfileDraw } from '../charts/VolumeProfileRenderer.js';
@@ -820,7 +820,7 @@ export class FrameRenderer {
       const badge = ctx.crosshairHandler?.getMode() !== 'hidden';
       if (badge && cursorPos.x >= pr.x && cursorPos.x <= pr.x + pr.width && cursorPos.y >= pr.y && cursorPos.y <= pr.y + pr.height) {
         const valText = priceScaleText(yToPrice(cursorPos.y, pv), pv, precision, locale);
-        c.font = `bold ${theme.font.sizeSmall}px ${theme.font.family}`;
+        c.font = axisFigureFont(theme.font.sizeSmall, theme.font.family);
         const badgeW = (viewport.priceAxisWidth ?? PRICE_AXIS_WIDTH) - 2;
         const looks = crosshairLooks(theme);
         c.fillStyle = looks.labelBackground;

@@ -1051,8 +1051,11 @@ describe('RenderEngine — the price limits’ colours', () => {
     }
   });
 
-  /** The figures written on the price axis (not the names on the lines) with the last price at `last`, and each one's font. */
-  function axisFigures(last: number, overrides: Record<string, unknown>): { text: string; font: string }[] {
+  /**
+   * The figures written on the price axis (not the names on the lines) with the last price at `last`, each
+   * one's font, and whether the last price's own tag wrote it (`lastPrice`): its font is a limit's too.
+   */
+  function axisFigures(last: number, overrides: Record<string, unknown>): { text: string; font: string; lastPrice: boolean }[] {
     const { ctx } = makeContext();
     ctx.theme = resolveChartTheme(DARK_THEME, 'candlestick', overrides as never) as Theme;
     ctx.priceLimits = { ceiling: 99_800, floor: 98_100, reference: 98_937 };
@@ -1060,13 +1063,19 @@ describe('RenderEngine — the price limits’ colours', () => {
     ctx.viewport = { ...ctx.viewport, priceRange: { min: 96_000, max: 102_000 } };
     const line = new CurrentPriceLine();
     line.setPrice(last, 98_937);
+    let writing = false;
+    const renderTag = line.renderTag.bind(line);
+    line.renderTag = (...args: Parameters<CurrentPriceLine['renderTag']>) => {
+      writing = true;
+      try { return renderTag(...args); } finally { writing = false; }
+    };
     ctx.currentPriceLine = line;
     engine.setRenderContext(ctx);
     engine.start();
     engine.requestRender(LayerType.Main);
     const layer = engine.layerManager.getLayer(LayerType.Main)!.ctx;
-    const figures: { text: string; font: string }[] = [];
-    layer.fillText = (text: string) => { if (!/^[A-Z]/.test(text)) figures.push({ text, font: layer.font }); };
+    const figures: { text: string; font: string; lastPrice: boolean }[] = [];
+    layer.fillText = (text: string) => { if (!/^[A-Z]/.test(text)) figures.push({ text, font: layer.font, lastPrice: writing }); };
     runFrame();
     return figures;
   }
@@ -1078,8 +1087,10 @@ describe('RenderEngine — the price limits’ colours', () => {
       expect(count(axisFigures(last, {}), text), `${text} off`).toBe(2);
       const on = axisFigures(last, { 'lastPrice.limitColors': true });
       expect(count(on, text), `${text} on`).toBe(1);
-      // The one left is the last price's, in its bold.
-      expect(on.find((f) => f.text === text)!.font).toContain('bold');
+      // The one left is the last price's own tag, plain as every figure on the axis is.
+      const left = on.find((f) => f.text === text)!;
+      expect(left.lastPrice, text).toBe(true);
+      expect(left.font, text).not.toMatch(/bold|\d00 /);
       // The other two limits keep their tags.
       for (const other of ['99,800.00', '98,100.00', '98,937.00']) if (other !== text) expect(count(on, other), `${other} beside ${text}`).toBe(1);
     }

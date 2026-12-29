@@ -16,6 +16,18 @@ describe('autoPricePrecision', () => {
 });
 
 describe('requiredPriceAxisWidth', () => {
+  // The axis draws its figures plain: measured bold, as they were drawn before, it kept room nothing took.
+  it('measures every figure in the plain font the axis draws it in', () => {
+    const fonts = new Set<string>();
+    const seeing = (text: string, font: string) => { fonts.add(font); return text.length * 6; };
+    requiredPriceAxisWidth({ ...base, min: 100, max: 200, lastPrice: 150, measure: seeing, crosshairChange: true, paneLabels: ['70.00'], paneTags: ['55.10'] });
+    expect([...fonts]).toEqual(['11px sans-serif']);
+    fonts.clear();
+    // A theme whose small size is 10: the last price's tag, and a pane's, are no smaller than 11.
+    requiredPriceAxisWidth({ ...base, fontSizeSmall: 10, min: 100, max: 200, lastPrice: 150, measure: seeing, paneTags: ['55.10'] });
+    expect([...fonts].sort()).toEqual(['10px sans-serif', '11px sans-serif']);
+  });
+
   it('measures the scale’s labels in the market’s decimals too', () => {
     // With 0 decimals every label is "123,456,789": 11 chars → 66px + 22px crosshair-pill chrome = 88.
     // ("123,456,789.00" on the scale would need 14 chars: 84px + 14px label chrome = 98 → 100.)

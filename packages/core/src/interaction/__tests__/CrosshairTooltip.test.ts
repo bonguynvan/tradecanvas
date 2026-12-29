@@ -42,6 +42,19 @@ describe('CrosshairTooltip', () => {
     expect(card().style.fontVariantNumeric).toBe('tabular-nums');
   });
 
+  // Its figures were at 500 and its change at 600: a card of heavy type over a chart of plain figures.
+  it('is plain throughout: a figure’s colour says what it is, not its weight', () => {
+    tip.show({ x: 100, y: 100 }, bar(), DARK_THEME, box);
+    const weights = [card(), ...card().querySelectorAll<HTMLElement>('*')].map((el) => el.style.fontWeight).filter(Boolean);
+    expect(weights).toEqual([]);
+  });
+
+  it('names the volume as the legend does, in a sentence’s case', () => {
+    tip.show({ x: 100, y: 100 }, bar(), DARK_THEME, box);
+    expect(card().textContent).toContain('Vol');
+    expect(card().textContent).not.toContain('VOL');
+  });
+
   it('is set in the theme’s small size and face: its figures, its labels, its time and its change', () => {
     for (const size of [11, 12, 14]) {
       const theme = { ...DARK_THEME, font: { ...DARK_THEME.font, family: 'Figures, sans-serif', sizeSmall: size } };
@@ -76,7 +89,7 @@ describe('CrosshairTooltip', () => {
   it('keeps sub-cent prices instead of rounding them to 0.00', () => {
     const tiny = bar({ open: 0.00001234, high: 0.00001301, low: 0.0000119, close: 0.0000127 });
     tip.show({ x: 100, y: 100 }, tiny, DARK_THEME, box, { priceRange: { min: 0.0000115, max: 0.0000135 } });
-    // textContent runs the cells together: "…C0.00001270VOL…".
+    // textContent runs the cells together: "…C0.00001270Vol…".
     expect(text()).toContain('C0.00001270');
     expect(text()).not.toMatch(/O0\.00H/);
   });
