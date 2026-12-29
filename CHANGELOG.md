@@ -13,6 +13,7 @@
   - The order draft, a bracket's entry and the headless chart's own right-click menu are held by the day's limits alone, as before.
   - In the engine, `TradingManager.setOrderPriceBounds` asks for an order's bounds with the order's side and type, and bounds may be open on a side (`-Infinity` for a floor, `Infinity` for a ceiling); `boundsOnGrid` is exported.
 - **The symbol's logo in the legend** (`@tradecanvas/chart`, `@tradecanvas/core`): a symbol with a `logo` (`SymbolInfo.logo`, from the feed, `setSymbolInfo` or the widget's `symbols`) shows it on a disc before its name, so the charts of a grid tell apart at a glance. A symbol without one looks as before. `chart.setSymbolLogo(address)` gives one yourself until the symbol changes, on a `ChartWidget`'s chart over the one its `symbols` give, and `setLegend({ showLogo: false })` leaves it out. A logo from another site has to be served with CORS headers, as one in a heatmap's cell does; without them it is not drawn, and the chart can still be saved as a picture.
+- **Grids of up to sixteen charts** (`@tradecanvas/chart`): `'2x5'`, `'2x6'`, `'3x4'` and `'4x4'` join the layouts of `ChartGrid` and `ChartWidgetGrid` (rows × columns), for ten, twelve and sixteen charts where nine were the most: two markets over five or six intervals, say, a row each. The widget grid's picker lists them after the ones it had, and `layoutChoices` narrows it as before. `GridLayout` has four members more: a map over every layout needs an entry for each.
 
 ### Fixed
 

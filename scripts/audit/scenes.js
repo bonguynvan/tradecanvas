@@ -314,6 +314,36 @@ const SCENES = {
     return { grid, chart: charts[0], charts, checks };
   },
 
+  /** A grid with the picker open on every arrangement: up to sixteen charts, the last one in reach. */
+  async gridPicker() {
+    const symbols = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT'];
+    const grid = new ChartWidgetGrid(host, {
+      layout: '2x2',
+      adapter: (cell) => market(symbols[cell] ?? 'BTCUSDT'),
+      widget: { theme, ui, locale, historyLimit: HISTORY },
+      cells: symbols.map((symbol) => ({ symbol, timeframe: '5m' })),
+    });
+    await new Promise((r) => setTimeout(r, 300));
+    const charts = grid.getWidgets().map((w) => w.getChart());
+    await Promise.all(charts.map(loaded));
+    for (const c of charts) c.disconnectStream();
+    host.querySelector('.tcw-grid-layout-btn').click();
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const checks = () => {
+      const picker = host.querySelector('.tcw-grid-picker:not([hidden])');
+      if (!picker) return ['the picker did not open'];
+      const problems = [];
+      const box = picker.getBoundingClientRect();
+      if (box.left < 0 || box.top < 0 || box.right > window.innerWidth + 1 || box.bottom > window.innerHeight + 1) problems.push('the picker runs off the screen');
+      const last = [...picker.querySelectorAll('[data-layout]')].at(-1);
+      last.scrollIntoView({ block: 'nearest' });
+      const item = last.getBoundingClientRect();
+      if (item.top < box.top - 1 || item.bottom > box.bottom + 1) problems.push(`the last arrangement (${last.dataset.layout}) cannot be scrolled to`);
+      return problems;
+    };
+    return { grid, chart: charts[0], charts, checks };
+  },
+
   /** A grid with its picture menu open: the charts together as an image, a copy, a print or a PDF. */
   async gridPicture() {
     const symbols = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT'];

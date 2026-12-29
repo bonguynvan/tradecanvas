@@ -7,6 +7,8 @@ const ICON_INSET = 2;
 const ICON_SPAN = 20;
 const ICON_GAP = 2;
 const ICON_SIZE = 16;
+/** The most boxes across or down that are drawn in outline: with more, the line would leave no inside, and they are filled. */
+const ICON_OUTLINED = 4;
 /** Room between the picker and the button it hangs under, and the edge it would touch (px). */
 const PICKER_GAP = 2;
 const PICKER_MARGIN = 4;
@@ -32,7 +34,10 @@ export function shapeIcon(shape: GridShape, size = ICON_SIZE): string {
     const [y, height] = iconRun(row, rowSpan, shape.rows);
     return `<rect x="${x}" y="${y}" width="${width}" height="${height}" rx="1"/>`;
   });
-  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">${rects.join('')}</svg>`;
+  const paint = Math.max(shape.cols, shape.rows) > ICON_OUTLINED
+    ? 'fill="currentColor"'
+    : 'fill="none" stroke="currentColor" stroke-width="1.75"';
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" ${paint} aria-hidden="true">${rects.join('')}</svg>`;
 }
 
 /** What an arrangement is called: by its columns and rows, or by where its large chart is. */

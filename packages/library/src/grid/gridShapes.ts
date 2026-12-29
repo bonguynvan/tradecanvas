@@ -6,7 +6,8 @@
  */
 export type GridLayout =
   | '1x1' | '1x2' | '2x1' | '1x3' | '3x1' | '1+2' | '2+1' | '1/2' | '2/1'
-  | '2x2' | '1x4' | '4x1' | '1+3' | '1/3' | '2x3' | '3x2' | '2x4' | '3x3';
+  | '2x2' | '1x4' | '4x1' | '1+3' | '1/3' | '2x3' | '3x2' | '2x4' | '3x3'
+  | '2x5' | '2x6' | '3x4' | '4x4';
 
 /** Where a chart sits: its first column and row (from 0), and how many columns and rows it spans. */
 export type GridArea = readonly [col: number, row: number, colSpan: number, rowSpan: number];
@@ -46,6 +47,10 @@ export const GRID_LAYOUT_SHAPES: Readonly<Record<GridLayout, GridShape>> = {
   '3x2': { cols: 2, rows: 3 },
   '2x4': { cols: 4, rows: 2 },
   '3x3': { cols: 3, rows: 3 },
+  '2x5': { cols: 5, rows: 2 },
+  '2x6': { cols: 6, rows: 2 },
+  '3x4': { cols: 4, rows: 3 },
+  '4x4': { cols: 4, rows: 4 },
 };
 
 /** Every arrangement's id, in the table's order. */
