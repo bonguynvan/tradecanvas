@@ -253,6 +253,14 @@ The chart is the page; everything above is its frame. On it:
 - **A card over the chart is a menu.** A bar's values beside the crosshair, and a bar pinned: the
   raised ground, the one corner, the one shadow, nothing seen through, all of it in the small size.
   The change is a figure in its colour, with no pill behind it and no tick of colour at the card's head.
+- **A bar's prices are one colour.** In the legend the open, the high, the low and the close are
+  the bar's: a rise's colour or a fall's, the letters before them in the label's. One coloured
+  figure among three plain ones read as four things. The change is from the close before and has
+  its own colour.
+- **Under a finger the legend is one line.** Where the four prices have no room beside the name
+  on a touch screen, the close and the change stand alone, with no letter, the volume after them
+  only where it fits; all of it comes while a bar is under the crosshair. The type is not made
+  smaller to fit more: less is shown.
 - **A figure on an axis is plain.** A scale's labels, the last price's tag, a value's, an order's,
   the crosshair's pills and the card beside the crosshair are all at 400. The fill, the outline or
   the colour says which one a figure is; a bold one in a column of plain ones only reads as louder,
