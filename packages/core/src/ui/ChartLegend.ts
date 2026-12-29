@@ -1,9 +1,13 @@
 import type { ViewportState, Theme, OHLCBar, DataSeries } from '@tradecanvas/commons';
 import { CHART_SPACING, priceReadoutColors, DEFAULT_CHART_DENSITY, autoPricePrecision, formatPrice, formatVolumeLoc, tickerOf } from '@tradecanvas/commons';
+import type { CellImage } from '../finance/ImageStore.js';
+import { drawLogo } from './drawLogo.js';
 
 export interface LegendConfig {
   visible: boolean;
   showSymbol: boolean;
+  /** The symbol's logo before its name, where the symbol has one (`SymbolInfo.logo`, or `setSymbolLogo`). */
+  showLogo: boolean;
   showOHLC: boolean;
   showChange: boolean;
   showVolume: boolean;
@@ -21,6 +25,7 @@ export interface LegendConfig {
 export const DEFAULT_LEGEND_CONFIG: LegendConfig = {
   visible: true,
   showSymbol: true,
+  showLogo: true,
   showOHLC: true,
   showChange: true,
   showVolume: true,
@@ -45,6 +50,8 @@ export class ChartLegend {
   private indicators: { name: string; color: string; value: string }[] = [];
   private statusText: string | null = null;
   private exchange = '';
+  /** The symbol's logo as a picture ready to be drawn; null for none, or one that has not come. */
+  private logo: CellImage | null = null;
   /** The height the top rows took on the last draw; null before the first. */
   private drawnHeight: number | null = null;
   /** How far right of the plot's edge the top rows reached on the last draw (px). */
@@ -145,6 +152,13 @@ export class ChartLegend {
     this.forgetHeight();
   }
 
+  /** The symbol's logo, drawn before its name; null for none, or one still on its way. */
+  setLogo(logo: CellImage | null): void {
+    if (logo === this.logo) return;
+    this.logo = logo;
+    this.forgetHeight();
+  }
+
   /**
    * Ticker · interval · exchange, as far as they are known ('' with none or
    * `showSymbol` off). The ticker is the symbol without the venue before it
@@ -161,7 +175,9 @@ export class ChartLegend {
     if (title) {
       const font = `600 ${fs}px ${family}`;
       ctx.font = font;
-      cells.push({ label: '', labelWidth: 0, value: title, width: ctx.measureText(title).width, color: text, font });
+      const logo = this.config.showLogo ? this.logo : null;
+      const labelWidth = logo ? logoSide(fs) + LOGO_GAP : 0;
+      cells.push({ label: '', labelWidth, value: title, width: ctx.measureText(title).width, color: text, font, logo });
     }
     if (this.statusText) {
       const font = `${fs}px ${family}`;
@@ -348,6 +364,12 @@ export class ChartLegend {
         ctx.textAlign = 'left';
         for (const cell of line) {
           ctx.font = cell.font;
+          if (cell.logo) {
+            // A disc a little taller than the text, about its middle.
+            const side = logoSide(fs);
+            drawLogo(ctx, cell.logo, cx, y - (side - fs) / 2, side, side / 2);
+            cx += cell.labelWidth;
+          }
           if (cell.label) {
             ctx.fillStyle = label;
             ctx.fillText(cell.label, cx, y);
@@ -431,6 +453,8 @@ interface LegendCell {
   width: number;
   color: string;
   font: string;
+  /** A picture before the value, in the label's room. */
+  logo?: CellImage | null;
 }
 
 /** Room above the legend's first line, to the plot's side edge and under each of its lines (px), until `setSpacing`. */
@@ -439,6 +463,14 @@ const { legendTop: LEGEND_TOP, legendInset: LEGEND_INSET, legendLineGap: LINE_GA
 const GROUND_ALPHA = 0.72;
 const GROUND_PAD_X = 3;
 const GROUND_PAD_Y = 1;
+/** How much taller than the text the symbol's logo is, and the room between it and the name (px). */
+const LOGO_OVER_TEXT = 4;
+const LOGO_GAP = 5;
+
+/** The side of the logo beside text of `fontSize`: within the line's own height. */
+function logoSide(fontSize: number): number {
+  return fontSize + LOGO_OVER_TEXT;
+}
 
 /** `cells` in lines no wider than `width`, a cell that can't fit on a line of its own going on one anyway. */
 function wrapCells(cells: readonly LegendCell[], gap: number, width: number): LegendCell[][] {

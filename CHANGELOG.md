@@ -12,6 +12,7 @@
   - `ChartWidget`'s order ticket shows both over its price, a press on one being the order's price, and names a limit past its side's before the order goes. It follows the band as it moves without being drawn anew: what is typed and what a broker said stay. A limit asked for from the chart's menu or the depth ladder past its side's is not sent, with a note.
   - The order draft, a bracket's entry and the headless chart's own right-click menu are held by the day's limits alone, as before.
   - In the engine, `TradingManager.setOrderPriceBounds` asks for an order's bounds with the order's side and type, and bounds may be open on a side (`-Infinity` for a floor, `Infinity` for a ceiling); `boundsOnGrid` is exported.
+- **The symbol's logo in the legend** (`@tradecanvas/chart`, `@tradecanvas/core`): a symbol with a `logo` (`SymbolInfo.logo`, from the feed, `setSymbolInfo` or the widget's `symbols`) shows it on a disc before its name, so the charts of a grid tell apart at a glance. A symbol without one looks as before. `chart.setSymbolLogo(address)` gives one yourself until the symbol changes, and `setLegend({ showLogo: false })` leaves it out. A logo from another site has to be served with CORS headers, as one in a heatmap's cell does; without them it is not drawn, and the chart can still be saved as a picture.
 
 ### Fixed
 

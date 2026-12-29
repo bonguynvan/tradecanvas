@@ -272,6 +272,48 @@ const SCENES = {
     return { grid, chart: charts[0], charts };
   },
 
+  /**
+   * The symbols' logos in the legends of a grid: a coloured one, one drawn dark
+   * on nothing, one from an address no picture may have, and none.
+   */
+  async legendLogo() {
+    const disc = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><circle cx="10" cy="10" r="10" fill="#2563eb"/></svg>')}`;
+    const symbols = [
+      { symbol: 'BTCUSDT', logo: disc },
+      { symbol: 'ETHUSDT', logo: DARK_GLYPH_LOGO },
+      { symbol: 'SOLUSDT', logo: 'javascript:void(0)' },
+      { symbol: 'BNBUSDT' },
+    ];
+    const grid = new ChartWidgetGrid(host, {
+      layout: '2x2',
+      adapter: (cell) => market(symbols[cell].symbol),
+      widget: { theme, ui, locale, historyLimit: HISTORY, symbols },
+      cells: symbols.map(({ symbol }) => ({ symbol, timeframe: '5m' })),
+    });
+    await new Promise((r) => setTimeout(r, 300));
+    const charts = grid.getWidgets().map((w) => w.getChart());
+    await Promise.all(charts.map(loaded));
+    for (const c of charts) c.disconnectStream();
+    await new Promise((r) => setTimeout(r, 100));
+    const checks = () => {
+      const problems = [];
+      const picture = grid.toCanvas({ pixelRatio: 1 });
+      if (!picture) return ['the grid gave no picture'];
+      try {
+        picture.toDataURL();
+      } catch {
+        problems.push('a logo in a legend left the charts unreadable: they could not be saved as a picture');
+      }
+      // The coloured disc is on the first chart, in its legend: the picture starts at that chart's plot, with no toolbar over it.
+      const corner = picture.getContext('2d').getImageData(0, 0, 48, 40).data;
+      let blue = 0;
+      for (let i = 0; i < corner.length; i += 4) if (corner[i] < 80 && corner[i + 1] > 70 && corner[i + 1] < 130 && corner[i + 2] > 200) blue++;
+      if (blue < 60) problems.push(`the first symbol's logo is not in its legend (${blue} px of it)`);
+      return problems;
+    };
+    return { grid, chart: charts[0], charts, checks };
+  },
+
   /** A grid with its picture menu open: the charts together as an image, a copy, a print or a PDF. */
   async gridPicture() {
     const symbols = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT'];

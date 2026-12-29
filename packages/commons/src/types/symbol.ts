@@ -44,10 +44,13 @@ export interface SymbolInfo {
   delayMinutes?: number;
   /**
    * The symbol's logo, a square image the widget's symbol search shows at
-   * the start of its row: an `https:` or `http:` address, a path on your
-   * site, a `blob:` URL, or a `data:image/png|jpeg|gif|webp|avif|svg+xml`
-   * one. It is only ever an image's source, loaded with no referrer; any
-   * other address is ignored, and the row shows the ticker's first letter.
+   * the start of its row and the chart's legend before the symbol's name: an
+   * `https:` or `http:` address, a path on your site, a `blob:` URL, or a
+   * `data:image/png|jpeg|gif|webp|avif|svg+xml` one. It is only ever an
+   * image's source, loaded with no referrer; any other address is ignored,
+   * the row shows the ticker's first letter and the legend only the name. In
+   * the legend, one from another site also has to be served with CORS headers:
+   * a chart that drew it could not be saved as a picture without them.
    */
   logo?: string;
   /**

@@ -437,12 +437,13 @@ chart.getShapes()`}</code></pre>
 
 <h2 id="legend">The OHLCV legend</h2>
 <p>
-  The legend at the top of the chart opens with a title line: the symbol, the interval and the exchange, then the bar under the pointer (the last bar otherwise) on the same line, open, high, low, close and the change. The volume follows on a line of its own. Where the plot is too narrow for the title line, as on a phone, it wraps, and the volume ends the last line when it fits there. The chart names the symbol and interval from its stream and the exchange from the symbol's details; <code>setSymbolName('Bitcoin')</code> names it yourself until the symbol changes, and <code>showSymbol: false</code> leaves the title out. Each value keeps its place while its digits change, so it doesn't jitter on live ticks. It can be turned off, or trimmed to the rows you want. In the widget it takes the look's figures face, at the size of the indicator rows listed under it; <code>setUI</code> sets that again, after a <code>setLegend</code> of your own.
+  The legend at the top of the chart opens with a title line: the symbol, the interval and the exchange, then the bar under the pointer (the last bar otherwise) on the same line, open, high, low, close and the change. The volume follows on a line of its own. Where the plot is too narrow for the title line, as on a phone, it wraps, and the volume ends the last line when it fits there. The chart names the symbol and interval from its stream and the exchange from the symbol's details; <code>setSymbolName('Bitcoin')</code> names it yourself until the symbol changes, and <code>showSymbol: false</code> leaves the title out. A symbol whose details have a <code>logo</code> shows it before its name, and one without stays as it was; <code>setSymbolLogo('/logos/btc.svg')</code> gives one yourself until the symbol changes, and <code>showLogo: false</code> leaves it out. A logo from another site has to be served with CORS headers: without them it is not drawn, as the chart could then not be saved as a picture. Each value keeps its place while its digits change, so it doesn't jitter on live ticks. It can be turned off, or trimmed to the rows you want. In the widget it takes the look's figures face, at the size of the indicator rows listed under it; <code>setUI</code> sets that again, after a <code>setLegend</code> of your own.
 </p>
 <pre><code>{`new Chart(host, { features: { legend: false } })   // no legend at all
 chart.setLegend({ visible: false })                  // or at any time
 chart.setLegend({
-  showSymbol: false, showOHLC: true, showChange: true, showVolume: false,
+  showSymbol: true, showLogo: false,                 // the title without the symbol's logo
+  showOHLC: true, showChange: true, showVolume: false,
   position: 'top-right',
   fontSize: 11,
   fontFamily: 'Inter, sans-serif',                   // null: the theme's font

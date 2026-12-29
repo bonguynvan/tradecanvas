@@ -929,6 +929,8 @@ export class ChartWidget {
       this.rebuildForZone();
       this.refreshPriceTexts();
     });
+    // The chart lets go of a logo when its symbol changes: the new symbol's goes on it.
+    this.chart.on('symbolChange', () => this.refreshSymbolTitle());
     this.refreshSymbolTitle();
 
     // Symbol info: the panel, and the market's status in the status bar,
@@ -2054,9 +2056,11 @@ export class ChartWidget {
     return mergeSymbolInfo(this.symbolCatalog.get(this.state.symbol), this.chartSymbolInfo()) ?? null;
   }
 
-  /** The symbol's name and exchange as the tooltip of its button on the toolbar. */
+  /** The symbol's name and exchange as the tooltip of its button on the toolbar, and its logo in the chart's legend. */
   private refreshSymbolTitle(): void {
-    this.toolbar?.setSymbolDescription(symbolTitle(this.displayInfo()));
+    const info = this.displayInfo();
+    this.toolbar?.setSymbolDescription(symbolTitle(info));
+    this.chart.setSymbolLogo(info?.logo ?? null);
   }
 
   // --- Watchlists ---

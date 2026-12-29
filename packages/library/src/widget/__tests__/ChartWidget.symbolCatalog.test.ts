@@ -36,6 +36,9 @@ class FakeChart {
   getAlerts(): unknown[] { return []; }
   getRequiredSymbols(): string[] { return []; }
   formatPrice(v: number): string { return v.toFixed(2); }
+  /** The logos the legend was given, newest last. */
+  logos: (string | null)[] = [];
+  setSymbolLogo(logo: string | null): void { this.logos.push(logo); }
 }
 
 vi.mock('../../Chart.js', () => ({ Chart: FakeChart }));
@@ -170,5 +173,28 @@ describe('ChartWidget symbols given with their info', () => {
     const rows = [...document.querySelectorAll<HTMLElement>('.tcw-ss.tcw-ss--compare .tcw-ss-row')];
     expect(rows.map((r) => r.dataset.symbol)).toEqual(['VNM']);
     expect(desc(rows[0])).toBe('Vinamilk');
+  });
+});
+
+describe('ChartWidget: the logo in the chart’s legend', () => {
+  it('is the one given with the symbol, and none for a symbol given without', async () => {
+    widget = new ChartWidget(host, { symbols: [VNM, 'FPT'], symbol: 'VNM', timeframe: '1h' });
+    expect(FakeChart.last.logos.at(-1)).toBe(VNM.logo);
+    await widget.setSymbol('FPT');
+    expect(FakeChart.last.logos.at(-1)).toBeNull();
+  });
+
+  it('is given again once the chart has changed its symbol, which lets go of it', () => {
+    widget = new ChartWidget(host, { symbols: [VNM, 'FPT'], symbol: 'VNM', timeframe: '1h' });
+    const before = FakeChart.last.logos.length;
+    FakeChart.last.emit('symbolChange', { symbol: 'VNM', previous: null });
+    expect(FakeChart.last.logos.slice(before)).toEqual([VNM.logo]);
+  });
+
+  it('is the feed’s where the feed has one', () => {
+    widget = new ChartWidget(host, { symbols: [VNM], symbol: 'VNM', timeframe: '1h' });
+    FakeChart.info = { symbol: 'VNM', logo: 'https://feed.example/vnm.svg' };
+    FakeChart.last.emit('symbolInfoChange', { info: FakeChart.info });
+    expect(FakeChart.last.logos.at(-1)).toBe('https://feed.example/vnm.svg');
   });
 });
