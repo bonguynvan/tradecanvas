@@ -59,6 +59,8 @@ Field / method | Description
 - `PercentSlippage(rate)` — adverse fraction of price
 - `RangeBasedSlippage(factor)` — proportional to bar range
 
+A closed trade's `pnl` is after commission: its share of what opening cost, and what closing cost. `winRate`, `profitFactor`, `expectancy` and `runMonteCarlo` count trades by it.
+
 ## Portfolio
 
 Tracks cash, one net position, realized P&L, and the equity curve.

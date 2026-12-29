@@ -15,13 +15,17 @@ export interface PortfolioOptions {
  *
  * Simplifying assumptions:
  *  - One symbol at a time. Opposing fills net against the existing position.
- *  - Realized PnL is computed when a fill reduces or flips the position.
+ *  - Realized PnL is computed when a fill reduces or flips the position, after
+ *    the commission of the quantity closed: its share of the fills that opened
+ *    it, and that of the fill that closes it.
  *  - Equity = cash + position market value (mark-to-market).
  */
 export class Portfolio {
   private cash: number;
   private readonly initialCash: number;
   private position: PortfolioPosition | null = null;
+  /** Commission paid to open the quantity still held. */
+  private openCommission = 0;
   private readonly fills: Fill[] = [];
   private readonly trades: ClosedTrade[] = [];
   private readonly equityCurve: EquityPoint[] = [];
@@ -85,6 +89,12 @@ export class Portfolio {
     this.cash -= signed * fill.price;
     this.cash -= fill.commission;
 
+    if (fill.quantity === 0) {
+      // Nothing is opened or closed. What it cost counts with the position held, or the next one.
+      this.openCommission += fill.commission;
+      return;
+    }
+
     if (!this.position) {
       this.position = {
         side: fill.side,
@@ -93,6 +103,7 @@ export class Portfolio {
         openedAt: fill.time,
         tag: fill.tag,
       };
+      this.openCommission += fill.commission;
       return;
     }
 
@@ -107,13 +118,17 @@ export class Portfolio {
             fill.price * fill.quantity) /
           totalQty,
       };
+      this.openCommission += fill.commission;
       return;
     }
 
     // Opposite direction: close or flip
     const closing = Math.min(this.position.quantity, fill.quantity);
     const dir = this.position.side === 'long' ? 1 : -1;
-    const pnl = (fill.price - this.position.averagePrice) * closing * dir;
+    const openingShare = this.openCommission * (closing / this.position.quantity);
+    const closingShare = fill.commission * (closing / fill.quantity);
+    const commission = openingShare + closingShare;
+    const pnl = (fill.price - this.position.averagePrice) * closing * dir - commission;
 
     this.realizedPnl += pnl;
     this.trades.push({
@@ -124,14 +139,15 @@ export class Portfolio {
       entryPrice: this.position.averagePrice,
       exitPrice: fill.price,
       pnl,
-      pnlPct: (fill.price / this.position.averagePrice - 1) * dir,
-      commission: fill.commission,
+      pnlPct: pnl / (this.position.averagePrice * closing),
+      commission,
       tag: fill.tag ?? this.position.tag,
     });
 
     const remaining = this.position.quantity - fill.quantity;
     if (remaining > 0) {
       this.position = { ...this.position, quantity: remaining };
+      this.openCommission -= openingShare;
     } else if (remaining < 0) {
       this.position = {
         side: fill.side,
@@ -140,8 +156,10 @@ export class Portfolio {
         openedAt: fill.time,
         tag: fill.tag,
       };
+      this.openCommission = fill.commission - closingShare;
     } else {
       this.position = null;
+      this.openCommission = 0;
     }
   }
 

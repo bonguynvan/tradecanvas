@@ -36,8 +36,11 @@ export interface ClosedTrade {
   quantity: number;
   entryPrice: number;
   exitPrice: number;
+  /** What the trade made, in money, after `commission`. */
   pnl: number;
+  /** `pnl` as a fraction of what the quantity cost at `entryPrice`: 0.12 is +12%. */
   pnlPct: number;
+  /** What the quantity closed paid to open and to close. */
   commission: number;
   tag?: string;
 }
