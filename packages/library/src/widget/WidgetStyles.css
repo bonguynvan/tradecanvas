@@ -530,14 +530,26 @@
   background: transparent;
 }
 
-/* With everything folded and still no room (a long ticker on a phone), the ticker is cut short so
-   "more" stays on the bar (`data-tcw-squeeze`). The button shows the ticker alone: a venue before it
-   ("HYPERLIQUID:xyz:") is the legend's and the tooltip's to name. */
-.tcw-toolbar[data-tcw-squeeze='cut'] > .tcw-toolbar-symbol {
-  min-width: 0;
+/* With everything folded and still no room (a long ticker on a phone, a chart among many across a
+   grid), the fit squeezes the bar so "more" stays on it (`data-tcw-squeeze`): its dividers go and
+   the ticker is cut short, down to room for most tickers. A ticker shorter than that room is held
+   no wider than it is whole, which the fit measures (`--tcw-symbol-whole`). The fit then folds the
+   chart's own controls that open a dialog, and last (`least`) lets the symbol go as narrow as a
+   button. The button shows the ticker alone: a venue before it ("HYPERLIQUID:xyz:") is the legend's
+   and the tooltip's to name. */
+.tcw-toolbar[data-tcw-squeeze] > .tcw-toolbar-sep {
+  display: none;
 }
 
-.tcw-toolbar[data-tcw-squeeze='cut'] .tcw-toolbar-ticker {
+.tcw-toolbar[data-tcw-squeeze] > .tcw-toolbar-symbol {
+  min-width: min(var(--tcw-symbol-whole, 0px), calc(4em + 2 * var(--tcw-control-pad)));
+}
+
+.tcw-toolbar[data-tcw-squeeze='least'] > .tcw-toolbar-symbol {
+  min-width: var(--tcw-control-h);
+}
+
+.tcw-toolbar[data-tcw-squeeze] .tcw-toolbar-ticker {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -5963,6 +5975,16 @@
   font-family: var(--tcw-font-mono);
   font-variant-numeric: tabular-nums;
 }
+/* A bar with no room for "more" beside the clock (a chart among many across a grid): the zone is
+   left to screen readers and to the zones' menu, which the clock opens. */
+.tcw-statusbar--short-clock .tcw-status-clock-zone {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 /* A finger: the clock, which opens the zones, as tall as the presets beside it. */
 @media (pointer: coarse) {
   .tcw-status-clock { min-height: var(--tcw-hit-finger); }
@@ -6239,7 +6261,10 @@
     min-width: var(--tcw-hit-finger);
   }
 
-  /* A bar full of buttons squeezes an icon's: no narrower than a finger. */
+  /* A bar full of buttons squeezes an icon's: no narrower than a finger. So a menu's button that
+     shows its icon alone, on a bar with no room for its name. */
+  .tcw-toolbar--icons .tcw-dropdown-trigger,
+  .tcw-root[data-tcw-narrow] > .tcw-toolbar .tcw-dropdown-trigger,
   .tcw-btn-icon,
   .tcw-tf-more,
   .tcw-status-scale-btn,

@@ -334,6 +334,122 @@ describe('WidgetToolbar — fitting its width', () => {
     });
   });
 
+  describe('a bar narrower than the chart’s own controls', () => {
+    // A chart among six across a grid on a laptop has a bar 213 px wide, and the chart's own
+    // controls took 236 beside the symbol: its button was left 16 px, with no letter of the ticker.
+    /** The ticker whole, what it keeps while cut short, and as narrow as it goes: a button's width. */
+    const WHOLE = 70;
+    const KEPT = 60;
+    const LEAST = 28;
+    /** The interval, the chart type and "more"; each control that folds last; the dividers together. */
+    const OWN = 100;
+    const EACH = 30;
+    const DIVIDERS = 39;
+    const LAST = ['symbolInfo', 'indicators', 'compare'];
+    const name = (b: HTMLElement) => b.getAttribute('aria-label') || b.title;
+    /** Which of the chart's own controls are folded: the buttons on the right are under "more" on any narrow bar. */
+    const foldedLast = (el: HTMLElement) => [...el.querySelectorAll<HTMLElement>('.tcw-toolbar-last[data-tcw-folded]')].map(name);
+    const OWN_NAMES = ['Symbol info', 'Indicators', 'Compare'];
+    /** The bar's reach in `width` px, as the stylesheet lets its parts give way. */
+    const reach = (width: number) => (el: HTMLElement) => {
+      const squeeze = el.dataset.tcwSqueeze;
+      const shown = LAST.filter((role) => !el.querySelector(`[data-role="${role}"]`)!.hasAttribute('data-tcw-folded')).length;
+      const beside = OWN + EACH * shown + (squeeze ? 0 : DIVIDERS);
+      const least = squeeze === 'least' ? LEAST : squeeze === 'cut' ? KEPT : WHOLE;
+      return beside + Math.max(least, Math.min(WHOLE, width - beside));
+    };
+    const fitAt = (width: number) => {
+      const el = layout(width, reach(width));
+      toolbar.fit();
+      return el;
+    };
+
+    beforeEach(() => {
+      toolbar.destroy();
+      const cb = (what: string) => () => { calls.push(what); };
+      toolbar = new WidgetToolbar(root, {
+        symbols: ['BTCUSDT'],
+        timeframes: [{ label: '1m', value: '1m' }, { label: '1h', value: '1h' }],
+        chartTypes: [{ label: 'Candles', value: 'candlestick' }],
+      }, {
+        onSymbolClick: cb('symbol'),
+        onSymbolInfo: cb('symbolInfo'),
+        onCompare: cb('compare'),
+        onTimeframe: () => {},
+        onToggleTimeframeFavorite: () => {},
+        onChartType: () => {},
+        onIndicators: cb('indicators'),
+        onSettings: cb('settings'),
+      } as ToolbarCallbacks, EN_TRANSLATOR);
+      toolbar.update(state);
+      // A chart in a grid's column is narrow: what folds on a desk is under "more" already.
+      root.setAttribute('data-tcw-narrow', '');
+    });
+
+    it('first lets its dividers go and cuts the ticker short, to what most tickers take', () => {
+      const el = fitAt(260);
+      expect(el.dataset.tcwSqueeze).toBe('cut');
+      expect(foldedLast(el)).toEqual([]);
+    });
+
+    it('then folds Compare, the symbol’s info and Indicators, one at a time, the ticker kept', () => {
+      expect(foldedLast(fitAt(240))).toEqual(['Compare']);
+      expect(foldedLast(fitAt(200))).toEqual(['Symbol info', 'Compare']);
+      const el = fitAt(170);
+      expect(foldedLast(el)).toEqual(['Symbol info', 'Indicators', 'Compare']);
+      expect(el.dataset.tcwSqueeze).toBe('cut');
+    });
+
+    it('last of all lets the symbol go as narrow as a button', () => {
+      const el = fitAt(150);
+      expect(foldedLast(el)).toEqual(['Symbol info', 'Indicators', 'Compare']);
+      expect(el.dataset.tcwSqueeze).toBe('least');
+    });
+
+    it('lists what it folded under "more", before the buttons a narrow bar hides, and a pick does what the button does', () => {
+      fitAt(200);
+      more().click();
+      const labels = menuItems().map((b) => b.textContent?.trim());
+      expect(labels.slice(0, 2)).toEqual(['Symbol info', 'Compare']);
+      expect(labels).toContain('Chart Settings');
+      expect(labels).not.toContain('Indicators');
+      menuItems()[1].click();
+      expect(calls).toEqual(['compare']);
+    });
+
+    it('lists none of them while they are on the bar', () => {
+      fitAt(260);
+      more().click();
+      const labels = menuItems().map((b) => b.textContent?.trim());
+      expect(labels).toContain('Chart Settings');
+      expect(labels.filter((label) => OWN_NAMES.includes(label ?? ''))).toEqual([]);
+    });
+
+    it('moves the keyboard to "more" when the button it was on folds', () => {
+      fitAt(260);
+      const compare = root.querySelector<HTMLButtonElement>('[data-role="compare"]')!;
+      compare.focus();
+      fitAt(240);
+      expect(document.activeElement).toBe(more());
+    });
+
+    it('brings everything back with room again', () => {
+      fitAt(150);
+      const el = fitAt(1200);
+      expect(foldedLast(el)).toEqual([]);
+      expect(el.dataset.tcwSqueeze).toBeUndefined();
+    });
+
+    it('tells the stylesheet the ticker’s whole width, so a short one is never held wider', () => {
+      const el = layout(260, reach(260));
+      const symbol = root.querySelector<HTMLElement>('[data-role="symbol"]')!;
+      symbol.getBoundingClientRect = () => ({ left: 8, right: 51.4, width: 43.4, top: 0, bottom: 28, height: 28, x: 8, y: 0, toJSON: () => ({}) }) as DOMRect;
+      toolbar.fit();
+      expect(el.dataset.tcwSqueeze).toBe('cut');
+      expect(symbol.style.getPropertyValue('--tcw-symbol-whole')).toBe('44px');
+    });
+  });
+
   describe('to the pixel', () => {
     // Widths are fractional: "more" ended at 1366.19 in a toolbar 1365 wide (Studio), whose scroll
     // width, in whole px, said 1366 and was let through as within a pixel of its 1365.
