@@ -29,6 +29,8 @@ const FOLDED_ATTR = 'data-tcw-folded';
 const FOLDED_CLASS = 'tcw-statusbar--folded';
 /** On the bar while the market's status shows its short word. */
 const SHORT_MARKET_CLASS = 'tcw-statusbar--short-market';
+/** On the bar while even "more" has no room beside the clock: its zone is left to screen readers and the zones' menu. */
+const SHORT_CLOCK_CLASS = 'tcw-statusbar--short-clock';
 /** Widths are fractional: a range bar this much over its room still fits. */
 const FIT_SLACK_PX = 1;
 const RANGE_ICON_PX = 13;
@@ -86,6 +88,9 @@ export class WidgetStatusBar {
   private readonly hostLeft: HTMLDivElement;
   private readonly hostRight: HTMLDivElement;
   private clockBtn: HTMLButtonElement | null = null;
+  /** The clock's two parts: the time, and the zone after it, which gives way on a bar out of room. */
+  private clockTime: HTMLSpanElement | null = null;
+  private clockZone: HTMLSpanElement | null = null;
   private clockMenu: WidgetContextMenu | null = null;
   private scaleBtns: Partial<Record<'percent' | 'log' | 'auto', HTMLButtonElement>> | null = null;
   /** The scale as last shown: nothing to rewrite when it is the same. */
@@ -184,7 +189,8 @@ export class WidgetStatusBar {
    * fold under "more" one at a time, from the longest range, and go to date
    * after them (not while the presets, and "more" with them, are switched
    * off). Only when everything has folded and it still doesn't fit does the
-   * market's status shorten to its word ("Closed"), and what fits in the
+   * market's status shorten to its word ("Closed"), and then the clock give
+   * up its zone (a chart among many across a grid), and what fits in the
    * room that gives comes back.
    *
    * A refit that changes what is folded closes the "more" menu, whose
@@ -210,15 +216,14 @@ export class WidgetStatusBar {
       this.el.classList.toggle(FOLDED_CLASS, count > 0);
     };
     fold(0);
-    this.el.classList.remove(SHORT_MARKET_CLASS);
+    this.el.classList.remove(SHORT_MARKET_CLASS, SHORT_CLOCK_CLASS);
     if (this.el.clientWidth === 0 || this.fits()) return;
     let count = 0;
     while (count < steps.length) {
       fold(++count);
       if (this.fits()) return;
     }
-    if (this.marketEl.hidden || this.isOff(this.marketEl)) return;
-    this.el.classList.add(SHORT_MARKET_CLASS);
+    if (!this.giveRoom()) return;
     // Back in the order they went, while they fit.
     for (; count > 0; count--) {
       fold(count - 1);
@@ -226,6 +231,20 @@ export class WidgetStatusBar {
       fold(count);
       return;
     }
+  }
+
+  /**
+   * With everything folded and still no room, shorten what the right group
+   * shows: the market's status to its word, and if that is not enough (or
+   * the market shows no status) the clock to its time. Whether anything was
+   * shortened.
+   */
+  private giveRoom(): boolean {
+    const market = !this.marketEl.hidden && !this.isOff(this.marketEl);
+    if (market) this.el.classList.add(SHORT_MARKET_CLASS);
+    const clock = this.clockBtn !== null && !this.isOff(this.clockBtn) && !this.fits();
+    if (clock) this.el.classList.add(SHORT_CLOCK_CLASS);
+    return market || clock;
   }
 
   /** Whether the bar shows all it holds: the range bar all its buttons, and the right group all of itself. */
@@ -365,8 +384,10 @@ export class WidgetStatusBar {
   tick(): void {
     if (!this.clockBtn || !this.extras.clock) return;
     const { time, zone } = this.extras.clock.now();
-    const text = `${time} ${zone}`;
-    if (this.clockBtn.textContent !== text) this.clockBtn.textContent = text;
+    // The zone's part starts with the space between them, so the button reads "14:05:09 UTC+7".
+    const after = ` ${zone}`;
+    if (this.clockTime && this.clockTime.textContent !== time) this.clockTime.textContent = time;
+    if (this.clockZone && this.clockZone.textContent !== after) this.clockZone.textContent = after;
   }
 
   /** The price scale's switches as the chart is now: its mode, and whether it fits itself. */
@@ -450,6 +471,11 @@ export class WidgetStatusBar {
     btn.setAttribute('aria-haspopup', 'menu');
     markPart(btn, 'statusBar.clock');
     btn.addEventListener('click', () => this.toggleZones(btn, clock));
+    this.clockTime = document.createElement('span');
+    this.clockTime.className = 'tcw-status-clock-time';
+    this.clockZone = document.createElement('span');
+    this.clockZone.className = 'tcw-status-clock-zone';
+    btn.append(this.clockTime, this.clockZone);
     this.clockBtn = btn;
     this.tick();
     return btn;

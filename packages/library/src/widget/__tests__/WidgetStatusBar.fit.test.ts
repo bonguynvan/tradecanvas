@@ -10,6 +10,8 @@ const MORE_PX = 26;
 /** The right group (the market, the connection, the clock): 150px, 100px with the market's short word. */
 const RIGHT_PX = 150;
 const RIGHT_SHORT_PX = 100;
+/** What the clock's zone takes of the right group, while it shows. */
+const ZONE_PX = 40;
 
 let root: HTMLDivElement;
 let bar: WidgetStatusBar;
@@ -79,7 +81,7 @@ function layout(width: number, { pad = 0, scale = 1 }: LayoutOptions = {}): void
   const right = q('.tcw-status-right');
   const range = root.querySelector<HTMLElement>('.tcw-range-bar');
   sb.style.paddingLeft = sb.style.paddingRight = `${pad}px`;
-  const rightPx = () => (has('short-market') ? RIGHT_SHORT_PX : RIGHT_PX);
+  const rightPx = () => (has('short-market') ? RIGHT_SHORT_PX : RIGHT_PX) - (has('short-clock') ? ZONE_PX : 0);
   if (range) {
     const content = () => [...range.querySelectorAll<HTMLElement>('button')]
       .filter((b) => !isFolded(b) && !isOff(b))
@@ -207,6 +209,52 @@ describe('the status bar, fitting its width', () => {
     expect(isFolded(clock)).toBe(false);
     expect(clock.hidden).toBe(false);
     expect(clock.textContent).toBe('14:05:09 UTC+7');
+  });
+
+  // A chart among six across a grid on a tablet has a bar 170 px wide: the clock and its zone left
+  // "more" 17 px of its 32, cut off by the range bar.
+  describe('the clock’s zone', () => {
+    const zone = () => q('.tcw-status-clock-zone');
+
+    it('is in a part of its own, the clock reading as before', () => {
+      expect(q('.tcw-status-clock-time').textContent).toBe('14:05:09');
+      expect(zone().textContent?.trim()).toBe('UTC+7');
+      expect(q('[data-role="clock"]').textContent).toBe('14:05:09 UTC+7');
+    });
+
+    it('stays while folding the presets is enough', () => {
+      fitAt(RIGHT_PX + MORE_PX);
+      expect(foldedPresets()).toEqual(PRESETS);
+      expect(has('short-clock')).toBe(false);
+    });
+
+    it('goes when "more" alone has no room beside it, and "more" then shows whole', () => {
+      fitAt(RIGHT_PX + MORE_PX - 10);
+      expect(has('short-clock')).toBe(true);
+      expect(rangeBar().scrollWidth).toBeLessThanOrEqual(rangeBar().clientWidth);
+    });
+
+    it('goes after the market’s word is shortened, not before', () => {
+      bar.setMarket('closed', 'Market closed', 'Closed');
+      fitAt(RIGHT_SHORT_PX + MORE_PX);
+      expect(has('short-market')).toBe(true);
+      expect(has('short-clock')).toBe(false);
+      fitAt(RIGHT_SHORT_PX + MORE_PX - 10);
+      expect(has('short-clock')).toBe(true);
+    });
+
+    it('comes back with room again', () => {
+      fitAt(RIGHT_PX + MORE_PX - 10);
+      fitAt(600);
+      expect(has('short-clock')).toBe(false);
+      expect(foldedPresets()).toEqual([]);
+    });
+
+    it('keeps the clock ticking in its parts', () => {
+      bar.tick();
+      expect(q('[data-role="clock"]').children).toHaveLength(2);
+      expect(q('[data-role="clock"]').textContent).toBe('14:05:09 UTC+7');
+    });
   });
 
   it('leaves go to date out of the menu while it is switched off', () => {

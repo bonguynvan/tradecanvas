@@ -1523,4 +1523,7 @@ grid.setLayout('1x2')`}</code></pre>
   others, the <code>areas</code> its charts take (<code>[col, row, colSpan, rowSpan]</code>, in chart order).
   The bar of a <code>ChartWidgetGrid</code> shows the layout in use as one button that opens a picker
   of them, a row for each chart count; <code>layoutChoices</code> narrows what it offers.
+  With many charts across, each widget's toolbar gives way to its width: its buttons go under “more”,
+  then its dividers go and Compare, the symbol's info and Indicators follow them there, so the symbol's
+  name stays on the bar; the status bar's clock drops its zone when “more” has no room beside it.
 </p>

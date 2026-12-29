@@ -37,10 +37,29 @@ describe('the toolbar’s symbol', () => {
     expect(rule('.tcw-toolbar-symbol')).not.toMatch(/min-width|flex-shrink/);
     // The button shows the ticker alone: nothing is left styling a venue on it.
     expect(css).not.toMatch(/tcw-toolbar-venue|tcw-toolbar-symbol--venue/);
-    expect(rule(".tcw-toolbar[data-tcw-squeeze='cut'] > .tcw-toolbar-symbol")).toMatch(/min-width:\s*0/);
-    const ticker = rule(".tcw-toolbar[data-tcw-squeeze='cut'] .tcw-toolbar-ticker");
+    const ticker = rule('.tcw-toolbar[data-tcw-squeeze] .tcw-toolbar-ticker');
     expect(ticker).toMatch(/min-width:\s*0/);
     expect(ticker).toMatch(/text-overflow:\s*ellipsis/);
+  });
+
+  // A chart among six across a grid left the symbol's button 16 px wide, with no letter in it.
+  it('keeps room for a ticker while cut short, and a button’s width at the least', () => {
+    // No wider than the ticker whole, which the fit measures: a short one is not held wider.
+    expect(rule('.tcw-toolbar[data-tcw-squeeze] > .tcw-toolbar-symbol')).toMatch(/min-width:\s*min\(var\(--tcw-symbol-whole, 0px\), calc\(4em \+ 2 \* var\(--tcw-control-pad\)\)\)/);
+    expect(rule(".tcw-toolbar[data-tcw-squeeze='least'] > .tcw-toolbar-symbol")).toMatch(/min-width:\s*var\(--tcw-control-h\)/);
+  });
+
+  it('lets its dividers go when the fit squeezes it', () => {
+    expect(rule('.tcw-toolbar[data-tcw-squeeze] > .tcw-toolbar-sep')).toMatch(/display:\s*none/);
+  });
+});
+
+describe('the status bar’s clock', () => {
+  // In a bar with no room for "more" beside it, the zone is left to screen readers and the zones' menu.
+  it('keeps its zone off the bar, for screen readers alone, when the fit says so', () => {
+    const zone = rule('.tcw-statusbar--short-clock .tcw-status-clock-zone');
+    expect(zone).toMatch(/position:\s*absolute/);
+    expect(zone).toMatch(/clip-path:\s*inset\(50%\)/);
   });
 });
 

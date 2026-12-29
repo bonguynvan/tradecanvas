@@ -126,6 +126,28 @@ function pixelsApart(a, b) {
   return apart;
 }
 
+/** A grid of `count` charts in `layout`: four markets over four intervals, each with its logo. */
+async function manyCharts(layout, count) {
+  const names = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT'];
+  const colours = ['#f59e0b', '#6366f1', '#10b981', '#eab308'];
+  const disc = (colour) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><circle cx="10" cy="10" r="10" fill="${colour}"/></svg>`)}`;
+  const symbols = names.map((symbol, i) => ({ symbol, logo: disc(colours[i]) }));
+  const intervals = ['1m', '5m', '15m', '1h'];
+  const grid = new ChartWidgetGrid(host, {
+    layout,
+    adapter: (cell) => market(names[cell % names.length]),
+    widget: { theme, ui, locale, historyLimit: HISTORY, symbols },
+    cells: Array.from({ length: count }, (_, i) => ({ symbol: names[i % names.length], timeframe: intervals[Math.floor(i / names.length) % intervals.length] })),
+  });
+  await new Promise((r) => setTimeout(r, 400));
+  const charts = grid.getWidgets().map((w) => w.getChart());
+  await Promise.all(charts.map(loaded));
+  for (const c of charts) c.disconnectStream();
+  await new Promise((r) => setTimeout(r, 200));
+  const checks = () => (charts.length === count ? [] : [`the grid has ${charts.length} charts, not ${count}`]);
+  return { grid, chart: charts[0], charts, checks };
+}
+
 const SCENES = {
   /** A position and orders around the last price, with the bid and ask on: lines and tags meet there. */
   async orderAtPrice() {
@@ -342,6 +364,16 @@ const SCENES = {
       return problems;
     };
     return { grid, chart: charts[0], charts, checks };
+  },
+
+  /** Twelve charts six across: each one's toolbar in a column a sixth of the screen wide. */
+  async gridSixAcross() {
+    return manyCharts('2x6', 12);
+  },
+
+  /** Sixteen charts, four across and four down: the most a grid holds. */
+  async gridSixteen() {
+    return manyCharts('4x4', 16);
   },
 
   /** A grid with its picture menu open: the charts together as an image, a copy, a print or a PDF. */

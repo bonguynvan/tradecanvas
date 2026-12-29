@@ -19,11 +19,17 @@ const FOLDED_ATTR = 'data-tcw-folded';
 /** The browser lays boxes out in 64ths of a pixel: a difference this small is the same edge. */
 const SUBPIXEL = 1 / 64;
 /**
- * How far the symbol gives way when even everything folded has no room
- * (`data-tcw-squeeze` on the toolbar, which the stylesheet reads): its ticker
- * cut short.
+ * One of the chart's own controls that folds under "more" last of all, where
+ * the bar has no room for it beside a ticker cut short (the stylesheet hides
+ * it by `FOLDED_ATTR` alone: a narrow widget keeps it on the bar).
  */
-const SQUEEZE_STEPS = ['cut'] as const;
+const LAST_CLASS = 'tcw-toolbar-last';
+/** Those controls by their role, in the order they fold: the one least asked of a small chart first. */
+const LAST_TO_FOLD = ['compare', 'symbolInfo', 'indicators'] as const;
+/** Everything on the bar that can fold, in the bar's order. */
+const FOLDABLE = `.tcw-toolbar-overflow, .${LAST_CLASS}`;
+/** The symbol's whole width, which the stylesheet reads to hold a short ticker no wider than it is. */
+const SYMBOL_WHOLE = '--tcw-symbol-whole';
 
 /** The heading of each unit's section in the interval menu. */
 const UNIT_HEADINGS = {
@@ -135,9 +141,13 @@ export class WidgetToolbar {
    * fold last. When even that isn't enough, the menus show their icons only
    * and the interval buttons give way to the interval menu, and as many
    * buttons as then fit come back, from the left. Last of all, with nothing
-   * left to fold (a long ticker on a phone), the symbol gives way, in
-   * `SQUEEZE_STEPS`: its ticker is cut short to an ellipsis. Each fit
-   * measures it whole, so it takes its room back as soon as there is room.
+   * left to fold (a long ticker on a phone, a chart among many across a
+   * grid), the bar is squeezed (`data-tcw-squeeze`, which the stylesheet
+   * reads): `cut`, its dividers go and the ticker is cut short to an
+   * ellipsis, down to what most tickers take; then the chart's own controls
+   * that open a dialog fold too, in `LAST_TO_FOLD`; then `least`, the symbol
+   * as narrow as a button. Each fit measures the symbol whole, so it takes
+   * its room back as soon as there is room.
    *
    * A refit that changes what is folded closes the menus hanging from "more"
    * or from a button that folded, whose place is gone, and the keyboard stays
@@ -156,7 +166,7 @@ export class WidgetToolbar {
     const { el } = this;
     const fits = () => this.fits();
     const items = [...el.querySelectorAll<HTMLElement>('.tcw-toolbar-overflow')];
-    for (const item of items) item.removeAttribute(FOLDED_ATTR);
+    for (const item of el.querySelectorAll<HTMLElement>(FOLDABLE)) item.removeAttribute(FOLDED_ATTR);
     el.classList.remove('tcw-toolbar--collapsed', 'tcw-toolbar--icons');
     delete el.dataset.tcwSqueeze;
     if (el.clientWidth === 0 || fits()) return;
@@ -172,10 +182,34 @@ export class WidgetToolbar {
       item.setAttribute(FOLDED_ATTR, '');
       break;
     }
-    for (const step of SQUEEZE_STEPS) {
+    if (fits()) return;
+    this.measureSymbol();
+    el.dataset.tcwSqueeze = 'cut';
+    for (const role of LAST_TO_FOLD) {
       if (fits()) return;
-      el.dataset.tcwSqueeze = step;
+      el.querySelector(`.${LAST_CLASS}[data-role="${role}"]`)?.setAttribute(FOLDED_ATTR, '');
     }
+    if (fits()) return;
+    el.dataset.tcwSqueeze = 'least';
+  }
+
+  /**
+   * The symbol's width while nothing squeezes it, in the bar's own layout px,
+   * for the stylesheet: cut short it keeps room for a ticker, and a ticker
+   * shorter than that room is held no wider than it is.
+   */
+  private measureSymbol(): void {
+    const symbol = this.el.querySelector<HTMLElement>('.tcw-toolbar-symbol');
+    if (!symbol) return;
+    symbol.style.setProperty(SYMBOL_WHOLE, `${Math.ceil(symbol.getBoundingClientRect().width / this.scale())}px`);
+  }
+
+  /** How much larger than its layout the bar is on screen, where a container's transform or zoom scales it; 1 with none. */
+  private scale(): number {
+    const { el } = this;
+    const width = el.getBoundingClientRect().width;
+    // The width on screen differs from the layout's by its rounding, unless something scales it.
+    return el.offsetWidth > 0 && Math.abs(width - el.offsetWidth) >= 1 ? width / el.offsetWidth : 1;
   }
 
   /**
@@ -191,8 +225,7 @@ export class WidgetToolbar {
   private fits(): boolean {
     const { el } = this;
     const box = el.getBoundingClientRect();
-    // The width on screen differs from the layout's by its rounding, unless something scales it.
-    const scale = el.offsetWidth > 0 && Math.abs(box.width - el.offsetWidth) >= 1 ? box.width / el.offsetWidth : 1;
+    const scale = this.scale();
     const style = getComputedStyle(el);
     const rtl = style.direction === 'rtl';
     const px = (value: string) => parseFloat(value) || 0;
@@ -211,7 +244,7 @@ export class WidgetToolbar {
 
   /** What is folded, and whether "more" shows, as one word to tell a refit that changed them. */
   private foldedState(): string {
-    const items = [...this.el.querySelectorAll('.tcw-toolbar-overflow')];
+    const items = [...this.el.querySelectorAll(FOLDABLE)];
     return `${this.el.classList.contains('tcw-toolbar--collapsed')}:${items.map((i) => Number(i.hasAttribute(FOLDED_ATTR))).join('')}`;
   }
 
@@ -282,7 +315,7 @@ export class WidgetToolbar {
     el.appendChild(symbolBtn);
     if (callbacks.onSymbolInfo) {
       const infoBtn = this.iconBtn('info', this.t('symbolInfo.title'), callbacks.onSymbolInfo);
-      infoBtn.classList.remove('tcw-toolbar-overflow');
+      infoBtn.classList.replace('tcw-toolbar-overflow', LAST_CLASS);
       infoBtn.dataset.role = 'symbolInfo';
       markPart(infoBtn, 'symbolInfo', 'toolbar.symbolInfo');
       el.appendChild(infoBtn);
@@ -340,8 +373,9 @@ export class WidgetToolbar {
     // Indicators: the dialog that lists them all.
     const indTrigger = document.createElement('button');
     indTrigger.type = 'button';
-    indTrigger.className = 'tcw-dropdown-trigger';
+    indTrigger.className = `tcw-dropdown-trigger ${LAST_CLASS}`;
     indTrigger.dataset.role = 'indicators';
+    indTrigger.dataset.icon = 'trendingUp';
     indTrigger.setAttribute('aria-haspopup', 'dialog');
     indTrigger.setAttribute('aria-expanded', 'false');
     markPart(indTrigger, 'toolbar.indicators');
@@ -351,8 +385,9 @@ export class WidgetToolbar {
     if (callbacks.onCompare) {
       const compareBtn = document.createElement('button');
       compareBtn.type = 'button';
-      compareBtn.className = 'tcw-dropdown-trigger';
+      compareBtn.className = `tcw-dropdown-trigger ${LAST_CLASS}`;
       compareBtn.dataset.role = 'compare';
+      compareBtn.dataset.icon = 'plus';
       markPart(compareBtn, 'compare', 'toolbar.compare');
       const label = this.t('objects.compare');
       compareBtn.setAttribute('aria-label', label);
@@ -479,11 +514,13 @@ export class WidgetToolbar {
     // "more": a press closes it, so two menus are never open at once.
     if (WidgetContextMenu.closeAnchoredTo(anchor)) return;
     const root = this.rootEl();
-    // Narrow, every button that can fold is under "more"; else those folded to fit.
+    // Narrow, every button that can fold is under "more"; else those folded to fit. The chart's
+    // own controls are there only while folded, on a bar with no room for them.
     const narrow = this.el.closest('[data-tcw-narrow]') !== null;
     const buttons: HTMLButtonElement[] = [];
-    for (const item of this.el.querySelectorAll<HTMLElement>('.tcw-toolbar-overflow')) {
-      if (this.isOff(item) || (!narrow && !item.hasAttribute(FOLDED_ATTR))) continue;
+    for (const item of this.el.querySelectorAll<HTMLElement>(FOLDABLE)) {
+      const under = item.hasAttribute(FOLDED_ATTR) || (narrow && item.classList.contains('tcw-toolbar-overflow'));
+      if (this.isOff(item) || !under) continue;
       const found = item instanceof HTMLButtonElement ? [item] : [...item.querySelectorAll<HTMLButtonElement>('button')];
       // Not what can't be done now (undo with nothing to undo).
       buttons.push(...found.filter((btn) => !btn.hidden && !btn.disabled && !this.isOff(btn)));
