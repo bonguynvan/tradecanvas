@@ -11,6 +11,10 @@ import type { ChartWidget } from './ChartWidget.js';
 
 /** A text drawing's size when neither it nor its tool sets one. */
 const DEFAULT_TEXT_SIZE = 13;
+/** How far a press on the chart travels (px) before it is a drag, and the selection toolbar goes. */
+const DRAG_HIDES_AFTER_PX = 4;
+/** The left button (a finger, a pen's tip) in a pointer event's `buttons`. */
+const LEFT_BUTTON_HELD = 1;
 /** The room a text box keeps round its words (`textBox.ts`), which the typing box keeps too. */
 const TEXT_PAD_X = 8;
 const TEXT_PAD_Y = 6;
@@ -94,6 +98,57 @@ export class WidgetDrawingEdit {
   /** Asks a drawing template's name, over the drawing's settings. */
   drawingTemplatePrompt: WidgetNamePrompt | null = null;
 
+  /** A press on the chart that has become a drag: the toolbar is away until it ends. */
+  private dragOnChart = false;
+
+  /**
+   * Keep the selection toolbar out of the way of a drag on `chartEl`: it goes
+   * once a press there has travelled `DRAG_HIDES_AFTER_PX` (a drawing moved
+   * or reshaped, the chart panned under one), and comes back, where the
+   * selection then is, when the press ends. Returns what stops the watching.
+   */
+  hideToolbarWhileDragging(chartEl: HTMLElement): () => void {
+    // Only the pointer that pressed is followed: a second finger moving or lifting is not this drag.
+    let from: { id: number; x: number; y: number } | null = null;
+    const move = (e: PointerEvent): void => {
+      if (!from || e.pointerId !== from.id) return;
+      // The button is not held any more: the release was missed (it went to a menu, or outside the window).
+      if ((e.buttons & LEFT_BUTTON_HELD) === 0) return end();
+      if (this.dragOnChart) return;
+      if (Math.hypot(e.clientX - from.x, e.clientY - from.y) < DRAG_HIDES_AFTER_PX) return;
+      this.dragOnChart = true;
+      this.selectionToolbar?.hide();
+    };
+    const release = (e: PointerEvent): void => {
+      if (from && e.pointerId === from.id) end();
+    };
+    const end = (): void => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', release);
+      window.removeEventListener('pointercancel', release);
+      from = null;
+      if (!this.dragOnChart) return;
+      this.dragOnChart = false;
+      this.updateSelectionToolbar();
+    };
+    // Watched whether or not the toolbar shows: the chart picks a drawing up after this press is
+    // seen, and a drawing picked and dragged in one press is in the toolbar's way just the same.
+    const press = (e: PointerEvent): void => {
+      if (from || e.button !== 0) return;
+      // On the chart itself: a control over it (the legend, a bar of buttons) has its own drags.
+      if (e.target !== chartEl && !(e.target instanceof HTMLCanvasElement)) return;
+      from = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      window.addEventListener('pointermove', move);
+      window.addEventListener('pointerup', release);
+      window.addEventListener('pointercancel', release);
+    };
+    chartEl.addEventListener('pointerdown', press);
+    return () => {
+      chartEl.removeEventListener('pointerdown', press);
+      end();
+    };
+  }
+
   /** `updateSelectionToolbar` on the next frame, once, while the toolbar shows. */
   scheduleSelectionToolbar(): void {
     if (this.selectionToolbarFrame !== null || !this.selectionToolbar?.isOpen()) return;
@@ -105,13 +160,15 @@ export class WidgetDrawingEdit {
 
   /**
    * Show the selection toolbar over the selected drawings, or hide it: when
-   * nothing is selected, or while a tool, the eraser or the zoom area is on.
+   * nothing is selected, while a tool, the eraser or the zoom area is on, or
+   * while a press on the chart is dragged.
    */
   updateSelectionToolbar(): void {
     const toolbar = this.selectionToolbar;
     if (!toolbar || this.host.destroyed) return;
     const selected = this.host.chart.getSelectedDrawingIds();
-    if (!this.host.featureState.selectionToolbar || !selected?.length) {
+    // Away too while a press on the chart is dragged: it would be over what is dragged.
+    if (!this.host.featureState.selectionToolbar || !selected?.length || this.dragOnChart) {
       toolbar.hide();
       return;
     }

@@ -245,3 +245,75 @@ describe('PanHandler — the end of a pan', () => {
     expect(onEnd).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('PanHandler — a sideways wheel', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.stubGlobal('requestAnimationFrame', () => 1);
+    vi.stubGlobal('cancelAnimationFrame', () => {});
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('moves the chart by as far as the wheel went, and not up or down', () => {
+    const cb = vi.fn();
+    new PanHandler(cb).onWheel(40);
+    expect(cb).toHaveBeenCalledWith(40, 0);
+  });
+
+  it('does nothing for a wheel that went nowhere', () => {
+    const cb = vi.fn();
+    const onStart = vi.fn();
+    new PanHandler(cb, onStart).onWheel(0);
+    expect(cb).not.toHaveBeenCalled();
+    expect(onStart).not.toHaveBeenCalled();
+  });
+
+  it('is one pan from its first event until the wheel has rested', () => {
+    const onStart = vi.fn();
+    const onEnd = vi.fn();
+    const h = new PanHandler(vi.fn(), onStart, onEnd);
+    h.onWheel(20);
+    vi.advanceTimersByTime(60);
+    h.onWheel(20);
+    vi.advanceTimersByTime(60);
+    h.onWheel(20);
+    expect(onStart).toHaveBeenCalledTimes(1);
+    expect(onEnd).not.toHaveBeenCalled();
+    expect(h.isPanning()).toBe(true);
+    vi.advanceTimersByTime(200);
+    expect(onEnd).toHaveBeenCalledTimes(1);
+    expect(h.isPanning()).toBe(false);
+  });
+
+  it('starts a new pan after the rest', () => {
+    const onStart = vi.fn();
+    const h = new PanHandler(vi.fn(), onStart, vi.fn());
+    h.onWheel(20);
+    vi.advanceTimersByTime(500);
+    h.onWheel(20);
+    expect(onStart).toHaveBeenCalledTimes(2);
+  });
+
+  it('leaves the chart to a drag going on', () => {
+    const cb = vi.fn();
+    const h = new PanHandler(cb);
+    h.onPointerDown({ x: 100, y: 100 });
+    h.onWheel(40);
+    expect(cb).not.toHaveBeenCalled();
+  });
+
+  it('goes on through a press: the drag ends the pan, not the wheel at rest', () => {
+    const onEnd = vi.fn();
+    const h = new PanHandler(vi.fn(), vi.fn(), onEnd);
+    h.onWheel(20);
+    h.onPointerDown({ x: 100, y: 100 });
+    vi.advanceTimersByTime(500);
+    expect(onEnd).not.toHaveBeenCalled();
+    h.onPointerUp();
+    expect(onEnd).toHaveBeenCalledTimes(1);
+  });
+});

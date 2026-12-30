@@ -2,7 +2,7 @@ import type { AnchorPoint, DrawingPlugin, DrawingState, Point, ViewportState } f
 import { sanitizeDrawingOptions } from '@tradecanvas/commons';
 import { barIndexToTime, priceToY, resolveBarIndex, xToTime, yToPrice } from '../viewport/ScaleMapping.js';
 import { cloneDrawing } from './drawingState.js';
-import { nearestAnchor } from './drawingEditing.js';
+import { nearestAnchor, straightTravel } from './drawingEditing.js';
 import { pixelToScreenPoint, shiftScreenPoints } from './screenAnchors.js';
 
 /** Pointer travel (px) before pressing a drawing turns into moving it. */
@@ -72,10 +72,15 @@ export class DrawingDrag {
     this.grabbed = [{ id: drawing.id, anchors: drawing.anchors.map((a) => ({ ...a })), before: cloneDrawing(drawing) }];
   }
 
-  /** Follow the pointer. True when something changed. */
-  move(pos: Point, viewport: ViewportState, plugin: DrawingPlugin | undefined, edit?: DragEdit): boolean {
+  /**
+   * Follow the pointer. True when something changed. `straight` (Shift held)
+   * keeps a move across or up and down, whichever way the pointer went further.
+   */
+  move(pos: Point, viewport: ViewportState, plugin: DrawingPlugin | undefined, edit?: DragEdit, straight = false): boolean {
     if (!this.start || this.grabbed.length === 0) return false;
-    return this.handle >= 0 ? this.reshape(pos, viewport, plugin, edit) : this.translate(pos, viewport, edit);
+    if (this.handle >= 0) return this.reshape(pos, viewport, plugin, edit);
+    // Kept straight, a move is not the magnet's: it would pull a level move off its prices.
+    return straight ? this.translate(straightTravel(this.start, pos), viewport) : this.translate(pos, viewport, edit);
   }
 
   /** Let go: each drawing that changed, with how it was before. */
@@ -164,6 +169,46 @@ export class DrawingDrag {
     }
     return true;
   }
+}
+
+/**
+ * Anchors moved `bars` whole bars in time and `presses` presses of an arrow
+ * key in price (negative is up the screen), each by whole steps of the
+ * market's price grid: as many as come nearest a pixel, and one at least, so
+ * the move is seen and a price on the grid stays on it. The step is the one
+ * at the first point's price. By pixels where `stepAt` gives no step.
+ */
+export function shiftAnchorsBySteps(
+  anchors: readonly AnchorPoint[],
+  bars: number,
+  presses: number,
+  viewport: ViewportState,
+  stepAt: (price: number) => number,
+): AnchorPoint[] {
+  const first = anchors[0];
+  const step = first ? stepAt(first.price) : 0;
+  if (!first || !(step > 0) || presses === 0) return shiftAnchors(anchors, bars, presses, viewport);
+  const y = priceToY(first.price, viewport);
+  // What a pixel the key's way is worth at the first point: its sign is the way prices run
+  // on this scale (a scale turned over has the lower prices up).
+  const pixel = yToPrice(y + Math.sign(presses), viewport) - first.price;
+  if (!(Math.abs(pixel) > 0)) return shiftAnchors(anchors, bars, presses, viewport);
+  const steps = Math.max(1, Math.round(Math.abs(pixel) / step));
+  const by = Math.sign(pixel) * Math.abs(presses) * steps * step;
+  if (!viewport.logScale) return shiftAnchors(anchors, bars, 0, viewport).map((a) => ({ ...a, price: cleanSum(a.price + by) }));
+  // On a log scale the points go as far on screen as the first, so the drawing keeps its
+  // shape; the first is on the grid, and the rest where that puts them.
+  const target = cleanSum(first.price + by);
+  if (!(target > 0)) return shiftAnchors(anchors, bars, presses, viewport);
+  const moved = shiftAnchors(anchors, bars, priceToY(target, viewport) - y, viewport);
+  return moved.map((a, i) => (i === 0 ? { ...a, price: target } : a));
+}
+
+/** Digits a price keeps after a step is added: all a double holds exactly, without the binary tail of the sum. */
+const PRICE_DIGITS = 15;
+
+function cleanSum(price: number): number {
+  return Number(price.toPrecision(PRICE_DIGITS));
 }
 
 /**

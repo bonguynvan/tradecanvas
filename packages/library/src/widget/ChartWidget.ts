@@ -429,6 +429,8 @@ export class ChartWidget {
   private visibleBarCount = 50;
   private root!: HTMLDivElement;
   private chartContainer!: HTMLDivElement;
+  /** Stops the watch that hides the selection toolbar during a drag on the chart. */
+  private stopToolbarDragWatch: (() => void) | null = null;
   private loading!: WidgetLoadingOverlay;
   private historyPill!: WidgetHistoryPill;
   /** Bumped per stream connect; a connect that is no longer the latest leaves the UI to the newer one. */
@@ -1345,6 +1347,8 @@ export class ChartWidget {
     });
 
     // A click on a drawing: its toolbar right over it, no right-click needed.
+    // It goes while a press on the chart is dragged, out of the way of what is dragged.
+    this.stopToolbarDragWatch = this.drawingEdit.hideToolbarWhileDragging(this.chartContainer);
     this.drawingEdit.selectionToolbar = new WidgetSelectionToolbar(this.root, {
       onStyle: (patch) => {
         for (const id of this.chart.getSelectedDrawingIds()) {
@@ -2533,6 +2537,7 @@ export class ChartWidget {
     this.menus.drawingMenu?.destroy();
     this.menus.clearMenu?.destroy();
     this.drawingEdit.cancelTextPrompt?.();
+    this.stopToolbarDragWatch?.();
     this.drawingEdit.selectionToolbar?.destroy();
     if (this.drawingEdit.selectionToolbarFrame !== null) cancelAnimationFrame(this.drawingEdit.selectionToolbarFrame);
     this.menus.chartMenu?.destroy();
