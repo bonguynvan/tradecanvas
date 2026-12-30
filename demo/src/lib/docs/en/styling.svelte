@@ -150,6 +150,22 @@ chart.setFont(null)                         // the theme's own font again`}</cod
   later), so the icons after them stay sharp too.
 </p>
 
+<h2 id="entrance">The first bars coming in</h2>
+<p>
+  With <code>entrance: true</code> the chart's first bars come in from left to right, over half a
+  second, with the axes and the price legend there from the start. It is off by default, as a trader
+  who opens a chart wants its last price now; a landing page or a report may want it on.
+</p>
+<pre><code>{`new Chart(host, { entrance: true })
+new ChartWidget(host, { symbol: 'BTCUSDT', chartOptions: { entrance: true } })`}</code></pre>
+<p>
+  It plays once in a chart's life, when its first bars are drawn (a chart below the fold waits until
+  it is scrolled to): not on a change of symbol or timeframe, a tick or a page of older bars. A reader who
+  asked the system for less motion (<code>prefers-reduced-motion</code>) sees the bars at once. The
+  chart draws its frames as it would without it, and the browser moves a clip over them, so it
+  costs no frame of the chart's own, and a picture taken meanwhile is of the whole chart.
+</p>
+
 <h2>The golden ratio</h2>
 <p>
   Print keeps its proportions to the golden ratio, φ ≈ 1.618, so sizes that sit together relate the same way

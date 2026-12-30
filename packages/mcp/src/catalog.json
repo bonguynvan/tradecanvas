@@ -7446,6 +7446,12 @@
         "kind": "number"
       },
       {
+        "name": "entrance",
+        "type": "boolean",
+        "doc": "Bring the chart's first bars in from left to right, over half a second, as it is first drawn (default `false`). Once in a chart's life: not when the symbol or timeframe changes, nor on a tick or a page of older bars. The axes and the legend are there from the start. A reader who asked the system for less motion sees the bars at once.",
+        "kind": "boolean"
+      },
+      {
         "name": "pauseWhenHidden",
         "type": "boolean",
         "doc": "Stop drawing while no one can see the chart: scrolled off screen, or the page hidden (another tab, the app in the background). Data, indicators and alerts keep up; the frame missed is drawn on return. Default true. `suspend()` / `resume()` pause it from the host (a WebView's app paused).",
@@ -7811,6 +7817,12 @@
         "type": "number",
         "doc": "The highest device pixel ratio the chart draws at. Default 2: a 3x phone screen is drawn at 2x, 56% fewer pixels and less than half the canvas memory for lines barely softer. `Infinity` draws at the screen's own.",
         "kind": "number"
+      },
+      {
+        "name": "entrance",
+        "type": "boolean",
+        "doc": "Bring the chart's first bars in from left to right, over half a second, as it is first drawn (default `false`). Once in a chart's life: not when the symbol or timeframe changes, nor on a tick or a page of older bars. The axes and the legend are there from the start. A reader who asked the system for less motion sees the bars at once.",
+        "kind": "boolean"
       },
       {
         "name": "pauseWhenHidden",
