@@ -58,6 +58,62 @@ export function constrainedAnchor(from: AnchorPoint, pos: Point, viewport: Viewp
   return { time, price: yToPrice(start.y + Math.sign(to.y - start.y) * Math.abs(across), viewport) };
 }
 
+/** The tools Shift keeps square on screen: a box between two corners. */
+const SQUARE_TOOLS: ReadonlySet<string> = new Set(['rectangle']);
+
+/** Whether Shift keeps `type` square on screen (see `SQUARE_TOOLS`). */
+export function keepsSquare(type: string): boolean {
+  return SQUARE_TOOLS.has(type);
+}
+
+/**
+ * The corner across from corner `handle` of a box drawn between `anchors`:
+ * what the box is kept square from while that corner is dragged. Handles 0
+ * and 1 are the anchors' corners, 2 the corner at the first's time and the
+ * second's price, 3 the fourth (as `RectangleTool` numbers them). Undefined
+ * for a side's handle, which moves one side.
+ */
+export function cornerAcross(anchors: readonly AnchorPoint[], handle: number): AnchorPoint | undefined {
+  const [a, b] = anchors;
+  if (!a || !b) return undefined;
+  if (handle === 0) return b;
+  if (handle === 1) return a;
+  if (handle === 2) return { time: b.time, price: a.price };
+  if (handle === 3) return { time: a.time, price: b.price };
+  return undefined;
+}
+
+/**
+ * The anchor for the pointer at `pos` with Shift held on a box drawn from
+ * `from`: the corner of a square on screen, as wide as the pointer went the
+ * further way. Its time lands on a bar, and its height follows that width,
+ * so the box is square to the pixel.
+ */
+export function squareAnchor(from: AnchorPoint, pos: Point, viewport: ViewportState): AnchorPoint {
+  const start = anchorToPoint(from, viewport);
+  const dx = pos.x - start.x;
+  const dy = pos.y - start.y;
+  const side = Math.max(Math.abs(dx), Math.abs(dy));
+  const time = xToTime(start.x + (dx < 0 ? -side : side), viewport);
+  const across = Math.abs(timeToX(time, viewport) - start.x);
+  return { time, price: yToPrice(start.y + (dy < 0 ? -across : across), viewport) };
+}
+
+/** Pointer travel (px) either way before Shift says which way a moved drawing is kept. */
+const STRAIGHT_AFTER_PX = 10;
+
+/**
+ * Where a drawing moved from `from` goes for the pointer at `to` with Shift
+ * held: along the way the pointer went further, across or up and down, and
+ * not at all the other way. Free for the first pixels, before the way is plain.
+ */
+export function straightTravel(from: Point, to: Point): Point {
+  const across = Math.abs(to.x - from.x);
+  const upright = Math.abs(to.y - from.y);
+  if (across < STRAIGHT_AFTER_PX && upright < STRAIGHT_AFTER_PX) return to;
+  return across < upright ? { x: from.x, y: to.y } : { x: to.x, y: from.y };
+}
+
 /** Where an anchor is on screen. */
 export function anchorToPoint(anchor: AnchorPoint, viewport: ViewportState): Point {
   return { x: timeToX(anchor.time, viewport), y: priceToY(anchor.price, viewport) };
