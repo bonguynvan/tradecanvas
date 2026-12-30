@@ -460,6 +460,8 @@ export class InteractionManager {
     // move cursor over the selected drawing's handles.
     const hoverCursor = (pos: Point): string => {
       const axis = hitAxis(pos);
+      // A divider lights where the cursor says a press resizes: not under an axis.
+      this.paneResizeHandler?.hover(axis ? null : pos);
       if (axis === 'price') return 'ns-resize';
       if (axis === 'time') return 'ew-resize';
       if (axis === 'inert') return 'default';
@@ -678,6 +680,8 @@ export class InteractionManager {
       // leave a crosshair behind that no mouseleave clears.
       if (!onChartSurface(e.target)) {
         this.leaveMarker(); // onto the legend or a bar laid over the chart
+        // A press there is the control's: a divider it lies by is not lit.
+        this.paneResizeHandler?.hover(null);
         return;
       }
       handleMove(e);
@@ -696,7 +700,10 @@ export class InteractionManager {
           this.onMarkerHover?.(marker, pos);
         }
         if (marker) this.markerPos = pos;
-        setCursor(marker && this.markerClickable() ? 'pointer' : hoverCursor(pos));
+        const onMarker = marker !== null && this.markerClickable();
+        // A marker takes the press: a divider it lies by is not lit.
+        if (onMarker) this.paneResizeHandler?.hover(null);
+        setCursor(onMarker ? 'pointer' : hoverCursor(pos));
       }
       moveTo(pos, 'mouse', pressActive);
     };
@@ -877,6 +884,7 @@ export class InteractionManager {
       this.tradingManager?.onPointerUp();
       this.alertDragHandler?.end();
       this.paneResizeHandler?.end();
+      this.paneResizeHandler?.hover(null);
       this.crosshairHandler?.onPointerLeave();
       // Reset click tracking — if the pointer leaves mid-press, the later
       // document-level mouseup must not fire a spurious click.

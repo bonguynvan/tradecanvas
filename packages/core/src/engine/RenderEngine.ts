@@ -1,10 +1,10 @@
 import { axisFigureFont, chartFont } from '../ui/chartType.js';
 import { LayerType } from '@tradecanvas/commons';
-import type { Size, ViewportState, Theme, DataSeries, Rect, PaneStyle, IndicatorLevelLook } from '@tradecanvas/commons';
+import type { Size, ViewportState, Theme, DataSeries, Rect, PaneStyle, IndicatorLevelLook, DividerRect } from '@tradecanvas/commons';
 import type { VolumeProfileDraw } from '../charts/VolumeProfileRenderer.js';
 import { levelStrokes } from './levelLooks.js';
 import { priceToY, yToPrice, xToBarIndex, barIndexToX } from '../viewport/ScaleMapping.js';
-import { DARK_PRICE_LIMITS, LIGHT_PRICE_LIMITS, PRICE_AXIS_WIDTH, autoPricePrecision, contrastRatio, formatPrice, inkOn, lineDash, priceTagText, readableOn } from '@tradecanvas/commons';
+import { DARK_PRICE_LIMITS, LIGHT_PRICE_LIMITS, PRICE_AXIS_WIDTH, autoPricePrecision, contrastRatio, formatPrice, inkOn, lineDash, priceTagText, readableOn, withAlpha } from '@tradecanvas/commons';
 import { priceScaleText, stepTicks } from '../axis/PriceAxis.js';
 import { MIN_PANE_PLOT_HEIGHT, panelScale, panelTagText } from '../axis/panelAxisTexts.js';
 import { LayerManager } from './LayerManager.js';
@@ -46,6 +46,10 @@ import type { PriceLineKind } from '../ui/PriceLines.js';
 const PANEL_HEADER_HEIGHT = 20;
 /** The bar across a pane's top, CSS px. */
 const PANE_DIVIDER_HEIGHT = 3;
+/** How thick the band over a divider under the pointer is: the divider and as much again on each side of it. */
+const LIT_DIVIDER_HEIGHT = 9;
+/** How much of the text's colour the band is: seen on both grounds, and the chart under it still read. */
+const LIT_DIVIDER_ALPHA = 0.16;
 /** The contrast a theme's own ink has on a limit's tag to be written there. */
 const LIMIT_INK_CONTRAST = 4.5;
 /** Height of a price limit's tag on the axis: a quote's and an indicator's value's. */
@@ -220,6 +224,8 @@ export interface RenderContext {
   numberLocale?: string;
   /** Write each indicator pane's name, and the values under the cursor, in its header (default). Off when the host labels panes itself. */
   paneTitles?: boolean;
+  /** The divider under the pointer or being dragged, as the layout places it: drawn lit. */
+  litDivider?: Pick<DividerRect, 'rect' | 'orientation'> | null;
   /** Draw registered overlay plugins for a layer (populated by the Chart). */
   renderOverlayPlugins?: ((ctx: CanvasRenderingContext2D, layer: 'main' | 'overlay' | 'ui') => void) | null;
 }
@@ -310,6 +316,7 @@ export class FrameRenderer {
     c.restore();
 
     this.renderPanels(c, ctx, panes, plan);
+    this.renderLitDivider(c, ctx);
 
     // Where the price axis's tags go, placed together so none covers another.
     const axisTags = this.axisTagPlan(ctx);
@@ -490,6 +497,28 @@ export class FrameRenderer {
       });
     }
     return out;
+  }
+
+  /**
+   * The divider under the pointer, or being dragged, under a band: where a
+   * press resizes the pane. Along the divider itself, which is a top pane's
+   * lower edge and a side pane's inner one, and over the pane beside it too:
+   * so it is drawn after the panes and not in one's clip.
+   */
+  private renderLitDivider(c: CanvasRenderingContext2D, ctx: RenderContext): void {
+    const lit = ctx.litDivider;
+    if (!lit) return;
+    const { rect } = lit;
+    c.fillStyle = withAlpha(ctx.theme.text, LIT_DIVIDER_ALPHA);
+    if (lit.orientation === 'vertical') {
+      c.fillRect(Math.round(rect.x + (rect.width - LIT_DIVIDER_HEIGHT) / 2), rect.y, LIT_DIVIDER_HEIGHT, rect.height);
+      return;
+    }
+    const line = rect.y + rect.height / 2;
+    // A pane that starts at the line has its bar drawn under it: the band is about the bar.
+    const onBar = ctx.panels.some((p) => p.rect.y === line);
+    const middle = onBar ? line + PANE_DIVIDER_HEIGHT / 2 : line;
+    c.fillRect(rect.x, Math.round(middle - LIT_DIVIDER_HEIGHT / 2), rect.width, LIT_DIVIDER_HEIGHT);
   }
 
   /** Indicator panes: background, divider, name and the indicator itself (what the GPU didn't draw). */

@@ -90,3 +90,59 @@ describe('PaneResizeHandler — a finger’s reach', () => {
     expect(h.tryBegin({ x: 400, y: 388 }, 12)).toBe(true);
   });
 });
+
+describe('PaneResizeHandler: the divider that is lit', () => {
+  function handler(): { h: PaneResizeHandler; changes: () => number } {
+    const h = new PaneResizeHandler();
+    let n = 0;
+    h.configure(() => bottomLayout, () => {}, () => { n += 1; });
+    return { h, changes: () => n };
+  }
+
+  it('is the one under the pointer, and none once the pointer is off it or gone', () => {
+    const { h, changes } = handler();
+    expect(h.litDivider()).toBeNull();
+    h.hover({ x: 400, y: 400 });
+    expect(h.litDivider()).toBe('rsi');
+    expect(changes()).toBe(1);
+    h.hover({ x: 400, y: 200 });
+    expect(h.litDivider()).toBeNull();
+    h.hover({ x: 400, y: 400 });
+    h.hover(null);
+    expect(h.litDivider()).toBeNull();
+    expect(changes()).toBe(4);
+  });
+
+  it('says so only when it changes, not at each move along the divider', () => {
+    const { h, changes } = handler();
+    h.hover({ x: 100, y: 400 });
+    h.hover({ x: 200, y: 400 });
+    h.hover({ x: 300, y: 401 });
+    expect(changes()).toBe(1);
+    h.hover({ x: 300, y: 200 });
+    h.hover({ x: 310, y: 210 });
+    expect(changes()).toBe(2);
+  });
+
+  it('stays lit while it is dragged, wherever the pointer goes, and with no hover before (a finger)', () => {
+    const { h, changes } = handler();
+    expect(h.tryBegin({ x: 400, y: 390 }, 12)).toBe(true);
+    expect(h.litDivider()).toBe('rsi');
+    expect(changes()).toBe(1);
+    h.move({ x: 400, y: 300 });
+    h.hover({ x: 400, y: 300 });
+    expect(h.litDivider()).toBe('rsi');
+    h.end();
+    expect(h.litDivider()).toBeNull();
+    expect(changes()).toBe(2);
+  });
+
+  it('is still lit after a drag that ends with the pointer on it', () => {
+    const { h, changes } = handler();
+    h.hover({ x: 400, y: 400 });
+    h.tryBegin({ x: 400, y: 400 });
+    h.end();
+    expect(h.litDivider()).toBe('rsi');
+    expect(changes()).toBe(1);
+  });
+});

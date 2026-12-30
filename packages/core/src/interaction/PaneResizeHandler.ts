@@ -17,21 +17,52 @@ interface DividerHit {
 /**
  * Drag a pane divider to resize the adjacent indicator panel. Pure geometry and
  * state — the Chart supplies the current resolved layout and applies the new
- * size. Hovering a divider yields a resize cursor.
+ * size. Hovering a divider yields a resize cursor, and the divider under the
+ * pointer or being dragged is the one to draw lit (`litDivider`).
  */
 export class PaneResizeHandler {
   private state: ResizeState | null = null;
   private layoutGetter: (() => ResolvedLayout) | null = null;
   private onResize: ((panelId: string, size: number) => void) | null = null;
+  /** The panel whose divider the pointer is over. */
+  private hovered: string | null = null;
+  private onLit: (() => void) | null = null;
 
   constructor(private readonly tolerance = 4) {}
 
   configure(
     layoutGetter: () => ResolvedLayout,
     onResize: (panelId: string, size: number) => void,
+    onLit?: () => void,
   ): void {
     this.layoutGetter = layoutGetter;
     this.onResize = onResize;
+    this.onLit = onLit ?? null;
+  }
+
+  /**
+   * The panel whose divider is drawn lit: the one being dragged, wherever the
+   * pointer has gone, or else the one under the pointer. It says where a press
+   * resizes, as the cursor does, and under a finger, which has no cursor,
+   * which divider the finger took.
+   */
+  litDivider(): string | null {
+    return this.state?.panelId ?? this.hovered;
+  }
+
+  /** The pointer is at `pos` where a press there would take a divider, or is not (null). */
+  hover(pos: Point | null): void {
+    const layout = pos ? this.layoutGetter?.() : null;
+    this.relit(() => {
+      this.hovered = pos && layout ? this.hitTest(pos, layout)?.panelId ?? null : null;
+    });
+  }
+
+  /** Makes a change and tells `onLit` when the lit divider is another after it. */
+  private relit(change: () => void): void {
+    const before = this.litDivider();
+    change();
+    if (this.litDivider() !== before) this.onLit?.();
   }
 
   /** The divider hit at `pos`, with its panel's position + current size, or null. Pure. */
@@ -68,12 +99,14 @@ export class PaneResizeHandler {
     if (!layout) return false;
     const hit = this.hitTest(pos, layout, Math.max(tolerance ?? 0, this.tolerance));
     if (!hit) return false;
-    this.state = {
-      panelId: hit.panelId,
-      position: hit.position,
-      startSize: hit.size,
-      startPos: pos,
-    };
+    this.relit(() => {
+      this.state = {
+        panelId: hit.panelId,
+        position: hit.position,
+        startSize: hit.size,
+        startPos: pos,
+      };
+    });
     return true;
   }
 
@@ -105,7 +138,9 @@ export class PaneResizeHandler {
   }
 
   end(): void {
-    this.state = null;
+    this.relit(() => {
+      this.state = null;
+    });
   }
 
   isActive(): boolean {
