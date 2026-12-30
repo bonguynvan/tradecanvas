@@ -101,6 +101,56 @@ describe('TimeAxis date labels', () => {
     expect(fonts[year]).toMatch(/^600 /);
   });
 
+  /** Each tick label drawn for `bars`, with whether it is in the strong font. */
+  const weights = (bars: { time: number }[], view = viewport(0)) => {
+    const { ctx, drawn, fonts } = recordingCtx();
+    const axis = new TimeAxis();
+    axis.setTimezoneOffset(0);
+    axis.render(ctx, view, DARK_THEME, bars as never);
+    return drawn.map((d, i) => ({ ...d, strong: /^600 /.test(fonts[i]) })).filter((d) => d.align === 'center');
+  };
+
+  it('writes only the largest step on view strong: a year among the days around it', () => {
+    const bars = Array.from({ length: 100 }, (_, i) => ({ time: Date.UTC(2025, 11, 1) + i * DAY }));
+    const labels = weights(bars);
+    expect(labels.filter((l) => l.strong).map((l) => l.text)).toEqual(['2026']);
+    // The days are there, plain.
+    expect(labels.some((l) => /^\d{1,2}$/.test(l.text) && !l.strong)).toBe(true);
+  });
+
+  it('writes a year strong and the months around it plain', () => {
+    // Two years of weekly bars, 4 px a bar: years and months.
+    const bars = Array.from({ length: 100 }, (_, i) => ({ time: Date.UTC(2025, 5, 2) + i * 7 * DAY }));
+    const narrow = { ...viewport(0), barWidth: 3, barSpacing: 1 } as ViewportState;
+    const labels = weights(bars, narrow);
+    expect(labels.filter((l) => l.strong).map((l) => l.text)).toEqual(['2026', '2027']);
+    expect(labels.some((l) => /^[A-Z][a-z]{2}$/.test(l.text) && !l.strong)).toBe(true);
+  });
+
+  it('writes a month strong among the days of daily bars, and the days plain', () => {
+    const labels = weights(series(DAY, 40));
+    expect(labels.filter((l) => l.strong).map((l) => l.text)).toEqual(['Oct']);
+    expect(labels.filter((l) => /^\d{1,2}$/.test(l.text)).length).toBeGreaterThan(0);
+  });
+
+  it('writes a day strong among the times of hourly bars', () => {
+    const labels = weights(series(HOUR));
+    const strong = labels.filter((l) => l.strong).map((l) => l.text);
+    expect(strong.length).toBeGreaterThan(0);
+    expect(strong.every((t) => /^\d{1,2}$/.test(t))).toBe(true);
+    expect(labels.some((l) => l.text.includes(':') && !l.strong)).toBe(true);
+  });
+
+  it('writes none strong where every label is of one step: nothing stands out from its like', () => {
+    // Twenty days of one month: day numbers only.
+    const bars = Array.from({ length: 20 }, (_, i) => ({ time: Date.UTC(2026, 8, 3) + i * DAY }));
+    const wide = { ...viewport(0), barWidth: 16, barSpacing: 4 } as ViewportState;
+    const labels = weights(bars, wide);
+    expect(labels.length).toBeGreaterThan(1);
+    expect(labels.every((l) => /^\d{1,2}$/.test(l.text))).toBe(true);
+    expect(labels.filter((l) => l.strong)).toEqual([]);
+  });
+
   it('writes month names in its locale', () => {
     const { ctx, drawn } = recordingCtx();
     const axis = new TimeAxis();

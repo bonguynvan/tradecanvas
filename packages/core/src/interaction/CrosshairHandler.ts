@@ -479,7 +479,10 @@ export class CrosshairHandler {
   private timeText(time: number, times: ReturnType<typeof axisTimes>): string {
     return this.timeFormatter
       ? this.timeFormatter(time * barTimeUnit(times), { kind: 'crosshair', timeZone: this.tz })
-      : formatBarTime(time * barTimeUnit(times), this.tz, barsAreDaily(times), this.exchangeZone, this.locale);
+      : formatBarTime(time * barTimeUnit(times), this.tz, barsAreDaily(times), this.exchangeZone, this.locale, {
+        seconds: barsWithinMinute(times),
+        newestMs: times.length > 0 ? times[times.length - 1].time * barTimeUnit(times) : undefined,
+      });
   }
 
   private drawPricePill(ctx: CanvasRenderingContext2D, viewport: ViewportState, theme: Theme, y: number, font: string, priceRows: readonly number[]): void {
@@ -728,8 +731,33 @@ function drawAxisPill(ctx: CanvasRenderingContext2D, opts: AxisPillOptions): voi
   ctx.restore();
 }
 
+/** How many bars from the start say how far apart a series' bars are. */
+const SPACING_BARS = 8;
+const MINUTE_MS = 60_000;
+
+/** Whether bars are less than a minute apart: two of them can then share a minute, and only their seconds tell them apart. */
+function barsWithinMinute(times: ArrayLike<{ time: number }>): boolean {
+  const unit = barTimeUnit(times);
+  const n = Math.min(times.length, SPACING_BARS);
+  for (let i = 1; i < n; i++) {
+    const gap = Math.abs(times[i].time - times[i - 1].time) * unit;
+    if (gap > 0 && gap < MINUTE_MS) return true;
+  }
+  return false;
+}
+
+/** What a bar's time says beyond its date and its hour and minute. */
+interface BarTimeDetail {
+  /** Write the seconds: the bars are less than a minute apart. */
+  seconds?: boolean;
+  /** The newest bar's time, ms: a bar of another year than it says its year. */
+  newestMs?: number;
+}
+
+const pad2 = (n: number): string => (n < 10 ? `0${n}` : `${n}`);
+
 /** `ms` is in milliseconds: the caller knows its series' unit. */
-function formatBarTime(ms: number, tz: TimeZoneSetting, daily?: boolean, exchangeZone?: string | null, locale = 'en-US'): string {
+function formatBarTime(ms: number, tz: TimeZoneSetting, daily?: boolean, exchangeZone?: string | null, locale = 'en-US', detail: BarTimeDetail = {}): string {
   // Same rule as TimeAxis's own label: a daily-or-larger bar has no time-of-day to show, so the
   // year takes that space instead: a day and a month alone are ambiguous once bars span years apart.
   // Its date is the one it stands for, in any zone shown.
@@ -740,5 +768,9 @@ function formatBarTime(ms: number, tz: TimeZoneSetting, daily?: boolean, exchang
   const parts = timeParts(ms, tz);
   const { year, month: m, day, hours: h, minutes: mm } = parts;
   if (daily === undefined && isDateOnly(parts)) return writtenDate(locale, year, m, day, true);
-  return `${writtenDate(locale, year, m, day, false)} ${h < 10 ? '0' + h : h}:${mm < 10 ? '0' + mm : mm}`;
+  // The year goes unsaid for the bars of the newest bar's year, the chart's present; an older bar says its own.
+  const otherYear = detail.newestMs !== undefined && timeParts(detail.newestMs, tz).year !== year;
+  // Timezone offsets are whole minutes: the seconds are the same everywhere.
+  const seconds = detail.seconds ? `:${pad2(new Date(ms).getUTCSeconds())}` : '';
+  return `${writtenDate(locale, year, m, day, otherYear)} ${pad2(h)}:${pad2(mm)}${seconds}`;
 }

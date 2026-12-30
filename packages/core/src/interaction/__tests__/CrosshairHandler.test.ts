@@ -221,6 +221,34 @@ describe('CrosshairHandler.refresh', () => {
   });
 });
 
+describe('CrosshairHandler.formatTime — what the time leaves out', () => {
+  const timeOf = (series: OHLCBar[], index: number) => {
+    const handler = new CrosshairHandler();
+    handler.setData(series);
+    handler.setTimezoneOffset('UTC');
+    return handler.formatTime(series[index].time, series);
+  };
+  const every = (stepMs: number, from: number, n = 20): OHLCBar[] =>
+    Array.from({ length: n }, (_, i) => ({ time: from + i * stepMs, open: 1, high: 1, low: 1, close: 1, volume: 1 }));
+
+  it('writes the seconds of bars less than a minute apart, on the minute too', () => {
+    const fiveSeconds = every(5_000, Date.UTC(2026, 2, 15, 13, 30));
+    expect(timeOf(fiveSeconds, 1)).toBe('Mar 15 13:30:05');
+    expect(timeOf(fiveSeconds, 0)).toBe('Mar 15 13:30:00');
+  });
+
+  it('writes no seconds for bars a minute apart or more', () => {
+    expect(timeOf(every(60_000, Date.UTC(2026, 2, 15, 13, 30)), 1)).toBe('Mar 15 13:31');
+  });
+
+  it('writes the year of a bar that is not of the newest bar’s year', () => {
+    // Hourly bars across the new year: the old year's say so, the newest year's do not.
+    const overNewYear = every(3_600_000, Date.UTC(2025, 11, 31, 20), 10);
+    expect(timeOf(overNewYear, 0)).toBe('Dec 31, 2025 20:00');
+    expect(timeOf(overNewYear, 9)).toBe('Jan 1 05:00');
+  });
+});
+
 describe('CrosshairHandler.formatTime', () => {
   it('writes a bar’s time as its pill does, a time formatter included', () => {
     const handler = new CrosshairHandler();

@@ -55,6 +55,7 @@ export class BarCountdown {
     if (hours > 0) {
       return `${hours}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
     }
-    return `${mins}:${String(secs).padStart(2, '0')}`;
+    // Two digits of minutes always: the text keeps its width as it counts down past ten minutes.
+    return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
   }
 }

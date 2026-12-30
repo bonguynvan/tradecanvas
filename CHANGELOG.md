@@ -26,8 +26,14 @@
   - The price axis is measured in the font it is drawn in, so it is a few pixels narrower where a bold tag set its width.
   - `axisFigureFont(size, family)` and `axisTagSize(sizeSmall)` are exported from `@tradecanvas/core`: the font and the size a figure on an axis is written in, for a renderer of your own that draws there.
 
+- **Reading the axes** (`@tradecanvas/core`, `@tradecanvas/commons`, `@tradecanvas/chart`):
+  - On the time axis only the largest step on view is strong: a year among months, a month among days, a day among times. Every new day, month and year was, so a daily chart's axis was a row of bold day numbers with the months lost among them. Where every label is of one step, none is strong.
+  - The time left in the bar is written with two digits of minutes (`04:25`, where it was `4:25`): its width no longer changes as it counts down past ten minutes.
+  - A percent scale writes a fall with a minus sign (U+2212), as wide as the plus, where it wrote a hyphen: the figures of the scale line up, and they match the change under the crosshair's price. `formatPriceScaleLabel` returns it so.
+
 ### Fixed
 
+- **The crosshair's time on bars less than a minute apart** (`@tradecanvas/core`, `@tradecanvas/chart`): on a chart of 5-second bars the time under the crosshair was written to the minute, so twelve bars in a row read the same. It writes their seconds, as the time axis and the card beside the crosshair do. On a chart that goes back over a new year, the time of a bar that is not of the newest bar's year says its year (`Dec 31, 2025 20:00`): a day and a month alone did not say which one. The time written beside a drawing's points follows. A time formatter of your own is used as before.
 - **A price step that changes while the chart runs** (`@tradecanvas/chart`, `@tradecanvas/core`): an exchange changes a contract's price step with orders resting on the step before. Given the symbol's details again (`setSymbolInfo`, or a feed's `symbolInfo` event), the chart followed in its grid and its scale, and three things did not:
   - A symbol that gives a `minTick` and no `pricePrecision` had its prices written in the decimals of the range on view, fewer than its step's: a grid of 0.000001 written in four decimals. The step gives the decimals now, where neither the symbol nor `setMarket` sets a precision. That is every price the chart writes, as a `pricePrecision` would be: the scale, the legend, the tags, an average entry and an indicator's value in the price's units. A step of 1 or 5 writes none: give a `pricePrecision` where more are wanted.
   - Where the step grew, an order placed before rests off the new grid, and was written at a price it is not at (0.241375 as 0.24138) on its tag beside the price axis and in the widget's account panel. Its tag, its row, and a fill's row in History and the Log write it whole.
