@@ -1,5 +1,6 @@
 import type { DataSeries, ViewportState, Theme } from '@tradecanvas/commons';
 import type { ChartRendererInterface } from './ChartRenderer.js';
+import { risesFromCloseBefore } from './barDirection.js';
 import { priceToYMapper } from '../viewport/ScaleMapping.js';
 import { isDense, renderDenseBars } from './denseBars.js';
 import { barColumns, inDevicePixels } from './pixelGrid.js';
@@ -9,6 +10,12 @@ import { barColumns, inDevicePixels } from './pixelGrid.js';
  * Color based on close vs previous close (not open).
  */
 export class HollowCandleRenderer implements ChartRendererInterface {
+  /** Risen from the close before, as `render` draws it: the first bar is up. */
+  rises(data: DataSeries, index: number): boolean {
+    return risesFromCloseBefore(data, index, 'up');
+  }
+
+
   render(ctx: CanvasRenderingContext2D, data: DataSeries, viewport: ViewportState, theme: Theme): void {
     const { from, to } = viewport.visibleRange;
     const barWidth = viewport.barWidth;
@@ -35,7 +42,7 @@ export class HollowCandleRenderer implements ChartRendererInterface {
 
       for (let i = from; i <= to && i < data.length; i++) {
         const bar = data[i];
-        const side = i === 0 || bar.close >= data[i - 1].close ? 'up' : 'down';
+        const side = risesFromCloseBefore(data, i, 'up') ? 'up' : 'down';
         const wickLeft = px.left(i * barUnit + offsetX, wick);
         const left = wickLeft - bodyInset;
         const high = px.y(toY(bar.high));

@@ -1,5 +1,6 @@
 import type { DataSeries, ViewportState, Theme } from '@tradecanvas/commons';
 import type { ChartRendererInterface } from './ChartRenderer.js';
+import { risesFromCloseBefore } from './barDirection.js';
 import { priceToYMapper } from '../viewport/ScaleMapping.js';
 
 /**
@@ -8,6 +9,12 @@ import { priceToYMapper } from '../viewport/ScaleMapping.js';
  * (not open/close), which is the classical convention.
  */
 export class EquivolumeRenderer implements ChartRendererInterface {
+  /** Risen from the close before, as `render` draws it: the first bar is up. */
+  rises(data: DataSeries, index: number): boolean {
+    return risesFromCloseBefore(data, index, 'up');
+  }
+
+
   render(
     ctx: CanvasRenderingContext2D,
     data: DataSeries,
@@ -39,11 +46,10 @@ export class EquivolumeRenderer implements ChartRendererInterface {
 
     for (let i = from; i <= to && i < data.length; i++) {
       const bar = data[i];
-      const prev = i > 0 ? data[i - 1] : bar;
       const x = toX(i);
       const highY = toY(bar.high);
       const lowY = toY(bar.low);
-      const isUp = bar.close >= prev.close;
+      const isUp = risesFromCloseBefore(data, i, 'up');
 
       const volRatio = Math.max(0.15, bar.volume / maxVolume);
       const w = maxBoxWidth * volRatio;

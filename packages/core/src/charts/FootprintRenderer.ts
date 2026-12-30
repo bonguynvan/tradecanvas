@@ -1,6 +1,7 @@
 import type { DataSeries, FootprintBar, FootprintCells, FootprintLevel, Theme, ViewportState } from '@tradecanvas/commons';
 import { barTimeUnit } from '@tradecanvas/commons';
 import type { ChartRendererInterface } from './ChartRenderer.js';
+import { risesFromOpen } from './barDirection.js';
 import { CandlestickRenderer } from './CandlestickRenderer.js';
 import { isDense } from './denseBars.js';
 import { priceToYMapper } from '../viewport/ScaleMapping.js';
@@ -75,6 +76,12 @@ interface Slot {
  * Rows too thin to read are drawn several to one.
  */
 export class FootprintRenderer implements ChartRendererInterface {
+  /** Risen from its own open, as `render` draws it. */
+  rises(data: DataSeries, index: number): boolean {
+    return risesFromOpen(data, index);
+  }
+
+
   private readonly candles = new CandlestickRenderer();
   private store: FootprintStore | null = null;
   private cells: FootprintCells = 'bidAsk';

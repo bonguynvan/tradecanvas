@@ -15,13 +15,31 @@ let chart: Chart;
 type Internals = { tradingManager: { getCurrentPrice(): number | null } };
 const ordersPrice = () => (chart as unknown as Internals).tradingManager.getCurrentPrice();
 
-/** The last-price tag's colour, drawn on a price range that holds it. */
+/**
+ * The last-price tag's colour measured from the close before, drawn on a price range that holds it:
+ * what the price line keeps, and shows beside a series with no bars in two colours (a line, an area).
+ * Beside candles the chart tells it the newest bar's colour instead (`tagAsDrawn`).
+ */
 function tagColour(): string | undefined {
   const line = (chart as unknown as { currentPriceLine: CurrentPriceLine }).currentPriceLine;
   line.render(fakeContext(document.createElement('canvas')), {
     visibleRange: { from: 0, to: 10 }, priceRange: { min: 0, max: 200 }, barWidth: 6, barSpacing: 2, offset: 0,
     chartRect: { x: 0, y: 0, width: 200, height: 100 },
   }, DARK_THEME);
+  return line.getTag()?.color;
+}
+
+/** The tag's colour as the chart's frame draws it: told how the series in use draws its newest bar. */
+function tagAsDrawn(): string | undefined {
+  const { currentPriceLine: line, chartRenderer } = chart as unknown as {
+    currentPriceLine: CurrentPriceLine;
+    chartRenderer: { rises?(data: readonly OHLCBar[], index: number): boolean };
+  };
+  const data = chart.getData();
+  line.render(fakeContext(document.createElement('canvas')), {
+    visibleRange: { from: 0, to: 10 }, priceRange: { min: 0, max: 200 }, barWidth: 6, barSpacing: 2, offset: 0,
+    chartRect: { x: 0, y: 0, width: 200, height: 100 },
+  }, DARK_THEME, undefined, chartRenderer.rises?.(data, data.length - 1));
   return line.getTag()?.color;
 }
 
@@ -171,6 +189,37 @@ describe('a price fed by hand, what goes with it', () => {
     expect(lineAt()).toBe(123);
     chart.appendBars([bar(61, 124), bar(62, 130)]);
     expect(lineAt()).toBe(130);
+  });
+
+  it('draws the tag in the newest bar’s colour, by how each chart type draws that bar', () => {
+    // Opened on a gap over the close of 100 before it and sold off, still over it.
+    chart.appendBar({ time: T0 + 60 * HOUR, open: 110, high: 111, low: 103, close: 104, volume: 10 });
+    // Candles: a red candle, from its open.
+    expect(tagAsDrawn()).toBe(DARK_THEME.candleDown);
+    // Hollow candles are coloured from the close before: green.
+    chart.setChartType('hollowCandle');
+    expect(tagAsDrawn()).toBe(DARK_THEME.candleUp);
+    // A line has no bars in two colours: from the close before, as it was.
+    chart.setChartType('line');
+    expect(tagAsDrawn()).toBe(tagColour());
+    expect(tagAsDrawn()).toBe(DARK_THEME.candleUp);
+    chart.setChartType('candlestick');
+    expect(tagAsDrawn()).toBe(DARK_THEME.candleDown);
+  });
+
+  it('measures a price of the host’s own that no bar closed at from the price before, not by the newest bar', () => {
+    // The newest candle fell from 110 to 104.
+    chart.appendBar({ time: T0 + 60 * HOUR, open: 110, high: 111, low: 103, close: 104, volume: 10 });
+    expect(tagAsDrawn()).toBe(DARK_THEME.candleDown);
+    // The host's price moves on with no bar: up from 104.
+    chart.setCurrentPrice(106);
+    expect(tagAsDrawn()).toBe(DARK_THEME.candleUp);
+    chart.setCurrentPrice(105);
+    expect(tagAsDrawn()).toBe(DARK_THEME.candleDown);
+    // The bar's own close given again as the price (a host that sends both) is the bar's.
+    chart.updateLastBar({ time: T0 + 60 * HOUR, open: 100, high: 111, low: 99, close: 105, volume: 10 });
+    chart.setCurrentPrice(105);
+    expect(tagAsDrawn()).toBe(DARK_THEME.candleUp);
   });
 
   it('measures a new bar’s tag from the close before it, as a stream does', () => {

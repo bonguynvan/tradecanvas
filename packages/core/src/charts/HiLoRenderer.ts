@@ -1,6 +1,7 @@
 import type { DataSeries, ViewportState, Theme } from '@tradecanvas/commons';
 import { autoPricePrecision, formatPrice } from '@tradecanvas/commons';
 import type { ChartRendererInterface } from './ChartRenderer.js';
+import { risesFromOpen } from './barDirection.js';
 import { priceToYMapper } from '../viewport/ScaleMapping.js';
 import { isDense, renderDenseBars } from './denseBars.js';
 
@@ -14,6 +15,12 @@ const LABEL_GAP = 3;
  * their low below.
  */
 export class HiLoRenderer implements ChartRendererInterface {
+  /** Risen from its own open, as `render` draws it. */
+  rises(data: DataSeries, index: number): boolean {
+    return risesFromOpen(data, index);
+  }
+
+
   private priceText: ((price: number) => string) | null = null;
 
   /** How its labels print a price (the chart's precision, locale and format); null: decimals. */

@@ -100,6 +100,65 @@ describe('CurrentPriceLine', () => {
       expect(colour(line)).toBe(DARK_THEME.candleUp);
     });
 
+    describe('told how the newest bar is drawn', () => {
+      function colourAs(line: CurrentPriceLine, rises: boolean): string | undefined {
+        line.render(recordingCtx().ctx, viewport(0, 200), DARK_THEME, undefined, rises);
+        return line.getTag()?.color;
+      }
+
+      it('is that bar’s colour, as the bar and the legend’s prices are, whatever the close before', () => {
+        const line = new CurrentPriceLine();
+        // Over the close before, beside a bar drawn as fallen: a gap up that sold off.
+        line.setPrice(96, 90);
+        expect(colourAs(line, false)).toBe(DARK_THEME.candleDown);
+        // Under the close before, beside a bar drawn as risen.
+        line.setPrice(96, 99);
+        expect(colourAs(line, true)).toBe(DARK_THEME.candleUp);
+      });
+
+      it('is that bar’s colour for a chart’s first bars, with no close before to measure from', () => {
+        const line = new CurrentPriceLine();
+        line.setPrice(96);
+        expect(colourAs(line, false)).toBe(DARK_THEME.candleDown);
+      });
+
+      it('is measured from the close before again once it is not told', () => {
+        const line = new CurrentPriceLine();
+        line.setPrice(96, 100);
+        expect(colourAs(line, true)).toBe(DARK_THEME.candleUp);
+        expect(colour(line)).toBe(DARK_THEME.candleDown);
+      });
+
+      it('is measured from the price before at a price no bar closed at, whatever the newest bar did', () => {
+        const line = new CurrentPriceLine();
+        // The newest bar rose to 101; a trade in hours not shown then came at 95.
+        line.setPrice(101, 100);
+        line.setPriceOffBars(95);
+        expect(colourAs(line, true)).toBe(DARK_THEME.candleDown);
+        line.setPriceOffBars(97);
+        expect(colourAs(line, false)).toBe(DARK_THEME.candleUp);
+        // The same price again says nothing new.
+        line.setPriceOffBars(97);
+        expect(colourAs(line, false)).toBe(DARK_THEME.candleUp);
+        // A bar's close again: as the bar is drawn.
+        line.setPrice(96, 97);
+        expect(colourAs(line, true)).toBe(DARK_THEME.candleUp);
+      });
+
+      it('draws its line in that colour too', () => {
+        const line = new CurrentPriceLine();
+        line.setPrice(96, 90);
+        const strokes: unknown[] = [];
+        const ctx = new Proxy({} as Record<string, unknown>, {
+          get: (_t, key: string) => (key === 'measureText' ? () => ({ width: 10 }) : vi.fn()),
+          set: (_t, key: string, value) => { if (key === 'strokeStyle') strokes.push(value); return true; },
+        }) as unknown as CanvasRenderingContext2D;
+        line.renderLine(ctx, viewport(0, 200), DARK_THEME, undefined, false);
+        expect(strokes).toContain(DARK_THEME.candleDown);
+        expect(strokes).not.toContain(DARK_THEME.candleUp);
+      });
+    });
+
     it('stays when the same price comes again with no close to measure from', () => {
       const line = new CurrentPriceLine();
       line.setPrice(96, 100);
