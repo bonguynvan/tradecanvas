@@ -72,6 +72,30 @@ const chart = new Chart(host, {
 chart.setData(bars)
 chart.addIndicator('sma', { period: 20 })`}</code></pre>
 
+<h3>If the chart is empty</h3>
+<p>
+  The host element may have no height, or the chart may have no bars. To tell which, add this
+  line after <code>setData</code> (if you fetch the bars, after they arrive) and read the
+  browser console:
+</p>
+<pre><code>{`console.log(host.clientHeight, chart.getData().length)`}</code></pre>
+<ul>
+  <li>
+    <strong>The first number is <code>0</code>: the host has no height.</strong> Nothing shows,
+    not even the chart's background. The canvases are positioned over the host and do not
+    stretch it, so give it a height in CSS, such as <code>height: 400px</code>. A percentage
+    height needs a parent with a height of its own. The chart follows the new size by itself.
+  </li>
+  <li>
+    <strong>The second number is <code>0</code>: the chart has no bars.</strong> Check that
+    <code>setData</code> was given an array with bars in it. Their times and prices must be
+    numbers: a bar with a price as text (<code>"101.5"</code>) is left out, and
+    <code>setData</code> warns in the console how many bars it left out. Convert such values
+    with <code>Number(text)</code> first.
+  </li>
+</ul>
+<p>Both can be true at once, so read both numbers.</p>
+
 <h2>Framework wrappers</h2>
 <p>
   React, Vue, and Svelte wrappers are available in the
