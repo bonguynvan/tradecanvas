@@ -4191,7 +4191,7 @@ export class Chart {
       this.replaySession.price = { price };
     } else {
       // Also update standalone price line (visible even without trading feature)
-      this.currentPriceLine.setPrice(price);
+      this.showLivePrice(price);
       this.scheduleRender();
     }
   }
@@ -4208,7 +4208,18 @@ export class Chart {
   private takeLivePrice(price: number): void {
     this.followLivePrice(price);
     if (this.replaySession) this.replaySession.price = { price };
-    else this.currentPriceLine.setPrice(price);
+    else this.showLivePrice(price);
+  }
+
+  /**
+   * The price line at a price from the host's own feed. The newest bar's
+   * close given again (a host that sends its bars and its price) is that
+   * bar's, in its colour; any other is a price no bar shown closed at.
+   */
+  private showLivePrice(price: number): void {
+    const bars = this.series.bars();
+    if (bars.length > 0 && bars[bars.length - 1].close === price) this.currentPriceLine.setPrice(price);
+    else this.currentPriceLine.setPriceOffBars(price);
   }
 
   /** `dataUpdate` for the bars: the series is `length` bars now. */

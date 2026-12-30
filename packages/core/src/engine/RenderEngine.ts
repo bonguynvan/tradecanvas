@@ -323,7 +323,9 @@ export class FrameRenderer {
     ctx.priceLines?.render(c, viewport, theme, data);
     // The day's limits as drawn, for a last price that takes their colour at them (`lastPrice.limitColors`).
     const limitsDrawn = ctx.priceLimits && theme.style?.lastPrice.limitColors ? limitLines(ctx.priceLimits, theme) : undefined;
-    ctx.currentPriceLine?.renderLine(c, viewport, theme, limitsDrawn);
+    // How the series draws its newest bar, whose colour the last price takes; a line or an area says nothing.
+    const newestRises = data.length > 0 ? ctx.chartRenderer?.rises?.(data, data.length - 1) : undefined;
+    ctx.currentPriceLine?.renderLine(c, viewport, theme, limitsDrawn, newestRises);
     ctx.depthOverlay?.render(c, viewport, theme);
     ctx.tradingRenderer?.render(c, viewport, theme);
     ctx.signalMarkerManager?.render(c, viewport, theme);
@@ -349,7 +351,7 @@ export class FrameRenderer {
     // so position entry prices and order trigger prices are always visible.
     ctx.tradingRenderer?.renderAxisBadges(c, viewport, theme, axisTags.trading);
     ctx.priceLines?.renderAxisTags(c, viewport, theme, data, axisTags.quote);
-    ctx.currentPriceLine?.renderTag(c, viewport, theme, limitsDrawn);
+    ctx.currentPriceLine?.renderTag(c, viewport, theme, limitsDrawn, newestRises);
     ctx.timeAxis?.render(c, viewport, theme, data, ctx.timeAxisY);
     this.renderPanelAxes(c, ctx);
     this.renderDrawingSpans(c, ctx);

@@ -1,5 +1,6 @@
 import type { DataSeries, ViewportState, Theme } from '@tradecanvas/commons';
 import type { ChartRendererInterface } from './ChartRenderer.js';
+import { risesFromOpen } from './barDirection.js';
 import { priceToYMapper } from '../viewport/ScaleMapping.js';
 
 /** Boxes shorter than this (px) draw no X or O that reads: the column is drawn solid instead. */
@@ -12,6 +13,12 @@ const SYMBOL_WIDTH_SHARE = 0.8;
  * X for up columns, O for down columns.
  */
 export class PointAndFigureRenderer implements ChartRendererInterface {
+  /** Risen from its own open, as `render` draws it. */
+  rises(data: DataSeries, index: number): boolean {
+    return risesFromOpen(data, index);
+  }
+
+
   private boxSize = 1;
 
   setBoxSize(size: number): void {

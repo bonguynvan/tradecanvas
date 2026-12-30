@@ -1,5 +1,6 @@
 import type { DataSeries, ViewportState, Theme } from '@tradecanvas/commons';
 import type { ChartRendererInterface } from './ChartRenderer.js';
+import { risesFromOpen } from './barDirection.js';
 import { priceToYMapper } from '../viewport/ScaleMapping.js';
 
 /**
@@ -7,6 +8,12 @@ import { priceToYMapper } from '../viewport/ScaleMapping.js';
  * Thick lines (yang) for up, thin lines (yin) for down.
  */
 export class KagiRenderer implements ChartRendererInterface {
+  /** Risen from its own open, as `render` draws it. */
+  rises(data: DataSeries, index: number): boolean {
+    return risesFromOpen(data, index);
+  }
+
+
   render(ctx: CanvasRenderingContext2D, data: DataSeries, viewport: ViewportState, theme: Theme): void {
     const { from, to } = viewport.visibleRange;
     const barWidth = viewport.barWidth;

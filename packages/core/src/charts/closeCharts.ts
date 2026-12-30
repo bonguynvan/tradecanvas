@@ -1,5 +1,6 @@
 import type { DataSeries, ViewportState, Theme } from '@tradecanvas/commons';
 import type { ChartRendererInterface } from './ChartRenderer.js';
+import { risesFromCloseBefore } from './barDirection.js';
 import { isDense, renderDenseBars } from './denseBars.js';
 import { lttbVisibleIndices } from './downsample.js';
 import { priceToYMapper } from '../viewport/ScaleMapping.js';
@@ -19,8 +20,7 @@ function drawable(data: DataSeries, viewport: ViewportState): boolean {
 
 /** A bar's colour by where it closed against the close before it (the first against its open). */
 function closeColor(data: DataSeries, i: number, theme: Theme): string {
-  const before = i > 0 ? data[i - 1].close : data[i].open;
-  return data[i].close >= before ? theme.candleUp : theme.candleDown;
+  return risesFromCloseBefore(data, i, 'open') ? theme.candleUp : theme.candleDown;
 }
 
 /** How far under the lowest close in view the columns stand, so that one has a height too. */
@@ -33,6 +33,12 @@ const COLUMN_FOOT = 8;
  * Zoomed far out, a pixel column each.
  */
 export class ColumnsRenderer implements ChartRendererInterface {
+  /** Risen from the close before, as `render` draws it: the first bar from its open. */
+  rises(data: DataSeries, index: number): boolean {
+    return risesFromCloseBefore(data, index, 'open');
+  }
+
+
   render(ctx: CanvasRenderingContext2D, data: DataSeries, viewport: ViewportState, theme: Theme): void {
     if (!drawable(data, viewport)) return;
     const { from, to } = viewport.visibleRange;
@@ -63,6 +69,12 @@ export class ColumnsRenderer implements ChartRendererInterface {
  * no open, coloured by the close against the one before.
  */
 export class HLCBarRenderer implements ChartRendererInterface {
+  /** Risen from the close before, as `render` draws it (zoomed far out, where bars are a pixel wide, they are drawn from their opens). */
+  rises(data: DataSeries, index: number): boolean {
+    return risesFromCloseBefore(data, index, 'open');
+  }
+
+
   render(ctx: CanvasRenderingContext2D, data: DataSeries, viewport: ViewportState, theme: Theme): void {
     if (!drawable(data, viewport)) return;
     if (isDense(viewport)) {

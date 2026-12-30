@@ -285,6 +285,43 @@ describe('RenderEngine — two canvases', () => {
     expect(order).toEqual(['background', 'series', 'bars', 'front']);
   });
 
+  describe('the last price’s line and tag', () => {
+    const bars = [
+      { time: 1, open: 10, high: 12, low: 9, close: 11, volume: 1 },
+      { time: 2, open: 11, high: 11, low: 8, close: 9, volume: 1 },
+    ];
+    function told(renderer: Record<string, unknown> | null, data = bars): unknown[] {
+      const { ctx } = makeContext();
+      ctx.data = data;
+      ctx.chartRenderer = renderer as unknown as RenderContext['chartRenderer'];
+      const given: unknown[] = [];
+      ctx.currentPriceLine = {
+        renderLine: (...args: unknown[]) => given.push(args[4]),
+        renderTag: (...args: unknown[]) => given.push(args[4]),
+        isVisible: () => false,
+        getPrice: () => null,
+        getTag: () => null,
+      } as unknown as RenderContext['currentPriceLine'];
+      engine.setRenderContext(ctx);
+      engine.start();
+      runFrame();
+      return given;
+    }
+
+    it('are told how the series draws its newest bar, whose colour they take', () => {
+      const asked: unknown[] = [];
+      const given = told({ render: () => undefined, rises: (data: unknown, index: number) => { asked.push([data, index]); return false; } });
+      expect(given).toEqual([false, false]);
+      expect(asked[0]).toEqual([bars, 1]);
+    });
+
+    it('are told nothing by a series with no bars in two colours (a line), by none shown, or with no bars yet', () => {
+      expect(told({ render: () => undefined })).toEqual([undefined, undefined]);
+      expect(told(null)).toEqual([undefined, undefined]);
+      expect(told({ render: () => undefined, rises: () => true }, [])).toEqual([undefined, undefined]);
+    });
+  });
+
   it('draws the last price, bid, ask, high and low lines under the order and position labels, and their axis tags over them', () => {
     const { ctx } = makeContext();
     const order: string[] = [];
