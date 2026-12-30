@@ -1,3 +1,4 @@
+import { coarsePointer } from '@tradecanvas/core';
 import { SelectMenu } from './selectMenu.js';
 import { CalendarPopup } from './calendarPopup.js';
 import type { CalendarLabels } from './monthView.js';
@@ -21,19 +22,8 @@ export interface FormControlOptions {
   calendar?: () => boolean;
 }
 
-/**
- * The page's answer to "is the main pointer a finger", asked once: its `matches` follows the
- * screen. The legend asks at every frame it draws, and a query asked anew each time is parsed anew.
- * `asked` is the page's `matchMedia` it came from, so one put in its place (a test's) is asked again.
- */
-let coarseQuery: { asked: typeof matchMedia; list: { readonly matches: boolean } } | null = null;
-
-/** Whether the screen's main pointer is a finger: a touch screen. */
-export const coarsePointer = (): boolean => {
-  if (typeof matchMedia !== 'function') return false;
-  if (coarseQuery?.asked !== matchMedia) coarseQuery = { asked: matchMedia, list: matchMedia('(pointer: coarse)') };
-  return coarseQuery.list.matches;
-};
+// Whether the screen's main pointer is a finger. The chart's own legend asks the same, so it is the engine's.
+export { coarsePointer };
 const hideableCalendar = () =>
   typeof CSS === 'undefined' || typeof CSS.supports !== 'function' || CSS.supports('selector(::-webkit-calendar-picker-indicator)');
 

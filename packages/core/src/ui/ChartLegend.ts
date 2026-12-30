@@ -2,6 +2,7 @@ import type { ViewportState, Theme, OHLCBar, DataSeries } from '@tradecanvas/com
 import { CHART_SPACING, priceReadoutColors, DEFAULT_CHART_DENSITY, autoPricePrecision, formatPrice, formatVolumeLoc, tickerOf } from '@tradecanvas/commons';
 import type { CellImage } from '../finance/ImageStore.js';
 import { drawLogo } from './drawLogo.js';
+import { coarsePointer } from './coarsePointer.js';
 
 export interface LegendConfig {
   visible: boolean;
@@ -11,6 +12,13 @@ export interface LegendConfig {
   showOHLC: boolean;
   showChange: boolean;
   showVolume: boolean;
+  /**
+   * On a touch screen, a plot too narrow for the four prices beside the name shows the close and
+   * the change alone, on one line (and the volume after them where it fits), and everything
+   * while a bar is under the crosshair. `false` wraps all four onto a second line there, as
+   * under a mouse.
+   */
+  briefOnTouch: boolean;
   position: 'top-left' | 'top-right';
   fontSize: number;
   /** The legend's font family; null follows the theme's (`theme.font.family`). */
@@ -29,6 +37,7 @@ export const DEFAULT_LEGEND_CONFIG: LegendConfig = {
   showOHLC: true,
   showChange: true,
   showVolume: true,
+  briefOnTouch: true,
   position: 'top-left',
   fontSize: 12,
   fontFamily: null,
@@ -190,7 +199,10 @@ export class ChartLegend {
   /**
    * O, H, L, C and the change, each value in a slot as wide as it would be
    * in zeros (and in either sign), so with a proportional font nothing
-   * shifts as digits change.
+   * shifts as digits change. The four prices are one bar's, so all four are
+   * in its colour: a rise's where it closed at or over its open. The change
+   * has its own, being from the close before. `brief` is the close with no
+   * letter, and the change.
    */
   private priceCells(
     ctx: CanvasRenderingContext2D,
@@ -200,24 +212,26 @@ export class ChartLegend {
     prevBar: OHLCBar,
     fs: number,
     family: string,
-    text: string,
+    brief: boolean,
   ): LegendCell[] {
     const font = `${fs}px ${family}`;
     ctx.font = font;
-    const isUp = bar.close >= bar.open;
     const tone = priceReadoutColors(theme);
+    const color = bar.close >= bar.open ? tone.up : tone.down;
     // A market's explicit precision wins; otherwise match the price axis so
     // sub-$1 assets (e.g. ~$0.34, or PEPE at 0.0000043) don't round to 0.00.
     const precision = this.pricePrecision
       ?? autoPricePrecision(viewport.priceRange.min, viewport.priceRange.max);
     const fmt = (v: number) => viewport.formatPrice?.(v) ?? formatPrice(v, precision, this.locale);
 
-    const items = [
-      { label: 'O', value: fmt(bar.open), color: text },
-      { label: 'H', value: fmt(bar.high), color: text },
-      { label: 'L', value: fmt(bar.low), color: text },
-      { label: 'C', value: fmt(bar.close), color: isUp ? tone.up : tone.down },
-    ];
+    const items = brief
+      ? [{ label: '', value: fmt(bar.close), color }]
+      : [
+        { label: 'O', value: fmt(bar.open), color },
+        { label: 'H', value: fmt(bar.high), color },
+        { label: 'L', value: fmt(bar.low), color },
+        { label: 'C', value: fmt(bar.close), color },
+      ];
 
     if (this.config.showChange) {
       const change = bar.close - prevBar.close;
@@ -343,19 +357,24 @@ export class ChartLegend {
 
     // The title (symbol · interval · exchange, and a status) and the prices,
     // one line that wraps where the plot is too narrow for it.
-    const cells = this.titleCells(ctx, fs, family, text, label);
-    if (this.config.showOHLC) cells.push(...this.priceCells(ctx, viewport, theme, bar, prevBar, fs, family, text));
+    const title = this.titleCells(ctx, fs, family, text, label);
+    const prices = (brief: boolean) => this.config.showOHLC ? this.priceCells(ctx, viewport, theme, bar, prevBar, fs, family, brief) : [];
     // K, M and B in the locale's decimal mark; 만, 억 and 조 when it is Korean.
     const vol = formatVolumeLoc(bar.volume, this.locale);
     let volumeDrawn = !this.config.showVolume;
-    if (cells.length > 0) {
+    if (title.length > 0 || this.config.showOHLC) {
       ctx.font = `${fs}px ${family}`;
       const gap = ctx.measureText('  ').width;
       const room = chartRect.width - 2 * this.inset;
-      const lines = wrapCells(cells, gap, room);
+      let lines = wrapCells([...title, ...prices(false)], gap, room);
+      // Wrapped under a finger with no bar picked, the four prices are a second line over the
+      // candles for the bar everyone is already looking at: its close and its change say it in one.
+      const brief = lines.length > 1 && this.isBriefNow();
+      if (brief) lines = wrapCells([...title, ...prices(true)], gap, room);
       // Lines that wrapped are a narrow chart's: the volume ends the last one where it fits
-      // there, rather than taking a line of its own under them.
-      if (!volumeDrawn && lines.length > 1) volumeDrawn = joinLast(lines, volumeCell(ctx, vol, fs, family, label), gap, room);
+      // there, rather than taking a line of its own under them. The short form is kept to its
+      // line: with no room there the volume waits for a bar under the crosshair, as the prices do.
+      if (!volumeDrawn && (brief || lines.length > 1)) volumeDrawn = joinLast(lines, volumeCell(ctx, vol, fs, family, label), gap, room) || brief;
       for (const line of lines) {
         const total = line.reduce((sum, c) => sum + c.labelWidth + c.width + gap, -gap);
         widest = Math.max(widest, total);
@@ -417,6 +436,11 @@ export class ChartLegend {
         ix += width + gap;
       }
     }
+  }
+
+  /** Whether a row too long for the plot is cut to the close and the change: on a touch screen, with no bar under the crosshair. */
+  private isBriefNow(): boolean {
+    return this.config.briefOnTouch && this.hoverBar === null && coarsePointer();
   }
 
   /** The ground under a row of text `width` wide from `left`, its top at `y` (with `ground` on). */

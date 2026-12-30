@@ -461,6 +461,9 @@ slots, tighter margins); `chart.setDensity`. One part alone: `barLayout: 'golden
 `'spacious'`, `'airy'` (spacious with sans figures).
 The legend's rows sit on a see-through ground (`setLegend({ ground: false })`
 leaves it out; the widget's indicator rows: the CSS variable `--tcw-legend-ground`).
+Its four prices are in the bar's colour (`legend.upColor`, `legend.downColor`). On a touch screen too narrow for
+them it shows the close and the change alone, on one line, until a bar is under the crosshair; `setLegend({ briefOnTouch: false })`
+wraps all four there.
 
 One part of the look apart from the theme: `chart.applyOverrides({ 'grid.vertical.visible': false,
 'series.candlestick.upColor': '#26a69a' })` (every key and its kind in

@@ -15,7 +15,7 @@ export type StyleValueKind = 'color' | 'lineStyle' | 'width' | 'boolean';
  * - The rest style one part of the chart each, falling back to the theme's
  *   tokens: with no overrides the chart looks as its theme makes it.
  * - `legend.upColor` and `legend.downColor` colour what reads a bar's rise
- *   or fall: the legend's close and change, the crosshair and pinned
+ *   or fall: the legend's prices and change, the crosshair and pinned
  *   tooltips and the measure tool. Unset, they take the main series' up and
  *   down; set, the candles can be hidden (transparent) without them.
  * - `lastPrice.labelBackground` fills the last price's tag in one colour
