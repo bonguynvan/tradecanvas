@@ -365,8 +365,8 @@ export interface ChartOptions {
   /**
    * For a chart on a page that scrolls (an article, a phone screen): a
    * one-finger vertical swipe and the plain mouse wheel scroll the page; a
-   * sideways swipe pans the chart, and two fingers or Ctrl + wheel (a trackpad
-   * pinch) zoom it. Presses on drawings, lines and axes stay the chart's.
+   * sideways swipe or wheel pans the chart, and two fingers or Ctrl + wheel (a
+   * trackpad pinch) zoom it. Presses on drawings, lines and axes stay the chart's.
    * Default false: the chart takes every gesture over it.
    */
   pageScroll?: boolean;

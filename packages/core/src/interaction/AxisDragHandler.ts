@@ -1,8 +1,12 @@
 import type { Point } from '@tradecanvas/commons';
+import { wheelNotches } from './WheelGesture.js';
 
 /** `from`: where the drag began, which says the scale dragged where there are two (the left one and the price scale). */
 export type AxisScaleCallback = (factor: number, from: Point) => void;
 export type AxisResetCallback = () => void;
+
+/** A notch of the wheel over the price axis scales it as a drag this far along it does. */
+const WHEEL_NOTCH_DRAG_PX = 15;
 
 /**
  * Drag-to-scale handler for price + time axes.
@@ -60,6 +64,17 @@ export class AxisDragHandler {
 
     this.lastPos = pos;
     return true;
+  }
+
+  /**
+   * The wheel over the price axis, `deltaY` pixels of it at `pos`: down shows
+   * more prices and up fewer, as a drag down or up the axis does, a notch at
+   * most for one event.
+   */
+  onWheel(deltaY: number, pos: Point): void {
+    const notches = wheelNotches(deltaY);
+    if (notches === 0) return;
+    this.onPriceScale(Math.exp(notches * WHEEL_NOTCH_DRAG_PX * this.sensitivity), pos);
   }
 
   end(): boolean {

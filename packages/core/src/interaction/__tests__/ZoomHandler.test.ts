@@ -40,4 +40,21 @@ describe('ZoomHandler', () => {
     flush();
     expect(zoom.mock.calls[0][0]).toBeCloseTo(0.1);
   });
+
+  it('zooms a notch at most for one wheel event, however far it says it went', () => {
+    const zoom = vi.fn();
+    new ZoomHandler(zoom).onWheel(-600, { x: 10, y: 0 });
+    flush();
+    expect(zoom.mock.calls[0][0]).toBeCloseTo(0.1);
+  });
+
+  it('adds up the wheel events of one frame', () => {
+    const zoom = vi.fn();
+    const handler = new ZoomHandler(zoom);
+    handler.onWheel(600, { x: 10, y: 0 });
+    handler.onWheel(600, { x: 10, y: 0 });
+    flush();
+    expect(zoom).toHaveBeenCalledTimes(1);
+    expect(zoom.mock.calls[0][0]).toBeCloseTo(-0.2);
+  });
 });

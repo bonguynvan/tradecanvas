@@ -3,8 +3,10 @@ import type { PanHandler } from './PanHandler.js';
 import type { ZoomHandler } from './ZoomHandler.js';
 import type { CrosshairHandler } from './CrosshairHandler.js';
 import type { AxisDragHandler } from './AxisDragHandler.js';
+import { WheelGesture } from './WheelGesture.js';
 import type { AlertDragHandler } from './AlertDragHandler.js';
 import type { DrawingManager } from '../drawings/DrawingManager.js';
+import type { DrawingCursor } from '../drawings/drawingEditing.js';
 import type { TradingManager } from '../trading/TradingManager.js';
 import type { PaneResizeHandler } from './PaneResizeHandler.js';
 import type { PriceAxisAddButton } from './PriceAxisAddButton.js';
@@ -308,8 +310,9 @@ export class InteractionManager {
 
   /** The "+" by the price axis: a click on it (not while placing something) calls `onClick`. */
   /** What of a drawing under the "+" comes before it: the selected one's handle, and anything the eraser is over. */
-  private takesPressFromAddButton(cursor: 'move' | 'pointer' | null): boolean {
-    return cursor === 'move' || (cursor !== null && !!this.drawingManager?.isEraser());
+  private takesPressFromAddButton(cursor: DrawingCursor | null): boolean {
+    // Any cursor but the drawing's own is a handle's.
+    return (cursor !== null && cursor !== 'pointer') || (cursor !== null && !!this.drawingManager?.isEraser());
   }
 
   setPriceAxisAddButton(button: PriceAxisAddButton, onClick: (pos: Point) => void): void {
@@ -358,8 +361,8 @@ export class InteractionManager {
 
   /**
    * For a chart on a page that scrolls: a one-finger vertical swipe and the
-   * plain mouse wheel scroll the page; a sideways swipe pans the chart, two
-   * fingers or Ctrl + wheel (a trackpad pinch) zoom it. Presses on drawings,
+   * plain mouse wheel scroll the page; a sideways swipe or wheel pans the chart,
+   * two fingers or Ctrl + wheel (a trackpad pinch) zoom it. Presses on drawings,
    * lines and axes stay the chart's.
    */
   setPageScroll(on: boolean): void {
@@ -885,13 +888,25 @@ export class InteractionManager {
       this.onOverlayDirty?.();
     };
 
+    const wheelGesture = new WheelGesture();
     const onWheel = (e: WheelEvent) => {
-      // Nothing to zoom, or a page that scrolls under a plain wheel: the page's.
-      if (!this.zoomHandler) return;
-      if (this.pageScroll && !e.ctrlKey) return;
+      const travel = wheelGesture.read(e);
+      // On a page that scrolls, the plain wheel is the page's but for a swipe plainly sideways,
+      // which moves the chart as a finger's does.
+      const pagesWheel = this.pageScroll && !e.ctrlKey;
+      // By the swipe and not by this event alone: an event that only strays from a swipe the
+      // chart has is kept from the page too, and does nothing.
+      const pans = this.panHandler !== null && (pagesWheel ? travel.along === 'x' : travel.along !== 'y');
+      const zooms = this.zoomHandler !== null && !pagesWheel && travel.along !== 'x';
+      // Neither: the page's.
+      if (!pans && !zooms) return;
       e.preventDefault();
+      if (pans) this.panHandler?.onWheel(travel.x);
+      if (!zooms || travel.y === 0) return;
       const pos = this.getMousePos(e);
-      this.zoomHandler.onWheel(e.deltaY, pos);
+      // Over the price axis it is the price that scales, as a drag there scales it.
+      if (this.axisDragHandler && hitAxis(pos) === 'price') this.axisDragHandler.onWheel(travel.y, pos);
+      else this.zoomHandler?.onWheel(travel.y, pos);
     };
 
     // Shift or Ctrl/⌘ pressed or let go without moving the pointer still counts.
@@ -938,14 +953,21 @@ export class InteractionManager {
         e.preventDefault();
         return;
       }
+      // With a drawing tool or the eraser in hand, a right-click puts it away, as Escape does,
+      // and opens no menu: the menu would be of something the click was not for.
+      if (this.drawingManager?.getActiveTool() || this.drawingManager?.isEraser()) {
+        e.preventDefault();
+        // Ctrl + click is a right-click to macOS, and Ctrl is the magnet's key while
+        // drawing: that click put a point down, and the tool stays in hand.
+        if (!(e.ctrlKey && e.button === 0)) this.drawingManager.putToolAway();
+        return;
+      }
       const vp = getVP();
       if (!vp) return;
       const pos = this.getMousePos(e);
       // A drawing under the pointer has a menu of its own, on the pane it is
-      // drawn on (the drawing manager finds none on an axis), not while a tool is drawing.
-      const drawingId = this.onDrawingContextMenu && !this.drawingManager?.getActiveTool()
-        ? this.drawingManager?.drawingAt(pos, vp)
-        : null;
+      // drawn on (the drawing manager finds none on an axis).
+      const drawingId = this.onDrawingContextMenu ? this.drawingManager?.drawingAt(pos, vp) : null;
       if (drawingId) {
         e.preventDefault();
         this.onDrawingContextMenu?.(drawingId, pos);
