@@ -38,6 +38,11 @@
   - The up and down arrows move the selected drawings by the price step (`getPriceStep`) where they moved them a pixel: as many whole steps as come nearest a pixel, and one at least, so a line on the market's grid stays on it. A pane of indicators and a drawing kept to the screen still move by a pixel. `DrawingManager.nudge` takes the step as a fourth argument; without it, it moves by pixels as before.
   - A right-click with a drawing tool or the eraser in hand puts it away, as Escape does, and opens no menu: it opened the chart's or the order menu under a line half drawn.
 
+- **A drawing's handles and its toolbar** (`@tradecanvas/core`, `@tradecanvas/chart`):
+  - Over a handle of the selected drawing the cursor says which way it goes: up and down or across for a handle that goes one way (the middle of a rectangle's side, a horizontal or a vertical line, a tool that only sets times such as a date range), where every handle had the move cursor. A tool of your own is read the same way, from its `moveHandle`. `DrawingManager.hoverCursorAt` can return `'ns-resize'` and `'ew-resize'` too.
+  - In the widget the toolbar over a selected drawing goes while a press on the chart is dragged (a drawing moved or reshaped, the chart panned), so it is never over what is dragged, and comes back when the press ends.
+  - The place that toolbar was dragged to by its grip is kept in this browser (`tcw:selectionToolbarPlace`), so it is there when the page is opened again; a double-click on the grip forgets it. It was kept only until the page was left.
+
 ### Fixed
 
 - **A price step that changes while the chart runs** (`@tradecanvas/chart`, `@tradecanvas/core`): an exchange changes a contract's price step with orders resting on the step before. Given the symbol's details again (`setSymbolInfo`, or a feed's `symbolInfo` event), the chart followed in its grid and its scale, and three things did not:

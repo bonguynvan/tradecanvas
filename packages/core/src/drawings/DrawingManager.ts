@@ -36,7 +36,7 @@ import { DrawingSelection } from './DrawingSelection.js';
 import { drawAnchorHandles, setHandleFocus, type HandleRef } from './handles.js';
 import { LINE_TINT_FILL, withAlpha } from '@tradecanvas/commons';
 import { DrawingDrag, shiftAnchors, shiftAnchorsBySteps, type DragEdit } from './DrawingDrag.js';
-import { constrainedAnchor, cornerAcross, keepsAngle, keepsSquare, squareAnchor } from './drawingEditing.js';
+import { constrainedAnchor, cornerAcross, handleCursor, keepsAngle, keepsSquare, squareAnchor, type DrawingCursor } from './drawingEditing.js';
 import { clampScreenPoints, isScreenAnchored, offsetScreenPoints, pixelToScreenPoint, screenPointToPixel, shiftScreenPoints } from './screenAnchors.js';
 import { textSize, beginExtent, endExtent, setDrawingPlot, type ExtentRect } from './drawingLook.js';
 import { drawingAxisSpan, isLevelLine, type AxisSpan } from './axisSpan.js';
@@ -1790,11 +1790,6 @@ export class DrawingManager {
     return this.state === 'moving' || this.state === 'resizing';
   }
 
-  /**
-   * Cursor for hovering `pos`: 'move' over a handle of the selected drawing,
-   * 'pointer' over any drawing that can be grabbed, otherwise null. Null too
-   * while a drawing tool is active (the chart keeps its crosshair).
-   */
   /** The topmost visible drawing under `pos` (locked ones too), or null. */
   drawingAt(pos: Point, viewport: ViewportState, tolerance = MOUSE_REACH.line): string | null {
     const scope = this.scopeAt(pos, viewport);
@@ -1807,7 +1802,14 @@ export class DrawingManager {
     return null;
   }
 
-  hoverCursorAt(pos: Point, main: ViewportState): 'move' | 'pointer' | null {
+  /**
+   * Cursor for hovering `pos`: over a handle of the selected drawing, the way
+   * it goes ('ns-resize' or 'ew-resize' for one that goes one way, 'move' for
+   * one that goes anywhere); 'pointer' over any drawing that can be grabbed,
+   * otherwise null. Null too while a drawing tool is active (the chart keeps
+   * its crosshair).
+   */
+  hoverCursorAt(pos: Point, main: ViewportState): DrawingCursor | null {
     const found = this.hoverAt(pos, main);
     const handleChanged = found.handle?.id !== this.hoverHandle?.id || found.handle?.index !== this.hoverHandle?.index;
     this.hoverHandle = found.handle;
@@ -1885,7 +1887,7 @@ export class DrawingManager {
   }
 
   /** What the pointer is over: a handle of the selected drawing, or a drawing, and the cursor for it. */
-  private hoverAt(pos: Point, main: ViewportState): { cursor: 'move' | 'pointer' | null; handle: HandleRef | null; drawing: string | null } {
+  private hoverAt(pos: Point, main: ViewportState): { cursor: DrawingCursor | null; handle: HandleRef | null; drawing: string | null } {
     const none = { cursor: null, handle: null, drawing: null };
     const scope = this.scopeAt(pos, main);
     if (!scope) return none;
@@ -1901,7 +1903,11 @@ export class DrawingManager {
       const selected = this.drawings.find((d) => d.id === this.selection.primary);
       const plugin = selected && this.shown(selected) && !selected.locked && selected.paneId === scope.pane ? this.registry.get(selected.type) : undefined;
       const index = selected && plugin ? plugin.hitTestAnchor(pos, selected, viewport, tolerance) : -1;
-      if (selected && index >= 0) return { cursor: 'move', handle: { id: selected.id, index }, drawing: selected.id };
+      // The cursor says which way the handle goes; a drawing kept to the screen has pixels for points, and goes any way.
+      if (selected && plugin && index >= 0) {
+        const cursor = this.onScreen(selected.type) ? 'move' : handleCursor(selected, plugin, index, pos, viewport);
+        return { cursor, handle: { id: selected.id, index }, drawing: selected.id };
+      }
     }
     for (let i = this.drawings.length - 1; i >= 0; i--) {
       const d = this.drawings[i];

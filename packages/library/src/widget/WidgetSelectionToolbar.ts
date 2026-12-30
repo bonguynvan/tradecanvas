@@ -4,6 +4,7 @@ import { createIcon } from './icons.js';
 import { EN_TRANSLATOR, type Translator } from './i18n.js';
 import { escapeHtml } from './escapeHtml.js';
 import { LINE_STYLES, SWATCHES, WIDTHS } from './WidgetDrawingStyle.js';
+import { readToolbarPlace, writeToolbarPlace, type ToolbarPlace } from './selectionToolbarPlace.js';
 
 /** Where the selection is and what can be done to it. */
 export interface SelectionToolbarTarget {
@@ -75,6 +76,8 @@ const HOME_TOP = 32;
  * waits at the foot of the plot instead, over the volume and clear of both.
  */
 const NARROW_SHARE = 0.618;
+/** How far the grip is dragged (px) before the toolbar leaves its place. */
+const GRIP_DRAG_AFTER_PX = 4;
 /** Space kept between the toolbar and the edge of its bounds, px. */
 const EDGE = 4;
 /** On the toolbar while the figure beside the width's line is given up (`.tcw-sel-num`). */
@@ -166,16 +169,24 @@ export class WidgetSelectionToolbar {
   private fitted = '';
   private size: { w: number; h: number } | null = null;
   private openPop: Pop | null = null;
-  /** Where the user dragged the toolbar (root px): it stays there, for every drawing, until the grip is double-clicked. */
-  private pinned: { left: number; top: number } | null = null;
-  private drag: { id: number; x: number; y: number; left: number; top: number } | null = null;
+  /**
+   * Where the user dragged the toolbar (root px): it stays there, for every drawing, until the grip
+   * is double-clicked. Kept in this browser, so it is there when the page is opened again.
+   */
+  private pinned: ToolbarPlace | null = readToolbarPlace();
+  private drag: { id: number; x: number; y: number; left: number; top: number; moved: boolean } | null = null;
   private readonly onDragMove = (e: PointerEvent) => {
     if (!this.drag || !this.target || e.pointerId !== this.drag.id) return;
+    // A press on the grip with a wobble of the hand is no drag: the toolbar keeps its place.
+    if (!this.drag.moved && Math.hypot(e.clientX - this.drag.x, e.clientY - this.drag.y) < GRIP_DRAG_AFTER_PX) return;
+    this.drag.moved = true;
     this.pinned = { left: this.drag.left + e.clientX - this.drag.x, top: this.drag.top + e.clientY - this.drag.y };
     this.place(this.target);
   };
   private readonly onDragEnd = (e?: PointerEvent) => {
     if (e && this.drag && e.pointerId !== this.drag.id) return;
+    // Kept as dropped, once the drag is over; a press on the grip that moved nothing keeps none.
+    if (this.drag?.moved) writeToolbarPlace(this.pinned);
     this.drag = null;
     document.removeEventListener('pointermove', this.onDragMove);
     document.removeEventListener('pointerup', this.onDragEnd);
@@ -212,7 +223,7 @@ export class WidgetSelectionToolbar {
       e.preventDefault();
       // A choice left open would stay behind as the toolbar moves.
       this.closePop();
-      this.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, left: parseFloat(this.el.style.left) || 0, top: parseFloat(this.el.style.top) || 0 };
+      this.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, left: parseFloat(this.el.style.left) || 0, top: parseFloat(this.el.style.top) || 0, moved: false };
       document.addEventListener('pointermove', this.onDragMove);
       document.addEventListener('pointerup', this.onDragEnd);
       // A touch the system takes back ends the drag too.
@@ -221,6 +232,7 @@ export class WidgetSelectionToolbar {
     this.el.addEventListener('dblclick', (e) => {
       if (!(e.target as Element).closest('.tcw-sel-grip') || !this.target) return;
       this.pinned = null;
+      writeToolbarPlace(null);
       this.place(this.target);
     });
     document.addEventListener('pointerdown', this.onDocDown, true);

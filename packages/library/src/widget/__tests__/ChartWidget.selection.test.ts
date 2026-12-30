@@ -153,6 +153,130 @@ describe('ChartWidget selection toolbar', () => {
     expect(bar()!.hidden).toBe(true);
   });
 
+  describe('while a press on the chart is dragged', () => {
+    const chartEl = () => host.querySelector<HTMLElement>('.tcw-chart-container')!;
+    // jsdom has no PointerEvent: a MouseEvent of that name.
+    const pointer = (type: string, x: number, y: number) => new MouseEvent(type, { clientX: x, clientY: y, bubbles: true, buttons: 1 });
+
+    it('goes, so it is not in the way of what is dragged, and comes back when the press ends', () => {
+      widget = new ChartWidget(host, { symbol: 'AAA', watchlist: false });
+      FakeChart.last.select(['d1']);
+      chartEl().dispatchEvent(pointer('pointerdown', 300, 200));
+      // A press alone leaves it, and a wobble of the hand.
+      expect(bar()!.hidden).toBe(false);
+      window.dispatchEvent(pointer('pointermove', 302, 201));
+      expect(bar()!.hidden).toBe(false);
+      window.dispatchEvent(pointer('pointermove', 330, 220));
+      expect(bar()!.hidden).toBe(true);
+      // What changes under the drag does not bring it back.
+      FakeChart.last.emit('drawingSelect', { ids: ['d1'], primary: 'd1' });
+      expect(bar()!.hidden).toBe(true);
+      window.dispatchEvent(pointer('pointerup', 330, 220));
+      expect(bar()!.hidden).toBe(false);
+    });
+
+    it('comes back when the system takes the press away', () => {
+      widget = new ChartWidget(host, { symbol: 'AAA', watchlist: false });
+      FakeChart.last.select(['d1']);
+      chartEl().dispatchEvent(pointer('pointerdown', 300, 200));
+      window.dispatchEvent(pointer('pointermove', 340, 200));
+      expect(bar()!.hidden).toBe(true);
+      window.dispatchEvent(pointer('pointercancel', 340, 200));
+      expect(bar()!.hidden).toBe(false);
+    });
+
+    it('goes for a drawing picked and dragged in one press: the chart selects it after the press is seen', () => {
+      widget = new ChartWidget(host, { symbol: 'AAA', watchlist: false });
+      chartEl().dispatchEvent(pointer('pointerdown', 300, 200));
+      FakeChart.last.select(['d1']);
+      expect(bar()!.hidden).toBe(false);
+      window.dispatchEvent(pointer('pointermove', 340, 220));
+      expect(bar()!.hidden).toBe(true);
+      window.dispatchEvent(pointer('pointerup', 340, 220));
+      expect(bar()!.hidden).toBe(false);
+    });
+
+    it('stays for a press of the right button, and for a move after a release that was missed', () => {
+      widget = new ChartWidget(host, { symbol: 'AAA', watchlist: false });
+      FakeChart.last.select(['d1']);
+      chartEl().dispatchEvent(new MouseEvent('pointerdown', { clientX: 300, clientY: 200, bubbles: true, button: 2, buttons: 2 }));
+      window.dispatchEvent(new MouseEvent('pointermove', { clientX: 340, clientY: 200, bubbles: true, buttons: 2 }));
+      expect(bar()!.hidden).toBe(false);
+      chartEl().dispatchEvent(pointer('pointerdown', 300, 200));
+      window.dispatchEvent(new MouseEvent('pointermove', { clientX: 340, clientY: 200, bubbles: true, buttons: 0 }));
+      expect(bar()!.hidden).toBe(false);
+    });
+
+    it('comes back when the release was missed after the drag began: a move with no button held ends it', () => {
+      widget = new ChartWidget(host, { symbol: 'AAA', watchlist: false });
+      FakeChart.last.select(['d1']);
+      chartEl().dispatchEvent(pointer('pointerdown', 300, 200));
+      window.dispatchEvent(pointer('pointermove', 340, 200));
+      expect(bar()!.hidden).toBe(true);
+      window.dispatchEvent(new MouseEvent('pointermove', { clientX: 345, clientY: 200, bubbles: true, buttons: 0 }));
+      expect(bar()!.hidden).toBe(false);
+    });
+
+    it('follows the finger that pressed: another one moving or lifting changes nothing', () => {
+      const finger = (type: string, x: number, y: number, pointerId: number) => {
+        const e = pointer(type, x, y);
+        Object.defineProperty(e, 'pointerId', { value: pointerId });
+        return e;
+      };
+      widget = new ChartWidget(host, { symbol: 'AAA', watchlist: false });
+      FakeChart.last.select(['d1']);
+      chartEl().dispatchEvent(finger('pointerdown', 300, 200, 1));
+      // A second finger far from the first is no travel of the first.
+      window.dispatchEvent(finger('pointermove', 500, 400, 2));
+      expect(bar()!.hidden).toBe(false);
+      window.dispatchEvent(finger('pointermove', 340, 200, 1));
+      expect(bar()!.hidden).toBe(true);
+      window.dispatchEvent(finger('pointerup', 500, 400, 2));
+      expect(bar()!.hidden).toBe(true);
+      window.dispatchEvent(finger('pointerup', 340, 200, 1));
+      expect(bar()!.hidden).toBe(false);
+    });
+
+    it('stays for a drag that began on a control over the chart, not on the chart', () => {
+      widget = new ChartWidget(host, { symbol: 'AAA', watchlist: false });
+      FakeChart.last.select(['d1']);
+      const control = document.createElement('button');
+      chartEl().appendChild(control);
+      control.dispatchEvent(pointer('pointerdown', 300, 200));
+      window.dispatchEvent(pointer('pointermove', 340, 200));
+      expect(bar()!.hidden).toBe(false);
+      window.dispatchEvent(pointer('pointerup', 340, 200));
+    });
+
+    it('goes for a drag that began on the chart’s canvas', () => {
+      widget = new ChartWidget(host, { symbol: 'AAA', watchlist: false });
+      FakeChart.last.select(['d1']);
+      const canvas = document.createElement('canvas');
+      chartEl().appendChild(canvas);
+      canvas.dispatchEvent(pointer('pointerdown', 300, 200));
+      window.dispatchEvent(pointer('pointermove', 340, 200));
+      expect(bar()!.hidden).toBe(true);
+      window.dispatchEvent(pointer('pointerup', 340, 200));
+    });
+
+    it('stays for a move with no press on the chart', () => {
+      widget = new ChartWidget(host, { symbol: 'AAA', watchlist: false });
+      FakeChart.last.select(['d1']);
+      window.dispatchEvent(pointer('pointermove', 340, 200));
+      expect(bar()!.hidden).toBe(false);
+    });
+
+    it('stays away after the drag when nothing is selected any more', () => {
+      widget = new ChartWidget(host, { symbol: 'AAA', watchlist: false });
+      FakeChart.last.select(['d1']);
+      chartEl().dispatchEvent(pointer('pointerdown', 300, 200));
+      window.dispatchEvent(pointer('pointermove', 340, 200));
+      FakeChart.last.select([]);
+      window.dispatchEvent(pointer('pointerup', 340, 200));
+      expect(bar()!.hidden).toBe(true);
+    });
+  });
+
   it('changes the colour, width and line style of the selection', () => {
     widget = new ChartWidget(host, { symbol: 'AAA', watchlist: false });
     FakeChart.last.select(['d1']);
