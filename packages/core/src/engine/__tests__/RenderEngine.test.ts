@@ -1322,6 +1322,50 @@ describe('RenderEngine — a pane’s scale', () => {
   });
 });
 
+describe('RenderEngine: a pane’s divider under the pointer', () => {
+  type Lit = NonNullable<RenderContext['litDivider']>;
+  /** The rects filled in the band's colour with `lit` the divider to light: [x, y, width, height]. */
+  function bands(lit: Lit | null | undefined, paneAt: { x: number; y: number; width: number; height: number }): number[][] {
+    const { ctx } = makeContext();
+    ctx.panels = [{ instanceId: 'rsi', rect: paneAt, viewport: { ...ctx.viewport, chartRect: paneAt, priceRange: { min: 0, max: 100 } } as ViewportState }];
+    ctx.litDivider = lit;
+    ctx.theme = { ...ctx.theme, text: '#d0d0d0' };
+    engine.setRenderContext(ctx);
+    engine.start();
+    const filled: number[][] = [];
+    for (const type of [LayerType.Background, LayerType.Main, LayerType.Panel, LayerType.Overlay, LayerType.UI, LayerType.Hover]) {
+      const layer = engine.layerManager.getLayer(type);
+      if (!layer) continue;
+      const target = layer.ctx;
+      target.fillRect = ((x: number, y: number, w: number, h: number) => { if (String(target.fillStyle).startsWith('rgba(208')) filled.push([x, y, w, h]); }) as CanvasRenderingContext2D['fillRect'];
+    }
+    runFrame();
+    return filled;
+  }
+  const under = { x: 0, y: 200, width: 300, height: 100 };
+
+  it('is lit by a band about the pane’s bar, for a pane under the chart', () => {
+    // The divider is the 4 px about the pane's top; its bar is drawn from 200 to 203: the band 9 px about the bar.
+    expect(bands({ rect: { x: 0, y: 198, width: 300, height: 4 }, orientation: 'horizontal' }, under)).toEqual([[0, 197, 300, 9]]);
+  });
+
+  it('is lit at a top pane’s lower edge, where it is dragged, not at the pane’s top', () => {
+    const over = { x: 0, y: 0, width: 300, height: 60 };
+    // No pane starts at this line: the band is about the line itself.
+    expect(bands({ rect: { x: 0, y: 58, width: 300, height: 4 }, orientation: 'horizontal' }, over)).toEqual([[0, 56, 300, 9]]);
+  });
+
+  it('is lit along a side pane’s edge by an upright band', () => {
+    const side = { x: 0, y: 0, width: 80, height: 300 };
+    expect(bands({ rect: { x: 78, y: 0, width: 4, height: 320 }, orientation: 'vertical' }, side)).toEqual([[76, 0, 9, 320]]);
+  });
+
+  it('has no band at rest', () => {
+    expect(bands(null, under)).toEqual([]);
+    expect(bands(undefined, under)).toEqual([]);
+  });
+});
+
 describe('RenderEngine — the crosshair in the panes', () => {
   /** A pointer in an RSI pane under the chart, with the crosshair drawing lines or not. */
   function paneUnderPointer(drawsLines: boolean, mode = 'normal') {

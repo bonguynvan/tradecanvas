@@ -350,7 +350,8 @@ fills: [{ between: ['upper', 'lower'], color: 0, opacity: 0.1 }],`}</code></pre>
 
 <h2>Panes: resize, fold, maximise, reorder</h2>
 <p>
-  <strong>Drag the divider</strong> above a pane to resize it. In ChartWidget each pane
+  <strong>Drag the divider</strong> above a pane to resize it: it lights under the
+  pointer, where a press takes it, and while it is dragged. In ChartWidget each pane
   has buttons at its top right: move it up or down, fold it to its header, maximise it
   (the other panes fold and the price pane keeps a strip). Saved layouts keep each
   pane's size, order, fold and maximise. The same from code:

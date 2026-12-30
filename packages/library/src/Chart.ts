@@ -52,7 +52,7 @@ import type {
 import { restingPriceDecimals, isValidTimeZone, sessionMinute, symbolTimeZone, tradingDayStart, LayerType, setLocale as setGlobalLocale, computePriceLimits, readSessionPhase, createMarketTheme, priceStepAt, PRICE_AXIS_WIDTH, autoPricePrecision, formatPrice, stepDecimals, priceFormatterFor, fractionTick, priceDecimals } from '@tradecanvas/commons';
 import { CHART_SPACING } from '@tradecanvas/commons';
 import type { BarLayout, ChartDensity, ChartImageOptions, ChartPdfOptions, ChartPrintOptions, ChartSpacing, ChartTypeOptions, DataUpdatePayload, FontConfig, IndicatorId, IndicatorParamsFor, PriceFormatter, PriceFraction, ShapeConfig, TimeFormatter } from '@tradecanvas/commons';
-import type { ResolvedLayout, ChartStyleKey, ChartStyleOverrides, ChartStyleOverridesPatch, IndicatorIntervals, IndicatorStyleConfig, PaneStyle, ResolvedChartStyle, StyleLayer } from '@tradecanvas/commons';
+import type { ResolvedLayout, DividerRect, ChartStyleKey, ChartStyleOverrides, ChartStyleOverridesPatch, IndicatorIntervals, IndicatorStyleConfig, PaneStyle, ResolvedChartStyle, StyleLayer } from '@tradecanvas/commons';
 import { readChartTypeOptions, tickBarCount, barTimeUnit, readChartStyleOverrides, readIndicatorPlotStyles, readPaneStyle } from '@tradecanvas/commons';
 import { ImageStore, PriceLines, type BidAsk, SymbolSeriesStore, CompareSymbolIndicator, CompareSymbolPaneIndicator, SpreadIndicator, CorrelationCoefficientIndicator, CorrelationLogIndicator, axisTimes, HiLoRenderer, PointAndFigureRenderer, isPriceLevelAlert, loadWebGL, gpuContextsLeft, whenGpuContextFree, idleCssCursor, isCrosshairCursor } from '@tradecanvas/core';
 import type { BoundedOrder, GpuRenderer, IndicatorReplaced, PriceBounds, RendererMode } from '@tradecanvas/core';
@@ -554,6 +554,8 @@ export class Chart {
   /** A fraction format's smallest step (a 32nd), or null. */
   private priceUnit: number | null = null;
   private paneTitles = true;
+  /** Resizes panes by their dividers, and knows which divider is under the pointer. */
+  private paneResize: PaneResizeHandler | null = null;
   /** When the price scale is fitted to the bars, and to what. */
   private readonly priceFit: PriceFit;
   /** How much room the chart leaves around its bars (`options.density`, `setDensity`). */
@@ -1307,8 +1309,11 @@ export class Chart {
     paneResize.configure(
       () => this.getResolvedLayout(),
       (panelId, size) => this.dragPanelTo(panelId, size),
+      // The divider under the pointer, or dragged, is drawn lit.
+      () => this.scheduleRender(),
     );
     this.interactionManager.setPaneResizeHandler(paneResize);
+    this.paneResize = paneResize;
     // Alt-click pins the OHLC tooltip at the bar under the cursor. Hitting
     // it a second time on the same bar unpins.
     this.interactionManager.setAltClickHandler((pos) => {
@@ -4223,6 +4228,17 @@ export class Chart {
     const bars = this.series.bars();
     if (bars.length > 0 && bars[bars.length - 1].close === price) this.currentPriceLine.setPrice(price);
     else this.currentPriceLine.setPriceOffBars(price);
+  }
+
+  /**
+   * The divider to draw lit: the one under the pointer or being dragged, where
+   * the layout has it. None in a picture at another size, which has no
+   * pointer over it, as it has no crosshair.
+   */
+  private litDivider(): DividerRect | null {
+    const id = this.picturing ? null : this.paneResize?.litDivider();
+    if (!id) return null;
+    return this.getResolvedLayout().dividers.find((d) => d.panelId === id) ?? null;
   }
 
   /** `dataUpdate` for the bars: the series is `length` bars now. */
@@ -8981,6 +8997,7 @@ export class Chart {
       seriesRevision: this.series.revision(),
       numberLocale: this.numberLocale,
       paneTitles: this.paneTitles,
+      litDivider: this.litDivider(),
       indicatorValueLabels: this.features.indicatorValueLabels,
       alignAxisLabels: this.features.alignAxisLabels,
       drawingAxisSpans: this.features.drawingAxisSpans,
