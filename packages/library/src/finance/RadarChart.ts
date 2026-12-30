@@ -1,5 +1,5 @@
 import type { ChartSeries, RadarChartOptions, Theme } from '@tradecanvas/commons';
-import { computeRadarLayout, hitRadarAxis, renderRadar, type RadarLayout, type Measure } from '@tradecanvas/core';
+import { computeRadarLayout, hitRadarAxis, renderRadar, growRadar, type RadarLayout, type Measure, type ChartOpening } from '@tradecanvas/core';
 import { InteractiveChart } from './InteractiveChart.js';
 import { counted } from './describe.js';
 
@@ -11,6 +11,14 @@ export class RadarChart extends InteractiveChart<RadarChartOptions, RadarLayout>
 
   protected draw(ctx: CanvasRenderingContext2D, width: number, height: number, theme: Theme, pointer: { x: number; y: number } | null, layout: RadarLayout): void {
     renderRadar(ctx, width, height, this.options, theme, pointer, layout);
+  }
+
+  protected opening(): ChartOpening | null {
+    return this.layout?.shapes.some((shape) => shape.points.some((point) => point.value !== null)) ? { kind: 'grow' } : null;
+  }
+
+  protected grow(layout: RadarLayout, share: number): RadarLayout {
+    return growRadar(layout, share);
   }
 
   protected describe(): string {

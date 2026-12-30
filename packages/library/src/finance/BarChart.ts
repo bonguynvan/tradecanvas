@@ -1,5 +1,5 @@
 import type { BarChartOptions, ChartSeries, Theme } from '@tradecanvas/commons';
-import { computeBarLayout, hitBar, renderBarChart, type BarLayout, type Measure } from '@tradecanvas/core';
+import { computeBarLayout, hitBar, renderBarChart, growBars, type BarLayout, type Measure, type ChartOpening } from '@tradecanvas/core';
 import { InteractiveChart } from './InteractiveChart.js';
 
 /**
@@ -13,6 +13,14 @@ export class BarChart extends InteractiveChart<BarChartOptions, BarLayout> {
 
   protected draw(ctx: CanvasRenderingContext2D, width: number, height: number, theme: Theme, pointer: { x: number; y: number } | null, layout: BarLayout): void {
     renderBarChart(ctx, width, height, this.options, theme, pointer, layout);
+  }
+
+  protected opening(): ChartOpening | null {
+    return this.layout?.bars.length ? { kind: 'grow' } : null;
+  }
+
+  protected grow(layout: BarLayout, share: number): BarLayout {
+    return growBars(layout, share);
   }
 
   protected describe(): string {

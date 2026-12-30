@@ -4,7 +4,7 @@ import { prefersReducedMotion } from './reducedMotion.js';
 /** How long the plots take to open. */
 export const ENTRANCE_MS = 500;
 /** Quick to start, so the first bars are there at once, and slow to end on the newest. */
-const ENTRANCE_EASING = 'cubic-bezier(0.2, 0, 0, 1)';
+export const ENTRANCE_EASING = 'cubic-bezier(0.2, 0, 0, 1)';
 
 /** The whole canvas but the plots from `left` on: what is outside them (the axes) shows from the start. */
 function uncoveredTo(left: number, { x, y, width, height }: Rect): string {

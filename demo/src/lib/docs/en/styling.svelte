@@ -164,6 +164,7 @@ new ChartWidget(host, { symbol: 'BTCUSDT', chartOptions: { entrance: true } })`}
   asked the system for less motion (<code>prefers-reduced-motion</code>) sees the bars at once. The
   chart draws its frames as it would without it, and the browser moves a clip over them, so it
   costs no frame of the chart's own, and a picture taken meanwhile is of the whole chart.
+  The finance charts take <code>entrance</code> too, each <a href={href('/docs/finance#entrance')}>in its own way</a>.
 </p>
 
 <h2>The golden ratio</h2>

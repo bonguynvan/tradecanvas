@@ -1,5 +1,5 @@
 import type { DepthChartOptions, DepthData, Theme } from '@tradecanvas/commons';
-import { BaseFinanceChart, FinanceCrosshair, renderDepthChart } from '@tradecanvas/core';
+import { BaseFinanceChart, FinanceCrosshair, renderDepthChart, canvasMeasure, computeDepthLayout, type ChartOpening } from '@tradecanvas/core';
 
 export class DepthChart extends BaseFinanceChart {
   private options: DepthChartOptions;
@@ -7,7 +7,7 @@ export class DepthChart extends BaseFinanceChart {
   private readonly crosshair: FinanceCrosshair;
 
   constructor(container: HTMLElement, options: DepthChartOptions) {
-    super(container, options.theme, options.font);
+    super(container, options.theme, options.font, options.entrance);
     this.options = options;
 
     this.crosshair = new FinanceCrosshair(this.canvas, () => {
@@ -32,6 +32,12 @@ export class DepthChart extends BaseFinanceChart {
   ): void {
     const pos = this.options.crosshair === false ? null : this.crosshair.getPosition();
     renderDepthChart(ctx, width, height, this.options, theme, pos);
+  }
+
+  protected opening(): ChartOpening | null {
+    const { bids, asks } = this.options.data;
+    if (bids.length === 0 && asks.length === 0) return null;
+    return { kind: 'wipe', area: computeDepthLayout(this.options, this.width, this.height, canvasMeasure(this.ctx, this.theme)).plot };
   }
 
   /** A picture of the chart: nothing under a pointer. */

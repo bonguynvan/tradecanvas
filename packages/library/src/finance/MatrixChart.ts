@@ -1,5 +1,5 @@
 import type { MatrixChartOptions, Theme } from '@tradecanvas/commons';
-import { computeMatrixLayout, hitMatrixCell, renderMatrix, type MatrixLayout, type Measure } from '@tradecanvas/core';
+import { computeMatrixLayout, hitMatrixCell, renderMatrix, type MatrixLayout, type Measure, type ChartOpening } from '@tradecanvas/core';
 import { InteractiveChart } from './InteractiveChart.js';
 
 /** Past this many names, the description gives counts instead. */
@@ -13,6 +13,10 @@ export class MatrixChart extends InteractiveChart<MatrixChartOptions, MatrixLayo
 
   protected draw(ctx: CanvasRenderingContext2D, width: number, height: number, theme: Theme, pointer: { x: number; y: number } | null, layout: MatrixLayout): void {
     renderMatrix(ctx, width, height, this.options, theme, pointer, layout);
+  }
+
+  protected opening(): ChartOpening | null {
+    return this.layout?.cells.length ? { kind: 'fade' } : null;
   }
 
   protected describe(): string {

@@ -13,7 +13,7 @@ export { ImageStore } from './ImageStore.js';
 export type { CellImage } from './ImageStore.js';
 export { renderWaterfall, computeWaterfallLayout, hitWaterfallBar } from './WaterfallRenderer.js';
 export type { WaterfallLayout, WaterfallBarRect } from './WaterfallRenderer.js';
-export { renderGauge } from './GaugeRenderer.js';
+export { renderGauge, computeGaugeLayout } from './GaugeRenderer.js';
 export { renderFinanceChart, FINANCE_CHART_KINDS } from './renderFinanceChart.js';
 export { niceScale, layoutLegend, defaultFormat, numberFormat, percentFormat, axisFormat, canvasMeasure } from './chartKit.js';
 export type { NiceScale, LegendLayout, Measure } from './chartKit.js';
@@ -54,3 +54,5 @@ export { renderSurface, computeSurfaceLayout, hitSurfacePoint, depthSurface, MAX
 export type { SurfaceLayout, SurfaceHit } from './SurfaceRenderer.js';
 export { renderBar3D, computeBar3DLayout, hitBar3D, MAX_BAR3D_SIZE } from './Bar3DRenderer.js';
 export type { Bar3DLayout, Bar3DBox, Bar3DFace } from './Bar3DRenderer.js';
+export type { ChartOpening } from './FinanceEntrance.js';
+export { growBars, growHistogram, growWaterfall, growBoxes, growDonut, growSunburst, growRadar, growScatter, growCounterClock } from './growth.js';

@@ -796,7 +796,7 @@ chart.setDepthStale(false);
 
 ## Small charts around the chart: a book's depth, an equity curve, a gauge
 
-Every finance chart takes `theme`, `font`, `locale` (a BCP 47 tag for numbers and dates) and `ariaLabel`, and has `setOptions`, `setTheme` and `destroy`. Text is in the system's sans face unless `font` names another.
+Every finance chart takes `theme`, `font`, `locale` (a BCP 47 tag for numbers and dates) and `ariaLabel`, and has `setOptions`, `setTheme` and `destroy`. Text is in the system's sans face unless `font` names another. `entrance: true` (off by default, `PerformanceDashboard` too) brings the chart in once as it is first drawn: bars grow, a donut turns open, a line opens from left to right.
 
 ```ts
 import { DepthChart, EquityCurveChart, WaterfallChart, GaugeChart, SparklineChart, ScatterChart, PerformanceDashboard } from '@tradecanvas/chart';

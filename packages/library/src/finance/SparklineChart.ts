@@ -1,11 +1,11 @@
 import type { SparklineOptions, Theme } from '@tradecanvas/commons';
-import { BaseFinanceChart, renderSparkline } from '@tradecanvas/core';
+import { BaseFinanceChart, renderSparkline, type ChartOpening } from '@tradecanvas/core';
 
 export class SparklineChart extends BaseFinanceChart {
   private options: SparklineOptions;
 
   constructor(container: HTMLElement, options: SparklineOptions) {
-    super(container, options.theme, options.font);
+    super(container, options.theme, options.font, options.entrance);
     this.options = options;
     this.applyLabel();
     this.requestRender();
@@ -23,6 +23,10 @@ export class SparklineChart extends BaseFinanceChart {
     theme: Theme,
   ): void {
     renderSparkline(ctx, width, height, this.options, theme);
+  }
+
+  protected opening(): ChartOpening | null {
+    return this.options.data.length > 1 ? { kind: 'wipe', area: { x: 0, y: 0, width: this.width, height: this.height } } : null;
   }
 
   update(data: number[]): void {

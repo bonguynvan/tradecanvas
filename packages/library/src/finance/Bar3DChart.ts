@@ -1,5 +1,5 @@
 import type { Bar3DChartOptions, ChartSeries, Theme } from '@tradecanvas/commons';
-import { computeBar3DLayout, hitBar3D, renderBar3D, type Bar3DLayout, type Measure } from '@tradecanvas/core';
+import { computeBar3DLayout, hitBar3D, renderBar3D, type Bar3DLayout, type Measure, type ChartOpening } from '@tradecanvas/core';
 import { Chart3D } from './Chart3D.js';
 import { counted } from './describe.js';
 
@@ -11,6 +11,10 @@ export class Bar3DChart extends Chart3D<Bar3DChartOptions, Bar3DLayout> {
 
   protected draw(ctx: CanvasRenderingContext2D, width: number, height: number, theme: Theme, pointer: { x: number; y: number } | null, layout: Bar3DLayout): void {
     renderBar3D(ctx, width, height, this.options, theme, this.turning ? null : pointer, layout);
+  }
+
+  protected opening(): ChartOpening | null {
+    return this.layout?.scene ? { kind: 'fade' } : null;
   }
 
   protected describe(): string {

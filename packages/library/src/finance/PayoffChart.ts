@@ -1,5 +1,5 @@
 import type { OptionLeg, PayoffOptions, Theme } from '@tradecanvas/commons';
-import { computePayoffLayout, payoffModelOf, renderPayoff, type PayoffLayout, type Measure } from '@tradecanvas/core';
+import { computePayoffLayout, payoffModelOf, renderPayoff, type PayoffLayout, type Measure, type ChartOpening } from '@tradecanvas/core';
 import { InteractiveChart } from './InteractiveChart.js';
 import { counted } from './describe.js';
 
@@ -15,6 +15,10 @@ export class PayoffChart extends InteractiveChart<PayoffOptions, PayoffLayout> {
 
   protected draw(ctx: CanvasRenderingContext2D, width: number, height: number, theme: Theme, pointer: { x: number; y: number } | null, layout: PayoffLayout): void {
     renderPayoff(ctx, width, height, this.options, theme, pointer, layout);
+  }
+
+  protected opening(): ChartOpening | null {
+    return this.layout && this.options.legs.length > 0 ? { kind: 'wipe', area: this.layout.plot } : null;
   }
 
   protected describe(): string {

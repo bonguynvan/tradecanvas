@@ -1,5 +1,5 @@
 import type { ScatterChartOptions, ScatterSeries, Theme } from '@tradecanvas/commons';
-import { computeScatterLayout, nearestPoint, renderScatter, type ScatterLayout, type Measure } from '@tradecanvas/core';
+import { computeScatterLayout, nearestPoint, renderScatter, growScatter, type ScatterLayout, type Measure, type ChartOpening } from '@tradecanvas/core';
 import { InteractiveChart } from './InteractiveChart.js';
 
 /** Points on two value axes, bubbles when they have a size: risk against return, value against growth. */
@@ -10,6 +10,14 @@ export class ScatterChart extends InteractiveChart<ScatterChartOptions, ScatterL
 
   protected draw(ctx: CanvasRenderingContext2D, width: number, height: number, theme: Theme, pointer: { x: number; y: number } | null, layout: ScatterLayout): void {
     renderScatter(ctx, width, height, this.options, theme, pointer, layout);
+  }
+
+  protected opening(): ChartOpening | null {
+    return this.layout?.points.length ? { kind: 'grow' } : null;
+  }
+
+  protected grow(layout: ScatterLayout, share: number): ScatterLayout {
+    return growScatter(layout, share);
   }
 
   protected describe(): string {

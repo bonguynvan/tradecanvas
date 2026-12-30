@@ -20,6 +20,7 @@ import {
   type Rect,
   type TooltipLine,
 } from './chartKit.js';
+import { growWaterfall } from './growth.js';
 
 type BarType = 'positive' | 'negative' | 'total' | 'subtotal';
 
@@ -214,6 +215,8 @@ export function renderWaterfall(
   theme: Theme,
   crosshairPos: { x: number; y: number } | null,
   measure?: Measure,
+  /** How far the steps have grown on their way in; they are joined, and their values written, once they are there. */
+  grown = 1,
 ): { hitBar: number | null } {
   if (width <= 0 || height <= 0) return { hitBar: null };
   ctx.fillStyle = theme.background;
@@ -225,7 +228,8 @@ export function renderWaterfall(
     ctx.font = fontOf(theme, size);
     return ctx.measureText(text).width;
   });
-  const layout = computeWaterfallLayout(options, width, height, measureText);
+  const whole = computeWaterfallLayout(options, width, height, measureText);
+  const layout = grown < 1 ? growWaterfall(whole, grown) : whole;
   const { plot, scale, bars } = layout;
   const tickFormat = options.valueFormat ?? axisFormat(scale, options.locale);
   const format = options.valueFormat ?? numberFormat(options.locale);
@@ -237,7 +241,7 @@ export function renderWaterfall(
   };
 
   drawValueAxis(ctx, plot, scale, 'vertical', theme, tickFormat);
-  drawConnectors(ctx, layout, options.connectorColor ?? theme.textSecondary, options.connectorStyle ?? 'dashed');
+  if (grown >= 1) drawConnectors(ctx, layout, options.connectorColor ?? theme.textSecondary, options.connectorStyle ?? 'dashed');
 
   // Bars on whole device pixels across, so neighbours have edges alike.
   const line = hairline(ctx);
@@ -253,7 +257,7 @@ export function renderWaterfall(
   const zero = scaleToPx(scale, 0, plot.y, plot.height, true);
   strokeHairline(ctx, plot.x, zero, plot.x + plot.width, zero);
 
-  if (options.showValues !== false) drawValues(ctx, layout, theme, format, options.showDelta !== false);
+  if (options.showValues !== false && grown >= 1) drawValues(ctx, layout, theme, format, options.showDelta !== false);
   drawLabels(ctx, layout, theme, options.labelFormat ?? ((l: string) => l), measureText);
 
   const hit = crosshairPos ? hitWaterfallBar(layout, crosshairPos.x) : -1;

@@ -1,5 +1,5 @@
 import type { BoxPlotGroup, BoxPlotOptions, Theme } from '@tradecanvas/commons';
-import { computeBoxPlotLayout, hitBox, renderBoxPlot, type BoxPlotLayout, type Measure } from '@tradecanvas/core';
+import { computeBoxPlotLayout, hitBox, renderBoxPlot, growBoxes, type BoxPlotLayout, type Measure, type ChartOpening } from '@tradecanvas/core';
 import { InteractiveChart } from './InteractiveChart.js';
 import { counted } from './describe.js';
 
@@ -11,6 +11,14 @@ export class BoxPlotChart extends InteractiveChart<BoxPlotOptions, BoxPlotLayout
 
   protected draw(ctx: CanvasRenderingContext2D, width: number, height: number, theme: Theme, pointer: { x: number; y: number } | null, layout: BoxPlotLayout): void {
     renderBoxPlot(ctx, width, height, this.options, theme, pointer, layout);
+  }
+
+  protected opening(): ChartOpening | null {
+    return this.layout?.boxes.length ? { kind: 'grow' } : null;
+  }
+
+  protected grow(layout: BoxPlotLayout, share: number): BoxPlotLayout {
+    return growBoxes(layout, share);
   }
 
   protected describe(): string {
