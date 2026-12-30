@@ -19,6 +19,8 @@ const MIN_FLICK_SPEED = 0.1;
 /** Momentum never starts faster than this many px per frame. */
 const MAX_MOMENTUM_PX_PER_FRAME = 60;
 const FRAME_MS = 16;
+/** A sideways wheel at rest this long has ended its pan. */
+const WHEEL_REST_MS = 150;
 
 /** Whether the user asked the system for less motion. */
 function prefersReducedMotion(): boolean {
@@ -41,6 +43,8 @@ export class PanHandler {
   private lastY = 0;
   private samples: Sample[] = [];
   private momentumId = 0;
+  /** Set while a sideways wheel pans: the timer that ends its pan once it rests. */
+  private wheelRest: ReturnType<typeof setTimeout> | null = null;
   private callback: PanCallback;
   private onStart?: () => void;
   private onEnd?: () => void;
@@ -61,9 +65,28 @@ export class PanHandler {
     return this.dragging;
   }
 
-  /** A pan is going on: dragged, or coasting after a flick. */
+  /** A pan is going on: dragged, coasting after a flick, or under a sideways wheel. */
   isPanning(): boolean {
-    return this.dragging || this.momentumId !== 0;
+    return this.dragging || this.momentumId !== 0 || this.wheelRest !== null;
+  }
+
+  /**
+   * A sideways wheel, or two fingers swiped sideways on a trackpad: the chart
+   * moves by as far as it went (`deltaX > 0` towards newer bars, as the page
+   * scrolls). Its events are one pan, over once the wheel has rested; it
+   * does not coast, since a trackpad's swipe already does. A drag going on
+   * keeps the chart.
+   */
+  onWheel(deltaX: number): void {
+    if (!deltaX || this.dragging) return;
+    this.stopMomentum();
+    if (this.wheelRest === null) this.onStart?.();
+    this.clearWheelRest();
+    this.wheelRest = setTimeout(() => {
+      this.wheelRest = null;
+      if (!this.isPanning()) this.onEnd?.();
+    }, WHEEL_REST_MS);
+    this.callback(deltaX, 0);
   }
 
   onPointerDown(pos: Point): void {
@@ -72,6 +95,8 @@ export class PanHandler {
     this.lastY = pos.y;
     this.samples = [{ t: Date.now(), x: pos.x, y: pos.y }];
     this.stopMomentum();
+    // A wheel's pan goes on as this drag: the drag ends it.
+    this.clearWheelRest();
     this.onStart?.();
   }
 
@@ -162,6 +187,12 @@ export class PanHandler {
     };
 
     this.momentumId = requestAnimationFrame(tick);
+  }
+
+  private clearWheelRest(): void {
+    if (this.wheelRest === null) return;
+    clearTimeout(this.wheelRest);
+    this.wheelRest = null;
   }
 
   private stopMomentum(): void {

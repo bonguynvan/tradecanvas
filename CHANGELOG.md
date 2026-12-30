@@ -26,6 +26,12 @@
   - The price axis is measured in the font it is drawn in, so it is a few pixels narrower where a bold tag set its width.
   - `axisFigureFont(size, family)` and `axisTagSize(sizeSmall)` are exported from `@tradecanvas/core`: the font and the size a figure on an axis is written in, for a renderer of your own that draws there.
 
+- **The wheel and the trackpad** (`@tradecanvas/core`, `@tradecanvas/chart`): the chart read a wheel's travel up and down only, and as whatever number the browser gave.
+  - A sideways wheel, two fingers swiped sideways on a trackpad, or Shift + wheel moves the chart by as far as it went: it did nothing. A swipe that is plainly sideways does not zoom on the little it strays up or down, and a swipe up or down does not move the chart sideways. A pinch (Ctrl + wheel) is always a zoom. On a page that scrolls (`pageScroll`) a swipe plainly sideways moves the chart too, as a finger's does, and one on the slant is the page's; with `features.panning` off it is left to the page.
+  - One wheel event zooms a notch at most, a tenth of the bars' width: a free-spinning wheel that reports several notches at once zoomed by all of them in one jump. A wheel the browser tells in lines (three to a notch) or in pages zooms a notch for a notch: it was read as that many pixels, which barely zoomed.
+  - Over the price axis the wheel scales the price, a notch as a drag of 15 px along the axis: down for more prices, up for fewer, with auto-scale off as after a drag. It zoomed the time scale there.
+  - A double-click on the time axis puts the bars back at the width the chart opened at, at the newest ones (`resetTimeScale()`), as the widget's Reset does. It showed every bar loaded, which on a long history is a zoom out to years; `fitContent()` still does that.
+
 ### Fixed
 
 - **A price step that changes while the chart runs** (`@tradecanvas/chart`, `@tradecanvas/core`): an exchange changes a contract's price step with orders resting on the step before. Given the symbol's details again (`setSymbolInfo`, or a feed's `symbolInfo` event), the chart followed in its grid and its scale, and three things did not:

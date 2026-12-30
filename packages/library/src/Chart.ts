@@ -1214,8 +1214,9 @@ export class Chart {
 
       // Axis drag-scaling:
       //   drag price axis  → scalePriceRange(factor), disables autoScale
+      //   wheel over it    → the same, a notch as a short drag
       //   drag time axis   → zoom around chart center
-      //   dblclick axis    → reset (price: re-enable autoScale; time: fitContent)
+      //   dblclick axis    → reset (price: re-enable autoScale; time: the bars as the chart opened)
       const axisDrag = new AxisDragHandler(
         (factor, from) => {
           if (this.onOwnLeftScale(from)) {
@@ -1248,7 +1249,7 @@ export class Chart {
             this.priceFit.resume();
             this.updateViewportAndRender();
           } else {
-            this.fitContent();
+            this.resetTimeScale();
           }
         },
       );
