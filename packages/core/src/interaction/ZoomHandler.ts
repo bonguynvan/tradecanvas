@@ -1,4 +1,5 @@
 import type { Point } from '@tradecanvas/commons';
+import { WHEEL_NOTCH_PX, wheelNotches } from './WheelGesture.js';
 
 export type ZoomCallback = (delta: number, centerX: number) => void;
 
@@ -22,8 +23,13 @@ export class ZoomHandler {
     this.sensitivity = sensitivity;
   }
 
+  /**
+   * A wheel event that went `deltaY` pixels: down zooms out, up zooms in, a
+   * notch at most for one event. At the default sensitivity a notch is a
+   * tenth of the bars' width.
+   */
   onWheel(deltaY: number, pos: Point): void {
-    this.pendingDelta += -deltaY * this.sensitivity;
+    this.pendingDelta += -wheelNotches(deltaY) * WHEEL_NOTCH_PX * this.sensitivity;
     this.pendingCenterX = pos.x;
     this.schedule();
   }

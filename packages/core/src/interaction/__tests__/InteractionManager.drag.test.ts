@@ -5,7 +5,8 @@ import { PanHandler } from '../PanHandler.js';
 import type { CrosshairHandler } from '../CrosshairHandler.js';
 import type { ZoomHandler } from '../ZoomHandler.js';
 import type { TradingManager } from '../../trading/TradingManager.js';
-import type { DrawingManager } from '../../drawings/DrawingManager.js';
+import { DrawingManager } from '../../drawings/DrawingManager.js';
+import { TrendLineTool } from '../../drawings/tools/TrendLine.js';
 import type { ViewportState } from '@tradecanvas/commons';
 
 let el: HTMLDivElement;
@@ -373,7 +374,7 @@ describe('InteractionManager — right-click on a drawing', () => {
   it('opens the drawing’s menu instead of the browser’s', () => {
     const opened: [string, number][] = [];
     im.setDrawingManager(
-      { drawingAt: (pos: { x: number }) => (pos.x === 120 ? 'd1' : null), getActiveTool: () => null } as unknown as DrawingManager,
+      { drawingAt: (pos: { x: number }) => (pos.x === 120 ? 'd1' : null), getActiveTool: () => null, isEraser: () => false } as unknown as DrawingManager,
       () => ({ chartRect: { x: 0, y: 0, width: 400, height: 300 } }) as ViewportState,
     );
     im.setDrawingContextMenu((id, pos) => opened.push([id, pos.x]));
@@ -384,6 +385,91 @@ describe('InteractionManager — right-click on a drawing', () => {
     expect(opened).toEqual([['d1', 120]]);
     expect(onDrawing.defaultPrevented).toBe(true);
     expect(elsewhere.defaultPrevented).toBe(false);
+  });
+});
+
+describe('InteractionManager — right-click with a drawing tool in hand', () => {
+  it('puts the tool away, and opens no menu', () => {
+    let tool: string | null = 'trendLine';
+    const menus: string[] = [];
+    im.setDrawingManager(
+      {
+        drawingAt: () => 'd1',
+        getActiveTool: () => tool,
+        putToolAway: () => { tool = null; return true; },
+        isEraser: () => false,
+      } as unknown as DrawingManager,
+      () => ({ chartRect: { x: 0, y: 0, width: 400, height: 300 } }) as ViewportState,
+    );
+    im.setDrawingContextMenu((id) => menus.push(id));
+    im.setChartContextMenu(() => { menus.push('chart'); return true; });
+    const click = at('contextmenu', 120, { cancelable: true });
+    el.dispatchEvent(click);
+    expect(tool).toBeNull();
+    expect(menus).toEqual([]);
+    expect(click.defaultPrevented).toBe(true);
+    // With the pointer back, the next one opens the drawing's menu.
+    el.dispatchEvent(at('contextmenu', 120, { cancelable: true }));
+    expect(menus).toEqual(['d1']);
+  });
+});
+
+describe('InteractionManager — right-click on the drawings as they are', () => {
+  const viewport = {
+    chartRect: { x: 0, y: 0, width: 400, height: 300 }, visibleRange: { from: 0, to: 40 },
+    priceRange: { min: 0, max: 300 }, barWidth: 10, barSpacing: 0, offset: 0,
+  } as ViewportState;
+  let drawings: DrawingManager;
+  let renders: number;
+
+  beforeEach(() => {
+    drawings = new DrawingManager();
+    drawings.register(new TrendLineTool());
+    renders = 0;
+    drawings.setRequestRender(() => { renders++; });
+    im.setDrawingManager(drawings, () => viewport);
+  });
+
+  it('drops a line half drawn with its tool, and asks for the frame without it', () => {
+    drawings.setActiveTool('trendLine');
+    drawings.onPointerDown({ x: 100, y: 100 }, viewport);
+    renders = 0;
+    const click = at('contextmenu', 200, { cancelable: true });
+    el.dispatchEvent(click);
+    expect(drawings.getActiveTool()).toBeNull();
+    expect(drawings.getDrawings()).toEqual([]);
+    expect(renders).toBeGreaterThan(0);
+    expect(click.defaultPrevented).toBe(true);
+  });
+
+  it('puts the tool away whatever the drawings were doing', () => {
+    drawings.setActiveTool('trendLine');
+    // Clearing the drawings leaves the tool in hand.
+    drawings.clearDrawings();
+    el.dispatchEvent(at('contextmenu', 200, { cancelable: true }));
+    expect(drawings.getActiveTool()).toBeNull();
+  });
+
+  it('keeps the tool for a Ctrl + click that the system reads as a right-click: Ctrl is the magnet’s key', () => {
+    drawings.setActiveTool('trendLine');
+    const click = at('contextmenu', 200, { cancelable: true, ctrlKey: true, button: 0 });
+    el.dispatchEvent(click);
+    expect(drawings.getActiveTool()).toBe('trendLine');
+    expect(click.defaultPrevented).toBe(true);
+  });
+
+  it('puts the eraser away', () => {
+    drawings.setEraser(true);
+    const click = at('contextmenu', 200, { cancelable: true });
+    el.dispatchEvent(click);
+    expect(drawings.isEraser()).toBe(false);
+    expect(click.defaultPrevented).toBe(true);
+  });
+
+  it('leaves the click to the menus with the pointer in hand', () => {
+    const click = at('contextmenu', 200, { cancelable: true });
+    el.dispatchEvent(click);
+    expect(click.defaultPrevented).toBe(false);
   });
 });
 

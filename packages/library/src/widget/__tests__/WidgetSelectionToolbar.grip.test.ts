@@ -16,7 +16,15 @@ const target = (x: number, y: number): SelectionToolbarTarget => ({
   canAlert: false,
 });
 
+const CALLBACKS = { onStyle: () => {}, onSettings: () => {}, onAlert: () => {}, onOrder: () => {}, onLock: () => {}, onMore: () => {}, onDelete: () => {} };
+/** The page opened again: the toolbar made anew, with what the browser kept. */
+const reopen = () => {
+  bar.destroy();
+  bar = new WidgetSelectionToolbar(host, CALLBACKS, EN_TRANSLATOR);
+};
+
 beforeEach(() => {
+  localStorage.clear();
   host = document.createElement('div');
   document.body.appendChild(host);
   bar = new WidgetSelectionToolbar(host, {
@@ -105,6 +113,66 @@ describe('the toolbar over a selected drawing', () => {
     expect(at()).toEqual(dropped);
     grip().dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
     expect(at()).not.toEqual(dropped);
+  });
+
+  it('is where it was dropped when the page is opened again', () => {
+    bar.show(target(400, 300));
+    pointer(grip(), 'pointerdown', 10, 10);
+    pointer(document, 'pointermove', 70, 40);
+    pointer(document, 'pointerup', 70, 40);
+    const dropped = at();
+    reopen();
+    bar.show(target(100, 100));
+    expect(at()).toEqual(dropped);
+  });
+
+  it('waits where it always does again once the grip is double-clicked, on this page and the next', () => {
+    bar.show(target(400, 300));
+    const waits = at();
+    pointer(grip(), 'pointerdown', 10, 10);
+    pointer(document, 'pointermove', 70, 40);
+    pointer(document, 'pointerup', 70, 40);
+    grip().dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    reopen();
+    bar.show(target(400, 300));
+    expect(at()).toEqual(waits);
+  });
+
+  it('takes a press on the grip with a wobble of the hand for no drag: it stays where it waits, now and next time', () => {
+    bar.show(target(400, 300));
+    const waits = at();
+    pointer(grip(), 'pointerdown', 10, 10);
+    pointer(document, 'pointermove', 11, 12);
+    pointer(document, 'pointerup', 11, 12);
+    expect(at()).toEqual(waits);
+    bar.show(target(100, 100));
+    expect(at()).toEqual(waits);
+    reopen();
+    bar.show(target(100, 100));
+    expect(at()).toEqual(waits);
+  });
+
+  it('keeps no place for a press on the grip that never moved it', () => {
+    bar.show(target(400, 300));
+    const waits = at();
+    pointer(grip(), 'pointerdown', 10, 10);
+    pointer(document, 'pointerup', 10, 10);
+    reopen();
+    bar.show(target(100, 100));
+    expect(at()).toEqual(waits);
+  });
+
+  it('waits where it always does when what the browser kept is no place', () => {
+    for (const kept of ['{', '{"left":"a","top":3}', '[1,2]', 'null', '{"left":1e999,"top":0}']) {
+      localStorage.setItem('tcw:selectionToolbarPlace', kept);
+      reopen();
+      bar.show(target(400, 300));
+      const there = at();
+      localStorage.clear();
+      reopen();
+      bar.show(target(400, 300));
+      expect(there, kept).toEqual(at());
+    }
   });
 
   it('ends a drag the system cancels, and follows only the pointer that took the grip', () => {
