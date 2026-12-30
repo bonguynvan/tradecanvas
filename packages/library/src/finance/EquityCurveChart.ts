@@ -1,5 +1,5 @@
 import type { EquityCurveOptions, EquityPoint, Theme } from '@tradecanvas/commons';
-import { BaseFinanceChart, FinanceCrosshair, renderEquityCurve } from '@tradecanvas/core';
+import { BaseFinanceChart, FinanceCrosshair, renderEquityCurve, canvasMeasure, computeEquityLayout, type ChartOpening } from '@tradecanvas/core';
 
 export class EquityCurveChart extends BaseFinanceChart {
   private options: EquityCurveOptions;
@@ -7,7 +7,7 @@ export class EquityCurveChart extends BaseFinanceChart {
   private readonly crosshair: FinanceCrosshair;
 
   constructor(container: HTMLElement, options: EquityCurveOptions) {
-    super(container, options.theme, options.font);
+    super(container, options.theme, options.font, options.entrance);
     this.options = options;
 
     this.crosshair = new FinanceCrosshair(this.canvas, () => {
@@ -32,6 +32,11 @@ export class EquityCurveChart extends BaseFinanceChart {
   ): void {
     const pos = this.options.crosshair === false ? null : this.crosshair.getPosition();
     renderEquityCurve(ctx, width, height, this.options, theme, pos);
+  }
+
+  protected opening(): ChartOpening | null {
+    if (this.options.data.length < 2) return null;
+    return { kind: 'wipe', area: computeEquityLayout(this.options, this.width, this.height, canvasMeasure(this.ctx, this.theme)).plot };
   }
 
   /** A picture of the chart: nothing under a pointer. */

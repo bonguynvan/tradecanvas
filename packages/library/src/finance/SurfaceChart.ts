@@ -1,5 +1,5 @@
 import type { SurfaceChartOptions, Theme } from '@tradecanvas/commons';
-import { TURNING_SURFACE_POINTS, computeSurfaceLayout, hitSurfacePoint, renderSurface, type SurfaceLayout, type Measure } from '@tradecanvas/core';
+import { TURNING_SURFACE_POINTS, computeSurfaceLayout, hitSurfacePoint, renderSurface, type SurfaceLayout, type Measure, type ChartOpening } from '@tradecanvas/core';
 import { Chart3D } from './Chart3D.js';
 
 /**
@@ -20,6 +20,10 @@ export class SurfaceChart extends Chart3D<SurfaceChartOptions, SurfaceLayout> {
   /** A picture of the surface: whole, though the page draws it with fewer points while it is turned. */
   protected renderStill(ctx: CanvasRenderingContext2D, width: number, height: number, theme: Theme): void {
     renderSurface(ctx, width, height, this.options, theme, null);
+  }
+
+  protected opening(): ChartOpening | null {
+    return this.layout?.scene ? { kind: 'fade' } : null;
   }
 
   protected describe(): string {

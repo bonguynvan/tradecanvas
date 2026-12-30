@@ -2,6 +2,7 @@ import type { ChartImageOptions, ChartPdfOptions, ChartPrintOptions, FontConfig,
 import { DARK_THEME, LIGHT_THEME } from '@tradecanvas/commons';
 import { DPRManager, backingSize } from '../engine/DPRManager.js';
 import { isolateFontFeatures } from '../engine/CanvasLayer.js';
+import { FinanceEntrance, type ChartOpening } from './FinanceEntrance.js';
 import { canvasBlob, canvasDataURL, canvasesToPdf, copyImage, downloadImage, imageFileName, imageRatio, picturePixels, printCanvas } from '../ui/chartImage.js';
 
 /** A picture for paper has this many pixels to a CSS pixel when the options do not say, and is drawn in this theme. */
@@ -46,8 +47,14 @@ export abstract class BaseFinanceChart {
   /** The theme and the font as the options gave them: either may change alone. */
   private themeGiven: ThemeName | Theme | undefined;
   private fontGiven: Partial<FontConfig> | undefined;
+  /** The chart coming in, until it has (the options' `entrance`). */
+  private entrance: FinanceEntrance | null = null;
+  /** When the frame being drawn began: one time for all of it, so the last frame of an entrance is a whole one. */
+  private frameTime = 0;
+  /** A picture is being drawn: everything in it is where it goes. */
+  private picturing = false;
 
-  constructor(container: HTMLElement, theme?: ThemeName | Theme, font?: Partial<FontConfig>) {
+  constructor(container: HTMLElement, theme?: ThemeName | Theme, font?: Partial<FontConfig>, entrance = false) {
     this.container = container;
     this.themeGiven = theme;
     this.fontGiven = font;
@@ -65,6 +72,8 @@ export abstract class BaseFinanceChart {
     this.canvas.setAttribute('role', 'img');
     container.appendChild(this.canvas);
     this.ctx = this.canvas.getContext('2d')!;
+
+    if (entrance) this.entrance = FinanceEntrance.of(this.canvas, (now) => (now ? this.renderNow() : this.requestRender()));
 
     this.sizer = new DPRManager(container);
     this.updateSize();
@@ -103,7 +112,41 @@ export abstract class BaseFinanceChart {
   }
 
   private renderNow(): void {
-    if (this.width === 0 || this.height === 0) return;
+    if (this.width === 0 || this.height === 0 || this.entrance?.holds()) return;
+    this.frameTime = performance.now();
+    this.paintFrame();
+    this.stepEntrance();
+  }
+
+  /** After a frame: what the entrance asks for next, and nothing once it is over. */
+  private stepEntrance(): void {
+    if (!this.entrance) return;
+    const next = this.entrance.drawn(this.opening(), this.frameTime);
+    if (next === 'again') this.paintFrame();
+    if (next) this.requestRender();
+    if (this.entrance.isOver()) this.entrance = null;
+  }
+
+  /**
+   * How the chart comes in with `entrance`, asked after a frame is drawn:
+   * null while it has nothing to show, and for a chart with no entrance.
+   */
+  protected opening(): ChartOpening | null {
+    return null;
+  }
+
+  /** How far the chart's marks have grown on their way in, 0 to 1, where `opening` says `grow`: 1 at any other time. */
+  protected grown(): number {
+    if (this.picturing) return 1;
+    return this.entrance?.grown(this.frameTime) ?? 1;
+  }
+
+  /** Whether the chart has yet to come in (`entrance`): it isn't on screen, or has nothing to show. */
+  isEntranceWaiting(): boolean {
+    return this.entrance?.waits() ?? false;
+  }
+
+  private paintFrame(): void {
     this.ctx.save();
     // By the backing store's own size: it is the box's device pixels, which the ratio only approximates.
     this.ctx.setTransform(this.canvas.width / this.width, 0, 0, this.canvas.height / this.height, 0, 0);
@@ -165,7 +208,12 @@ export abstract class BaseFinanceChart {
     // A chart with no ground of its own (a sparkline) still has one in a picture: a JPEG or a page has no see-through.
     ctx.fillStyle = theme.background;
     ctx.fillRect(0, 0, width, height);
-    this.renderStill(ctx, width, height, theme);
+    this.picturing = true;
+    try {
+      this.renderStill(ctx, width, height, theme);
+    } finally {
+      this.picturing = false;
+    }
     return canvas;
   }
 
@@ -228,6 +276,8 @@ export abstract class BaseFinanceChart {
 
   destroy(): void {
     if (this.frameId !== null) cancelAnimationFrame(this.frameId);
+    this.entrance?.stop();
+    this.entrance = null;
     this.sizer.destroy();
     this.canvas.width = 0;
     this.canvas.height = 0;

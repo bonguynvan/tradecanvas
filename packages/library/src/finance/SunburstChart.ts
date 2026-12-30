@@ -1,5 +1,5 @@
 import type { SunburstNode, SunburstOptions, Theme } from '@tradecanvas/commons';
-import { computeSunburstLayout, hitSunburstArc, renderSunburst, type SunburstLayout, type Measure } from '@tradecanvas/core';
+import { computeSunburstLayout, hitSunburstArc, renderSunburst, growSunburst, type SunburstLayout, type Measure, type ChartOpening } from '@tradecanvas/core';
 import { InteractiveChart } from './InteractiveChart.js';
 import { counted } from './describe.js';
 
@@ -11,6 +11,14 @@ export class SunburstChart extends InteractiveChart<SunburstOptions, SunburstLay
 
   protected draw(ctx: CanvasRenderingContext2D, width: number, height: number, theme: Theme, pointer: { x: number; y: number } | null, layout: SunburstLayout): void {
     renderSunburst(ctx, width, height, this.options, theme, pointer, layout);
+  }
+
+  protected opening(): ChartOpening | null {
+    return this.layout?.arcs.length ? { kind: 'grow' } : null;
+  }
+
+  protected grow(layout: SunburstLayout, share: number): SunburstLayout {
+    return growSunburst(layout, share);
   }
 
   protected describe(): string {

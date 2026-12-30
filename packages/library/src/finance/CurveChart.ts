@@ -1,5 +1,5 @@
 import type { CurveChartOptions, CurveSeries, Theme } from '@tradecanvas/commons';
-import { computeCurveLayout, renderCurve, type CurveLayout, type Measure } from '@tradecanvas/core';
+import { computeCurveLayout, renderCurve, type CurveLayout, type Measure, type ChartOpening } from '@tradecanvas/core';
 import { InteractiveChart } from './InteractiveChart.js';
 
 /** Values against a strike or a tenor, a line for each series: a volatility smile, a term structure, a yield curve. */
@@ -10,6 +10,10 @@ export class CurveChart extends InteractiveChart<CurveChartOptions, CurveLayout>
 
   protected draw(ctx: CanvasRenderingContext2D, width: number, height: number, theme: Theme, pointer: { x: number; y: number } | null, layout: CurveLayout): void {
     renderCurve(ctx, width, height, this.options, theme, pointer, layout);
+  }
+
+  protected opening(): ChartOpening | null {
+    return this.layout?.lines.some((line) => line.points.length > 0) ? { kind: 'wipe', area: this.layout.plot } : null;
   }
 
   protected describe(): string {

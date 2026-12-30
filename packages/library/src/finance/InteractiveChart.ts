@@ -24,7 +24,7 @@ export abstract class InteractiveChart<O extends HoverOptions, L> extends BaseFi
   };
 
   constructor(container: HTMLElement, options: O) {
-    super(container, options.theme, options.font);
+    super(container, options.theme, options.font, options.entrance);
     this.options = options;
     this.crosshair = new FinanceCrosshair(this.canvas, () => this.requestRender());
     this.canvas.addEventListener('click', this.onClick);
@@ -38,6 +38,10 @@ export abstract class InteractiveChart<O extends HoverOptions, L> extends BaseFi
   protected abstract compute(width: number, height: number, theme: Theme, measure: Measure): L;
   /** Draws the chart from its layout. */
   protected abstract draw(ctx: CanvasRenderingContext2D, width: number, height: number, theme: Theme, pointer: { x: number; y: number } | null, layout: L): void;
+  /** The layout with its marks `share` of the way to where they go: for a chart whose `opening` is `grow`. */
+  protected grow(layout: L, _share: number): L {
+    return layout;
+  }
   /** A sentence for screen readers when the options give none. */
   protected abstract describe(): string;
   /** Whether a click callback is set. */
@@ -54,7 +58,8 @@ export abstract class InteractiveChart<O extends HoverOptions, L> extends BaseFi
       this.layout = this.compute(width, height, theme, canvasMeasure(ctx, theme));
       this.layoutFor = { options: this.options, width, height, theme };
     }
-    this.draw(ctx, width, height, theme, pointer, this.layout);
+    const share = this.grown();
+    this.draw(ctx, width, height, theme, pointer, share < 1 ? this.grow(this.layout, share) : this.layout);
   }
 
   /** A picture of the chart: laid out for the picture's own size, with no pointer, and the page's layout left as it is. */

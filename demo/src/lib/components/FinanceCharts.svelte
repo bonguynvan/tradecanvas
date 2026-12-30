@@ -344,6 +344,7 @@
         const isUp = crypto.change > 0;
         const tone = isUp ? theme.candleUp : theme.candleDown;
         const chart = new SparklineChart(el, {
+          entrance: true,
           data: crypto.data,
           mode: 'area',
           color: tone,
@@ -359,6 +360,7 @@
     // Equity curve
     if (equityContainer) {
       equityChart = new EquityCurveChart(equityContainer, {
+        entrance: true,
         data: equityData,
         drawdown: true,
         benchmark: benchmarkData,
@@ -372,6 +374,7 @@
     // Depth chart
     if (depthContainer) {
       depthChart = new DepthChart(depthContainer, {
+        entrance: true,
         data: depthData,
         midPriceLine: true,
         spreadLabel: true,
@@ -387,6 +390,7 @@
     };
     if (flowsContainer) {
       newCharts.push(new BarChart(flowsContainer, {
+        entrance: true,
         categories: flowDays,
         series: [{ name: i18n.m.finance.flowSeries, values: flowValues }],
         ariaLabel: i18n.m.finance.flows,
@@ -396,6 +400,7 @@
     }
     if (allocationContainer) {
       newCharts.push(new DonutChart(allocationContainer, {
+        entrance: true,
         data: allocation,
         ariaLabel: i18n.m.finance.allocation,
         centerLabel: i18n.m.finance.allocationTotal,
@@ -405,6 +410,7 @@
     }
     if (scatterContainer) {
       newCharts.push(new ScatterChart(scatterContainer, {
+        entrance: true,
         series: [{ name: i18n.m.finance.banks, points: banks }],
         ariaLabel: i18n.m.finance.riskReturn,
         xLabel: i18n.m.finance.volatility,
@@ -418,6 +424,7 @@
     }
     if (returnsContainer) {
       newCharts.push(new HistogramChart(returnsContainer, {
+        entrance: true,
         values: dailyReturns,
         ariaLabel: i18n.m.finance.returns,
         binWidth: 0.5,
@@ -434,6 +441,7 @@
     // Heatmap
     if (heatmapContainer) {
       heatmapChart = new HeatmapChart(heatmapContainer, {
+        entrance: true,
         data: heatmapData,
         weighted: true,
         showLabels: true,
@@ -447,6 +455,7 @@
     // Waterfall
     if (waterfallContainer) {
       waterfallChart = new WaterfallChart(waterfallContainer, {
+        entrance: true,
         data: waterfallData,
         showValues: true,
         connectorStyle: 'dashed',
@@ -458,6 +467,7 @@
 
     if (calendarContainer) {
       newCharts.push(new CalendarChart(calendarContainer, {
+        entrance: true,
         data: sessionDays,
         // A phone shows the last six months, at a size that can be read.
         from: calendarContainer.clientWidth < 600 ? '2025-07-01' : undefined,
@@ -471,6 +481,7 @@
     }
     if (sectorContainer) {
       newCharts.push(new HeatmapChart(sectorContainer, {
+        entrance: true,
         data: sectorCells,
         grouped: true,
         ariaLabel: i18n.m.finance.sectorMap,
@@ -480,6 +491,7 @@
     }
     if (matrixContainer) {
       newCharts.push(new MatrixChart(matrixContainer, {
+        entrance: true,
         rows: corrNames,
         values: correlations,
         triangle: 'lower',
@@ -491,6 +503,7 @@
 
     if (clockContainer) {
       newCharts.push(new CounterClockChart(clockContainer, {
+        entrance: true,
         data: clockBars,
         period: 25,
         points: 120,
@@ -507,6 +520,7 @@
     const tag = i18n.language.tag;
     if (payoffContainer) {
       newCharts.push(new PayoffChart(payoffContainer, {
+        entrance: true,
         legs: [
           { type: 'put', side: 'long', strike: 90, premium: 1 },
           { type: 'put', side: 'short', strike: 95, premium: 2.5 },
@@ -525,6 +539,7 @@
       const strikes = [80, 85, 90, 95, 100, 105, 110, 115, 120];
       const smile = (level: number, bend: number) => strikes.map((x) => ({ x, y: level + ((x - 100) / 10) ** 2 * bend - (x - 100) * 0.12 }));
       newCharts.push(new CurveChart(smileContainer, {
+        entrance: true,
         series: [{ name: '1M', points: smile(22, 1.6) }, { name: '3M', points: smile(24, 0.9) }, { name: '6M', points: smile(25, 0.5) }],
         markers: [{ x: 101.4, label: 'ATM' }],
         valueFormat: percent,
@@ -538,6 +553,7 @@
       // 1 January 2024 was a Monday.
       const weekday = new Intl.DateTimeFormat(tag, { weekday: 'short', timeZone: 'UTC' });
       newCharts.push(new BoxPlotChart(boxContainer, {
+        entrance: true,
         data: Array.from({ length: 5 }, (_, d) => ({
           label: weekday.format(new Date(Date.UTC(2024, 0, 1 + d))),
           values: Array.from({ length: 60 }, (_, i) => (boxRng() - 0.5 + (d - 2) * 0.06) * 3 + (i % 29 === 0 ? 5 : 0)),
@@ -551,6 +567,7 @@
     }
     if (radarContainer) {
       newCharts.push(new RadarChart(radarContainer, {
+        entrance: true,
         axes: ['Sharpe', 'Sortino', 'Calmar', 'Alpha', 'Omega'].map((label) => ({ label, max: 3 })),
         series: [
           { name: i18n.m.finance.strategy, values: [1.8, 2.4, 1.5, 1.1, 2] },
@@ -564,6 +581,7 @@
     if (ringsContainer) {
       const { assets, sectors } = i18n.m.finance;
       newCharts.push(new SunburstChart(ringsContainer, {
+        entrance: true,
         data: [
           { label: assets.stocks, children: [{ label: sectors.banks, value: 22 }, { label: sectors.tech, value: 14 }, { label: sectors.steel, value: 9 }, { label: sectors.retail, value: 7 }] },
           { label: assets.bonds, value: 23 },
@@ -583,6 +601,7 @@
       const month = new Intl.DateTimeFormat(tag, { month: 'short', timeZone: 'UTC' });
       const months = Array.from({ length: 12 }, (_, i) => i);
       newCharts.push(new StackedAreaChart(mixContainer, {
+        entrance: true,
         categories: months.map((i) => month.format(new Date(Date.UTC(2026, i, 15)))),
         series: [
           { name: assets.stocks, values: months.map((i) => 40 + i * 2 + Math.sin(i) * 3) },
@@ -602,6 +621,7 @@
       const strikes = [80, 85, 90, 95, 100, 105, 110, 115, 120];
       const tenors = ['1W', '2W', '1M', '2M', '3M', '6M', '1Y'];
       newCharts.push(new SurfaceChart(surfaceContainer, {
+        entrance: true,
         x: strikes,
         y: tenors,
         // A smile that flattens as the expiry moves out, with a skew to the downside.
@@ -629,6 +649,7 @@
       });
       const clock = new Intl.DateTimeFormat(tag, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'UTC' });
       newCharts.push(new SurfaceChart(depthHistoryContainer, {
+        entrance: true,
         ...depthSurface(books, { levels: 48 }),
         style: 'slices',
         yFormat: (ms) => clock.format(new Date(ms)),
@@ -640,6 +661,7 @@
     if (quartersContainer) {
       const { assets } = i18n.m.finance;
       newCharts.push(new Bar3DChart(quartersContainer, {
+        entrance: true,
         categories: ['Q1', 'Q2', 'Q3', 'Q4'],
         series: [
           { name: assets.stocks, values: [4.2, 6.1, -2.4, 5.3] },
@@ -656,6 +678,7 @@
     // Gauge
     if (gaugeContainer) {
       gaugeChart = new GaugeChart(gaugeContainer, {
+        entrance: true,
         ...gaugeData,
         theme,
       });

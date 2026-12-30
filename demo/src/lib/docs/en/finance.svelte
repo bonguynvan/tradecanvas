@@ -67,6 +67,29 @@ chart.destroy()                         // removes the canvas and its listeners`
   1,234.5 and, past ten thousand, 12.3K.
 </p>
 
+<h2 id="entrance">Coming in</h2>
+<p>
+  With <code>entrance: true</code> a chart comes in over half a second as it is first drawn. It is
+  off by default: it suits a report or a landing page more than a screen people trade on.
+</p>
+<pre><code>{`new BarChart(element, { categories, series, entrance: true })
+new PerformanceDashboard(element, { result, entrance: true })`}</code></pre>
+<table>
+  <thead><tr><th>How</th><th>Charts</th></tr></thead>
+  <tbody>
+    <tr><td>The marks grow to where they go</td><td>Bars and a histogram from their zero line, a waterfall's steps each from the total it starts at, boxes from their medians, a scatter's points where they are, a radar's shapes from the centre, a gauge from the low end of its dial; a donut and a sunburst turn open clockwise, and a counter-clock chart draws its path from the oldest point</td></tr>
+    <tr><td>The plot opens from left to right</td><td>Equity curve, depth, sparkline, payoff, curve, stacked area, calendar</td></tr>
+    <tr><td>The chart fades in</td><td>Heatmap, matrix, 3D surface, 3D bars</td></tr>
+  </tbody>
+</table>
+<p>
+  It plays once in a chart's life, when it is on screen and has something to show: a chart below the
+  fold waits until it is scrolled to, and new data, options or a theme do not play it again. A reader
+  who asked the system for less motion (<code>prefers-reduced-motion</code>) sees the chart at once,
+  and a picture taken meanwhile, or the page printed, has the whole chart. Give the option when the chart is made. The
+  price chart has <a href={href('/docs/styling#entrance')}>its own</a>.
+</p>
+
 <h2 id="pictures">Pictures, paper, and drawing with no page</h2>
 <p>
   Every chart gives a picture of itself, as the price chart does: <code>screenshot(filename, options)</code>

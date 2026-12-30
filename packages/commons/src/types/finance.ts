@@ -21,6 +21,16 @@ export interface BaseFinanceChartOptions {
   locale?: string;
   /** What the chart shows, for screen readers; every chart describes itself (in English) without one. */
   ariaLabel?: string;
+  /**
+   * Bring the chart in over half a second as it is first drawn (default
+   * `false`): bars and boxes grow, a donut and a sunburst turn open, a radar
+   * spreads from its centre, a line opens from left to right, a heatmap, a
+   * matrix and a 3D chart fade in. Once in a chart's life, when it is on
+   * screen and has something to show: not on new data. A reader who asked
+   * the system for less motion sees it at once, and so does a picture
+   * (`renderFinanceChart`, `screenshot`). Read when the chart is made.
+   */
+  entrance?: boolean;
 }
 
 export interface SparklineOptions extends BaseFinanceChartOptions {

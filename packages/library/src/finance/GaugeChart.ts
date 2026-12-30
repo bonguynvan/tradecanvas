@@ -1,5 +1,5 @@
 import type { GaugeOptions, Theme } from '@tradecanvas/commons';
-import { BaseFinanceChart, renderGauge } from '@tradecanvas/core';
+import { BaseFinanceChart, renderGauge, computeGaugeLayout, type ChartOpening } from '@tradecanvas/core';
 
 const DEFAULT_ANIMATION_MS = 500;
 
@@ -17,7 +17,7 @@ export class GaugeChart extends BaseFinanceChart {
   private animationFrameId: number | null = null;
 
   constructor(container: HTMLElement, options: GaugeOptions) {
-    super(container, options.theme, options.font);
+    super(container, options.theme, options.font, options.entrance);
     this.options = options;
     this.currentValue = options.value;
     this.targetValue = options.value;
@@ -36,7 +36,14 @@ export class GaugeChart extends BaseFinanceChart {
     height: number,
     theme: Theme,
   ): void {
-    renderGauge(ctx, width, height, this.options, theme, this.currentValue);
+    const share = this.grown();
+    // On its way in it rises from the low end of the dial.
+    const min = share < 1 ? computeGaugeLayout(width, height, this.options).min : 0;
+    renderGauge(ctx, width, height, this.options, theme, share < 1 ? min + (this.currentValue - min) * share : this.currentValue);
+  }
+
+  protected opening(): ChartOpening | null {
+    return Number.isFinite(this.currentValue) ? { kind: 'grow' } : null;
   }
 
   /** A picture of the gauge: at the value it is going to, wherever it is on the way. */

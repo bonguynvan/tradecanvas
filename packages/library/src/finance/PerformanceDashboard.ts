@@ -31,6 +31,14 @@ export interface PerformanceDashboardOptions {
   locale?: string;
   /** The panels' titles and the stats' names in your words; those left out stay in English. */
   labels?: Partial<DashboardLabels>;
+  /** Bring its charts in as they are first drawn (`entrance` of the finance charts; default `false`): not again for a new result or theme. */
+  entrance?: boolean;
+}
+
+interface DashboardEntrance {
+  equity: boolean;
+  drawdown: boolean;
+  monthly: boolean;
 }
 
 /**
@@ -55,11 +63,13 @@ export class PerformanceDashboard {
     this.options = options;
     this.theme = financeTheme(options.theme, options.font);
     this.root = document.createElement('div');
-    this.build();
+    const entrance = options.entrance === true;
+    this.build({ equity: entrance, drawdown: entrance, monthly: entrance });
     container.appendChild(this.root);
   }
 
-  private build(): void {
+  /** `entrance`: which of the charts are to come in. */
+  private build(entrance: DashboardEntrance): void {
     const t = this.theme;
     const { result, title, subtitle, locale } = this.options;
     const labels = dashboardLabels(this.options.labels);
@@ -119,6 +129,7 @@ export class PerformanceDashboard {
       font,
       locale,
       ariaLabel: labels.equityCurve,
+      entrance: entrance.equity,
       lineColor: t.candleUp,
       fillArea: true,
       crosshair: true,
@@ -132,6 +143,7 @@ export class PerformanceDashboard {
       font,
       locale,
       ariaLabel: labels.drawdown,
+      entrance: entrance.drawdown,
       lineColor: t.candleDown,
       fillArea: true,
       crosshair: true,
@@ -147,6 +159,7 @@ export class PerformanceDashboard {
       font,
       locale,
       ariaLabel: labels.monthlyReturns,
+      entrance: entrance.monthly,
       showValues: true,
       valueFormat: (v) => `${v >= 0 ? '+' : ''}${v.toFixed(1)}`,
       colorScale: { negative: t.candleDown, zero: surface, positive: t.candleUp },
@@ -230,17 +243,25 @@ export class PerformanceDashboard {
   /** Replace the displayed result and re-render all panels. */
   update(result: PerformanceResult): void {
     this.options = { ...this.options, result };
-    this.destroyCharts();
-    this.root.replaceChildren();
-    this.build();
+    this.rebuild();
   }
 
   setTheme(theme: ThemeName | Theme): void {
     this.theme = financeTheme(theme, this.options.font);
     this.options = { ...this.options, theme };
+    this.rebuild();
+  }
+
+  /** New charts in place of the old: one that had yet to come in still does. */
+  private rebuild(): void {
+    const entrance: DashboardEntrance = {
+      equity: this.equityChart?.isEntranceWaiting() ?? false,
+      drawdown: this.drawdownChart?.isEntranceWaiting() ?? false,
+      monthly: this.heatmap?.isEntranceWaiting() ?? false,
+    };
     this.destroyCharts();
     this.root.replaceChildren();
-    this.build();
+    this.build(entrance);
   }
 
   private destroyCharts(): void {

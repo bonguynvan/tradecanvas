@@ -1,6 +1,6 @@
 import type { HeatmapCell, HeatmapOptions, Theme } from '@tradecanvas/commons';
 import { BaseFinanceChart, FinanceCrosshair, ImageStore, computeHeatmapLayout, renderHeatmap } from '@tradecanvas/core';
-import type { CellImage, GroupRect, LayoutRect } from '@tradecanvas/core';
+import type { CellImage, ChartOpening, GroupRect, LayoutRect } from '@tradecanvas/core';
 
 export class HeatmapChart extends BaseFinanceChart {
   private options: HeatmapOptions;
@@ -21,7 +21,7 @@ export class HeatmapChart extends BaseFinanceChart {
   };
 
   constructor(container: HTMLElement, options: HeatmapOptions) {
-    super(container, options.theme, options.font);
+    super(container, options.theme, options.font, options.entrance);
     this.options = options;
     this.currentData = options.data ?? [];
 
@@ -78,6 +78,10 @@ export class HeatmapChart extends BaseFinanceChart {
 
     const pos = this.options.crosshair === false ? null : this.crosshair.getPosition();
     renderHeatmap(ctx, width, height, this.currentData, this.cachedRects, this.options, theme, pos, this.cachedGroups, this.logoOf);
+  }
+
+  protected opening(): ChartOpening | null {
+    return this.cachedRects.length ? { kind: 'fade' } : null;
   }
 
   /** A picture of the chart: laid out for the picture's own size, with nothing under a pointer. */

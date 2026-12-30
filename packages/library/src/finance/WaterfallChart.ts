@@ -1,5 +1,5 @@
 import type { Theme, WaterfallBar, WaterfallOptions } from '@tradecanvas/commons';
-import { BaseFinanceChart, FinanceCrosshair, renderWaterfall } from '@tradecanvas/core';
+import { BaseFinanceChart, FinanceCrosshair, renderWaterfall, type ChartOpening } from '@tradecanvas/core';
 
 export class WaterfallChart extends BaseFinanceChart {
   private options: WaterfallOptions;
@@ -7,7 +7,7 @@ export class WaterfallChart extends BaseFinanceChart {
   private readonly crosshair: FinanceCrosshair;
 
   constructor(container: HTMLElement, options: WaterfallOptions) {
-    super(container, options.theme, options.font);
+    super(container, options.theme, options.font, options.entrance);
     this.options = options;
 
     this.crosshair = new FinanceCrosshair(this.canvas, () => {
@@ -31,7 +31,11 @@ export class WaterfallChart extends BaseFinanceChart {
     theme: Theme,
   ): void {
     const pos = this.options.crosshair === false ? null : this.crosshair.getPosition();
-    renderWaterfall(ctx, width, height, this.options, theme, pos);
+    renderWaterfall(ctx, width, height, this.options, theme, pos, undefined, this.grown());
+  }
+
+  protected opening(): ChartOpening | null {
+    return this.options.data?.length ? { kind: 'grow' } : null;
   }
 
   /** A picture of the chart: nothing under a pointer. */

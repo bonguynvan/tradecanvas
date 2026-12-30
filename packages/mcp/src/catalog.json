@@ -8348,6 +8348,12 @@
           "type": "string",
           "doc": "What the chart shows, for screen readers; every chart describes itself (in English) without one.",
           "kind": "string"
+        },
+        {
+          "name": "entrance",
+          "type": "boolean",
+          "doc": "Bring the chart in over half a second as it is first drawn (default `false`): bars and boxes grow, a donut and a sunburst turn open, a radar spreads from its centre, a line opens from left to right, a heatmap, a matrix and a 3D chart fade in. Once in a chart's life, when it is on screen and has something to show: not on new data.",
+          "kind": "boolean"
         }
       ]
     },
@@ -8427,6 +8433,12 @@
           "type": "string",
           "doc": "What the chart shows, for screen readers; every chart describes itself (in English) without one.",
           "kind": "string"
+        },
+        {
+          "name": "entrance",
+          "type": "boolean",
+          "doc": "Bring the chart in over half a second as it is first drawn (default `false`): bars and boxes grow, a donut and a sunburst turn open, a radar spreads from its centre, a line opens from left to right, a heatmap, a matrix and a 3D chart fade in. Once in a chart's life, when it is on screen and has something to show: not on new data.",
+          "kind": "boolean"
         }
       ]
     },
@@ -8514,6 +8526,12 @@
           "type": "string",
           "doc": "What the chart shows, for screen readers; every chart describes itself (in English) without one.",
           "kind": "string"
+        },
+        {
+          "name": "entrance",
+          "type": "boolean",
+          "doc": "Bring the chart in over half a second as it is first drawn (default `false`): bars and boxes grow, a donut and a sunburst turn open, a radar spreads from its centre, a line opens from left to right, a heatmap, a matrix and a 3D chart fade in. Once in a chart's life, when it is on screen and has something to show: not on new data.",
+          "kind": "boolean"
         }
       ]
     },
@@ -8585,6 +8603,12 @@
           "type": "string",
           "doc": "What the chart shows, for screen readers; every chart describes itself (in English) without one.",
           "kind": "string"
+        },
+        {
+          "name": "entrance",
+          "type": "boolean",
+          "doc": "Bring the chart in over half a second as it is first drawn (default `false`): bars and boxes grow, a donut and a sunburst turn open, a radar spreads from its centre, a line opens from left to right, a heatmap, a matrix and a 3D chart fade in. Once in a chart's life, when it is on screen and has something to show: not on new data.",
+          "kind": "boolean"
         }
       ]
     },
@@ -8679,6 +8703,12 @@
           "type": "string",
           "doc": "What the chart shows, for screen readers; every chart describes itself (in English) without one.",
           "kind": "string"
+        },
+        {
+          "name": "entrance",
+          "type": "boolean",
+          "doc": "Bring the chart in over half a second as it is first drawn (default `false`): bars and boxes grow, a donut and a sunburst turn open, a radar spreads from its centre, a line opens from left to right, a heatmap, a matrix and a 3D chart fade in. Once in a chart's life, when it is on screen and has something to show: not on new data.",
+          "kind": "boolean"
         }
       ]
     },
@@ -8771,6 +8801,12 @@
           "type": "string",
           "doc": "What the chart shows, for screen readers; every chart describes itself (in English) without one.",
           "kind": "string"
+        },
+        {
+          "name": "entrance",
+          "type": "boolean",
+          "doc": "Bring the chart in over half a second as it is first drawn (default `false`): bars and boxes grow, a donut and a sunburst turn open, a radar spreads from its centre, a line opens from left to right, a heatmap, a matrix and a 3D chart fade in. Once in a chart's life, when it is on screen and has something to show: not on new data.",
+          "kind": "boolean"
         }
       ]
     },
@@ -8865,6 +8901,12 @@
           "type": "string",
           "doc": "What the chart shows, for screen readers; every chart describes itself (in English) without one.",
           "kind": "string"
+        },
+        {
+          "name": "entrance",
+          "type": "boolean",
+          "doc": "Bring the chart in over half a second as it is first drawn (default `false`): bars and boxes grow, a donut and a sunburst turn open, a radar spreads from its centre, a line opens from left to right, a heatmap, a matrix and a 3D chart fade in. Once in a chart's life, when it is on screen and has something to show: not on new data.",
+          "kind": "boolean"
         }
       ]
     },
@@ -8953,6 +8995,12 @@
           "type": "string",
           "doc": "What the chart shows, for screen readers; every chart describes itself (in English) without one.",
           "kind": "string"
+        },
+        {
+          "name": "entrance",
+          "type": "boolean",
+          "doc": "Bring the chart in over half a second as it is first drawn (default `false`): bars and boxes grow, a donut and a sunburst turn open, a radar spreads from its centre, a line opens from left to right, a heatmap, a matrix and a 3D chart fade in. Once in a chart's life, when it is on screen and has something to show: not on new data.",
+          "kind": "boolean"
         }
       ]
     },
@@ -9031,6 +9079,12 @@
           "type": "string",
           "doc": "What the chart shows, for screen readers; every chart describes itself (in English) without one.",
           "kind": "string"
+        },
+        {
+          "name": "entrance",
+          "type": "boolean",
+          "doc": "Bring the chart in over half a second as it is first drawn (default `false`): bars and boxes grow, a donut and a sunburst turn open, a radar spreads from its centre, a line opens from left to right, a heatmap, a matrix and a 3D chart fade in. Once in a chart's life, when it is on screen and has something to show: not on new data.",
+          "kind": "boolean"
         }
       ]
     },
@@ -9134,6 +9188,12 @@
           "type": "string",
           "doc": "What the chart shows, for screen readers; every chart describes itself (in English) without one.",
           "kind": "string"
+        },
+        {
+          "name": "entrance",
+          "type": "boolean",
+          "doc": "Bring the chart in over half a second as it is first drawn (default `false`): bars and boxes grow, a donut and a sunburst turn open, a radar spreads from its centre, a line opens from left to right, a heatmap, a matrix and a 3D chart fade in. Once in a chart's life, when it is on screen and has something to show: not on new data.",
+          "kind": "boolean"
         }
       ]
     },
@@ -9231,6 +9291,12 @@
           "type": "string",
           "doc": "What the chart shows, for screen readers; every chart describes itself (in English) without one.",
           "kind": "string"
+        },
+        {
+          "name": "entrance",
+          "type": "boolean",
+          "doc": "Bring the chart in over half a second as it is first drawn (default `false`): bars and boxes grow, a donut and a sunburst turn open, a radar spreads from its centre, a line opens from left to right, a heatmap, a matrix and a 3D chart fade in. Once in a chart's life, when it is on screen and has something to show: not on new data.",
+          "kind": "boolean"
         }
       ]
     },
@@ -9348,6 +9414,12 @@
           "type": "string",
           "doc": "What the chart shows, for screen readers; every chart describes itself (in English) without one.",
           "kind": "string"
+        },
+        {
+          "name": "entrance",
+          "type": "boolean",
+          "doc": "Bring the chart in over half a second as it is first drawn (default `false`): bars and boxes grow, a donut and a sunburst turn open, a radar spreads from its centre, a line opens from left to right, a heatmap, a matrix and a 3D chart fade in. Once in a chart's life, when it is on screen and has something to show: not on new data.",
+          "kind": "boolean"
         }
       ]
     },
@@ -9429,6 +9501,12 @@
           "type": "string",
           "doc": "What the chart shows, for screen readers; every chart describes itself (in English) without one.",
           "kind": "string"
+        },
+        {
+          "name": "entrance",
+          "type": "boolean",
+          "doc": "Bring the chart in over half a second as it is first drawn (default `false`): bars and boxes grow, a donut and a sunburst turn open, a radar spreads from its centre, a line opens from left to right, a heatmap, a matrix and a 3D chart fade in. Once in a chart's life, when it is on screen and has something to show: not on new data.",
+          "kind": "boolean"
         }
       ]
     },
@@ -9527,6 +9605,12 @@
           "type": "string",
           "doc": "What the chart shows, for screen readers; every chart describes itself (in English) without one.",
           "kind": "string"
+        },
+        {
+          "name": "entrance",
+          "type": "boolean",
+          "doc": "Bring the chart in over half a second as it is first drawn (default `false`): bars and boxes grow, a donut and a sunburst turn open, a radar spreads from its centre, a line opens from left to right, a heatmap, a matrix and a 3D chart fade in. Once in a chart's life, when it is on screen and has something to show: not on new data.",
+          "kind": "boolean"
         }
       ]
     },
@@ -9606,6 +9690,12 @@
           "type": "string",
           "doc": "What the chart shows, for screen readers; every chart describes itself (in English) without one.",
           "kind": "string"
+        },
+        {
+          "name": "entrance",
+          "type": "boolean",
+          "doc": "Bring the chart in over half a second as it is first drawn (default `false`): bars and boxes grow, a donut and a sunburst turn open, a radar spreads from its centre, a line opens from left to right, a heatmap, a matrix and a 3D chart fade in. Once in a chart's life, when it is on screen and has something to show: not on new data.",
+          "kind": "boolean"
         }
       ]
     },
@@ -9674,6 +9764,12 @@
           "type": "string",
           "doc": "What the chart shows, for screen readers; every chart describes itself (in English) without one.",
           "kind": "string"
+        },
+        {
+          "name": "entrance",
+          "type": "boolean",
+          "doc": "Bring the chart in over half a second as it is first drawn (default `false`): bars and boxes grow, a donut and a sunburst turn open, a radar spreads from its centre, a line opens from left to right, a heatmap, a matrix and a 3D chart fade in. Once in a chart's life, when it is on screen and has something to show: not on new data.",
+          "kind": "boolean"
         }
       ]
     },
@@ -9749,6 +9845,12 @@
           "type": "string",
           "doc": "What the chart shows, for screen readers; every chart describes itself (in English) without one.",
           "kind": "string"
+        },
+        {
+          "name": "entrance",
+          "type": "boolean",
+          "doc": "Bring the chart in over half a second as it is first drawn (default `false`): bars and boxes grow, a donut and a sunburst turn open, a radar spreads from its centre, a line opens from left to right, a heatmap, a matrix and a 3D chart fade in. Once in a chart's life, when it is on screen and has something to show: not on new data.",
+          "kind": "boolean"
         }
       ]
     },
@@ -9829,6 +9931,12 @@
           "type": "string",
           "doc": "What the chart shows, for screen readers; every chart describes itself (in English) without one.",
           "kind": "string"
+        },
+        {
+          "name": "entrance",
+          "type": "boolean",
+          "doc": "Bring the chart in over half a second as it is first drawn (default `false`): bars and boxes grow, a donut and a sunburst turn open, a radar spreads from its centre, a line opens from left to right, a heatmap, a matrix and a 3D chart fade in. Once in a chart's life, when it is on screen and has something to show: not on new data.",
+          "kind": "boolean"
         }
       ]
     },
@@ -9892,6 +10000,12 @@
           "type": "string",
           "doc": "What the chart shows, for screen readers; every chart describes itself (in English) without one.",
           "kind": "string"
+        },
+        {
+          "name": "entrance",
+          "type": "boolean",
+          "doc": "Bring the chart in over half a second as it is first drawn (default `false`): bars and boxes grow, a donut and a sunburst turn open, a radar spreads from its centre, a line opens from left to right, a heatmap, a matrix and a 3D chart fade in. Once in a chart's life, when it is on screen and has something to show: not on new data.",
+          "kind": "boolean"
         }
       ]
     },
@@ -10031,6 +10145,12 @@
           "type": "string",
           "doc": "What the chart shows, for screen readers; every chart describes itself (in English) without one.",
           "kind": "string"
+        },
+        {
+          "name": "entrance",
+          "type": "boolean",
+          "doc": "Bring the chart in over half a second as it is first drawn (default `false`): bars and boxes grow, a donut and a sunburst turn open, a radar spreads from its centre, a line opens from left to right, a heatmap, a matrix and a 3D chart fade in. Once in a chart's life, when it is on screen and has something to show: not on new data.",
+          "kind": "boolean"
         }
       ]
     },
@@ -10132,6 +10252,12 @@
           "type": "string",
           "doc": "What the chart shows, for screen readers; every chart describes itself (in English) without one.",
           "kind": "string"
+        },
+        {
+          "name": "entrance",
+          "type": "boolean",
+          "doc": "Bring the chart in over half a second as it is first drawn (default `false`): bars and boxes grow, a donut and a sunburst turn open, a radar spreads from its centre, a line opens from left to right, a heatmap, a matrix and a 3D chart fade in. Once in a chart's life, when it is on screen and has something to show: not on new data.",
+          "kind": "boolean"
         }
       ]
     },
@@ -10173,6 +10299,12 @@
           "name": "labels",
           "type": "Partial<DashboardLabels>",
           "doc": "The panels' titles and the stats' names in your words; those left out stay in English."
+        },
+        {
+          "name": "entrance",
+          "type": "boolean",
+          "doc": "Bring its charts in as they are first drawn (`entrance` of the finance charts; default `false`): not again for a new result or theme.",
+          "kind": "boolean"
         }
       ]
     }

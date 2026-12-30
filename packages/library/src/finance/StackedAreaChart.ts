@@ -1,5 +1,5 @@
 import type { ChartSeries, StackedAreaOptions, Theme } from '@tradecanvas/commons';
-import { computeStackedAreaLayout, renderStackedArea, type StackedAreaLayout, type Measure } from '@tradecanvas/core';
+import { computeStackedAreaLayout, renderStackedArea, type StackedAreaLayout, type Measure, type ChartOpening } from '@tradecanvas/core';
 import { InteractiveChart } from './InteractiveChart.js';
 import { counted } from './describe.js';
 
@@ -11,6 +11,10 @@ export class StackedAreaChart extends InteractiveChart<StackedAreaOptions, Stack
 
   protected draw(ctx: CanvasRenderingContext2D, width: number, height: number, theme: Theme, pointer: { x: number; y: number } | null, layout: StackedAreaLayout): void {
     renderStackedArea(ctx, width, height, this.options, theme, pointer, layout);
+  }
+
+  protected opening(): ChartOpening | null {
+    return this.layout?.bands.some((band) => band.values.length > 0) ? { kind: 'wipe', area: this.layout.plot } : null;
   }
 
   protected describe(): string {

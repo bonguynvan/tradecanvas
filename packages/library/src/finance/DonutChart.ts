@@ -1,5 +1,5 @@
 import type { DonutChartOptions, DonutSlice, Theme } from '@tradecanvas/commons';
-import { computeDonutLayout, hitSlice, renderDonut, type DonutLayout, type Measure } from '@tradecanvas/core';
+import { computeDonutLayout, hitSlice, renderDonut, growDonut, type DonutLayout, type Measure, type ChartOpening } from '@tradecanvas/core';
 import { InteractiveChart } from './InteractiveChart.js';
 
 /** Parts of a whole as a ring (or a pie): allocation, exposure, order flow by side. */
@@ -10,6 +10,14 @@ export class DonutChart extends InteractiveChart<DonutChartOptions, DonutLayout>
 
   protected draw(ctx: CanvasRenderingContext2D, width: number, height: number, theme: Theme, pointer: { x: number; y: number } | null, layout: DonutLayout): void {
     renderDonut(ctx, width, height, this.options, theme, pointer, layout);
+  }
+
+  protected opening(): ChartOpening | null {
+    return this.layout?.slices.length ? { kind: 'grow' } : null;
+  }
+
+  protected grow(layout: DonutLayout, share: number): DonutLayout {
+    return growDonut(layout, share);
   }
 
   protected describe(): string {

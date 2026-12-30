@@ -1,5 +1,5 @@
 import type { CounterClockOptions, OHLCBar, Theme } from '@tradecanvas/commons';
-import { computeCounterClockLayout, counterClockPhase, counterClockPoints, nearestCounterClockPoint, renderCounterClock, shownCount, type CounterClockLayout, type Measure } from '@tradecanvas/core';
+import { computeCounterClockLayout, counterClockPhase, counterClockPoints, nearestCounterClockPoint, renderCounterClock, shownCount, growCounterClock, type CounterClockLayout, type Measure, type ChartOpening } from '@tradecanvas/core';
 import { InteractiveChart } from './InteractiveChart.js';
 
 /**
@@ -14,6 +14,14 @@ export class CounterClockChart extends InteractiveChart<CounterClockOptions, Cou
 
   protected draw(ctx: CanvasRenderingContext2D, width: number, height: number, theme: Theme, pointer: { x: number; y: number } | null, layout: CounterClockLayout): void {
     renderCounterClock(ctx, width, height, this.options, theme, pointer, layout);
+  }
+
+  protected opening(): ChartOpening | null {
+    return this.layout?.points.length ? { kind: 'grow' } : null;
+  }
+
+  protected grow(layout: CounterClockLayout, share: number): CounterClockLayout {
+    return growCounterClock(layout, share);
   }
 
   protected describe(): string {
