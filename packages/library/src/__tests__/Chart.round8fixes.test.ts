@@ -55,7 +55,7 @@ describe('settings that show at once', () => {
     texts.length = 0;
     chart.resize();
     await frame();
-    expect(texts.some((t) => /^[+-]?\d+\.\d\d%$/.test(t))).toBe(true);
+    expect(texts.some((t) => /^[+\u2212]?\d+\.\d\d%$/.test(t))).toBe(true);
   });
 
   it('fits the auto scale to a compare line as soon as it is added', () => {

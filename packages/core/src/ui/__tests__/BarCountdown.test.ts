@@ -55,7 +55,7 @@ describe('the bar countdown', () => {
     expect(countdown.isShown(data)).toBe(true);
     const { ctx, texts, fills } = recorder();
     countdown.render(ctx, viewport, LIGHT_THEME, data, tag);
-    expect(texts).toEqual([{ text: '0:50', x: tag.x + AXIS_TAG_TEXT_INSET, y: tag.y + tag.height + COUNTDOWN_HEIGHT / 2 }]);
+    expect(texts).toEqual([{ text: '00:50', x: tag.x + AXIS_TAG_TEXT_INSET, y: tag.y + tag.height + COUNTDOWN_HEIGHT / 2 }]);
     expect(fills).toContain(tag.color);
   });
 
