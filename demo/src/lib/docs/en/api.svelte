@@ -102,11 +102,21 @@
   <thead><tr><th>Gesture</th><th>Effect</th></tr></thead>
   <tbody>
     <tr><td>Drag price axis up / down</td><td>Compress / expand the vertical price range (disables auto-scale).</td></tr>
+    <tr><td>Wheel over the price axis</td><td>The same, a notch as a drag of 15 px: down for more prices, up for fewer.</td></tr>
     <tr><td>Drag time axis left / right</td><td>Zoom in / out on the time axis.</td></tr>
     <tr><td>Double-click price axis</td><td>Re-enable auto-scale.</td></tr>
-    <tr><td>Double-click time axis</td><td>Fit all data to the viewport.</td></tr>
+    <tr><td>Double-click time axis</td><td>The bars at the width the chart opened at, at the newest ones (<code>resetTimeScale()</code>). <code>fitContent()</code> shows every bar loaded.</td></tr>
   </tbody>
 </table>
+<p>
+  <strong>Wheel and trackpad.</strong> Over the plot the wheel zooms the time scale about the pointer, a
+  tenth of the bars' width a notch and a notch at most for one event, so a free-spinning wheel zooms in
+  steps; a notch is the same whether the browser tells the wheel in pixels or in lines. A sideways wheel,
+  two fingers swiped sideways on a trackpad, or Shift + wheel moves the chart by as far as it went. A
+  swipe that is plainly sideways does not zoom on the little it strays up or down, nor the other way
+  round, and a pinch (Ctrl + wheel) is always a zoom. A chart with <code>features.panning</code> off leaves the sideways wheel to the page, and one
+  with <code>features.zooming</code> off the wheel up and down.
+</p>
 <p>
   <strong>Time zone.</strong> The time axis, the crosshair's time, the tooltip, the day
   breaks and the range presets follow the browser's zone by default. Give the chart an
@@ -647,7 +657,7 @@ const sessions = computeSessionProfiles(bars, priceMin, priceMax, {}, 'Australia
   </tbody>
 </table>
 <p>
-  A finger reaches further than a mouse: about 16 px to a line and 22 px to a handle, against 8. On a page that scrolls, <code>pageScroll: true</code> leaves vertical swipes and the plain mouse wheel to the page: the chart pans with a sideways swipe and zooms with two fingers or Ctrl + wheel (a trackpad pinch), while presses on drawings, lines and axes stay the chart's. <code>chart.setPageScroll(on)</code> switches it while running.
+  A finger reaches further than a mouse: about 16 px to a line and 22 px to a handle, against 8. On a page that scrolls, <code>pageScroll: true</code> leaves vertical swipes and the plain mouse wheel to the page: the chart pans with a sideways swipe (a finger's, or two on a trackpad; one on the slant is the page's) or a sideways wheel, and zooms with two fingers or Ctrl + wheel (a trackpad pinch), while presses on drawings, lines and axes stay the chart's. <code>chart.setPageScroll(on)</code> switches it while running.
 </p>
 <p>
   Modals (settings, hotkey sheet, command palette, symbol search) automatically
@@ -776,7 +786,8 @@ widget.destroy()`}</code></pre>
     <tr><td>For a selected drawing</td><td>
       Its colour, width and line style, settings, an alert, lock, more and delete. It waits near the top of the
       price pane, clear of what you drew (at its foot on a narrow chart), whichever pane the drawing is on. Drag it by its grip and it stays
-      there for the next drawing; double-click the grip to send it back.
+      there for the next drawing, and when the page is opened again (the place is kept in this browser); double-click the
+      grip to send it back. It goes while a press on the chart is dragged, so it is never over a drawing being moved.
     </td></tr>
     <tr><td>Dock</td><td>
       A rail at the outer edge with a button for each panel: the watchlist, alerts, the object tree, the data

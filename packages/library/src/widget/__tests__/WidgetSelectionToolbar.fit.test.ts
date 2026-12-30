@@ -22,6 +22,8 @@ const target = (over: Partial<SelectionToolbarTarget> = {}): SelectionToolbarTar
 });
 
 beforeEach(() => {
+  // The place a test dragged the toolbar to is kept in the browser: none from the test before.
+  localStorage.clear();
   host = document.createElement('div');
   document.body.appendChild(host);
   bar = new WidgetSelectionToolbar(host, {

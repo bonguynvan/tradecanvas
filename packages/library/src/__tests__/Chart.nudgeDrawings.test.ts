@@ -53,6 +53,20 @@ describe('arrow keys on selected drawings', () => {
     expect(anchor().price).toBeGreaterThan(100);
   });
 
+  it('move it by whole steps of the price, so a line on the market’s grid stays on it', () => {
+    chart.setSymbolInfo({ minTick: 0.25 });
+    chart.selectDrawing(id);
+    press('ArrowUp');
+    const up = anchor().price;
+    expect(up).toBeGreaterThan(100);
+    expect(up % 0.25).toBe(0);
+    press('ArrowDown');
+    expect(anchor().price).toBe(100);
+    // Ten times as far with Shift.
+    press('ArrowUp', { shiftKey: true });
+    expect(anchor().price).toBe(100 + (up - 100) * 10);
+  });
+
   it('scroll the chart as before when nothing is selected', () => {
     press('ArrowRight');
     expect(anchor()).toEqual({ time: bars[100].time, price: 100 });

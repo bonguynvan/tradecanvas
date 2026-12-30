@@ -15,6 +15,8 @@
 - **The symbol's logo in the legend** (`@tradecanvas/chart`, `@tradecanvas/core`): a symbol with a `logo` (`SymbolInfo.logo`, from the feed, `setSymbolInfo` or the widget's `symbols`) shows it on a disc before its name, so the charts of a grid tell apart at a glance. A symbol without one looks as before. `chart.setSymbolLogo(address)` gives one yourself until the symbol changes, on a `ChartWidget`'s chart over the one its `symbols` give, and `setLegend({ showLogo: false })` leaves it out. A logo from another site has to be served with CORS headers, as one in a heatmap's cell does; without them it is not drawn, and the chart can still be saved as a picture.
 - **Grids of up to sixteen charts** (`@tradecanvas/chart`): `'2x5'`, `'2x6'`, `'3x4'` and `'4x4'` join the layouts of `ChartGrid` and `ChartWidgetGrid` (rows × columns), for ten, twelve and sixteen charts where nine were the most: two markets over five or six intervals, say, a row each. The widget grid's picker lists them after the ones it had, and `layoutChoices` narrows it as before. `GridLayout` has four members more: a map over every layout needs an entry for each.
 
+- **Shift while a rectangle is drawn or a drawing is moved** (`@tradecanvas/core`, `@tradecanvas/chart`): with Shift held, a rectangle is drawn square on screen, as wide as the pointer went the further way, and stays square from the corner across while one of its corners is dragged (a side's handle still moves that side alone). A drawing moved with Shift held goes only across or only up and down, whichever way the pointer went further, once it is 10 px away: a line is moved along the bars without its prices changing, or to another price without leaving its bars.
+
 ### Changed
 
 - **The legend's four prices are in the bar's colour** (`@tradecanvas/core`, `@tradecanvas/chart`): the open, the high and the low were written in the text's colour and the close alone in the bar's, so one bar's prices read as three plain figures and a coloured one. All four are now a rise's colour where the bar closed at or over its open and a fall's where it closed under (`legend.upColor`, `legend.downColor`); the letters before them keep the label's colour, and the change its own, being from the close before.
@@ -25,6 +27,21 @@
   - The card beside the crosshair (`crosshairTooltip`) is plain throughout: its values were at 500 and its change at 600. It names the volume "Vol", as the legend does, where it wrote "VOL".
   - The price axis is measured in the font it is drawn in, so it is a few pixels narrower where a bold tag set its width.
   - `axisFigureFont(size, family)` and `axisTagSize(sizeSmall)` are exported from `@tradecanvas/core`: the font and the size a figure on an axis is written in, for a renderer of your own that draws there.
+
+- **The wheel and the trackpad** (`@tradecanvas/core`, `@tradecanvas/chart`): the chart read a wheel's travel up and down only, and as whatever number the browser gave.
+  - A sideways wheel, two fingers swiped sideways on a trackpad, or Shift + wheel moves the chart by as far as it went: it did nothing. A swipe that is plainly sideways does not zoom on the little it strays up or down, and a swipe up or down does not move the chart sideways. A pinch (Ctrl + wheel) is always a zoom. On a page that scrolls (`pageScroll`) a swipe plainly sideways moves the chart too, as a finger's does, and one on the slant is the page's; with `features.panning` off it is left to the page.
+  - One wheel event zooms a notch at most, a tenth of the bars' width: a free-spinning wheel that reports several notches at once zoomed by all of them in one jump. A wheel the browser tells in lines (three to a notch) or in pages zooms a notch for a notch: it was read as that many pixels, which barely zoomed.
+  - Over the price axis the wheel scales the price, a notch as a drag of 15 px along the axis: down for more prices, up for fewer, with auto-scale off as after a drag. It zoomed the time scale there.
+  - A double-click on the time axis puts the bars back at the width the chart opened at, at the newest ones (`resetTimeScale()`), as the widget's Reset does. It showed every bar loaded, which on a long history is a zoom out to years; `fitContent()` still does that.
+
+- **Drawings under the keys and the right button** (`@tradecanvas/core`, `@tradecanvas/chart`):
+  - The up and down arrows move the selected drawings by the price step (`getPriceStep`) where they moved them a pixel: as many whole steps as come nearest a pixel, and one at least, so a line on the market's grid stays on it. A pane of indicators and a drawing kept to the screen still move by a pixel. `DrawingManager.nudge` takes the step as a fourth argument; without it, it moves by pixels as before.
+  - A right-click with a drawing tool or the eraser in hand puts it away, as Escape does, and opens no menu: it opened the chart's or the order menu under a line half drawn.
+
+- **A drawing's handles and its toolbar** (`@tradecanvas/core`, `@tradecanvas/chart`):
+  - Over a handle of the selected drawing the cursor says which way it goes: up and down or across for a handle that goes one way (the middle of a rectangle's side, a horizontal or a vertical line, a tool that only sets times such as a date range), where every handle had the move cursor. A tool of your own is read the same way, from its `moveHandle`. `DrawingManager.hoverCursorAt` can return `'ns-resize'` and `'ew-resize'` too.
+  - In the widget the toolbar over a selected drawing goes while a press on the chart is dragged (a drawing moved or reshaped, the chart panned), so it is never over what is dragged, and comes back when the press ends.
+  - The place that toolbar was dragged to by its grip is kept in this browser (`tcw:selectionToolbarPlace`), so it is there when the page is opened again; a double-click on the grip forgets it. It was kept only until the page was left.
 
 ### Fixed
 
