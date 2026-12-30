@@ -116,9 +116,28 @@ new ChartWidget(el, { feed, symbol: 'AAPL', timeframe: '1d' })`}</code></pre>
     <tr><td><code>overrides</code>, <code>applyOverrides</code></td><td>Style keys, in <code>chartOptions.overrides</code> or <code>chart.applyOverrides()</code>; line styles by name</td></tr>
     <tr><td><code>save_load_adapter</code></td><td><code>layouts: {'{'} storage {'}'}</code> with a <code>LayoutStorage</code> (<code>list</code>, <code>load</code>, <code>save</code>, <code>remove</code>)</td></tr>
     <tr><td>Broker API, order and position lines</td><td>An <code>ExecutionAdapter</code>, <code>setOrders</code>, <code>setPositions</code> and the order events (<a href={href('/docs/trading')}>Trading</a>)</td></tr>
-    <tr><td>Lightweight Charts: bars and markers in seconds</td><td>Milliseconds: <code>time * 1000</code></td></tr>
+    <tr><td>Lightweight Charts: numeric bar times in seconds</td><td>Seconds or milliseconds, one unit for the whole series (<a href="#bar-times">below</a>)</td></tr>
+    <tr><td>Lightweight Charts: markers in seconds</td><td>Milliseconds: <code>time * 1000</code></td></tr>
   </tbody>
 </table>
+
+<h3 id="bar-times">Numeric bar times</h3>
+<p>Two consecutive one-minute OHLC bars, with their times in each unit:</p>
+<pre><code>{`// seconds: 60 apart
+{ time: 1767225600, open: 100, high: 102, low: 99, close: 101 }
+{ time: 1767225660, open: 101, high: 103, low: 100, close: 102 }
+
+// milliseconds: 60,000 apart
+{ time: 1767225600000, open: 100, high: 102, low: 99, close: 101 }
+{ time: 1767225660000, open: 101, high: 103, low: 100, close: 102 }`}</code></pre>
+<p>
+  A series that is in seconds throughout can stay as it is: the chart reads it as seconds, and the bar times it
+  hands back are in seconds too. When history and live bars come from sources in different units, pick one unit and
+  convert where the other source's bars come into the app: seconds to milliseconds is <code>time * 1000</code>. Do it
+  there only, since bars already in milliseconds must not be multiplied again, and never put both units in one array
+  given to <code>setData</code>. This is about bar times: drawings and markers have their own calls, so check the unit
+  each one takes. See <a href={href('/docs/api#bar-times')}>bar times</a> in the API.
+</p>
 
 <h2 id="not-carried">What does not carry over</h2>
 <ul>
