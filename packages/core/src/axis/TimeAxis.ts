@@ -237,8 +237,10 @@ export class TimeAxis {
       if (markX < chartRect.x) continue;
       const kind = markKind(mark.weight);
       const text = this.label(mark, kind, daily);
-      // A new year, month or day stands out from the times around it: where one day ends is read at a glance.
-      const font = kind === 'time' ? plain : bold;
+      // The largest step on view stands out from the labels around it (a year among months, a
+      // month among days, a day among times): where it starts is read at a glance. The heaviest
+      // mark is placed first, so the first label placed says which step that is.
+      const font = kind !== 'time' && (labels.length === 0 || kind === labels[0].kind) ? bold : plain;
       ctx.font = font;
       const half = ctx.measureText(text).width / 2;
       // A label of a bar by the plot's left edge would be cut there: it starts at the edge instead.
@@ -256,8 +258,10 @@ export class TimeAxis {
     ctx.font = tzFont;
     const tag = this.dateTag(ctx, labels, firstTime, daily, chartRect.x + DATE_TAG_INSET_PX, tzLeft);
     const shown = tag ? labels.filter((l) => !tag.covered.includes(l)) : labels;
+    // Labels all of one step, among those drawn: none stands out from its like, so none is strong.
+    const oneStep = shown.every((l) => l.kind === shown[0].kind);
     for (const l of shown) {
-      ctx.font = l.font;
+      ctx.font = oneStep ? plain : l.font;
       ctx.fillText(l.text, l.x, axisY + 7);
     }
     // The timezone tag too: a pill over half of it left a stray "7" of "UTC+7" showing.

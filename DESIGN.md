@@ -264,8 +264,9 @@ The chart is the page; everything above is its frame. On it:
 - **A figure on an axis is plain.** A scale's labels, the last price's tag, a value's, an order's,
   the crosshair's pills and the card beside the crosshair are all at 400. The fill, the outline or
   the colour says which one a figure is; a bold one in a column of plain ones only reads as louder,
-  and takes more of the axis. On the time axis a new day, month or year alone is strong, so where
-  one day ends is read at a glance.
+  and takes more of the axis. On the time axis the largest step on view alone is strong (a year
+  among months, a month among days, a day among times), so where it starts is read at a glance;
+  where every label is of one step, none is.
 - The grid is the quietest thing drawn.
 
 ## Layout

@@ -128,6 +128,9 @@ const PERCENT_DECIMALS = 2;
  *
  * Falls back to a plain price when a baseline is required but missing/zero.
  */
+/** The minus sign: as wide as a plus and as a digit, where a hyphen is narrower, so a column of changes lines up. */
+const MINUS_SIGN = '\u2212';
+
 export function formatPriceScaleLabel(
   price: number,
   mode: PriceScaleMode,
@@ -139,7 +142,7 @@ export function formatPriceScaleLabel(
     if (mode === 'percentage') {
       const pct = (price / baseline - 1) * 100;
       const text = formatPrice(Math.abs(pct), PERCENT_DECIMALS, locale);
-      const sign = text === formatPrice(0, PERCENT_DECIMALS, locale) ? '' : pct > 0 ? '+' : '-';
+      const sign = text === formatPrice(0, PERCENT_DECIMALS, locale) ? '' : pct > 0 ? '+' : MINUS_SIGN;
       return `${sign}${text}%`;
     }
     const indexed = (price / baseline) * 100;
