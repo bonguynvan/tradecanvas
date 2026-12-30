@@ -6,7 +6,7 @@ import { panelPrecision, priceScaleText, roundStep } from '../axis/PriceAxis.js'
 import { AXIS_TAG_TEXT_INSET, fillTag } from '../ui/shapes.js';
 import { axisFigureFont } from '../ui/chartType.js';
 import { axisTimes } from '../charts/transforms/axisTimes.js';
-import { xToBarIndex, yToPrice, barIndexToX, barIndexToTime, priceToY, timeToX } from '../viewport/ScaleMapping.js';
+import { xToBarIndex, yToPrice, barIndexToX, barIndexToTime, barTimeStepMs, priceToY, timeToX } from '../viewport/ScaleMapping.js';
 import { onGrid, type PriceRounding } from '../viewport/priceGrid.js';
 import { readableText } from '../finance/colorScale.js';
 import type { AxisSpan } from '../drawings/axisSpan.js';
@@ -731,19 +731,16 @@ function drawAxisPill(ctx: CanvasRenderingContext2D, opts: AxisPillOptions): voi
   ctx.restore();
 }
 
-/** How many bars from the start say how far apart a series' bars are. */
-const SPACING_BARS = 8;
 const MINUTE_MS = 60_000;
 
-/** Whether bars are less than a minute apart: two of them can then share a minute, and only their seconds tell them apart. */
-function barsWithinMinute(times: ArrayLike<{ time: number }>): boolean {
-  const unit = barTimeUnit(times);
-  const n = Math.min(times.length, SPACING_BARS);
-  for (let i = 1; i < n; i++) {
-    const gap = Math.abs(times[i].time - times[i - 1].time) * unit;
-    if (gap > 0 && gap < MINUTE_MS) return true;
-  }
-  return false;
+/**
+ * Whether bars are less than a minute apart: two of them can then share a minute, and only their
+ * seconds tell them apart. By the newest bars' step, as the card beside the crosshair tells it,
+ * so the two write one time. A bar alone has no step and no seconds.
+ */
+function barsWithinMinute(times: Parameters<typeof barTimeStepMs>[0]): boolean {
+  const step = barTimeStepMs(times);
+  return step > 0 && step < MINUTE_MS;
 }
 
 /** What a bar's time says beyond its date and its hour and minute. */

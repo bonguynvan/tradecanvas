@@ -258,8 +258,8 @@ export class TimeAxis {
     ctx.font = tzFont;
     const tag = this.dateTag(ctx, labels, firstTime, daily, chartRect.x + DATE_TAG_INSET_PX, tzLeft);
     const shown = tag ? labels.filter((l) => !tag.covered.includes(l)) : labels;
-    // Labels all of one step: none stands out from its like, so none is strong.
-    const oneStep = labels.every((l) => l.kind === labels[0].kind);
+    // Labels all of one step, among those drawn: none stands out from its like, so none is strong.
+    const oneStep = shown.every((l) => l.kind === shown[0].kind);
     for (const l of shown) {
       ctx.font = oneStep ? plain : l.font;
       ctx.fillText(l.text, l.x, axisY + 7);
