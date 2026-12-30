@@ -172,7 +172,7 @@ chart.addDrawing({ type: 'horizontalLine', anchors: [{ time: t, price: 100 }], i
 
 <h2 id="selection-toolbar">The toolbar over a selection</h2>
 <p>
-  In the widget, clicking a drawing shows a small toolbar right over it: colour, line width and line style, then settings, an alert on its line, lock, the full drawing menu (the same as a right-click) and delete. With several drawings selected it sits over all of them, and its changes go to each. It follows the drawing while it is moved, panned or zoomed, steps aside while a drawing tool, the eraser or the zoom area is on, and is one tab stop that the arrow keys move along.
+  In the widget, clicking a drawing shows a small toolbar right over it: colour, line width and line style, then settings, an alert on its line, lock, the full drawing menu (the same as a right-click) and delete. With several drawings selected it sits over all of them, and its changes go to each. It follows the drawing through zooms, undo and new bars, goes while a press on the chart is dragged (a drawing moved or reshaped, the chart panned) so it is never over what is dragged, and comes back when the press ends. It steps aside while a drawing tool, the eraser or the zoom area is on, and is one tab stop that the arrow keys move along.
 </p>
 <p>
   On a chart too narrow for all of its buttons (a phone) it stays on one line and gives up buttons instead: first those the drawing's menu holds too (the alert, the lock, the words, the settings, each only while the menu has its entry), then the figure beside the line width, then the colours the settings hold. The line's colour, width and style, the menu and delete stay. On a phone it waits at the foot of the plot, beside the drawing tools' button. Menus and panels open over it.
@@ -301,6 +301,7 @@ chart.setDrawingAxisSpansVisible(false)  // or features: { drawingAxisSpans: fal
 
 <h2 id="editing">Editing with the pointer and the keys</h2>
 <ul>
+  <li>Over a handle of the selected drawing the cursor says which way it goes: up and down or across for one that goes one way (the middle of a rectangle's side, a horizontal or a vertical line, a tool that only sets times such as a date range), the move cursor for one that goes anywhere. A tool of your own is read the same way, from its <code>moveHandle</code>.</li>
   <li>The magnet works on a dragged handle and on a moved drawing too: the point nearest where it was grabbed lands on a price, and the rest keep their place to it. The weak magnet reaches 50 px.</li>
   <li>Hold <kbd>Ctrl</kbd>/<kbd>⌘</kbd> while drawing or dragging to turn the magnet over for that moment: on when it is off, off when it is on.</li>
   <li>Hold <kbd>Shift</kbd> while drawing or dragging a handle to keep the line flat, upright or at 45° on screen. On empty chart, <kbd>Shift</kbd> + drag still measures. It holds for lines and paths; a box, a channel's width or a pitchfork's point stays free.</li>

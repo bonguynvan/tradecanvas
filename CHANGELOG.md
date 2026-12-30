@@ -26,6 +26,11 @@
   - The price axis is measured in the font it is drawn in, so it is a few pixels narrower where a bold tag set its width.
   - `axisFigureFont(size, family)` and `axisTagSize(sizeSmall)` are exported from `@tradecanvas/core`: the font and the size a figure on an axis is written in, for a renderer of your own that draws there.
 
+- **A drawing's handles and its toolbar** (`@tradecanvas/core`, `@tradecanvas/chart`):
+  - Over a handle of the selected drawing the cursor says which way it goes: up and down or across for a handle that goes one way (the middle of a rectangle's side, a horizontal or a vertical line, a tool that only sets times such as a date range), where every handle had the move cursor. A tool of your own is read the same way, from its `moveHandle`. `DrawingManager.hoverCursorAt` can return `'ns-resize'` and `'ew-resize'` too.
+  - In the widget the toolbar over a selected drawing goes while a press on the chart is dragged (a drawing moved or reshaped, the chart panned), so it is never over what is dragged, and comes back when the press ends.
+  - The place that toolbar was dragged to by its grip is kept in this browser (`tcw:selectionToolbarPlace`), so it is there when the page is opened again; a double-click on the grip forgets it. It was kept only until the page was left.
+
 ### Fixed
 
 - **A price step that changes while the chart runs** (`@tradecanvas/chart`, `@tradecanvas/core`): an exchange changes a contract's price step with orders resting on the step before. Given the symbol's details again (`setSymbolInfo`, or a feed's `symbolInfo` event), the chart followed in its grid and its scale, and three things did not:

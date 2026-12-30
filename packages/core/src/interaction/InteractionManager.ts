@@ -5,6 +5,7 @@ import type { CrosshairHandler } from './CrosshairHandler.js';
 import type { AxisDragHandler } from './AxisDragHandler.js';
 import type { AlertDragHandler } from './AlertDragHandler.js';
 import type { DrawingManager } from '../drawings/DrawingManager.js';
+import type { DrawingCursor } from '../drawings/drawingEditing.js';
 import type { TradingManager } from '../trading/TradingManager.js';
 import type { PaneResizeHandler } from './PaneResizeHandler.js';
 import type { PriceAxisAddButton } from './PriceAxisAddButton.js';
@@ -308,8 +309,9 @@ export class InteractionManager {
 
   /** The "+" by the price axis: a click on it (not while placing something) calls `onClick`. */
   /** What of a drawing under the "+" comes before it: the selected one's handle, and anything the eraser is over. */
-  private takesPressFromAddButton(cursor: 'move' | 'pointer' | null): boolean {
-    return cursor === 'move' || (cursor !== null && !!this.drawingManager?.isEraser());
+  private takesPressFromAddButton(cursor: DrawingCursor | null): boolean {
+    // Any cursor but the drawing's own is a handle's.
+    return (cursor !== null && cursor !== 'pointer') || (cursor !== null && !!this.drawingManager?.isEraser());
   }
 
   setPriceAxisAddButton(button: PriceAxisAddButton, onClick: (pos: Point) => void): void {
