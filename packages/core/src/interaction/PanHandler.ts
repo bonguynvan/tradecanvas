@@ -1,4 +1,5 @@
 import type { Point } from '@tradecanvas/commons';
+import { prefersReducedMotion } from '../engine/reducedMotion.js';
 
 /**
  * Drag delta since the last pointer sample, in CSS pixels.
@@ -21,11 +22,6 @@ const MAX_MOMENTUM_PX_PER_FRAME = 60;
 const FRAME_MS = 16;
 /** A sideways wheel at rest this long has ended its pan. */
 const WHEEL_REST_MS = 150;
-
-/** Whether the user asked the system for less motion. */
-function prefersReducedMotion(): boolean {
-  return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
 
 interface Sample {
   t: number;

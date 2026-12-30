@@ -55,6 +55,7 @@ import type { BarLayout, ChartDensity, ChartImageOptions, ChartPdfOptions, Chart
 import type { ResolvedLayout, DividerRect, ChartStyleKey, ChartStyleOverrides, ChartStyleOverridesPatch, IndicatorIntervals, IndicatorStyleConfig, PaneStyle, ResolvedChartStyle, StyleLayer } from '@tradecanvas/commons';
 import { readChartTypeOptions, tickBarCount, barTimeUnit, readChartStyleOverrides, readIndicatorPlotStyles, readPaneStyle } from '@tradecanvas/commons';
 import { ImageStore, PriceLines, type BidAsk, SymbolSeriesStore, CompareSymbolIndicator, CompareSymbolPaneIndicator, SpreadIndicator, CorrelationCoefficientIndicator, CorrelationLogIndicator, axisTimes, HiLoRenderer, PointAndFigureRenderer, isPriceLevelAlert, loadWebGL, gpuContextsLeft, whenGpuContextFree, idleCssCursor, isCrosshairCursor } from '@tradecanvas/core';
+import { prefersReducedMotion } from '@tradecanvas/core';
 import type { BoundedOrder, GpuRenderer, IndicatorReplaced, PriceBounds, RendererMode } from '@tradecanvas/core';
 import { boundsOnGrid } from '@tradecanvas/core';
 import { canCopyImage, canvasBlob, canvasDataURL, canvasReadable, canvasesToPdf, copyImage, downloadImage, imageFileName, imageRatio, picturePixels, pictureSize, printCanvas } from '@tradecanvas/core';
@@ -816,6 +817,7 @@ export class Chart {
 
     // Rendering
     this.engine = new RenderEngine(container, options.maxPixelRatio);
+    if (options.entrance === true) this.engine.setEntrance(true);
     const size = this.engine.dprManager.getContainerSize();
     this.viewport = new Viewport(
       size.width,
@@ -5243,6 +5245,8 @@ export class Chart {
       });
       observer.observe(container);
       stops.push(() => observer.disconnect());
+      // The browser draws a frame before it first says what is on screen: an entrance would play unseen on it.
+      if (this.options.entrance === true) this.setPaused('offscreen', true);
     }
     if (typeof document !== 'undefined') {
       const onVisibility = () => {
@@ -7391,6 +7395,7 @@ export class Chart {
       // Shown as far as the bar before it (a new one appends), or forming it now.
       if (!bar || this.series.length() !== loaded || (loaded !== index && loaded !== index + 1)) return;
       const path = this.replayForming?.index === index ? this.replayForming.path : this.replayPathOf(coarse, index);
+      // With less motion asked for, a forming bar steps between its prices.
       const f = prefersReducedMotion() ? pathStop(path, fraction) : fraction;
       const appended = loaded === index;
       // A new bar follows the newest while the view rests at the end (read before it lands).
@@ -9256,11 +9261,6 @@ function piecesByBar(steps: DataSeries, coarse: DataSeries): Map<number, OHLCBar
     else out.set(time, [step]);
   }
   return out;
-}
-
-/** Whether the system asks for less motion: a forming bar then steps between its prices. */
-function prefersReducedMotion(): boolean {
-  return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
 /** The part of a density's spacing the legend is laid out with. */

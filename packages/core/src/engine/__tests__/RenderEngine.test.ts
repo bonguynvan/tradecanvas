@@ -1472,3 +1472,68 @@ describe('RenderEngine — the frame on a context of the caller’s', () => {
   });
 });
 
+describe('RenderEngine.setEntrance', () => {
+  const BAR = { time: 1, open: 1, high: 1, low: 1, close: 1, volume: 1 };
+  let animated: HTMLCanvasElement[];
+  let clips: string[];
+  const cancel = vi.fn();
+
+  beforeEach(() => {
+    animated = [];
+    clips = [];
+    cancel.mockClear();
+    // jsdom has no page timeline, and animates nothing.
+    Object.defineProperty(document, 'timeline', { configurable: true, value: { currentTime: 0 } });
+    HTMLCanvasElement.prototype.animate = function (this: HTMLCanvasElement, keyframes) {
+      animated.push(this);
+      clips.push(String((keyframes as Keyframe[])[0].clipPath));
+      return { startTime: 0, cancel, onfinish: null, effect: null } as unknown as Animation;
+    };
+  });
+  afterEach(() => {
+    delete (HTMLCanvasElement.prototype as { animate?: unknown }).animate;
+    delete (document as { timeline?: unknown }).timeline;
+  });
+
+  const draw = (data: DataSeries): void => {
+    engine.setRenderContext({ ...makeContext().ctx, data });
+    engine.requestRender();
+    runFrame();
+  };
+
+  it('waits for the first bars, then opens the scene and leaves the top canvas whole', () => {
+    engine.setEntrance(true);
+    engine.start();
+    draw([]);
+    expect(animated).toEqual([]);
+    draw([BAR]);
+    draw([BAR, BAR]);
+    expect(animated).toEqual([container.querySelectorAll('canvas')[0]]);
+  });
+
+  it('covers the panes under the plot with it, and is put away with the chart', () => {
+    engine.setEntrance(true);
+    engine.start();
+    const { ctx } = makeContext();
+    const pane = { instanceId: 'rsi', rect: { x: 0, y: 205, width: 300, height: 95 }, viewport: ctx.viewport };
+    engine.setRenderContext({ ...ctx, data: [BAR], panels: [pane] });
+    engine.requestRender();
+    runFrame();
+    expect(clips[0]).toContain('0px 0px,300px 0px,300px 300px,0px 300px');
+    engine.destroy();
+    expect(cancel).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not start on a frame drawn for a picture', () => {
+    engine.setEntrance(true);
+    engine.setRenderContext({ ...makeContext().ctx, data: [BAR] });
+    engine.renderNow();
+    expect(animated).toEqual([]);
+  });
+
+  it('plays nothing unless asked', () => {
+    engine.start();
+    draw([BAR]);
+    expect(animated).toEqual([]);
+  });
+});

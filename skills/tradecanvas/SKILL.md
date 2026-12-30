@@ -410,6 +410,8 @@ slots, tighter margins); `chart.setDensity`. One part alone: `barLayout: 'golden
 (a 2 px gap), `chart.setBarLayout`; `rightMargin`. In the widget `ui: { density }` sets its chart too: `'comfortable'`
 (default), `'classic'` (the widget as before 2.0, to the pixel), `'compact'` (smaller controls, classic bars),
 `'spacious'`, `'airy'` (spacious with sans figures).
+`entrance: true` (off by default) brings the chart's first bars in from left to right, once, over half a second: for a landing
+page or a report, not a trading screen. In the widget, `chartOptions: { entrance: true }`.
 The legend's rows sit on a see-through ground (`setLegend({ ground: false })`
 leaves it out; the widget's indicator rows: the CSS variable `--tcw-legend-ground`).
 Its four prices are in the bar's colour (`legend.upColor`, `legend.downColor`). On a touch screen too narrow for

@@ -356,6 +356,14 @@ export interface ChartOptions {
    */
   maxPixelRatio?: number;
   /**
+   * Bring the chart's first bars in from left to right, over half a second,
+   * as it is first drawn (default `false`). Once in a chart's life: not when
+   * the symbol or timeframe changes, nor on a tick or a page of older bars.
+   * The axes and the legend are there from the start. A reader who asked the
+   * system for less motion sees the bars at once.
+   */
+  entrance?: boolean;
+  /**
    * Stop drawing while no one can see the chart: scrolled off screen, or the
    * page hidden (another tab, the app in the background). Data, indicators
    * and alerts keep up; the frame missed is drawn on return. Default true.

@@ -41,6 +41,7 @@ import type { TradeZoneManager } from '../features/TradeZoneManager.js';
 import { AXIS_TAG_TEXT_INSET, fillTag } from '../ui/shapes.js';
 import { alignAxisTags, type AxisTagBox } from '../axis/alignAxisTags.js';
 import type { PriceLineKind } from '../ui/PriceLines.js';
+import { Entrance } from './entrance.js';
 
 /** Height of an indicator pane's title strip; the indicator draws below it. */
 const PANEL_HEADER_HEIGHT = 20;
@@ -976,6 +977,8 @@ export class RenderEngine extends FrameRenderer {
   private gpu: GpuRenderer | null = null;
   /** A GPU whose context was lost, kept for when it comes back. */
   private lostGpu: GpuRenderer | null = null;
+  /** The first bars coming in, until they have (`setEntrance`). */
+  private entrance: Entrance | null = null;
 
   /** Called when the GPU context is lost and the engine has gone back to Canvas 2D. */
   onGpuLost: (() => void) | null = null;
@@ -1001,7 +1004,11 @@ export class RenderEngine extends FrameRenderer {
     this.layerManager.createLayers();
     this.cacheLayerRefs();
 
-    this.renderLoop.setCallback((dirtyLayers) => this.render(dirtyLayers));
+    this.renderLoop.setCallback((dirtyLayers) => {
+      this.render(dirtyLayers);
+      // Here and not in `render`: a screenshot's frame, drawn while the chart is off screen, isn't one anyone sees.
+      this.playEntrance();
+    });
 
     this.dprManager.onResize((size, dpr) => {
       this.layerManager.resize(size, dpr, this.dprManager.getDeviceSize());
@@ -1076,6 +1083,23 @@ export class RenderEngine extends FrameRenderer {
 
   start(): void {
     this.renderLoop.start();
+  }
+
+  /** Bring the first bars drawn in from left to right (see `Entrance`): said before the chart has any. */
+  setEntrance(on: boolean): void {
+    this.entrance?.stop();
+    this.entrance = on ? new Entrance() : null;
+  }
+
+  /** The canvases the plots are on open together; the top one, with the legend and the crosshair, is left whole. */
+  private playEntrance(): void {
+    const ctx = this.renderCtx;
+    if (!this.entrance || !ctx || ctx.data.length === 0) return;
+    const { x, y, width, height } = ctx.viewport.chartRect;
+    if (!(width > 0) || !(height > 0)) return;
+    const bottom = Math.max(y + height, ...ctx.panels.map((p) => p.rect.y + p.rect.height));
+    const plots = this.layerManager.ownCanvases().filter((c) => c !== this.topLayer?.canvas);
+    if (!this.entrance.play(plots, { x, y, width, height: bottom - y })) this.entrance = null;
   }
 
   stop(): void {
@@ -1192,6 +1216,7 @@ export class RenderEngine extends FrameRenderer {
 
   destroy(): void {
     this.renderLoop.stop();
+    this.setEntrance(false);
     this.detachGpu();
     this.dprManager.destroy();
     this.layerManager.destroy();

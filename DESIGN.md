@@ -302,7 +302,7 @@ they line up.
 
 A ground or a colour changing under the pointer takes **120 ms**, on one curve. What comes
 in over the chart (a menu, a dialog) takes 110 to 260 ms and does not move far. Nothing moves to be noticed: no bounce, no pulse on a price, and
-no new kind of movement. With `prefers-reduced-motion` everything is immediate. A price that changes
+no new kind of movement. A chart's first bars coming in (`entrance`) is the app's to ask for, never the default. With `prefers-reduced-motion` everything is immediate. A price that changes
 just changes.
 
 ## Voice & Content Strategy

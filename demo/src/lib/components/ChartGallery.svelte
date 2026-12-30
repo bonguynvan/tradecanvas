@@ -64,6 +64,7 @@
       const chart = new Chart(el, {
         chartType: t.type,
         theme,
+        entrance: true,
         features: {
           drawings: false,
           trading: false,
