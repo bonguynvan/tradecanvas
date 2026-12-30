@@ -1,7 +1,6 @@
 import type { EquityBand, EquityCurveOptions, EquityLevel, EquityPoint, Theme } from '@tradecanvas/commons';
 import { withAlpha } from '@tradecanvas/commons';
 import {
-  AREA_FILL_ALPHA,
   AXIS_GAP,
   BOTTOM_LABELS,
   CHART_PAD,
@@ -20,8 +19,8 @@ import {
   layoutLegend,
   niceScale,
   scaleToPx,
-  strokeHairline,
   timeTicks,
+  type LegendItem,
   type LegendLayout,
   type Measure,
   type NiceScale,
@@ -29,6 +28,7 @@ import {
   type TooltipLine,
 } from './chartKit.js';
 import { readableText } from './colorScale.js';
+import { AREA_TOP_ALPHA, drawDot, drawReadLine, fade } from './marks.js';
 import { spreadLabels } from '../ui/axisValueLabels.js';
 
 export interface EquityLayout {
@@ -54,7 +54,7 @@ const DRAWDOWN_ALPHA = 0.19;
 const DAY = 86_400_000;
 /** Room a time label wants along the axis, px. */
 const TIME_LABEL_ROOM = 80;
-const HOVER_DOT = 3;
+const HOVER_DOT = 3.5;
 const FLAT_RANGE = 0.05;
 const DEFAULT_BENCHMARK_LABEL = 'Benchmark';
 /** How strongly a band is tinted when no colour is given. */
@@ -183,8 +183,14 @@ function byTime(points: readonly EquityPoint[]): readonly EquityPoint[] {
   return points;
 }
 
+/** The lines' names over the plot: the benchmark's, after the curve's own when it has one. */
+function legendItems(options: EquityCurveOptions, lineColor: string, benchmarkColor: string): LegendItem[] {
+  const benchmark = { label: options.benchmarkLabel ?? DEFAULT_BENCHMARK_LABEL, color: benchmarkColor, line: {} };
+  return options.label ? [{ label: options.label, color: lineColor, line: {} }, benchmark] : [benchmark];
+}
+
 /** Where the curve goes, for a chart `width` by `height`. */
-export function computeEquityLayout(options: EquityCurveOptions, width: number, height: number, measure: Measure, benchmarkColor = ''): EquityLayout {
+export function computeEquityLayout(options: EquityCurveOptions, width: number, height: number, measure: Measure, benchmarkColor = '', lineColor = ''): EquityLayout {
   const { data, benchmark } = options;
   let lo = Infinity;
   let hi = -Infinity;
@@ -226,7 +232,7 @@ export function computeEquityLayout(options: EquityCurveOptions, width: number, 
   const tags = levelsInView(options, scale).map((level) => ({ level, text: tagText(level.value, options, format, room, measure) }));
   const tickWidth = Math.max(0, ...scale.ticks.map((t) => measure(format(t), LABEL_SIZE)), ...tags.map((tag) => measure(tag.text, LABEL_SIZE) + TAG_PAD_X));
   const legend = benchmark && benchmark.length >= 2
-    ? layoutLegend([{ label: options.benchmarkLabel ?? DEFAULT_BENCHMARK_LABEL, color: benchmarkColor }], width - CHART_PAD * 2, measure)
+    ? layoutLegend(legendItems(options, lineColor, benchmarkColor), width - CHART_PAD * 2, measure)
     : null;
   const left = CHART_PAD + tickWidth + AXIS_GAP;
   const top = CHART_PAD + (legend ? legend.height + LABEL_GAP : 0);
@@ -241,15 +247,13 @@ function drawTimeAxis(ctx: CanvasRenderingContext2D, layout: EquityLayout, width
   ctx.save();
   ctx.font = fontOf(theme, LABEL_SIZE);
   ctx.fillStyle = theme.axisLabel;
-  ctx.strokeStyle = theme.grid;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'top';
   for (const t of ticks) {
     const x = plot.x + ((t - timeMin) / (timeMax - timeMin)) * plot.width;
-    strokeHairline(ctx, x, plot.y, x, plot.y + plot.height);
     const text = format(t);
     const half = ctx.measureText(text).width / 2;
-    // A label that would run off the chart is left out; its line stays.
+    // A label that would run off the chart is left out.
     if (x - half >= 0 && x + half <= width) ctx.fillText(text, Math.round(x), plot.y + plot.height + LABEL_GAP);
   }
   ctx.restore();
@@ -435,7 +439,7 @@ export function renderEquityCurve(
   });
   const lineColor = options.lineColor ?? theme.lineColor;
   const benchmarkColor = options.benchmarkColor ?? theme.textSecondary;
-  const layout = computeEquityLayout(options, width, height, measureText, benchmarkColor);
+  const layout = computeEquityLayout(options, width, height, measureText, benchmarkColor, lineColor);
   const { plot, scale, timeMin, timeMax, legend } = layout;
   if (!(timeMax >= timeMin)) return;
   const timeRange = timeMax - timeMin || 1;
@@ -478,14 +482,15 @@ export function renderEquityCurve(
   }
 
   if (options.fillArea === true) {
-    const gradient = ctx.createLinearGradient(0, plot.y, 0, bottom);
-    gradient.addColorStop(0, withAlpha(lineColor, AREA_FILL_ALPHA));
-    gradient.addColorStop(1, 'transparent');
-    ctx.fillStyle = gradient;
+    // From the curve to its foot, fading towards it: the plot's bottom, or the value asked for (a drawdown hangs from 0).
+    const base = options.fillBase;
+    const based = base !== undefined && Number.isFinite(base);
+    const foot = based ? Math.min(bottom, Math.max(plot.y, toY(base))) : bottom;
+    ctx.fillStyle = fade(ctx, plot.y, bottom, lineColor, AREA_TOP_ALPHA, based ? foot : undefined);
     ctx.beginPath();
     trace(data);
-    ctx.lineTo(toX(data[data.length - 1].time), bottom);
-    ctx.lineTo(toX(data[0].time), bottom);
+    ctx.lineTo(toX(data[data.length - 1].time), foot);
+    ctx.lineTo(toX(data[0].time), foot);
     ctx.closePath();
     ctx.fill();
   }
@@ -518,22 +523,17 @@ export function renderEquityCurve(
   // No point is nearest when the times are no numbers: nothing to read out.
   const pt = data[nearestIndex(data, timeMin + ((crosshairPos.x - plot.x) / plot.width) * timeRange)];
   if (!pt) return;
+  drawReadLine(ctx, toX(pt.time), plot, theme);
   ctx.save();
-  ctx.strokeStyle = theme.crosshair;
-  ctx.setLineDash([4, 4]);
-  strokeHairline(ctx, toX(pt.time), plot.y, toX(pt.time), bottom);
+  drawDot(ctx, toX(pt.time), toY(pt.value), HOVER_DOT, lineColor, theme.background);
   ctx.restore();
-  ctx.fillStyle = lineColor;
-  ctx.beginPath();
-  ctx.arc(toX(pt.time), toY(pt.value), HOVER_DOT, 0, Math.PI * 2);
-  ctx.fill();
 
   const format = options.valueFormat ?? numberFormat(options.locale);
-  const lines: TooltipLine[] = [{ text: formatTime(pt.time), bold: true }, { text: format(pt.value), color: lineColor }];
+  const lines: TooltipLine[] = [{ text: formatTime(pt.time), bold: true }, { ...(options.label ? { label: options.label } : {}), text: format(pt.value), color: lineColor }];
   // The benchmark has times of its own: read at the pointed time, not at the curve's index.
   const at = benchmark ? nearestIndex(benchmark, pt.time) : -1;
   if (benchmark && at >= 0) {
-    lines.push({ text: `${options.benchmarkLabel ?? DEFAULT_BENCHMARK_LABEL}: ${format(benchmark[at].value)}`, color: benchmarkColor });
+    lines.push({ label: options.benchmarkLabel ?? DEFAULT_BENCHMARK_LABEL, text: format(benchmark[at].value), color: benchmarkColor });
   }
   drawTooltip(ctx, lines, crosshairPos, { x: 0, y: 0, width, height }, theme);
 }

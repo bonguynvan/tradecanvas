@@ -269,6 +269,28 @@ The chart is the page; everything above is its frame. On it:
   where every label is of one step, none is.
 - The grid is the quietest thing drawn.
 
+### The finance charts
+
+Their shapes are in one place (`packages/core/src/finance/marks.ts`), so a bar, a ring, an area
+and a dot are the same ones on every chart:
+
+- A bar takes the larger part of a golden cut of its place, is square at its foot and has the one
+  3 px corner at the end its value is at. Only a stack's last part has it.
+- Parts that touch (a donut's slices, a matrix's cells) are parted by 2 px of the ground, not by a
+  drawn line, and the gap is as wide at a ring's inner rim as at its outer.
+- An area is strongest by its line and fades to its own colour at no strength at its foot; what
+  hangs from zero fades towards zero.
+- What is pointed at stays as it is and the others step back; nothing swells, lights up or moves
+  out of its place.
+- Grid lines go across, for reading a value; along x there are labels alone, but on a chart whose
+  x is a value too (a scatter, a counter-clock). Zero's line is a step stronger than the rest.
+- A legend and the card by the pointer write a name in the quiet ink and its figure in the text's,
+  the figures in line at the right. No colon between them.
+- The colours of a rise and a fall are for money made or lost and a side of the book. A ratio, a
+  total and a subtotal are in the text's ink or a grey.
+- A gauge's needle is slim, one piece from hub to tip, and stops short of the ring; the figure is
+  under the hub, clear of it.
+
 ## Layout
 
 - Heights come from one list: **20, 24, 28, 36, 40 px**. A small control is 24, a control and a

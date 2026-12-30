@@ -178,7 +178,7 @@ new ScatterChart(el, {
   onPointClick: (point, series) => openSymbol(point.label),
 })`}</code></pre>
 <p>
-  Các trục chừa chỗ cho bubble lớn nhất (<code>maxRadius</code>, mặc định 24 px), và các đường
+  Các trục chừa chỗ cho bubble lớn nhất (<code>maxRadius</code>, mặc định 16 px), và các đường
   đánh dấu x = 0 và y = 0 khi trục đi qua chúng (<code>zeroLines: false</code> để ẩn).
 </p>
 

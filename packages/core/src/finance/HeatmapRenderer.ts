@@ -5,6 +5,7 @@ import type { CellImage } from './ImageStore.js';
 import { drawLogo } from '../ui/drawLogo.js';
 import { drawTooltip, fitText, type TooltipLine } from './chartKit.js';
 import { readableText, resolveColorScale } from './colorScale.js';
+import { CORNER } from './marks.js';
 
 function defaultValueFormat(value: number): string {
   // A cell with no number shows its label alone.
@@ -88,6 +89,10 @@ export interface HeatmapHitResult {
 /** The least a cell is across and down for its name and its value to be written in it. */
 const TEXT_MIN_WIDTH = 40;
 const TEXT_MIN_HEIGHT = 30;
+/** The smallest size anything on a chart is written in, px, and how wide a capital letter is of its size. */
+const SMALLEST_TEXT = 10;
+const WIDE_LETTER = 0.72;
+const LAST_LATIN = '\u024f';
 /** A hair between a cell's name and the line it meets its value on, and the same under it. */
 const LINE_GAP = 1;
 /** A logo is a third of its cell's shorter side, forty at the most; one under fourteen is left out. */
@@ -112,6 +117,18 @@ interface CellText {
   value: CellLine | null;
 }
 
+/**
+ * The name alone, for a cell too small for its value too: at the smallest
+ * size that is read, or not at all.
+ */
+function nameAlone(cell: HeatmapCell, rw: number, rh: number, showLabels: boolean, formatLabel: (c: HeatmapCell) => string): CellText | null {
+  if (!showLabels || rh < SMALLEST_TEXT + 2 * CELL_PAD) return null;
+  const text = formatLabel(cell);
+  // A letter past the Latin ones may be as wide as it is tall.
+  const letters = [...text].reduce((sum, letter) => sum + (letter > LAST_LATIN ? 1 : WIDE_LETTER), 0);
+  return letters * SMALLEST_TEXT <= rw - 2 * CELL_PAD ? { label: { text, size: SMALLEST_TEXT }, value: null } : null;
+}
+
 /** What a cell of a size writes; null for one too small to write in, and for one that writes nothing. */
 function cellText(
   cell: HeatmapCell,
@@ -123,7 +140,8 @@ function cellText(
   formatLabel: (c: HeatmapCell) => string,
   formatValue: (v: number) => string,
 ): CellText | null {
-  if (rw < TEXT_MIN_WIDTH || rh < TEXT_MIN_HEIGHT || (!showLabels && !showValues)) return null;
+  if (!showLabels && !showValues) return null;
+  if (rw < TEXT_MIN_WIDTH || rh < TEXT_MIN_HEIGHT) return nameAlone(cell, rw, rh, showLabels, formatLabel);
   let label: CellLine | null = null;
   let value: CellLine | null = null;
   if (showLabels) {
@@ -159,15 +177,11 @@ function drawCellText(
   ink: string,
 ): void {
   ctx.save();
-  // A shadow lifts white off a strong cell; the dark ink on a pale one needs none.
-  const white = ink === WHITE_INK;
-  ctx.shadowColor = white ? 'rgba(0,0,0,0.6)' : 'transparent';
-  ctx.shadowBlur = white ? 2 : 0;
   ctx.fillStyle = ink;
   ctx.textAlign = 'center';
 
   if (text.label) {
-    ctx.font = 'bold ' + text.label.size + 'px ' + theme.font.family;
+    ctx.font = '600 ' + text.label.size + 'px ' + theme.font.family;
     ctx.textBaseline = text.value ? 'bottom' : 'middle';
     ctx.fillText(text.label.text, cx, text.value ? ty - LINE_GAP : ty, rw - 8);
   }
@@ -202,7 +216,7 @@ function tooltipLines(cell: HeatmapCell, color: string | undefined, formatLabel:
   const lines: TooltipLine[] = [{ text: formatLabel(cell), bold: true }];
   const value = formatValue(cell.value);
   if (value !== '') lines.push({ text: value, color });
-  for (const [key, val] of Object.entries(cell.meta ?? {})) lines.push({ text: key + ': ' + String(val) });
+  for (const [key, val] of Object.entries(cell.meta ?? {})) lines.push({ label: key, text: String(val) });
   return lines;
 }
 
@@ -230,7 +244,7 @@ export function renderHeatmap(
   const given = options.colorScale;
   const themed = resolveColorScale([], theme, given);
   const colorScale = { negative: themed.negative, zero: themed.zero, positive: themed.positive, min: given?.min, max: given?.max };
-  const cellRadius = options.cellRadius ?? 4;
+  const cellRadius = options.cellRadius ?? CORNER;
   const showLabels = options.showLabels !== false;
   const showValues = options.showValues !== false;
   const showLogos = options.showLogos !== false;

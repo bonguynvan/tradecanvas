@@ -174,7 +174,7 @@ new ScatterChart(el, {
   onPointClick: (point, series) => openSymbol(point.label),
 })`}</code></pre>
 <p>
-  축은 가장 큰 버블이 들어갈 여백을 남기고(<code>maxRadius</code>, 기본 24 px), 축 범위가 x = 0이나 y = 0을 지나면
+  축은 가장 큰 버블이 들어갈 여백을 남기고(<code>maxRadius</code>, 기본 16 px), 축 범위가 x = 0이나 y = 0을 지나면
   그 자리에 선을 긋습니다(<code>zeroLines: false</code>로 숨김).
 </p>
 

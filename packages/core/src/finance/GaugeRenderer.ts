@@ -1,4 +1,5 @@
 import type { GaugeOptions, GaugeZone, Theme } from '@tradecanvas/commons';
+import { LABEL_SIZE } from './chartKit.js';
 
 const DEG_TO_RAD = Math.PI / 180;
 /** Default sweep: 240°, open at the bottom (canvas angles, clockwise from +x). */
@@ -7,7 +8,7 @@ const DEFAULT_SWEEP_DEG = 240;
 /** Narrower arcs degenerate into a huge, off-canvas dial. */
 const MIN_SWEEP_DEG = 90;
 /** Ring thickness as a share of the centre-line radius. */
-const DEFAULT_THICKNESS = 0.14;
+const DEFAULT_THICKNESS = 0.1;
 /** Angular gap between neighbouring zones. */
 const ZONE_GAP_RAD = 1.6 * DEG_TO_RAD;
 /** Opacity of the part of a zone the value has not reached. */
@@ -19,8 +20,23 @@ const LABEL_SPACE = 18;
 const ZONE_LABEL_TOP = 16;
 /** Rough width of one label character, for reserving room before a canvas exists. */
 const LABEL_CHAR_PX = 6.5;
-const MINOR_TICKS = 20;
-const MAJOR_EVERY = 5;
+/** The dial is marked at its quarters: enough to read a value against, few enough to be quiet. */
+const TICKS = 4;
+const TICK_LENGTH = 5;
+/** The figure's size, as a share of the radius inside the ring. */
+const VALUE_SHARE = 0.38;
+/** And under a needle, whose hub has the middle. */
+const NEEDLE_VALUE_SHARE = 0.26;
+/** How far under the centre a dial with a needle reaches at the least, as a share of its radius: the hub's room and the figure's. */
+const NEEDLE_FOOT = 0.36;
+/** An end of the arc this near level, or lower, has its label under it. */
+const HANG = -0.2;
+/** The ground around the knob on the ring, px: it cuts the ring, so the knob stands clear. */
+const KNOB_RIM = 3;
+/** The needle, as shares of the radius: half its width at the hub, the hub, and how far short of the ring it ends. */
+const NEEDLE_HALF = 0.02;
+const NEEDLE_HUB = 0.06;
+const NEEDLE_SHORT = 0.08;
 /** Below this inner radius the ticks would crowd the number: skip them. */
 const MIN_TICK_RADIUS = 28;
 
@@ -109,7 +125,8 @@ export function computeGaugeLayout(width: number, height: number, options: Gauge
   const box = arcBounds(startAngle, endAngle);
   // The number lives inside the ring; a shallow arc (≤ 180°) still needs the
   // centre line low enough to hold it.
-  const bottom = Math.max(box.maxY, 0.18);
+  const needle = options.pointer === 'needle';
+  const bottom = Math.max(box.maxY, needle ? NEEDLE_FOOT : 0.18);
 
   const sidePad = zoneLabelPad(options);
   const topPad = sidePad > 0 ? ZONE_LABEL_TOP : 0;
@@ -124,7 +141,7 @@ export function computeGaugeLayout(width: number, height: number, options: Gauge
   const cy = (height - usedH) / 2 + topPad - box.minY * radius * outer;
 
   const inner = radius - thickness / 2;
-  const valueSize = Math.max(11, Math.round(inner * 0.46));
+  const valueSize = Math.max(11, Math.round(inner * (needle ? NEEDLE_VALUE_SHARE : VALUE_SHARE)));
   // Sit the number on the centre for open-bottom gauges, a little above the
   // chord for half-circles so it stays inside the arc.
   const valueY = box.maxY > 0.3 ? cy - valueSize * 0.12 : cy - valueSize * 0.55;
@@ -234,12 +251,13 @@ function drawRing(
     const gapAfter = i < bands.length - 1 && !band.track && !bands[i + 1].track ? ZONE_GAP_RAD / 2 : 0;
     const from = band.a0 + gapBefore;
     const to = band.a1 - gapAfter;
+    // What the value has not reached, from where it stands: under the bright part its edge would show through.
     if (band.track) {
-      strokeArc(ctx, layout, from, to, band.color);
+      strokeArc(ctx, layout, hasZones ? from : Math.max(from, valueAngle), to, band.color);
       return;
     }
     ctx.globalAlpha = REST_ALPHA;
-    strokeArc(ctx, layout, from, to, band.color);
+    strokeArc(ctx, layout, Math.max(from, valueAngle), to, band.color);
     ctx.globalAlpha = 1;
     strokeArc(ctx, layout, from, Math.min(to, valueAngle), band.color);
   });
@@ -262,16 +280,15 @@ function drawRing(
 function drawTicks(ctx: CanvasRenderingContext2D, layout: GaugeLayout, color: string): void {
   const inner = layout.radius - layout.thickness / 2;
   if (inner < MIN_TICK_RADIUS) return;
-  const gap = Math.max(4, layout.thickness * 0.45);
+  const gap = Math.max(4, layout.thickness * 0.5);
   ctx.strokeStyle = color;
   ctx.lineCap = 'butt';
-  for (let i = 0; i <= MINOR_TICKS; i++) {
-    const major = i % MAJOR_EVERY === 0;
-    const a = layout.startAngle + ((layout.endAngle - layout.startAngle) * i) / MINOR_TICKS;
+  ctx.lineWidth = 1;
+  ctx.globalAlpha = 0.6;
+  for (let i = 0; i <= TICKS; i++) {
+    const a = layout.startAngle + ((layout.endAngle - layout.startAngle) * i) / TICKS;
     const r0 = inner - gap;
-    const r1 = r0 - (major ? Math.max(6, layout.thickness * 0.55) : Math.max(3, layout.thickness * 0.3));
-    ctx.globalAlpha = major ? 0.55 : 0.3;
-    ctx.lineWidth = major ? 1.5 : 1;
+    const r1 = r0 - TICK_LENGTH;
     ctx.beginPath();
     ctx.moveTo(layout.cx + Math.cos(a) * r0, layout.cy + Math.sin(a) * r0);
     ctx.lineTo(layout.cx + Math.cos(a) * r1, layout.cy + Math.sin(a) * r1);
@@ -280,39 +297,53 @@ function drawTicks(ctx: CanvasRenderingContext2D, layout: GaugeLayout, color: st
   ctx.globalAlpha = 1;
 }
 
-/** A knob riding on the ring at the value, ringed in the background colour. */
+/** A knob on the ring at the value, as wide as the ring, on a rim of the ground. */
 function drawMarker(ctx: CanvasRenderingContext2D, layout: GaugeLayout, angle: number, color: string, bg: string): void {
   const x = layout.cx + Math.cos(angle) * layout.radius;
   const y = layout.cy + Math.sin(angle) * layout.radius;
   ctx.beginPath();
-  ctx.arc(x, y, layout.thickness * 0.78, 0, Math.PI * 2);
+  const radius = Math.max(3, layout.thickness / 2);
+  ctx.arc(x, y, radius + KNOB_RIM, 0, Math.PI * 2);
+  ctx.fillStyle = bg;
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(x, y, radius, 0, Math.PI * 2);
   ctx.fillStyle = color;
   ctx.fill();
-  ctx.lineWidth = Math.max(2, layout.thickness * 0.32);
-  ctx.strokeStyle = bg;
-  ctx.stroke();
 }
 
-/** Classic needle from a small hub to just inside the ring. */
+/** The hub a needle turns on, px. */
+function hubRadius(layout: GaugeLayout): number {
+  return Math.min(9, Math.max(4, layout.radius * NEEDLE_HUB));
+}
+
+/**
+ * A slim needle from the hub to just short of the ring, narrowing to a
+ * rounded tip. Nothing of it is behind the hub, and the hub is a ring: what
+ * points is the one thing with weight.
+ */
 function drawNeedle(ctx: CanvasRenderingContext2D, layout: GaugeLayout, angle: number, color: string, bg: string): void {
+  const { cx, cy, radius, thickness } = layout;
   const cos = Math.cos(angle);
   const sin = Math.sin(angle);
-  const tip = layout.radius - layout.thickness * 0.9;
-  const tail = Math.max(6, layout.thickness * 0.6);
-  const half = Math.max(1.5, layout.thickness * 0.14);
+  const hub = hubRadius(layout);
+  const half = Math.min(3.5, Math.max(1.25, radius * NEEDLE_HALF));
+  const tip = half * 0.4;
+  const reach = Math.max(hub + 2, radius - thickness / 2 - Math.max(4, radius * NEEDLE_SHORT) - tip);
   ctx.beginPath();
-  ctx.moveTo(layout.cx + cos * tip, layout.cy + sin * tip);
-  ctx.lineTo(layout.cx - sin * half - cos * tail, layout.cy + cos * half - sin * tail);
-  ctx.lineTo(layout.cx + sin * half - cos * tail, layout.cy - cos * half - sin * tail);
+  ctx.moveTo(cx + sin * half, cy - cos * half);
+  ctx.arc(cx + cos * reach, cy + sin * reach, tip, angle - Math.PI / 2, angle + Math.PI / 2);
+  ctx.lineTo(cx - sin * half, cy + cos * half);
   ctx.closePath();
   ctx.fillStyle = color;
   ctx.fill();
   ctx.beginPath();
-  ctx.arc(layout.cx, layout.cy, Math.max(4, layout.thickness * 0.42), 0, Math.PI * 2);
+  ctx.arc(cx, cy, hub, 0, Math.PI * 2);
   ctx.fill();
-  ctx.lineWidth = 2;
-  ctx.strokeStyle = bg;
-  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(cx, cy, hub * 0.45, 0, Math.PI * 2);
+  ctx.fillStyle = bg;
+  ctx.fill();
 }
 
 /** Set the font at `size`, shrunk until `text` fits `maxWidth`; 0 when it can't fit legibly. */
@@ -357,14 +388,14 @@ function drawCentre(
   // With a needle the number moves below the hub, out of the needle's sweep,
   // but never onto the end labels.
   const valueY = needle
-    ? Math.min(layout.cy + valueSize * 0.8, layout.textBottom - valueSize / 2)
+    ? Math.min(layout.cy + hubRadius(layout) + valueSize * 0.75, layout.textBottom - valueSize / 2)
     : layout.valueY;
   ctx.fillStyle = theme.text;
   ctx.fillText(valueText, layout.cx, valueY);
-  const small = Math.max(minSize, Math.round(valueSize * 0.26));
+  const small = Math.max(minSize, Math.round(valueSize * 0.3));
 
   if (zone?.label && !needle) {
-    const text = zone.label.toUpperCase();
+    const text = zone.label;
     if (fitFont(ctx, text, '600', small, family, maxWidth * 0.9, minSize) > 0) {
       ctx.fillStyle = zone.color;
       ctx.fillText(text, layout.cx, valueY - valueSize * 0.78);
@@ -380,20 +411,23 @@ function drawCentre(
   }
 }
 
-function drawEndLabels(ctx: CanvasRenderingContext2D, layout: GaugeLayout, format: (v: number) => string, theme: Theme): void {
+function drawEndLabels(ctx: CanvasRenderingContext2D, layout: GaugeLayout, width: number, format: (v: number) => string, theme: Theme): void {
   ctx.fillStyle = theme.textSecondary;
-  ctx.font = `${theme.font.sizeSmall + 1}px ${theme.font.family}`;
+  ctx.font = `${LABEL_SIZE}px ${theme.font.family}`;
   const offset = layout.thickness / 2 + 6;
   for (const [angle, value] of [[layout.startAngle, layout.min], [layout.endAngle, layout.max]] as const) {
     const cos = Math.cos(angle);
     const sin = Math.sin(angle);
     const x = layout.cx + cos * layout.radius;
     const y = layout.cy + sin * layout.radius;
-    if (sin > 0.2) {
-      // Lower half: hang the label under the end of the arc.
+    if (sin > HANG) {
+      // Level or lower: under the end of the arc, where the chart keeps room for it; beside it there is none.
       ctx.textAlign = 'center';
       ctx.textBaseline = 'top';
-      ctx.fillText(format(value), x, y + offset);
+      const text = format(value);
+      // A long one ends at the chart's edge, not past it.
+      const half = Math.min(width, ctx.measureText(text).width) / 2;
+      ctx.fillText(text, Math.min(width - half, Math.max(half, x)), y + offset, width);
     } else {
       // Elsewhere: push it outward along the radius, clear of the ring.
       ctx.textAlign = cos < -0.2 ? 'right' : cos > 0.2 ? 'left' : 'center';
@@ -447,13 +481,13 @@ export function renderGauge(
   // No pointer for a missing value: the dial shows "—" instead of lying at min.
   if (finite) {
     if (needle) drawNeedle(ctx, layout, angle, options.needleColor ?? theme.text, theme.background);
-    else drawMarker(ctx, layout, angle, accent, theme.background);
+    else drawMarker(ctx, layout, angle, (options.zones?.length ? undefined : options.needleColor) ?? theme.text, theme.background);
   }
 
   if (options.showValue !== false) {
     drawCentre(ctx, layout, finite ? format(value) : '—', options.label, zone, theme, needle);
   }
-  drawEndLabels(ctx, layout, format, theme);
+  drawEndLabels(ctx, layout, width, format, theme);
   if (options.showZoneLabels === true && options.zones?.length) {
     drawZoneLabels(ctx, layout, options.zones, theme);
   }

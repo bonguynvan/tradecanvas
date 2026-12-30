@@ -25,12 +25,15 @@ import {
   type Rect,
   type TooltipLine,
 } from './chartKit.js';
+import { drawDot, drawReadLine } from './marks.js';
 
 /** How strongly a series' colour fills its area: the grid shows through, the line over it is the colour itself. */
-const AREA_ALPHA = 0.55;
+const AREA_ALPHA = 0.34;
 const DOT_RADIUS = 3;
 /** Shares of a whole: the value axis when the areas fill the height. */
 const SHARE_SCALE: NiceScale = { min: 0, max: 1, step: 0.25, ticks: [0, 0.25, 0.5, 0.75, 1] };
+/** Height a value's step wants, px: close enough that the scale ends near the largest total. */
+const TICK_ROOM = 40;
 /** Room between two labels along x, px. */
 const LABEL_SPACING = 12;
 
@@ -72,7 +75,7 @@ export function computeStackedAreaLayout(options: StackedAreaOptions, width: num
   const totals = categories.map((_, i) => raws.reduce((sum, raw) => sum + raw[i], 0));
   // To the largest total, whatever its size: only nothing at all needs a scale of its own.
   const most = extent(totals)?.max ?? 0;
-  const yScale = normalized ? SHARE_SCALE : niceScale(0, most > 0 ? most : 1, Math.max(2, Math.floor(height / 60)));
+  const yScale = normalized ? SHARE_SCALE : niceScale(0, most > 0 ? most : 1, Math.max(2, Math.floor(height / TICK_ROOM)));
   const format = normalized ? percentFormat(options.locale) : (options.valueFormat ?? axisFormat(yScale, options.locale));
   const legend = (options.legend ?? series.length > 1) && series.length > 0
     ? layoutLegend(series.map((s, i) => ({ label: s.name, color: seriesColor(i, s.color) })), width - CHART_PAD * 2, measure)
@@ -167,28 +170,17 @@ export function renderStackedArea(
 
   const hovered = pointer && options.crosshair !== false ? hitStackedCategory(layout, pointer.x, pointer.y) : null;
   if (hovered !== null && pointer) {
-    const x = Math.round(layout.xs[hovered]) + 0.5;
     ctx.save();
-    ctx.strokeStyle = theme.crosshair;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(x, plot.y);
-    ctx.lineTo(x, plot.y + plot.height);
-    ctx.stroke();
-    for (const band of bands) {
-      ctx.beginPath();
-      ctx.arc(layout.xs[hovered], band.upper[hovered], DOT_RADIUS, 0, Math.PI * 2);
-      ctx.fillStyle = band.color;
-      ctx.fill();
-    }
+    drawReadLine(ctx, layout.xs[hovered], plot, theme);
+    for (const band of bands) drawDot(ctx, layout.xs[hovered], band.upper[hovered], DOT_RADIUS, band.color, theme.background);
     ctx.restore();
     // The series as they are stacked: the top one first.
     const rows: TooltipLine[] = [{ text: options.categories[hovered], bold: true }];
     for (const band of [...bands].reverse()) {
       const part = normalized ? ` · ${share(band.values[hovered])}` : '';
-      rows.push({ text: `${band.name}: ${format(band.raw[hovered])}${part}`, color: band.color });
+      rows.push({ label: band.name, text: `${format(band.raw[hovered])}${part}`, color: band.color });
     }
-    rows.push({ text: format(layout.totals[hovered]), bold: true });
+    rows.push({ label: '', text: format(layout.totals[hovered]), bold: true });
     drawTooltip(ctx, rows, pointer, { x: 0, y: 0, width, height }, theme);
   }
   return layout;

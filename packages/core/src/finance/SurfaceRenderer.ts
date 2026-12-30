@@ -426,9 +426,9 @@ export function renderSurface(
     ctx.restore();
     const value = layout.format.value(point.value);
     drawTooltip(ctx, [
-      { text: options.valueLabel ? `${options.valueLabel}: ${value}` : value, bold: true, color },
-      { text: `${options.xLabel ?? 'x'}: ${layout.format.x(point.x)}` },
-      { text: `${options.yLabel ?? 'y'}: ${layout.format.y(point.y)}` },
+      options.valueLabel ? { label: options.valueLabel, text: value, color } : { text: value, bold: true, color },
+      { label: options.xLabel ?? 'x', text: layout.format.x(point.x) },
+      { label: options.yLabel ?? 'y', text: layout.format.y(point.y) },
     ], pointer, { x: 0, y: 0, width, height }, theme);
   }
   return layout;

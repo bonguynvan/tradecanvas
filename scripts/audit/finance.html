@@ -114,6 +114,10 @@ cell('heatmap-sectors', (el) => new lib.HeatmapChart(el, { ...base, data: market
 cell('equity', (el) => new lib.EquityCurveChart(el, { ...base, data: curve, benchmark, benchmarkLabel: 'Index', drawdown: true, fillArea: true }));
 cell('depth', (el) => new lib.DepthChart(el, { ...base, data: book }));
 cell('waterfall', (el) => new lib.WaterfallChart(el, { ...base, data: [{ label: 'Revenue', value: 120 }, { label: 'Costs', value: -45 }, { label: 'Tax', value: -15 }, { label: 'Net', value: 60, type: 'total' }] }));
+// A needle's figure and name have their own room under its hub, and a half dial's ends theirs under the arc: the hub ran into the figure, and the ends' labels were off the chart.
+cell('gauge-needle', (el) => new lib.GaugeChart(el, { ...base, value: 62, animate: false, pointer: 'needle', label: 'Risk score', zones: [{ from: 0, to: 40, color: '#1fa874', label: 'Low' }, { from: 40, to: 70, color: '#e0a030', label: 'Medium' }, { from: 70, to: 100, color: '#e8505b', label: 'High' }] }));
+cell('gauge-needle-half', (el) => new lib.GaugeChart(el, { ...base, value: 28, animate: false, pointer: 'needle', label: 'Fear and greed', startAngle: 180, endAngle: 360 }));
+cell('bar-stacked', (el) => new lib.BarChart(el, { ...base, mode: 'stacked', categories: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'], series: [{ name: 'A', values: [30, -20, 25, 40, 10] }, { name: 'B', values: [20, -15, 30, -10, 25] }, { name: 'C', values: [12, 8, -9, 14, 18] }] }));
 cell('gauge', (el) => new lib.GaugeChart(el, { ...base, value: 62, animate: false, zones: [{ from: 0, to: 40, color: '#1fa874' }, { from: 40, to: 70, color: '#e0a030' }, { from: 70, to: 100, color: '#e8505b' }] }));
 cell('sparkline', (el) => new lib.SparklineChart(el, { ...base, data: [3, 5, 4, 8, 6, 9, 7], showLastPoint: true }), true);
 

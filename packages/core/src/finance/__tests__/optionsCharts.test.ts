@@ -17,6 +17,7 @@ function recorder(): { ctx: CanvasRenderingContext2D; texts: string[]; turns: nu
     get: (target, prop) => {
       if (prop in target) return target[prop];
       if (prop === 'measureText') return (t: string) => ({ width: String(t).length * 6 });
+      if (prop === 'createLinearGradient') return () => ({ addColorStop: () => {} });
       return (...args: unknown[]) => {
         if (prop === 'fillText') texts.push(String(args[0]));
         if (prop === 'rotate') turns.push(Number(args[0]));
@@ -202,7 +203,8 @@ describe('a curve chart', () => {
     const layout = computeCurveLayout(options, W, H, DARK_THEME, measure);
     const pointed = recorder();
     renderCurve(pointed.ctx, W, H, options, DARK_THEME, { x: layout.lines[0].points[1].px, y: layout.plot.y + 20 }, layout);
-    expect(pointed.texts).toEqual(expect.arrayContaining(['1M', '1Y', 'Mid', 'Today', 'Before', 'Today: 5', 'Before: 6']));
+    expect(pointed.texts).toEqual(expect.arrayContaining(['1M', '1Y', 'Mid', 'Today', 'Before']));
+    expect(pointed.texts.join('|')).toContain('Today|5|Before|6');
   });
 
   it('leaves out a tenor whose label would run into the one before it', () => {
@@ -279,10 +281,10 @@ describe('a box plot', () => {
     const layout = computeBoxPlotLayout(options, W, H, DARK_THEME, measure);
     const { ctx, texts } = recorder();
     renderBoxPlot(ctx, W, H, options, DARK_THEME, { x: layout.boxes[0].x, y: layout.plot.y + 5 }, layout);
-    expect(texts).toEqual(expect.arrayContaining(['Mon', 'Max 9', 'Q3 7', 'Median 5', 'Q1 3', 'Min 1']));
+    expect(texts.join('|')).toContain('Mon|Max|9|Q3|7|Median|5|Q1|3|Min|1');
     const other = recorder();
     renderBoxPlot(other.ctx, W, H, { ...options, labels: { median: 'Trung vị' } }, DARK_THEME, { x: layout.boxes[0].x, y: layout.plot.y + 5 }, layout);
-    expect(other.texts).toEqual(expect.arrayContaining(['Trung vị 5', 'Max 9']));
+    expect(other.texts.join('|')).toContain('Max|9|Q3|7|Trung vị|5');
   });
 });
 
@@ -344,7 +346,8 @@ describe('a radar chart', () => {
     const layout = computeRadarLayout(options, W, H, DARK_THEME, measure);
     const { ctx, texts } = recorder();
     renderRadar(ctx, W, H, options, DARK_THEME, { x: layout.cx + layout.radius / 2, y: layout.cy }, layout);
-    expect(texts).toEqual(expect.arrayContaining(['A', 'B', 'C', 'D', 'Fund: 2', 'Index: 6']));
+    expect(texts).toEqual(expect.arrayContaining(['A', 'B', 'C', 'D']));
+    expect(texts.join('|')).toContain('Fund|2|Index|6');
   });
 });
 
@@ -406,7 +409,7 @@ describe('a sunburst chart', () => {
     const r = layout.inner + layout.ring * 1.5;
     renderSunburst(ctx, W, H, options, DARK_THEME, { x: layout.cx + Math.cos(angle) * r, y: layout.cy + Math.sin(angle) * r }, layout);
     expect(texts).toContain('Stocks / Banks');
-    expect(texts.some((t) => t.startsWith('30') && t.includes('37.5%'))).toBe(true);
+    expect(texts.join('|')).toContain('Stocks / Banks|37.5%|30');
   });
 
   it('writes a name along its ring, turned so that it is never upside down', () => {
@@ -485,7 +488,8 @@ describe('a stacked area chart', () => {
     const layout = computeStackedAreaLayout(options, W, H, DARK_THEME, measure);
     const { ctx, texts } = recorder();
     renderStackedArea(ctx, W, H, options, DARK_THEME, { x: layout.xs[1], y: layout.plot.y + 20 }, layout);
-    expect(texts).toEqual(expect.arrayContaining(['Feb', 'Stocks: 20', 'Bonds: 0', 'Cash: 20', '40']));
+    expect(texts.join('|')).toContain('Feb|Cash|20|Bonds|0|Stocks|20|');
+    expect(texts.at(-1)).toBe('40');
   });
 
   it('draws one point, or none, without throwing', () => {
@@ -557,8 +561,8 @@ describe('a curve read in code', () => {
       renderCurve(ctx, W, H, options, DARK_THEME, { x: layout.lines[1].points[0].px, y: layout.plot.y + 20 }, layout);
       return texts;
     };
-    expect(read(true)).toContain('a: 11.25');
-    expect(read(false)).toContain('a: 11');
+    expect(read(true)).toContain('11.25');
+    expect(read(false)).toContain('11');
   });
 
   it('draws a hundred and fifty thousand points without running out of stack', () => {

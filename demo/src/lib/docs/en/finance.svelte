@@ -171,7 +171,7 @@ new DonutChart(el, {
     { label: 'Cash', value: 15 },
     { label: 'Gold', value: 10, color: '#d4a017' },
   ],
-  innerRadius: 0.6,                     // 0 for a pie
+  innerRadius: 0.66,                    // 0 for a pie
   centerLabel: 'Total',
   centerValue: '1.2B ₫',
   onSliceClick: (slice) => filterBy(slice.label),
@@ -201,7 +201,7 @@ new ScatterChart(el, {
   onPointClick: (point, series) => openSymbol(point.label),
 })`}</code></pre>
 <p>
-  The axes leave room for the largest bubble (<code>maxRadius</code>, 24 px by default), and lines
+  The axes leave room for the largest bubble (<code>maxRadius</code>, 16 px by default), and lines
   mark x = 0 and y = 0 when the axes cross them (<code>zeroLines: false</code> to hide them).
 </p>
 
@@ -337,6 +337,13 @@ new EquityCurveChart(el, { data: equity, benchmark, drawdown: true })`}</code></
   ],
 })
 chart.setOptions({ levels: [{ value: 42_000, label: 'CHoCH' }] })`}</code></pre>
+<p>
+  <code>label</code> names the curve itself, beside the benchmark's name over the plot and in the readout.
+  <code>fillArea</code> fills from the curve to the bottom of the plot; <code>fillBase</code> is a value to fill to
+  instead: <code>0</code> for a drawdown, which hangs from it.
+</p>
+<pre><code>{`new EquityCurveChart(el, { data: equity, benchmark, label: 'Portfolio', benchmarkLabel: 'Index' })
+new EquityCurveChart(el, { data: drawdown, fillArea: true, fillBase: 0 })`}</code></pre>
 
 <h2>Option payoff</h2>
 <p>

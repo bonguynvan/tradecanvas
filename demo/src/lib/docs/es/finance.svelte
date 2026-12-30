@@ -178,7 +178,7 @@ new ScatterChart(el, {
   onPointClick: (point, series) => openSymbol(point.label),
 })`}</code></pre>
 <p>
-  Los ejes dejan sitio para la burbuja más grande (<code>maxRadius</code>, 24 px por defecto), y unas líneas marcan
+  Los ejes dejan sitio para la burbuja más grande (<code>maxRadius</code>, 16 px por defecto), y unas líneas marcan
   x = 0 e y = 0 cuando los ejes los cruzan (<code>zeroLines: false</code> para ocultarlas).
 </p>
 

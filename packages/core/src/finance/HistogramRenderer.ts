@@ -1,6 +1,7 @@
 import type { HistogramBin, HistogramOptions, Theme } from '@tradecanvas/commons';
-import { TC_SERIES_COLORS, withAlpha } from '@tradecanvas/commons';
+import { TC_SERIES_COLORS } from '@tradecanvas/commons';
 import {
+  NOTE_SIZE,
   LABEL_SIZE,
   axisFormat,
   canvasMeasure,
@@ -15,6 +16,7 @@ import {
   type NiceScale,
   type Rect,
 } from './chartKit.js';
+import { PART_GAP, STEP_BACK, fillBar } from './marks.js';
 
 /** Rounding slack, so a value on a bin edge lands in the bin it starts. */
 const EPSILON = 1e-9;
@@ -92,6 +94,9 @@ export interface HistogramLayout {
 
 const PAD = 12;
 const X_LABEL_ROOM = 20;
+/** Bins wider than this are parted by the whole gap, narrower ones by a pixel, and slivers by none. */
+const WIDE_BIN = 8;
+const THIN_BIN = 3;
 const MARKER_ROOM = 16;
 
 function binColor(bin: HistogramBin, options: HistogramOptions, theme: Theme): string {
@@ -150,14 +155,17 @@ export function renderHistogram(
   ctx.fillStyle = theme.background;
   ctx.fillRect(0, 0, width, height);
   drawValueAxis(ctx, plot, layout.yScale, 'vertical', theme, axisFormat(layout.yScale, options.locale));
-  drawValueAxis(ctx, plot, layout.xScale, 'horizontal', theme, options.valueFormat ?? axisFormat(layout.xScale, options.locale));
+  drawValueAxis(ctx, plot, layout.xScale, 'horizontal', theme, options.valueFormat ?? axisFormat(layout.xScale, options.locale), false);
 
   const hovered = pointer && options.crosshair !== false ? hitHistogramBar(layout, pointer.x, pointer.y) : null;
+  ctx.save();
   for (const bar of layout.bars) {
-    ctx.fillStyle = bar === hovered ? bar.color : withAlpha(bar.color, 0.75);
-    // One pixel between neighbours, when they are wide enough to spare it.
-    ctx.fillRect(bar.x + (bar.width > 3 ? 0.5 : 0), bar.y, Math.max(1, bar.width - (bar.width > 3 ? 1 : 0)), bar.height);
+    ctx.globalAlpha = hovered && bar !== hovered ? STEP_BACK : 1;
+    ctx.fillStyle = bar.color;
+    const gap = bar.width > WIDE_BIN ? PART_GAP : bar.width > THIN_BIN ? 1 : 0;
+    fillBar(ctx, { x: bar.x + gap / 2, y: bar.y, width: Math.max(1, bar.width - gap), height: bar.height }, 'top');
   }
+  ctx.restore();
 
   drawMarkers(ctx, layout, options, theme, format);
 
@@ -165,7 +173,7 @@ export function renderHistogram(
     const { bin } = hovered;
     drawTooltip(ctx, [
       { text: bin.to > bin.from ? `${format(bin.from)} – ${format(bin.to)}` : format(bin.from), bold: true, color: hovered.color },
-      { text: `${numberFormat(options.locale)(bin.count)} · ${percentFormat(options.locale)(layout.total > 0 ? bin.count / layout.total : 0)}` },
+      { label: percentFormat(options.locale)(layout.total > 0 ? bin.count / layout.total : 0), text: numberFormat(options.locale)(bin.count) },
     ], pointer, { x: 0, y: 0, width, height }, theme);
   }
   return layout;
@@ -174,7 +182,7 @@ export function renderHistogram(
 function drawMarkers(ctx: CanvasRenderingContext2D, layout: HistogramLayout, options: HistogramOptions, theme: Theme, format: (v: number) => string): void {
   const { plot } = layout;
   ctx.save();
-  ctx.font = fontOf(theme, LABEL_SIZE - 1);
+  ctx.font = fontOf(theme, NOTE_SIZE);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'bottom';
   // Labels that would overlap one already drawn go a row lower, inside the plot.

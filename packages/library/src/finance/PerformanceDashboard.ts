@@ -35,6 +35,10 @@ export interface PerformanceDashboardOptions {
   entrance?: boolean;
 }
 
+/** The names' size and the figures', px. */
+const TEXT_SIZE = 12;
+const FIGURE_SIZE = 18;
+
 interface DashboardEntrance {
   equity: boolean;
   drawdown: boolean;
@@ -75,13 +79,11 @@ export class PerformanceDashboard {
     const labels = dashboardLabels(this.options.labels);
     // The charts take the dashboard's face by name: its theme alone would read to them as one with no face of its own.
     const font = t.font;
-    const surface = this.panelBackground();
-    const border = t.grid;
 
     this.root.style.cssText = [
       'display:flex',
       'flex-direction:column',
-      'gap:14px',
+      'gap:20px',
       'width:100%',
       'box-sizing:border-box',
       'padding:16px',
@@ -95,7 +97,7 @@ export class PerformanceDashboard {
       if (title) {
         const h = document.createElement('div');
         h.textContent = title;
-        h.style.cssText = `font-size:${t.font.sizeLarge}px;font-weight:600;letter-spacing:-0.01em;`;
+        h.style.cssText = `font-size:${t.font.sizeLarge}px;font-weight:600;`;
         header.appendChild(h);
       }
       if (subtitle) {
@@ -108,19 +110,20 @@ export class PerformanceDashboard {
     }
 
     // Stats strip
-    this.root.appendChild(this.buildStatsStrip(selectKeyStats(result.metrics, labels), surface, border));
+    this.root.appendChild(this.buildStatsStrip(selectKeyStats(result.metrics, labels)));
 
     // Chart grid
     const grid = document.createElement('div');
     grid.style.cssText = [
       'display:grid',
-      'grid-template-columns:repeat(auto-fit, minmax(280px, 1fr))',
-      'grid-auto-rows:220px',
-      'gap:14px',
+      // Two side by side where each has 280px, else one under another: never a third column with nothing in it.
+      'grid-template-columns:repeat(auto-fit, minmax(max(280px, calc(50% - 10px)), 1fr))',
+      'grid-auto-rows:240px',
+      'gap:20px',
     ].join(';');
     this.root.appendChild(grid);
 
-    const equityPanel = this.buildPanel(labels.equityCurve, surface, border);
+    const equityPanel = this.buildPanel(labels.equityCurve);
     equityPanel.wrap.style.gridColumn = '1 / -1';
     grid.appendChild(equityPanel.wrap);
     this.equityChart = new EquityCurveChart(equityPanel.body, {
@@ -130,12 +133,13 @@ export class PerformanceDashboard {
       locale,
       ariaLabel: labels.equityCurve,
       entrance: entrance.equity,
-      lineColor: t.candleUp,
+      // The colour of what it came to: a losing run is not drawn in the colour of a gain.
+      lineColor: result.metrics.totalReturnPct < 0 ? t.candleDown : t.candleUp,
       fillArea: true,
       crosshair: true,
     });
 
-    const ddPanel = this.buildPanel(labels.drawdown, surface, border);
+    const ddPanel = this.buildPanel(labels.drawdown);
     grid.appendChild(ddPanel.wrap);
     this.drawdownChart = new EquityCurveChart(ddPanel.body, {
       data: computeDrawdownCurve(result.equityCurve),
@@ -146,12 +150,14 @@ export class PerformanceDashboard {
       entrance: entrance.drawdown,
       lineColor: t.candleDown,
       fillArea: true,
+      // A fall hangs from the peak: the area is what was lost, not what is left.
+      fillBase: 0,
       crosshair: true,
       valueFormat: (v) => `${v.toFixed(1)}%`,
     });
 
     const monthlyCells = computeMonthlyReturns(result.equityCurve, locale);
-    const heatPanel = this.buildPanel(labels.monthlyReturns, surface, border);
+    const heatPanel = this.buildPanel(labels.monthlyReturns);
     grid.appendChild(heatPanel.wrap);
     this.heatmap = new HeatmapChart(heatPanel.body, {
       data: monthlyCells,
@@ -162,82 +168,56 @@ export class PerformanceDashboard {
       entrance: entrance.monthly,
       showValues: true,
       valueFormat: (v) => `${v >= 0 ? '+' : ''}${v.toFixed(1)}`,
-      colorScale: { negative: t.candleDown, zero: surface, positive: t.candleUp },
     });
   }
 
-  private buildStatsStrip(stats: DashboardStat[], surface: string, border: string): HTMLDivElement {
+  /** The figures in one row between two rules: the room between them parts them, not a box each. */
+  private buildStatsStrip(stats: DashboardStat[]): HTMLDivElement {
+    const t = this.theme;
     const strip = document.createElement('div');
     strip.style.cssText = [
       'display:grid',
-      'grid-template-columns:repeat(auto-fit, minmax(120px, 1fr))',
-      'gap:10px',
+      'grid-template-columns:repeat(auto-fit, minmax(96px, 1fr))',
+      'gap:12px 20px',
+      'padding:12px 0',
+      `border-top:1px solid ${t.grid}`,
+      `border-bottom:1px solid ${t.grid}`,
     ].join(';');
 
-    const t = this.theme;
     for (const stat of stats) {
-      const card = document.createElement('div');
-      card.style.cssText = [
-        `background:${surface}`,
-        `border:1px solid ${border}`,
-        'border-radius:10px',
-        'padding:10px 12px',
-        'display:flex',
-        'flex-direction:column',
-        'gap:4px',
-      ].join(';');
+      const item = document.createElement('div');
+      item.style.cssText = 'display:flex;flex-direction:column;gap:4px;min-width:0;';
 
       const label = document.createElement('div');
       label.textContent = stat.label;
-      label.style.cssText = `font-size:${t.font.sizeSmall}px;color:${t.textSecondary};text-transform:uppercase;letter-spacing:0.04em;`;
+      label.style.cssText = `font-size:${TEXT_SIZE}px;color:${t.textSecondary};`;
 
       const value = document.createElement('div');
       value.textContent = stat.value;
       const color = stat.tone === 'positive' ? t.candleUp : stat.tone === 'negative' ? t.candleDown : t.text;
-      value.style.cssText = `font-size:${t.font.sizeLarge}px;font-weight:600;color:${color};font-variant-numeric:tabular-nums;`;
+      value.style.cssText = `font-size:${FIGURE_SIZE}px;line-height:1.2;font-weight:600;color:${color};font-variant-numeric:tabular-nums;`;
 
-      card.appendChild(label);
-      card.appendChild(value);
-      strip.appendChild(card);
+      item.append(label, value);
+      strip.appendChild(item);
     }
     return strip;
   }
 
-  private buildPanel(title: string, surface: string, border: string): { wrap: HTMLDivElement; body: HTMLDivElement } {
+  /** A chart under its name, on the dashboard's own ground. */
+  private buildPanel(title: string): { wrap: HTMLDivElement; body: HTMLDivElement } {
     const t = this.theme;
     const wrap = document.createElement('div');
-    wrap.style.cssText = [
-      `background:${surface}`,
-      `border:1px solid ${border}`,
-      'border-radius:10px',
-      'overflow:hidden',
-      'display:flex',
-      'flex-direction:column',
-    ].join(';');
+    wrap.style.cssText = 'display:flex;flex-direction:column;gap:4px;min-width:0;';
 
     const head = document.createElement('div');
     head.textContent = title;
-    head.style.cssText = [
-      `font-size:${t.font.sizeSmall}px`,
-      'font-weight:600',
-      `color:${t.textSecondary}`,
-      'padding:8px 12px',
-      `border-bottom:1px solid ${border}`,
-      'text-transform:uppercase',
-      'letter-spacing:0.04em',
-    ].join(';');
+    head.style.cssText = `font-size:${TEXT_SIZE}px;font-weight:600;color:${t.text};`;
 
     const body = document.createElement('div');
     body.style.cssText = 'flex:1;min-height:0;position:relative;';
 
-    wrap.appendChild(head);
-    wrap.appendChild(body);
+    wrap.append(head, body);
     return { wrap, body };
-  }
-
-  /** A subtle surface tint distinct from the page background, per theme. */
-  private panelBackground(): string {
-    return this.theme.name === 'light' ? 'rgba(0,0,0,0.02)' : 'rgba(255,255,255,0.03)';
   }
 
   /** Replace the displayed result and re-render all panels. */

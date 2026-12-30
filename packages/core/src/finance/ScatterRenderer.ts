@@ -1,6 +1,8 @@
 import type { ScatterChartOptions, ScatterPoint, Theme } from '@tradecanvas/commons';
 import { withAlpha } from '@tradecanvas/commons';
 import {
+  NOTE_SIZE,
+  zeroInk,
   LABEL_SIZE,
   axisFormat,
   canvasMeasure,
@@ -19,6 +21,7 @@ import {
   type Rect,
   type TooltipLine,
 } from './chartKit.js';
+import { STEP_BACK } from './marks.js';
 
 export interface PlacedPoint {
   px: number;
@@ -44,7 +47,11 @@ export interface ScatterLayout {
 }
 
 const PAD = 12;
-const DEFAULT_RADIUS = 5;
+const DEFAULT_RADIUS = 4;
+/** The largest bubble when none is asked for, px: many are read beside each other, not through each other. */
+const DEFAULT_MAX_RADIUS = 16;
+const FILL_ALPHA = 0.3;
+const HOVER_FILL_ALPHA = 0.6;
 const MIN_RADIUS = 3;
 const TITLE_ROOM = 18;
 const X_LABEL_ROOM = 20;
@@ -71,7 +78,7 @@ export function computeScatterLayout(options: ScatterChartOptions, width: number
   }
   // Room for the largest bubble at either end, so none is cut by the plot's edge,
   // without taking data on one side of zero across it.
-  const maxRadius = options.maxRadius ?? 24;
+  const maxRadius = options.maxRadius ?? DEFAULT_MAX_RADIUS;
   const reach = maxRadius + REACH;
   const padded = (lo: number, hi: number, pixels: number): [number, number] => {
     if (lo > hi) return [0, 1];
@@ -97,8 +104,8 @@ export function computeScatterLayout(options: ScatterChartOptions, width: number
   const points: PlacedPoint[] = [];
   options.series.forEach((s, si) => {
     const color = seriesColor(si, s.color);
-    const fill = withAlpha(color, 0.55);
-    const hoverFill = withAlpha(color, 0.85);
+    const fill = withAlpha(color, FILL_ALPHA);
+    const hoverFill = withAlpha(color, HOVER_FILL_ALPHA);
     for (const point of s.points) {
       if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) continue;
       // A bubble's area follows its size.
@@ -165,18 +172,19 @@ export function renderScatter(
   for (const i of layout.drawOrder) {
     const p = layout.points[i];
     ctx.beginPath();
-    ctx.arc(p.px, p.py, p === hovered ? p.r + 2 : p.r, 0, Math.PI * 2);
+    ctx.globalAlpha = hovered && p !== hovered ? STEP_BACK : 1;
+    ctx.arc(p.px, p.py, p.r, 0, Math.PI * 2);
     ctx.fillStyle = p === hovered ? p.hoverFill : p.fill;
     ctx.fill();
     ctx.strokeStyle = p.color;
-    ctx.lineWidth = 1;
+    ctx.lineWidth = 1.5;
     ctx.stroke();
   }
   ctx.restore();
 
   if (options.showLabels) {
     ctx.save();
-    ctx.font = fontOf(theme, LABEL_SIZE - 1);
+    ctx.font = fontOf(theme, NOTE_SIZE);
     ctx.fillStyle = theme.textSecondary;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
@@ -187,9 +195,9 @@ export function renderScatter(
   if (hovered && pointer) {
     const lines: TooltipLine[] = [{ text: hovered.label ?? hovered.series, bold: true, color: hovered.color }];
     if (hovered.label && options.series.length > 1) lines.push({ text: hovered.series });
-    lines.push({ text: `${options.xLabel ?? 'x'}: ${(options.xFormat ?? numberFormat(options.locale))(hovered.point.x)}` });
-    lines.push({ text: `${options.yLabel ?? 'y'}: ${(options.yFormat ?? numberFormat(options.locale))(hovered.point.y)}` });
-    if (hovered.point.size !== undefined) lines.push({ text: numberFormat(options.locale)(hovered.point.size) });
+    lines.push({ label: options.xLabel ?? 'x', text: (options.xFormat ?? numberFormat(options.locale))(hovered.point.x) });
+    lines.push({ label: options.yLabel ?? 'y', text: (options.yFormat ?? numberFormat(options.locale))(hovered.point.y) });
+    if (hovered.point.size !== undefined) lines.push({ label: '', text: numberFormat(options.locale)(hovered.point.size) });
     drawTooltip(ctx, lines, pointer, { x: 0, y: 0, width, height }, theme);
   }
   return layout;
@@ -198,7 +206,7 @@ export function renderScatter(
 function drawZeroLines(ctx: CanvasRenderingContext2D, layout: ScatterLayout, theme: Theme): void {
   const { plot, xScale, yScale } = layout;
   ctx.save();
-  ctx.strokeStyle = theme.axisLine;
+  ctx.strokeStyle = zeroInk(theme);
   ctx.lineWidth = 1;
   ctx.beginPath();
   if (xScale.min < 0 && xScale.max > 0) {
@@ -218,7 +226,7 @@ function drawZeroLines(ctx: CanvasRenderingContext2D, layout: ScatterLayout, the
 function drawTitles(ctx: CanvasRenderingContext2D, layout: ScatterLayout, options: ScatterChartOptions, theme: Theme): void {
   const { plot } = layout;
   ctx.save();
-  ctx.font = fontOf(theme, LABEL_SIZE, '600');
+  ctx.font = fontOf(theme, LABEL_SIZE);
   ctx.fillStyle = theme.textSecondary;
   ctx.textAlign = 'center';
   if (options.xLabel) {

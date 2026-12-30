@@ -173,7 +173,7 @@ new ScatterChart(el, {
   onPointClick: (point, series) => openSymbol(point.label),
 })`}</code></pre>
 <p>
-  軸は最も大きなバブルが収まる余白を取り（<code>maxRadius</code>、既定は 24 px）、軸の範囲が x = 0 や y = 0 をまたぐときは
+  軸は最も大きなバブルが収まる余白を取り（<code>maxRadius</code>、既定は 16 px）、軸の範囲が x = 0 や y = 0 をまたぐときは
   その位置に線を引きます（<code>zeroLines: false</code> で非表示）。
 </p>
 

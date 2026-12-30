@@ -1,6 +1,6 @@
 import type { CalendarChartOptions, CalendarDay, Theme } from '@tradecanvas/commons';
 import { withAlpha } from '@tradecanvas/commons';
-import { LABEL_SIZE, canvasMeasure, numberFormat, drawTooltip, fontOf, type Measure, type Rect, type TooltipLine } from './chartKit.js';
+import { NOTE_SIZE, LABEL_SIZE, canvasMeasure, numberFormat, drawTooltip, fontOf, type Measure, type Rect, type TooltipLine } from './chartKit.js';
 import { BAR_LABEL_SIZE, COLOR_BAR_ROOM, colorBarLabelWidth, drawColorBar, resolveColorScale, scaleColor, type ResolvedScale } from './colorScale.js';
 
 const DAY_MS = 86_400_000;
@@ -162,7 +162,7 @@ export function computeCalendarLayout(options: CalendarChartOptions, width: numb
   // A weekday's name from a week known to start on a Sunday (4 January 1970).
   const weekdayNames = Array.from({ length: rows }, (_, r) => names.weekday.format(new Date((3 + weekStart + r) * DAY_MS)));
   const labelWidth = Math.max(
-    ...weekdayNames.map((n) => measure(n, LABEL_SIZE - 1)),
+    ...weekdayNames.map((n) => measure(n, NOTE_SIZE)),
     ...(multiYear ? yearLabels.map((n) => measure(n, LABEL_SIZE)) : [0]),
   );
   const left = PAD + labelWidth + LABEL_GAP;
@@ -176,7 +176,9 @@ export function computeCalendarLayout(options: CalendarChartOptions, width: numb
   const x0 = left + Math.max(0, (width - left - PAD - gridWidth) / 2);
 
   const layout: CalendarLayout = { ...empty, pitch };
-  let top = PAD;
+  // And in the middle of the height it leaves, when it is as wide as it can be.
+  const used = PAD * 2 + legendRoom + bands.length * (MONTH_ROW + rows * pitch) + (bands.length - 1) * YEAR_GAP;
+  let top = PAD + Math.max(0, (height - used) / 2);
   for (const [i, band] of bands.entries()) {
     const gridTop = top + MONTH_ROW;
     if (multiYear) layout.years.push({ label: yearLabels[i], x: x0 - LABEL_GAP, y: top });
@@ -192,7 +194,7 @@ export function computeCalendarLayout(options: CalendarChartOptions, width: numb
       if (m !== month) {
         month = m;
         const label = names.month.format(new Date(day * DAY_MS));
-        const labelEnd = x + measure(label, LABEL_SIZE - 1);
+        const labelEnd = x + measure(label, NOTE_SIZE);
         if (x >= lastLabelEnd && labelEnd <= width) {
           layout.months.push({ label, x, y: top });
           lastLabelEnd = labelEnd + 4;
@@ -238,7 +240,7 @@ export function renderCalendar(
   ctx.fillRect(0, 0, width, height);
 
   const hovered = pointer && options.crosshair !== false ? hitDay(layout, pointer.x, pointer.y) : null;
-  const blank = withAlpha(theme.textSecondary, 0.12);
+  const blank = withAlpha(theme.textSecondary, 0.09);
   const radius = layout.pitch >= 10 ? 2 : 0;
   ctx.save();
   for (const c of layout.cells) {
@@ -255,7 +257,7 @@ export function renderCalendar(
   }
 
   ctx.fillStyle = theme.textSecondary;
-  ctx.font = fontOf(theme, LABEL_SIZE - 1);
+  ctx.font = fontOf(theme, NOTE_SIZE);
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
   for (const m of layout.months) ctx.fillText(m.label, m.x, m.y);
@@ -274,7 +276,7 @@ export function renderCalendar(
     const lines: TooltipLine[] = [{ text: layout.formatDate(hovered.date), bold: true, color: hovered.color ?? undefined }];
     if (hovered.day) {
       lines.push({ text: format(hovered.day.value) });
-      for (const [key, val] of Object.entries(hovered.day.meta ?? {})) lines.push({ text: `${key}: ${String(val)}` });
+      for (const [key, val] of Object.entries(hovered.day.meta ?? {})) lines.push({ label: key, text: String(val) });
     } else {
       lines.push({ text: '–' });
     }

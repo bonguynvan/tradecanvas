@@ -72,7 +72,7 @@ function recorder(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
       if (typeof value !== 'function' || typeof prop !== 'string') return value;
       return (...args: unknown[]) => {
         if (prop === 'setTransform') drawn.push('');
-        else if (['fillRect', 'arc', 'lineTo', 'moveTo', 'fillText'].includes(prop)) drawn[drawn.length - 1] += `${prop}(${args.join()})`;
+        else if (['fillRect', 'arc', 'lineTo', 'moveTo', 'fillText', 'roundRect'].includes(prop)) drawn[drawn.length - 1] += `${prop}(${args.join()})`;
         return (value as (...a: unknown[]) => unknown)(...args);
       };
     },

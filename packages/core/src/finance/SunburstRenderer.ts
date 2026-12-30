@@ -1,5 +1,5 @@
 import type { SunburstNode, SunburstOptions, Theme } from '@tradecanvas/commons';
-import { lerpColor, withAlpha } from '@tradecanvas/commons';
+import { lerpColor } from '@tradecanvas/commons';
 import {
   CHART_PAD,
   LABEL_SIZE,
@@ -12,6 +12,7 @@ import {
   seriesColor,
   type Measure,
 } from './chartKit.js';
+import { STEP_BACK, traceRingPart } from './marks.js';
 import { readableText } from './colorScale.js';
 
 const TOP = -Math.PI / 2;
@@ -26,7 +27,12 @@ const MAX_HOLE = 0.9;
 /** How much nearer the background each ring out is drawn: a child is its parent's colour, paler. */
 const RING_FADE = 0.22;
 const MAX_FADE = 0.66;
-const HOVER_TINT = 0.16;
+/** Between two parts and two rings, px; a ring thinner than the last keeps all of itself. */
+const RING_GAP = 1.5;
+const RING_CORNER = 2;
+const MIN_PARTED_RING = 8;
+/** Two angles nearer than this are one, radians. */
+const SAME_ANGLE = 1e-9;
 /** Room around a part's name on it, px. */
 const LABEL_ROOM = 8;
 /** How far into the lower half an arc's middle is before its name is turned over: the sine of its angle. */
@@ -165,6 +171,13 @@ export function hitSunburstArc(layout: SunburstLayout, x: number, y: number): Su
   return layout.arcs.find((arc) => arc.depth === depth && angle >= arc.start && angle < arc.end) ?? null;
 }
 
+/** Whether `arc` is the part pointed at, one it is in, or one in it. */
+function related(arc: SunburstArc, pointed: SunburstArc): boolean {
+  const [outer, inner] = arc.depth <= pointed.depth ? [arc, pointed] : [pointed, arc];
+  // The angles are added up apart: a parent's last part may end a hair past it.
+  return outer.start <= inner.start + SAME_ANGLE && outer.end >= inner.end - SAME_ANGLE;
+}
+
 /** The colour a part is drawn in: its own on the first ring, paler each ring out. */
 function shade(arc: SunburstArc, theme: Theme): string {
   return arc.depth === 0 ? arc.color : lerpColor(arc.color, theme.background, Math.min(MAX_FADE, arc.depth * RING_FADE));
@@ -212,20 +225,16 @@ export function renderSunburst(
   ctx.strokeStyle = theme.background;
   for (const arc of layout.arcs) {
     const r0 = inner + ring * arc.depth;
-    ctx.beginPath();
-    ctx.arc(cx, cy, r0 + ring, arc.start, arc.end);
-    if (r0 > 0) ctx.arc(cx, cy, r0, arc.end, arc.start, true);
-    else ctx.lineTo(cx, cy);
-    ctx.closePath();
+    // The rings are parted as their parts are; the outermost keeps its rim.
+    const outer = r0 + ring - (ring > MIN_PARTED_RING ? RING_GAP : 0);
+    ctx.globalAlpha = hovered && !related(arc, hovered) ? STEP_BACK : 1;
+    const parted = traceRingPart(ctx, { cx, cy, inner: r0, outer, start: arc.start, end: arc.end }, RING_GAP, RING_CORNER);
     ctx.fillStyle = shade(arc, theme);
     ctx.fill();
-    if (arc === hovered) {
-      ctx.fillStyle = withAlpha(theme.text, HOVER_TINT);
-      ctx.fill();
-    }
-    // A hairline of the background between neighbours.
-    if ((arc.end - arc.start) * (r0 + ring) >= MIN_SEPARATED) ctx.stroke();
+    // One with no gap of its own (thin, or drawn to the centre): a hairline of the ground instead.
+    if (!parted && (arc.end - arc.start) * (r0 + ring) >= MIN_SEPARATED) ctx.stroke();
   }
+  ctx.globalAlpha = 1;
 
   if (options.showLabels !== false) {
     ctx.font = fontOf(theme, LABEL_SIZE);
@@ -253,7 +262,7 @@ export function renderSunburst(
   if (hovered && pointer) {
     drawTooltip(ctx, [
       { text: hovered.path.join(' / '), bold: true, color: shade(hovered, theme) },
-      { text: `${format(hovered.value)} · ${percentFormat(options.locale)(hovered.share)}` },
+      { label: percentFormat(options.locale)(hovered.share), text: format(hovered.value) },
     ], pointer, { x: 0, y: 0, width, height }, theme);
   }
   return layout;

@@ -174,6 +174,18 @@ describe('matrix layout', () => {
     expect(upper.cells.every((c) => c.cell.columnIndex >= c.cell.rowIndex)).toBe(true);
   });
 
+  it('draws a name with itself quietly when that is 1 all the way down, and as any cell when it is not', () => {
+    const layout = computeMatrixLayout(options, 500, 400, DARK_THEME, measure);
+    expect(layout.itself).toBe(true);
+    const own = names.map((_, i) => layout.at[i][i]!.color);
+    expect(new Set(own).size).toBe(1);
+    expect(layout.at[0][1]!.color).not.toBe(own[0]);
+    const distances = computeMatrixLayout({ rows: names, values: values.map((row, r) => row.map((v, c) => (r === c ? 0 : v))) }, 500, 400, DARK_THEME, measure);
+    expect(distances.itself).toBe(false);
+    // Not square: the first row's first cell is no name with itself.
+    expect(computeMatrixLayout({ rows: ['a'], columns: ['x', 'y'], values: [[1, 2]] }, 500, 400, DARK_THEME, measure).itself).toBe(false);
+  });
+
   it('gives the colour bar room for its labels when the matrix is narrower', () => {
     const pct = (v: number) => `${v > 0 ? '+' : ''}${v.toFixed(1)}%`;
     const statement: MatrixChartOptions = {
@@ -278,14 +290,14 @@ describe('matrix layout', () => {
       expect(fill.pitchY).toBeCloseTo(square.pitchY);
     });
 
-    it('lays square cells out as before', () => {
-      // The numbers square cells had before cellWidth: a 4×4 matrix in 500 × 400.
+    it('lays square cells out from the names’ room', () => {
+      // A 4×4 matrix in 500 × 400, two pixels of the ground between its cells.
       const names = ['VCB', 'BID', 'CTG', 'TCB'];
       const layout = computeMatrixLayout({ rows: names, values: correlationMatrix([[1, 2, 3, 5], [1, 3, 2, 5], [2, 1, 3, 4], [5, 3, 2, 1]]) }, 500, 400, DARK_THEME, measure);
       expect({ grid: layout.grid, pitch: layout.pitch, first: { x: layout.cells[0].x, y: layout.cells[0].y, size: layout.cells[0].size } }).toMatchInlineSnapshot(`
         {
           "first": {
-            "size": 71,
+            "size": 70,
             "x": 118.89999999999999,
             "y": 29,
           },
@@ -307,7 +319,7 @@ describe('matrix layout', () => {
       expect(fill.columnLabels[0].rotated).toBe(false);
       const cell = fill.at[2][1]!;
       expect(hitMatrixCell(fill, cell.x + cell.width - 1, cell.y + cell.height - 1)).toBe(cell);
-      expect(hitMatrixCell(fill, cell.x + cell.width + 1.5, cell.y + 1)).toBe(fill.at[2][2]);
+      expect(hitMatrixCell(fill, cell.x + cell.width + 2.5, cell.y + 1)).toBe(fill.at[2][2]);
     });
 
     it('falls back to square cells for a width that is not a positive number', () => {
@@ -433,7 +445,7 @@ describe('a heatmap cell’s label', () => {
     }
   });
 
-  it('draws the labels of pale cells in the dark ink, and no shadow under them', () => {
+  it('draws the labels of pale cells in the dark ink, and none on a shadow', () => {
     const fills: string[] = [];
     const shadows: string[] = [];
     const { ctx } = fakeCtx();
@@ -450,7 +462,7 @@ describe('a heatmap cell’s label', () => {
     ];
     renderHeatmap(spy, 160, 40, data, rects, { data, colorScale: { negative: '#b8423f', zero: 'rgba(0,0,0,0.02)', positive: '#1f7a5c' } }, LIGHT_THEME, null);
     expect(fills[0]).not.toBe('#FFFFFF');
-    expect(shadows[0]).toBe('transparent');
+    expect(shadows.every((shadow) => shadow === shadows[0] && !shadow.startsWith('rgba'))).toBe(true);
     expect(fills.at(-1)).toBe('#FFFFFF');
   });
 });

@@ -42,7 +42,7 @@ function draw(width: number, height: number, logoOf?: (cell: HeatmapCell) => Cel
     text: String(c.args[0]),
     x: c.args[1] as number,
     y: c.args[2] as number,
-    size: parseFloat(String(c.font).replace('bold ', '')),
+    size: parseFloat(String(c.font).replace(/^(?:bold|600) /, '')),
     baseline: c.baseline,
     most: c.args[3],
   }));

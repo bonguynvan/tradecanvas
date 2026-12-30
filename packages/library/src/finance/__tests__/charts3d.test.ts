@@ -122,7 +122,7 @@ describe('the 3D charts', () => {
     const quiet = frame();
     const at = middleOf(FLAT);
     pointer('pointermove', at.x, at.y);
-    expect(frame().slice(quiet.length)).toEqual(['0.21', 'x: 100', 'y: 60']);
+    expect(frame().slice(quiet.length)).toEqual(['0.21', 'x', '100', 'y', '60']);
     chart.setOptions({ crosshair: false });
     expect(frame()).toEqual(quiet);
     chart.setOptions({ crosshair: true });
@@ -140,9 +140,9 @@ describe('the 3D charts', () => {
     const quiet = frame();
     const front = computeBar3DLayout(BARS, W, H, DARK_THEME, measure).bars.at(-1)!;
     pointer('pointermove', front.top.x, front.top.y);
-    expect(frame().slice(quiet.length)).toEqual(['Q1', 'Stocks: 4']);
+    expect(frame().slice(quiet.length)).toEqual(['Q1', 'Stocks', '4']);
     chart.update([{ name: 'Stocks', values: [9, 6, 5] }, BARS.series[1]]);
-    expect(frame().slice(-1)).toEqual(['Stocks: 9']);
+    expect(frame().slice(-2)).toEqual(['Stocks', '9']);
     chart.update(BARS.series, ['Jan', 'Feb', 'Mar']);
     expect(frame()).toContain('Feb');
     chart.destroy();
@@ -239,10 +239,10 @@ describe('the 3D charts', () => {
     const quiet = frame();
     const at = middleOf(FLAT);
     pointer('pointermove', at.x, at.y);
-    expect(frame().length).toBe(quiet.length + 3);
+    expect(frame().length).toBe(quiet.length + 5);
     pointer('pointerdown', at.x, at.y);
     pointer('pointermove', at.x + 30, at.y);
-    expect(frame().some((t) => t.startsWith('x: '))).toBe(false);
+    expect(frame()).not.toContain('x');
     expect(canvas().style.cursor).toBe('grabbing');
     pointer('pointerup', at.x + 30, at.y);
     expect(canvas().style.cursor).toBe('grab');

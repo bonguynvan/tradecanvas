@@ -16,20 +16,20 @@ import {
   niceScale,
   numberFormat,
   scaleToPx,
-  strokeHairline,
   type Measure,
   type NiceScale,
   type Rect,
 } from './chartKit.js';
+import { CORNER, STEP_BACK } from './marks.js';
 
 /** How far a whisker reaches past the box, in box heights, when the options do not say: Tukey's. */
 const DEFAULT_WHISKERS = 1.5;
 /** A box is no wider than this, px, however few there are, and takes this share of its slot. */
 const MAX_BOX_WIDTH = 48;
-const BOX_SHARE = 0.6;
-const OUTLIER_RADIUS = 2.5;
-const BOX_FILL_ALPHA = 0.25;
-const BOX_HOVER_ALPHA = 0.45;
+const BOX_SHARE = 0.5;
+const OUTLIER_RADIUS = 2;
+const OUTLIER_ALPHA = 0.7;
+const BOX_FILL_ALPHA = 0.22;
 
 const DEFAULT_LABELS: BoxPlotLabels = { max: 'Max', q3: 'Q3', median: 'Median', q1: 'Q1', min: 'Min' };
 
@@ -151,11 +151,11 @@ export function hitBox(layout: BoxPlotLayout, x: number, y: number): BoxRect | n
   return layout.boxes.find((box) => x >= box.from && x < box.to) ?? null;
 }
 
-function drawBox(ctx: CanvasRenderingContext2D, box: BoxRect, hovered: boolean): void {
+function drawBox(ctx: CanvasRenderingContext2D, box: BoxRect): void {
   const left = Math.round(box.x - box.width / 2) + 0.5;
   const right = Math.round(box.x + box.width / 2) + 0.5;
   const middle = Math.round(box.x) + 0.5;
-  const cap = box.width / 4;
+  const cap = box.width / 6;
   ctx.strokeStyle = box.color;
   ctx.lineWidth = 1;
   ctx.beginPath();
@@ -172,19 +172,23 @@ function drawBox(ctx: CanvasRenderingContext2D, box: BoxRect, hovered: boolean):
   // A box of no height (every value the same) still shows as a line.
   const top = Math.round(box.yQ3) + 0.5;
   const boxHeight = Math.max(1, Math.round(box.yQ1) - Math.round(box.yQ3));
-  ctx.fillStyle = withAlpha(box.color, hovered ? BOX_HOVER_ALPHA : BOX_FILL_ALPHA);
-  ctx.fillRect(left, top, right - left, boxHeight);
-  ctx.strokeRect(left, top, right - left, boxHeight);
+  const corner = Math.min(CORNER, boxHeight / 2);
+  ctx.fillStyle = withAlpha(box.color, BOX_FILL_ALPHA);
+  ctx.beginPath();
+  if (typeof ctx.roundRect === 'function') ctx.roundRect(left, top, right - left, boxHeight, corner);
+  else ctx.rect(left, top, right - left, boxHeight);
+  ctx.fill();
+  ctx.stroke();
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(left, Math.round(box.yMedian));
   ctx.lineTo(right, Math.round(box.yMedian));
   ctx.stroke();
-  ctx.lineWidth = 1;
+  ctx.fillStyle = withAlpha(box.color, OUTLIER_ALPHA);
   for (const outlier of box.outliers) {
     ctx.beginPath();
     ctx.arc(box.x, outlier.y, OUTLIER_RADIUS, 0, Math.PI * 2);
-    ctx.stroke();
+    ctx.fill();
   }
 }
 
@@ -204,18 +208,13 @@ export function renderBoxPlot(
   ctx.fillStyle = theme.background;
   ctx.fillRect(0, 0, width, height);
   drawValueAxis(ctx, plot, yScale, 'vertical', theme, options.valueFormat ?? axisFormat(yScale, options.locale));
-  if (yScale.min < 0 && yScale.max > 0) {
-    // Zero: which boxes are a gain and which a loss.
-    const zero = scaleToPx(yScale, 0, plot.y, plot.height, true);
-    ctx.save();
-    ctx.strokeStyle = theme.textSecondary;
-    strokeHairline(ctx, plot.x, zero, plot.x + plot.width, zero);
-    ctx.restore();
-  }
 
   const hovered = pointer && options.crosshair !== false ? hitBox(layout, pointer.x, pointer.y) : null;
   ctx.save();
-  for (const box of layout.boxes) drawBox(ctx, box, box === hovered);
+  for (const box of layout.boxes) {
+    ctx.globalAlpha = hovered && box !== hovered ? STEP_BACK : 1;
+    drawBox(ctx, box);
+  }
   ctx.restore();
 
   ctx.save();
@@ -234,11 +233,11 @@ export function renderBoxPlot(
     const { stats } = hovered;
     drawTooltip(ctx, [
       { text: hovered.group.label, bold: true, color: hovered.color },
-      { text: `${labels.max} ${format(stats.max)}` },
-      { text: `${labels.q3} ${format(stats.q3)}` },
-      { text: `${labels.median} ${format(stats.median)}` },
-      { text: `${labels.q1} ${format(stats.q1)}` },
-      { text: `${labels.min} ${format(stats.min)}` },
+      { label: labels.max, text: format(stats.max) },
+      { label: labels.q3, text: format(stats.q3) },
+      { label: labels.median, text: format(stats.median) },
+      { label: labels.q1, text: format(stats.q1) },
+      { label: labels.min, text: format(stats.min) },
     ], pointer, { x: 0, y: 0, width, height }, theme);
   }
   return layout;
