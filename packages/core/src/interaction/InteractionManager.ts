@@ -951,14 +951,21 @@ export class InteractionManager {
         e.preventDefault();
         return;
       }
+      // With a drawing tool or the eraser in hand, a right-click puts it away, as Escape does,
+      // and opens no menu: the menu would be of something the click was not for.
+      if (this.drawingManager?.getActiveTool() || this.drawingManager?.isEraser()) {
+        e.preventDefault();
+        // Ctrl + click is a right-click to macOS, and Ctrl is the magnet's key while
+        // drawing: that click put a point down, and the tool stays in hand.
+        if (!(e.ctrlKey && e.button === 0)) this.drawingManager.putToolAway();
+        return;
+      }
       const vp = getVP();
       if (!vp) return;
       const pos = this.getMousePos(e);
       // A drawing under the pointer has a menu of its own, on the pane it is
-      // drawn on (the drawing manager finds none on an axis), not while a tool is drawing.
-      const drawingId = this.onDrawingContextMenu && !this.drawingManager?.getActiveTool()
-        ? this.drawingManager?.drawingAt(pos, vp)
-        : null;
+      // drawn on (the drawing manager finds none on an axis).
+      const drawingId = this.onDrawingContextMenu ? this.drawingManager?.drawingAt(pos, vp) : null;
       if (drawingId) {
         e.preventDefault();
         this.onDrawingContextMenu?.(drawingId, pos);

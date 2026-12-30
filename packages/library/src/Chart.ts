@@ -3170,16 +3170,18 @@ export class Chart {
   }
 
   /**
-   * An arrow key with drawings selected: move them a bar across or a pixel
-   * up or down (Shift: ten), one undo step for a run of presses. False when
-   * it is not an arrow, or nothing selected can move.
+   * An arrow key with drawings selected: move them a bar across, or up or
+   * down by the price step (`getPriceStep`: as many steps as come nearest a
+   * pixel, one at least; a pixel on a pane of indicators). Shift: ten. One
+   * undo step for a run of presses. False when it is not an arrow, or
+   * nothing selected can move.
    */
   private nudgeSelectedDrawings(e: KeyboardEvent): boolean {
     const step = NUDGE_KEYS[e.key];
     if (!step || !this.features.drawings || e.ctrlKey || e.metaKey || e.altKey) return false;
     const times = e.shiftKey ? NUDGE_SHIFT_STEPS : 1;
     const viewport = { ...this.viewport.getState(), data: this.getDisplayData() };
-    return this.drawingManager.nudge(step[0] * times, step[1] * times, viewport);
+    return this.drawingManager.nudge(step[0] * times, step[1] * times, viewport, (price) => this.getPriceStep(price));
   }
 
   /**

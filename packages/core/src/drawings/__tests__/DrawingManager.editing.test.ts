@@ -7,6 +7,7 @@ import { RectangleTool } from '../tools/Rectangle.js';
 import { drawing, unitViewport } from './fixtures.js';
 import { UndoRedoManager } from '../../features/UndoRedoManager.js';
 import { snapToBar } from '../magnetSnap.js';
+import { cornerAcross } from '../drawingEditing.js';
 
 /**
  * `unitViewport`: bar i is at x = i·10 + 5, price p at y = 100 − p. Every bar
@@ -115,6 +116,67 @@ describe('arrow keys on a selection', () => {
     expect(line().anchors[0].price).toBeCloseTo(31);
   });
 
+  it('moves it up and down by the market’s price step where the chart gives one', () => {
+    // A pixel is one in price here; the step is 5, so a press is one step.
+    expect(manager.nudge(0, -1, unitViewport, () => 5)).toBe(true);
+    expect(line().anchors[0].price).toBe(35);
+    manager.nudge(0, 2, unitViewport, () => 5);
+    expect(line().anchors[0].price).toBe(25);
+  });
+
+  it('moves it by the whole steps nearest a pixel where a step is too small to see', () => {
+    // A pixel is one in price, a step a quarter: four steps a press, so the line is seen to move.
+    manager.nudge(0, -1, unitViewport, () => 0.25);
+    expect(line().anchors[0].price).toBe(31);
+    // A third of a pixel a step: three steps, a hair under a pixel, and still on the grid.
+    manager.nudge(0, 1, unitViewport, () => 0.3);
+    expect(line().anchors[0].price).toBeCloseTo(30.1, 10);
+  });
+
+  it('adds the step without the binary tail of the sum, and leaves a price off the grid its own digits', () => {
+    manager.setDrawings([drawing('horizontalLine', [{ time: 5, price: 0.1 }], { id: 'a' })]);
+    manager.select('a');
+    // A pixel is one in price: a step of 0.2 is five to a pixel, 0.1 + 1.
+    manager.nudge(0, -1, unitViewport, () => 0.2);
+    expect(line().anchors[0].price).toBe(1.1);
+    manager.setDrawings([drawing('horizontalLine', [{ time: 5, price: 67.37868444040696 }], { id: 'b' })]);
+    manager.select('b');
+    manager.nudge(0, -1, unitViewport, () => 0.01);
+    expect(Math.abs(manager.getDrawings()[0].anchors[0].price - 68.37868444040696)).toBeLessThan(1e-12);
+  });
+
+  it('moves it up the screen on a scale turned over, where up is a lower price', () => {
+    manager.nudge(0, -1, { ...unitViewport, invertScale: true }, () => 5);
+    expect(line().anchors[0].price).toBe(25);
+    manager.nudge(0, 1, { ...unitViewport, invertScale: true }, () => 5);
+    expect(line().anchors[0].price).toBe(30);
+  });
+
+  it('keeps a drawing’s shape on a log scale: its points move as far on screen as the first', () => {
+    const log = { ...unitViewport, priceRange: { min: 1, max: 100 }, logScale: true };
+    manager.setDrawings([drawing('trendLine', [{ time: 5, price: 10 }, { time: 20, price: 80 }], { id: 't' })]);
+    manager.select('t');
+    manager.nudge(0, -10, log, () => 1);
+    const [a, b] = manager.getDrawings()[0].anchors;
+    // The first point is on the grid, whole steps up; the second is as many times it as before.
+    expect(a.price).toBeGreaterThan(10);
+    expect(Number.isInteger(a.price)).toBe(true);
+    expect(b.price / a.price).toBeCloseTo(8, 9);
+  });
+
+  it('moves a drawing on a pane of indicators by pixels, with a price step given', () => {
+    manager.setPanes({ viewportOf: (id: string) => (id === 'rsi' ? unitViewport : null) } as never);
+    manager.setDrawings([drawing('horizontalLine', [{ time: 5, price: 30 }], { id: 'p', paneId: 'rsi' })]);
+    manager.select('p');
+    manager.nudge(0, -1, unitViewport, () => 5);
+    expect(manager.getDrawings()[0].anchors[0].price).toBeCloseTo(31);
+  });
+
+  it('moves it across as before with a price step given', () => {
+    manager.nudge(2, 0, unitViewport, () => 5);
+    expect(line().anchors[0]).toEqual({ time: 7, price: 30 });
+  });
+
   it('keeps a run of presses as one undo step', () => {
     manager.nudge(1, 0, unitViewport);
     manager.nudge(1, 0, unitViewport);
@@ -210,13 +272,119 @@ describe('Ctrl- or ⌘-drag to copy', () => {
   });
 });
 
-describe('Shift on tools that are not lines', () => {
-  it('leaves a box’s corner free', () => {
-    manager.register(new RectangleTool());
+describe('Shift on a box', () => {
+  beforeEach(() => manager.register(new RectangleTool()));
+
+  it('draws it square on screen, as wide as the pointer went the further way', () => {
     manager.setModifiers({ ctrl: false, shift: true });
     manager.setActiveTool('rectangle');
     manager.onPointerDown({ x: x(5), y: y(30) }, unitViewport);
-    manager.onPointerDown({ x: x(15), y: y(34) }, unitViewport);
-    expect(line().anchors[1].price).toBeCloseTo(34);
+    // 30 px across and 4 up: 30 px each way.
+    manager.onPointerDown({ x: x(8), y: y(34) }, unitViewport);
+    expect(line().anchors[1]).toEqual({ time: 8, price: 60 });
+  });
+
+  it('draws it square when the pointer went further up than across', () => {
+    manager.setModifiers({ ctrl: false, shift: true });
+    manager.setActiveTool('rectangle');
+    manager.onPointerDown({ x: x(5), y: y(30) }, unitViewport);
+    // 10 px across and 40 up: 40 px each way, four bars on.
+    manager.onPointerDown({ x: x(6), y: y(70) }, unitViewport);
+    expect(line().anchors[1]).toEqual({ time: 9, price: 70 });
+  });
+
+  const box = () => {
+    manager.setDrawings([drawing('rectangle', [{ time: 5, price: 30 }, { time: 15, price: 60 }], { id: 'box' })]);
+    manager.select('box');
+  };
+
+  it('keeps it square from the corner across while a corner is dragged', () => {
+    box();
+    manager.onPointerDown({ x: x(15), y: y(60) }, unitViewport);
+    manager.setModifiers({ ctrl: false, shift: true });
+    // From (5, 30): 50 px across and 60 up, so 60 each way.
+    manager.onPointerMove({ x: x(10), y: y(90) }, unitViewport);
+    manager.onPointerUp();
+    expect(line().anchors).toEqual([{ time: 5, price: 30 }, { time: 11, price: 90 }]);
+  });
+
+  it('keeps it square from the corner across for a corner that is not one of its two points', () => {
+    box();
+    // The corner at the first point's time and the second's price; across from it, (15, 30).
+    manager.onPointerDown({ x: x(5), y: y(60) }, unitViewport);
+    manager.setModifiers({ ctrl: false, shift: true });
+    manager.onPointerMove({ x: x(9), y: y(50) }, unitViewport);
+    manager.onPointerUp();
+    expect(line().anchors).toEqual([{ time: 9, price: 30 }, { time: 15, price: 90 }]);
+  });
+
+  it('knows the corner across from each corner as the box’s handles are numbered', () => {
+    const state = drawing('rectangle', [{ time: 5, price: 30 }, { time: 15, price: 60 }], { id: 'box' });
+    const tool = new RectangleTool();
+    // A corner dragged onto the corner across leaves a box of no size.
+    for (const handle of [0, 1, 2, 3]) {
+      const across = cornerAcross(state.anchors, handle)!;
+      const [a, b] = tool.moveHandle(state, handle, across).anchors;
+      expect([handle, a]).toEqual([handle, b]);
+    }
+    expect(cornerAcross(state.anchors, 4)).toBeUndefined();
+  });
+
+  it('leaves a side free: it moves one side, and a square needs two', () => {
+    box();
+    // The middle of the side at the second point's price.
+    manager.onPointerDown({ x: x(10), y: y(60) }, unitViewport);
+    manager.setModifiers({ ctrl: false, shift: true });
+    manager.onPointerMove({ x: x(12), y: y(72) }, unitViewport);
+    manager.onPointerUp();
+    expect(line().anchors).toEqual([{ time: 5, price: 30 }, { time: 15, price: 72 }]);
+  });
+});
+
+describe('Shift while a drawing is moved', () => {
+  beforeEach(() => {
+    manager.setDrawings([drawing('trendLine', [{ time: 5, price: 30 }, { time: 20, price: 60 }], { id: 'a' })]);
+    manager.select('a');
+    // On the line, between its points.
+    manager.onPointerDown({ x: x(10), y: y(40) }, unitViewport);
+    manager.setModifiers({ ctrl: false, shift: true });
+  });
+
+  it('keeps it level when the pointer goes further across', () => {
+    manager.onPointerMove({ x: x(14), y: y(43) }, unitViewport);
+    manager.onPointerUp();
+    expect(line().anchors).toEqual([{ time: 9, price: 30 }, { time: 24, price: 60 }]);
+  });
+
+  it('keeps it on its bars when the pointer goes further up or down', () => {
+    manager.onPointerMove({ x: x(10) + 4, y: y(70) }, unitViewport);
+    manager.onPointerUp();
+    expect(line().anchors[0].time).toBe(5);
+    expect(line().anchors[0].price).toBeCloseTo(60);
+    expect(line().anchors[1].time).toBe(20);
+    expect(line().anchors[1].price).toBeCloseTo(90);
+  });
+
+  it('keeps it level with the magnet on: the magnet would pull it off its prices', () => {
+    manager.setMagnetMode('strong');
+    manager.onPointerMove({ x: x(14), y: y(43) }, unitViewport);
+    manager.onPointerUp();
+    expect(line().anchors).toEqual([{ time: 9, price: 30 }, { time: 24, price: 60 }]);
+  });
+
+  it('lets it go either way for the first pixels, before the way is plain', () => {
+    manager.onPointerMove({ x: x(10) + 6, y: y(40) - 7 }, unitViewport);
+    manager.onPointerUp();
+    expect(line().anchors[0].time).toBe(6);
+    expect(line().anchors[0].price).toBeCloseTo(37);
+  });
+
+  it('follows the pointer again once Shift is let go', () => {
+    manager.onPointerMove({ x: x(14), y: y(43) }, unitViewport);
+    manager.setModifiers({ ctrl: false, shift: false });
+    manager.onPointerMove({ x: x(14), y: y(43) }, unitViewport);
+    manager.onPointerUp();
+    expect(line().anchors[0].time).toBe(9);
+    expect(line().anchors[0].price).toBeCloseTo(33);
   });
 });
