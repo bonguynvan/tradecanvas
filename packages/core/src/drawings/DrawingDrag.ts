@@ -38,6 +38,8 @@ export class DrawingDrag {
   private grabbed: Grabbed[] = [];
   /** The first drawing's anchor nearest the press: the one the magnet pulls on a move. */
   private held = -1;
+  /** Whether the handle in hand was dragged past a click's wobble: from then on it follows every pixel. */
+  private reshaping = false;
 
   /**
    * `onScreen` says whether a drawing is kept to the screen: it then moves by
@@ -69,6 +71,7 @@ export class DrawingDrag {
   beginResize(pos: Point, drawing: DrawingState, handle: number): void {
     this.start = pos;
     this.handle = handle;
+    this.reshaping = false;
     this.grabbed = [{ id: drawing.id, anchors: drawing.anchors.map((a) => ({ ...a })), before: cloneDrawing(drawing) }];
   }
 
@@ -153,6 +156,10 @@ export class DrawingDrag {
   private reshape(pos: Point, viewport: ViewportState, plugin: DrawingPlugin | undefined, edit?: DragEdit): boolean {
     const drawing = this.find(this.grabbed[0].id);
     if (!drawing) return false;
+    // A click that wobbles a pixel or two, some pixels off the handle, shouldn't pull it to the pointer.
+    const start = this.start!;
+    if (!this.reshaping && Math.hypot(pos.x - start.x, pos.y - start.y) < DRAG_START_PX) return true;
+    this.reshaping = true;
     const anchor = this.onScreen(drawing)
       ? pixelToScreenPoint(pos, viewport)
       : edit

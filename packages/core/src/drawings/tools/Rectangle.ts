@@ -1,5 +1,5 @@
 import type { AnchorPoint, DrawingState, Point, ViewportState } from '@tradecanvas/commons';
-import { DrawingBase } from '../DrawingBase.js';
+import { DrawingBase, nearBoxEdge } from '../DrawingBase.js';
 import { drawBoxText, TextHitCache } from './lineText.js';
 import { drawingFill } from '../drawingLook.js';
 import { drawAnchorHandles } from '../handles.js';
@@ -87,20 +87,27 @@ export class RectangleTool extends DrawingBase {
     return this.texts.bounds(state.id);
   }
 
-  hitTest(point: Point, state: DrawingState, viewport: ViewportState, tolerance: number): boolean {
-    return this.texts.hit(state.id, point, tolerance) || this.hitShape(point, state, viewport, tolerance);
+  override renderHandles(ctx: CanvasRenderingContext2D, state: DrawingState, viewport: ViewportState): void {
+    if (state.anchors.length >= 2) this.renderBoxHandles(ctx, state, viewport);
   }
 
-  private hitShape(point: Point, state: DrawingState, viewport: ViewportState, tolerance: number): boolean {
+  hitTest(point: Point, state: DrawingState, viewport: ViewportState, tolerance: number): boolean {
+    return this.hitTestOutline(point, state, viewport, tolerance) || (!!state.style.fillColor && this.covers(point, state, viewport, tolerance));
+  }
+
+  /** Its border and its words: its fill is not a line to take it by. */
+  hitTestOutline(point: Point, state: DrawingState, viewport: ViewportState, tolerance: number): boolean {
+    if (this.texts.hit(state.id, point, tolerance)) return true;
+    if (state.anchors.length < 2) return false;
+    return nearBoxEdge(point, this.anchorToPixel(state.anchors[0], viewport), this.anchorToPixel(state.anchors[1], viewport), tolerance);
+  }
+
+  /** Whether `point` is in the box, its border included. */
+  private covers(point: Point, state: DrawingState, viewport: ViewportState, tolerance: number): boolean {
     if (state.anchors.length < 2) return false;
     const p1 = this.anchorToPixel(state.anchors[0], viewport);
     const p2 = this.anchorToPixel(state.anchors[1], viewport);
-    const x1 = Math.min(p1.x, p2.x) - tolerance, y1 = Math.min(p1.y, p2.y) - tolerance;
-    const x2 = Math.max(p1.x, p2.x) + tolerance, y2 = Math.max(p1.y, p2.y) + tolerance;
-    if (point.x < x1 || point.x > x2 || point.y < y1 || point.y > y2) return false;
-    // Check if near border
-    const ix1 = Math.min(p1.x, p2.x) + tolerance, iy1 = Math.min(p1.y, p2.y) + tolerance;
-    const ix2 = Math.max(p1.x, p2.x) - tolerance, iy2 = Math.max(p1.y, p2.y) - tolerance;
-    return !(point.x > ix1 && point.x < ix2 && point.y > iy1 && point.y < iy2) || !!state.style.fillColor;
+    return point.x >= Math.min(p1.x, p2.x) - tolerance && point.x <= Math.max(p1.x, p2.x) + tolerance
+      && point.y >= Math.min(p1.y, p2.y) - tolerance && point.y <= Math.max(p1.y, p2.y) + tolerance;
   }
 }

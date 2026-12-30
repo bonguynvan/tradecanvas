@@ -216,6 +216,20 @@ export interface DrawingPlugin {
    */
   textBox?(state: DrawingState, viewport: ViewportState): { x: number; y: number; width: number; height: number } | null;
   /**
+   * Whether `point` is on the drawing's lines or its text, its fill left
+   * out. A tool that fills an area tells it: a mouse's press inside the fill
+   * goes on to the chart, which is dragged under the shape, and only a
+   * finger takes the shape by its inside. Without it everything `hitTest`
+   * takes is taken by a mouse too.
+   */
+  hitTestOutline?(point: Point, state: DrawingState, viewport: ViewportState, tolerance: number): boolean;
+  /**
+   * The drawing's handles alone, as `render` draws them on a selected
+   * drawing. With it they show on the drawing under the pointer before it is
+   * selected, and a mouse's press on one reshapes the drawing straight away.
+   */
+  renderHandles?(ctx: CanvasRenderingContext2D, state: DrawingState, viewport: ViewportState): void;
+  /**
    * The prices of the drawing's lines at `time` (what an alert on it
    * crosses), or null where it doesn't reach. Tools without it take no alerts.
    * With `viewport` the lines follow the chart as drawn: straight across bars

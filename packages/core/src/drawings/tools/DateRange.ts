@@ -3,6 +3,7 @@ import { DrawingBase } from '../DrawingBase.js';
 import { barsBetween, drawPill, pillHeight, pillWidth, spanBetween } from './labels.js';
 import { drawingFill, keepOnPlot, roleFont } from '../drawingLook.js';
 import { fillMeasureHead } from './lineDecor.js';
+import { TextHitCache } from './lineText.js';
 
 /** How strongly the range is tinted: lighter than a box, as it runs the plot's height. */
 const RANGE_FILL_ALPHA = 0.08;
@@ -17,6 +18,7 @@ const TAG_GAP = 6;
  */
 export class DateRangeTool extends DrawingBase {
   descriptor = { type: 'dateRange' as const, name: 'Date Range', requiredAnchors: 2 };
+  private tags = new TextHitCache();
 
   protected override handlePoints(state: DrawingState, viewport: ViewportState): Point[] {
     return this.timeHandles(state, viewport);
@@ -58,6 +60,7 @@ export class DateRangeTool extends DrawingBase {
     const h = pillHeight();
     const at = keepOnPlot((x1 + x2) / 2 - w / 2, midY - TAG_GAP - h, w, h);
     drawPill(ctx, text, at.left, at.top + h / 2, state.style.color);
+    this.tags.set(state.id, { x: at.left, y: at.top, angle: 0, left: 0, top: 0, width: w, height: h });
 
     if (selected) this.renderAnchorHandles(ctx, state, viewport);
   }
@@ -70,5 +73,15 @@ export class DateRangeTool extends DrawingBase {
     const x1 = Math.min(p1.x, p2.x), x2 = Math.max(p1.x, p2.x);
     return point.x >= x1 - tolerance && point.x <= x2 + tolerance &&
       point.y >= chartRect.y && point.y <= chartRect.y + chartRect.height;
+  }
+
+  /** Its two edges, the arrow across its middle and the tag over it: the band between them is not a line to take it by. */
+  hitTestOutline(point: Point, state: DrawingState, viewport: ViewportState, tolerance: number): boolean {
+    if (!this.hitTest(point, state, viewport, tolerance)) return false;
+    if (this.tags.hit(state.id, point, tolerance)) return true;
+    const x1 = this.anchorToPixel(state.anchors[0], viewport).x;
+    const x2 = this.anchorToPixel(state.anchors[1], viewport).x;
+    const midY = viewport.chartRect.y + viewport.chartRect.height / 2;
+    return Math.abs(point.x - x1) <= tolerance || Math.abs(point.x - x2) <= tolerance || Math.abs(point.y - midY) <= tolerance;
   }
 }

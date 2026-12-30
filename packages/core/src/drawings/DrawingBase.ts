@@ -49,6 +49,14 @@ export function distanceToSegment(point: Point, p1: Point, p2: Point): number {
   return Math.hypot(point.x - (p1.x + t * dx), point.y - (p1.y + t * dy));
 }
 
+/** Whether `point` is within `tolerance` of the edge of the upright box with `a` and `b` at opposite corners. */
+export function nearBoxEdge(point: Point, a: Point, b: Point, tolerance: number): boolean {
+  const left = Math.min(a.x, b.x), right = Math.max(a.x, b.x);
+  const top = Math.min(a.y, b.y), bottom = Math.max(a.y, b.y);
+  if (point.x < left - tolerance || point.x > right + tolerance || point.y < top - tolerance || point.y > bottom + tolerance) return false;
+  return !(point.x > left + tolerance && point.x < right - tolerance && point.y > top + tolerance && point.y < bottom - tolerance);
+}
+
 /** Whether `point` is within `tolerance` of the line through `pts` (and back to the start, with `close`). */
 export function nearPolyline(point: Point, pts: readonly Point[], tolerance: number, close = false): boolean {
   for (let i = 0; i < pts.length - 1; i++) {
@@ -273,6 +281,15 @@ export abstract class DrawingBase implements DrawingPlugin {
 
   protected renderAnchorHandles(ctx: CanvasRenderingContext2D, state: DrawingState, viewport: ViewportState): void {
     drawAnchorHandles(ctx, state, this.handlePoints(state, viewport));
+  }
+
+  /**
+   * The handles alone, for the drawing under the pointer: what `render` adds
+   * to a selected one. A tool that draws its handles another way, or none,
+   * says so here too.
+   */
+  renderHandles(ctx: CanvasRenderingContext2D, state: DrawingState, viewport: ViewportState): void {
+    this.renderAnchorHandles(ctx, state, viewport);
   }
 
   protected distanceToLine(point: Point, p1: Point, p2: Point): number {

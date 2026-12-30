@@ -164,16 +164,20 @@ describe('the glow and the lifted handle', () => {
     }
   });
 
-  it('glows on its lines only: its fills and text aren’t drawn again', () => {
+  it('glows on its lines only: its fills and text aren’t drawn again, and its handles are drawn without the glow', () => {
     const { manager } = scene();
     manager.hoverCursorAt({ x: 500, y: 50 }, unitViewport);
     const seen: { op: string; blur: number }[] = [];
     const state: Record<string, unknown> = { shadowBlur: 0, lineWidth: 1, globalAlpha: 1 };
+    const saved: number[] = [];
     const tracked = new Set(['stroke', 'fill', 'fillText', 'fillRect', 'strokeText']);
-    // A context that notes the shadow each stroke, fill and text is drawn with; anything else is a no-op.
+    // A context that notes the shadow each stroke, fill and text is drawn with, and keeps the shadow
+    // through save and restore as a canvas does; anything else is a no-op.
     const plain = new Proxy(state, {
       get(target, key: string) {
         if (key in target) return target[key];
+        if (key === 'save') return () => saved.push(Number(target.shadowBlur) || 0);
+        if (key === 'restore') return () => { target.shadowBlur = saved.pop() ?? 0; };
         if (tracked.has(key)) return function (this: Record<string, unknown>) { seen.push({ op: key, blur: Number(this.shadowBlur) || 0 }); };
         if (key === 'measureText') return (t: string) => ({ width: t.length * 6 });
         if (key === 'getTransform') return () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 });
@@ -182,7 +186,10 @@ describe('the glow and the lifted handle', () => {
     });
     manager.renderHover(plain as unknown as CanvasRenderingContext2D, unitViewport);
     expect(seen.some((s) => s.op === 'stroke' && s.blur > 0)).toBe(true);
-    expect(seen.filter((s) => s.op !== 'stroke')).toEqual([]);
+    // Nothing but lines in the glow; the one fill left is its handle's, drawn after it.
+    expect(seen.filter((s) => s.op !== 'stroke' && s.blur > 0)).toEqual([]);
+    expect(seen.filter((s) => s.op !== 'stroke')).toEqual([{ op: 'fill', blur: 0 }]);
+    expect(seen.at(-1)).toEqual({ op: 'stroke', blur: 0 });
   });
 });
 

@@ -1,5 +1,5 @@
 import type { DrawingState, OHLCBar, Point, ViewportState } from '@tradecanvas/commons';
-import { DrawingBase, distanceToSegment } from '../DrawingBase.js';
+import { DrawingBase, distanceToSegment, nearBoxEdge } from '../DrawingBase.js';
 import { barIndexToX, priceToY, resolveBarIndex, timestampToBarIndex } from '../../viewport/ScaleMapping.js';
 import { drawArrowHead } from './freehand.js';
 import { barsBetween, drawLabelBox, formatDrawingPrice, formatPriceChange, spanBetween } from './labels.js';
@@ -318,6 +318,18 @@ export class BarsPatternTool extends DrawingBase {
     if (state.anchors.length < 2) return false;
     const band = this.source(state, viewport);
     if (band && inRect(point, band, tolerance)) return true;
+    return this.onCopy(point, state, viewport, tolerance);
+  }
+
+  /** The copy, and the edge of the band over the bars it copies: the chart is dragged through the band itself. */
+  hitTestOutline(point: Point, state: DrawingState, viewport: ViewportState, tolerance: number): boolean {
+    if (state.anchors.length < 2) return false;
+    const band = this.source(state, viewport);
+    if (band && nearBoxEdge(point, band, { x: band.x + band.width, y: band.y + band.height }, tolerance)) return true;
+    return this.onCopy(point, state, viewport, tolerance);
+  }
+
+  private onCopy(point: Point, state: DrawingState, viewport: ViewportState, tolerance: number): boolean {
     const box = state.anchors.length >= 3 ? this.box(state, viewport, this.copied(state)) : null;
     return box !== null && inRect(point, box, tolerance);
   }

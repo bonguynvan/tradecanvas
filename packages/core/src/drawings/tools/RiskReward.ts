@@ -359,8 +359,8 @@ export class RiskRewardTool extends DrawingBase {
     return to;
   }
 
-  private renderHandles(ctx: CanvasRenderingContext2D, state: DrawingState, viewport: ViewportState): void {
-    drawAnchorHandles(ctx, state, this.handles(state, viewport));
+  override renderHandles(ctx: CanvasRenderingContext2D, state: DrawingState, viewport: ViewportState): void {
+    if (state.anchors.length >= 2) drawAnchorHandles(ctx, state, this.handles(state, viewport));
   }
 
   override hitTestAnchor(point: Point, state: DrawingState, viewport: ViewportState, tolerance: number): number {

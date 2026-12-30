@@ -97,7 +97,7 @@ chart.addDrawing({ type: 'fibRetracement', anchors: [a, b], options: { trendLine
 </p>
 <ul>
   <li>A selected drawing's handles are rings in its colour, filled with the chart's background (the <code>drawings.handleColor</code> style key fills them with a colour of yours), a size over its line: 9 px across on a 1 px line, more on a thicker one. The handle under the pointer grows, and the one in hand fills with the colour. Only the drawing a drag would reshape shows rings; the others of a selection, and a locked drawing, show small dots.</li>
-  <li>A drawing under the pointer glows a little, so it is plain which one a click takes.</li>
+  <li>A drawing under the pointer glows a little and shows its handles, so it is plain which one a click takes and where it can be reshaped.</li>
   <li>While a drawing is made, the points placed show as handles.</li>
   <li>Dashes and dots grow with the line, dots are round, and a solid line's ends are round. Arrowheads grow with the line too.</li>
   <li>A fill is the line's colour, tinted, unless it was set on its own: a drawing turned red fills red. A label on a coloured tag is written in black or white, whichever reads; a stats box is the chart's own surface and text colour, in both themes; words in a drawing's colour are deepened where they would not read on a light background.</li>
@@ -301,7 +301,9 @@ chart.setDrawingAxisSpansVisible(false)  // or features: { drawingAxisSpans: fal
 
 <h2 id="editing">Editing with the pointer and the keys</h2>
 <ul>
-  <li>Over a handle of the selected drawing the cursor says which way it goes: up and down or across for one that goes one way (the middle of a rectangle's side, a horizontal or a vertical line, a tool that only sets times such as a date range), the move cursor for one that goes anywhere. A tool of your own is read the same way, from its <code>moveHandle</code>.</li>
+  <li>A drawing need not be selected first: press one of the handles it shows under the pointer and drag, and it is selected and reshaped in one go. A finger, which has no pointer to rest on it, selects a drawing before it takes a handle.</li>
+  <li>A mouse takes a filled shape (a rectangle, a circle, an ellipse, a polyline, a price or date range) by its border, its lines, its handles or a text written in it. A press inside its fill goes on to the chart, so a large box never stops you dragging the chart under it; a click there lets go of the selection, and a right-click opens the chart's menu. A finger takes the shape by its inside too, and so does the eraser. A Long/Short position and a range's volume profile are taken anywhere in them.</li>
+  <li>Over a handle the cursor says which way it goes: up and down or across for one that goes one way (the middle of a rectangle's side, a horizontal or a vertical line, a tool that only sets times such as a date range), the move cursor for one that goes anywhere. A tool of your own is read the same way, from its <code>moveHandle</code>.</li>
   <li>The magnet works on a dragged handle and on a moved drawing too: the point nearest where it was grabbed lands on a price, and the rest keep their place to it. The weak magnet reaches 50 px.</li>
   <li>Hold <kbd>Ctrl</kbd>/<kbd>⌘</kbd> while drawing or dragging to turn the magnet over for that moment: on when it is off, off when it is on.</li>
   <li>Hold <kbd>Shift</kbd> while drawing or dragging a handle to keep the line flat, upright or at 45° on screen. On empty chart, <kbd>Shift</kbd> + drag still measures. It holds for lines and paths; a channel's width or a pitchfork's point stays free.</li>

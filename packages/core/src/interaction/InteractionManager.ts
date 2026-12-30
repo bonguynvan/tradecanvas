@@ -460,7 +460,7 @@ export class InteractionManager {
 
     // Cursors: crosshair over the chart, resize arrows on
     // the axes / pane dividers / draggable lines, a hand over drawings, a
-    // move cursor over the selected drawing's handles.
+    // move cursor over a drawing's handles.
     const hoverCursor = (pos: Point): string => {
       const axis = hitAxis(pos);
       // A divider lights where the cursor says a press resizes: not under an axis.
@@ -477,8 +477,8 @@ export class InteractionManager {
       // The zoom tool keeps its cursor over drawings too.
       if (this.zoomArea) return 'zoom-in';
       const drawingCursor = vp ? this.drawingManager?.hoverCursorAt(pos, vp) : null;
-      // The "+" is drawn over the drawings, so it is what a click there reaches: only the
-      // selected drawing's handle, drawn over it in turn, comes first.
+      // The "+" is drawn over the drawings, so it is what a click there reaches: only a
+      // drawing's handle, drawn over it in turn, comes first.
       // The eraser keeps what it is over, there as anywhere.
       if (this.takesPressFromAddButton(drawingCursor ?? null)) return drawingCursor ?? idleCursor();
       if (vp && this.priceAxisAdd?.button.hit(pos, vp)) {
@@ -836,8 +836,8 @@ export class InteractionManager {
       return wasClick;
     };
 
-    /** A double-click or double tap at `pos`: an axis resets; a drawing opens (within `reach` px, a finger's). */
-    const doubleAt = (pos: Point, reach?: number) => {
+    /** A double-click or double tap at `pos`: an axis resets; a drawing opens (a finger reaches further, and into a shape's fill). */
+    const doubleAt = (pos: Point, finger = false) => {
       const axis = hitAxis(pos);
       if (axis) {
         if (axis !== 'inert') this.onAxisDoubleClick?.(axis, pos);
@@ -846,7 +846,7 @@ export class InteractionManager {
       const vp = getVP();
       // The double-click that finished a drawing (a path) doesn't open it.
       if (!vp || this.drawingManager?.justFinished()) return;
-      const id = this.drawingManager?.drawingAt(pos, vp, reach);
+      const id = finger ? this.drawingManager?.drawingAt(pos, vp, TOUCH_REACH.line, true) : this.drawingManager?.drawingAt(pos, vp);
       if (id) this.onDrawingDoubleClick?.(id, pos);
     };
 
@@ -1069,7 +1069,7 @@ export class InteractionManager {
       this.longPressTimer = setTimeout(() => {
         this.longPressTimer = null;
         const vp = getVP();
-        const id = vp ? this.drawingManager?.drawingAt(pos, vp, TOUCH_REACH.line) : null;
+        const id = vp ? this.drawingManager?.drawingAt(pos, vp, TOUCH_REACH.line, true) : null;
         if (!id) return;
         release(null, 'touch', true);
         this.longPressed = true;
@@ -1169,7 +1169,7 @@ export class InteractionManager {
           // already prevented has none to stop).
           if (!this.touchStartPrevented && e.cancelable) e.preventDefault();
         }
-        if (tapped && pos && this.taps.tap(pos)) doubleAt(pos, TOUCH_REACH.line);
+        if (tapped && pos && this.taps.tap(pos)) doubleAt(pos, true);
         else if (!tapped) this.taps.reset();
         this.crosshairHandler?.onPointerLeave();
         this.touchActive = false;

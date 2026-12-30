@@ -125,6 +125,9 @@ export class BrushTool extends DrawingBase {
     return -1;
   }
 
+  /** A stroke has no handles: selected, it is framed. */
+  override renderHandles(): void {}
+
   hitTest(point: Point, state: DrawingState, viewport: ViewportState, tolerance: number): boolean {
     if (state.anchors.length < 2) return false;
     const reach = tolerance + this.stroke(state).width / 2;
@@ -201,6 +204,12 @@ export class PolylineTool extends DrawingBase {
     if (state.anchors.length < 2) return false;
     const pts = state.anchors.map((a) => this.anchorToPixel(a, viewport));
     return nearPolyline(point, pts, tolerance, true) || (pts.length >= 3 && insidePolygon(point, pts));
+  }
+
+  /** Its sides: its fill is not a line to take it by. */
+  hitTestOutline(point: Point, state: DrawingState, viewport: ViewportState, tolerance: number): boolean {
+    if (state.anchors.length < 2) return false;
+    return nearPolyline(point, state.anchors.map((a) => this.anchorToPixel(a, viewport)), tolerance, true);
   }
 }
 
