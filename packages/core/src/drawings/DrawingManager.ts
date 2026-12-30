@@ -59,7 +59,7 @@ const clipboard: { drawings: DrawingState[]; pastes: number } = { drawings: [], 
 const LEGACY_INDEX_LIMIT = 1e7;
 
 /** How far, px, a press may land from a drawing's line and from a handle of the selected one. */
-export type DrawingReach = Pick<PointerReach, 'line' | 'handle'>;
+export type DrawingReach = Pick<PointerReach, 'line' | 'handle' | 'kind'>;
 const MOUSE_REACH: DrawingReach = { line: 8, handle: 8 };
 /** Pointer travel (px) before a Ctrl/⌘-press on a drawing makes a copy; less only toggles its selection. */
 const COPY_START_PX = 8;
@@ -526,8 +526,7 @@ export class DrawingManager {
     for (let i = this.drawings.length - 1; i >= 0; i--) {
       const d = this.drawings[i];
       if (!this.shown(d) || d.paneId !== scope.pane) continue;
-      const plugin = this.registry.get(d.type);
-      if (!plugin?.hitTest(pos, d, scope.viewport, 8)) continue;
+      if (!this.takes(d, pos, scope.viewport, MOUSE_REACH.line, false)) continue;
       // Out of the selection, another selected drawing becomes the primary.
       if (!this.selection.has(d.id)) this.addToSelection(d.id);
       else this.deselect([d.id]);
@@ -773,7 +772,8 @@ export class DrawingManager {
 
   /**
    * A press at `pos`. `reach` is how far from a line or a handle it still
-   * takes it, px: a finger's is wider than the mouse's 8.
+   * takes it, px: a finger's is wider than the mouse's 8. A finger also takes
+   * a filled shape by its inside, where a mouse's press is left to the chart.
    */
   onPointerDown(pos: Point, viewport: ViewportState, reach: DrawingReach = MOUSE_REACH): boolean {
     if (this.eraser) {
@@ -887,7 +887,7 @@ export class DrawingManager {
     if (this.state === 'creating' || this.state === 'moving' || this.state === 'resizing' || this.eraser) return false;
     // On a handle of the selected drawing, Ctrl/⌘ reshapes it with the magnet turned over.
     if (this.beginHandleDrag(pos, main, reach)) return true;
-    const id = this.drawingAt(pos, main, reach.line);
+    const id = this.drawingAt(pos, main, reach.line, reach.kind === 'touch');
     if (!id) return false;
     this.pendingCopy = { pos, id };
     return true;
@@ -1790,16 +1790,51 @@ export class DrawingManager {
     return this.state === 'moving' || this.state === 'resizing';
   }
 
-  /** The topmost visible drawing under `pos` (locked ones too), or null. */
-  drawingAt(pos: Point, viewport: ViewportState, tolerance = MOUSE_REACH.line): string | null {
+  /**
+   * The topmost visible drawing under `pos` (locked ones too), or null. A
+   * filled shape is under it on its lines and its text; `inside` counts its
+   * fill too, as a finger's press does.
+   */
+  drawingAt(pos: Point, viewport: ViewportState, tolerance = MOUSE_REACH.line, inside = false): string | null {
     const scope = this.scopeAt(pos, viewport);
     if (!scope) return null;
     for (let i = this.drawings.length - 1; i >= 0; i--) {
       const d = this.drawings[i];
       if (!this.shown(d) || d.paneId !== scope.pane) continue;
-      if (this.registry.get(d.type)?.hitTest(pos, d, scope.viewport, tolerance)) return d.id;
+      if (this.takes(d, pos, scope.viewport, tolerance, inside)) return d.id;
+      // On one of its handles too, which can lie in its fill (a circle's middle): what a press there takes.
+      if (!inside && (d.id === this.selection.primary ? this.handleAt(d, pos, scope.viewport, MOUSE_REACH.handle) : this.freeHandleAt(d, pos, scope.viewport, MOUSE_REACH.handle)) >= 0) return d.id;
     }
     return null;
+  }
+
+  /**
+   * Whether a press at `pos` takes `d`. A mouse's takes a filled shape by its
+   * lines and text only, so the chart is dragged under a large box; `inside`
+   * counts its fill too (a finger's press, which has no border to aim at).
+   */
+  private takes(d: DrawingState, pos: Point, viewport: ViewportState, tolerance: number, inside: boolean): boolean {
+    const plugin = this.registry.get(d.type);
+    if (!plugin) return false;
+    return !inside && plugin.hitTestOutline ? plugin.hitTestOutline(pos, d, viewport, tolerance) : plugin.hitTest(pos, d, viewport, tolerance);
+  }
+
+  /**
+   * The handle of `d` at `pos` that the press selecting it would take, or -1:
+   * a drawing not yet selected shows its handles under the pointer, and
+   * dragging one reshapes it at once. Not one of a selection (only the
+   * primary's handles reshape), nor a locked one.
+   */
+  private freeHandleAt(d: DrawingState, pos: Point, viewport: ViewportState, tolerance: number): number {
+    if (!this.registry.get(d.type)?.renderHandles || this.selection.has(d.id)) return -1;
+    return this.handleAt(d, pos, viewport, tolerance);
+  }
+
+  /** The handle of `d` at `pos`, or -1; a locked drawing, or one with points missing (a layout of the host's), has none. */
+  private handleAt(d: DrawingState, pos: Point, viewport: ViewportState, tolerance: number): number {
+    const plugin = this.registry.get(d.type);
+    if (!plugin || d.locked || d.anchors.length < plugin.descriptor.requiredAnchors) return -1;
+    return plugin.hitTestAnchor(pos, d, viewport, tolerance);
   }
 
   /**
@@ -1849,7 +1884,16 @@ export class DrawingManager {
     if (!drawing || drawing.locked || !this.shown(drawing)) return;
     const plugin = this.registry.get(drawing.type);
     const on = this.viewportFor(drawing.paneId, viewport);
-    if (plugin && on) renderIsolated(ctx, plugin, drawing, on, false, true);
+    if (!plugin || !on) return;
+    renderIsolated(ctx, plugin, drawing, on, false, true);
+    // Its handles too, before it is selected: where a press reshapes it. The eraser takes it whole.
+    if (!plugin.renderHandles || this.eraser) return;
+    setHandleFocus({ primary: drawing.id, hover: this.hoverHandle, drag: null });
+    try {
+      inPlot(ctx, on, () => plugin.renderHandles?.(ctx, drawing, on));
+    } finally {
+      setHandleFocus(null);
+    }
   }
 
   /**
@@ -1886,7 +1930,7 @@ export class DrawingManager {
     return extent && viewport ? { ...extent, color: drawing.style.color, viewport } : null;
   }
 
-  /** What the pointer is over: a handle of the selected drawing, or a drawing, and the cursor for it. */
+  /** What the pointer is over: a drawing's handle, or a drawing, and the cursor for it. */
   private hoverAt(pos: Point, main: ViewportState): { cursor: DrawingCursor | null; handle: HandleRef | null; drawing: string | null } {
     const none = { cursor: null, handle: null, drawing: null };
     const scope = this.scopeAt(pos, main);
@@ -1897,77 +1941,69 @@ export class DrawingManager {
       return { ...none, cursor: erasable ? 'pointer' : null, drawing: erasable };
     }
     if (this.activeTool || this.state === 'creating') return none;
-    const tolerance = MOUSE_REACH.handle;
-    const viewport = scope.viewport;
-    if (this.selection.primary) {
-      const selected = this.drawings.find((d) => d.id === this.selection.primary);
-      const plugin = selected && this.shown(selected) && !selected.locked && selected.paneId === scope.pane ? this.registry.get(selected.type) : undefined;
-      const index = selected && plugin ? plugin.hitTestAnchor(pos, selected, viewport, tolerance) : -1;
-      // The cursor says which way the handle goes; a drawing kept to the screen has pixels for points, and goes any way.
-      if (selected && plugin && index >= 0) {
-        const cursor = this.onScreen(selected.type) ? 'move' : handleCursor(selected, plugin, index, pos, viewport);
-        return { cursor, handle: { id: selected.id, index }, drawing: selected.id };
-      }
-    }
-    for (let i = this.drawings.length - 1; i >= 0; i--) {
-      const d = this.drawings[i];
-      if (!this.shown(d) || d.locked || d.paneId !== scope.pane) continue;
-      const plugin = this.registry.get(d.type);
-      if (plugin?.hitTest(pos, d, viewport, MOUSE_REACH.line)) return { cursor: 'pointer', handle: null, drawing: d.id };
-    }
-    return none;
+    const found = this.pressedAt(pos, scope, MOUSE_REACH);
+    const plugin = found && this.registry.get(found.drawing.type);
+    // A locked drawing on top keeps the press from what is under it, and does nothing with it.
+    if (!found || !plugin || found.drawing.locked) return none;
+    const { drawing, handle } = found;
+    if (handle < 0) return { cursor: 'pointer', handle: null, drawing: drawing.id };
+    // The cursor says which way the handle goes; a drawing kept to the screen has pixels for points, and goes any way.
+    const cursor = this.onScreen(drawing.type) ? 'move' : handleCursor(drawing, plugin, handle, pos, scope.viewport);
+    return { cursor, handle: { id: drawing.id, index: handle }, drawing: drawing.id };
   }
 
-  private handleSelectionClick(pos: Point, main: ViewportState, reach: DrawingReach): boolean {
-    const tolerance = reach.line;
-    const scope = this.scopeAt(pos, main);
-    if (!scope) return false;
-    const viewport = scope.viewport;
-
-    // If already selected, check for anchor drag
-    if (this.selection.primary) {
-      const drawing = this.drawings.find((d) => d.id === this.selection.primary);
-      if (drawing && this.shown(drawing) && !drawing.locked && drawing.paneId === scope.pane) {
-        const plugin = this.registry.get(drawing.type);
-        if (plugin) {
-          const anchorIdx = plugin.hitTestAnchor(pos, drawing, viewport, reach.handle);
-          if (anchorIdx >= 0) {
-            this.state = 'resizing';
-            this.drag.beginResize(pos, drawing, anchorIdx);
-            return true;
-          }
-          if (plugin.hitTest(pos, drawing, viewport, tolerance)) {
-            this.beginMove(pos, drawing);
-            return true;
-          }
-        }
-      }
+  /**
+   * What a press at `pos` takes: a drawing, and which of its handles (-1 for
+   * the drawing itself). The primary of the selection comes first, its
+   * handles and then its lines, over whatever lies on it; then the topmost.
+   * The cursor asks it too, so it never promises what the press doesn't do.
+   */
+  private pressedAt(pos: Point, scope: { pane: string | undefined; viewport: ViewportState }, reach: DrawingReach): { drawing: DrawingState; handle: number } | null {
+    // A finger takes a filled shape by its inside; a mouse's press there is the chart's.
+    const finger = reach.kind === 'touch';
+    const primary = this.drawings.find((d) => d.id === this.selection.primary);
+    if (primary && this.shown(primary) && !primary.locked && primary.paneId === scope.pane) {
+      const handle = this.handleAt(primary, pos, scope.viewport, reach.handle);
+      if (handle >= 0 || this.takes(primary, pos, scope.viewport, reach.line, finger)) return { drawing: primary, handle };
     }
-
-    // Try to select a drawing
     for (let i = this.drawings.length - 1; i >= 0; i--) {
       const drawing = this.drawings[i];
       if (!this.shown(drawing) || drawing.paneId !== scope.pane) continue;
-      const plugin = this.registry.get(drawing.type);
-      if (!plugin) continue;
-      if (plugin.hitTest(pos, drawing, viewport, tolerance)) {
+      // A handle shown under the pointer is taken with the press that selects its drawing: one
+      // drag reshapes it. A finger rested on none before landing, and moves the drawing whole.
+      const handle = finger ? -1 : this.freeHandleAt(drawing, pos, scope.viewport, reach.handle);
+      if (handle >= 0 || this.takes(drawing, pos, scope.viewport, reach.line, finger)) return { drawing, handle };
+    }
+    return null;
+  }
+
+  private handleSelectionClick(pos: Point, main: ViewportState, reach: DrawingReach): boolean {
+    const scope = this.scopeAt(pos, main);
+    if (!scope) return false;
+    const found = this.pressedAt(pos, scope, reach);
+    if (found) {
+      const { drawing, handle } = found;
+      if (drawing.id !== this.selection.primary || drawing.locked) {
         // Part of the selection: it becomes the primary, the rest stays. Else it
         // is selected with its group.
         if (this.selection.has(drawing.id)) this.selection.focus(drawing.id);
         else this.selection.only(drawing.id, this.groupMates(drawing));
         this.requestRender?.();
-        if (drawing.locked) {
-          // A locked drawing can be selected but not moved — let the same
-          // press pan the chart instead of swallowing it.
-          this.state = 'selected';
-          return false;
-        }
-        // The press that selects a drawing also grabs it: dragging moves it
-        // straight away. Selecting first and needing a second drag felt like
-        // the chart was stuck.
-        this.beginMove(pos, drawing);
-        return true;
       }
+      if (drawing.locked) {
+        // A locked drawing can be selected but not moved — let the same
+        // press pan the chart instead of swallowing it.
+        this.state = 'selected';
+        return false;
+      }
+      // The press that selects a drawing also grabs it, or its handle:
+      // dragging moves it straight away. Selecting first and needing a second
+      // drag felt like the chart was stuck.
+      if (handle >= 0) {
+        this.state = 'resizing';
+        this.drag.beginResize(pos, drawing, handle);
+      } else this.beginMove(pos, drawing);
+      return true;
     }
 
     // Clicked empty space — deselect
@@ -2015,17 +2051,27 @@ function renderIsolated(
   selected: boolean,
   hovered = false,
 ): void {
+  inPlot(ctx, viewport, () => {
+    const unglow = hovered ? glowLines(ctx, state.style.color) : null;
+    try {
+      plugin.render(ctx, state, viewport, selected);
+    } finally {
+      unglow?.();
+    }
+  });
+}
+
+/** `draw` clipped to `viewport`'s plot, in a save/restore of its own, with the plot told to the tools. */
+function inPlot(ctx: CanvasRenderingContext2D, viewport: ViewportState, draw: () => void): void {
   const plot = viewport.chartRect;
   ctx.save();
   ctx.beginPath();
   ctx.rect(plot.x, plot.y, plot.width, plot.height);
   ctx.clip();
   setDrawingPlot(plot);
-  const unglow = hovered ? glowLines(ctx, state.style.color) : null;
   try {
-    plugin.render(ctx, state, viewport, selected);
+    draw();
   } finally {
-    unglow?.();
     setDrawingPlot(null);
     ctx.restore();
   }

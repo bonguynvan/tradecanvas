@@ -68,7 +68,7 @@ export class RotatedRectangleTool extends DrawingBase {
     if (state.anchors.length < 3) return false;
     const corners = this.corners(state, viewport);
     if (!corners) return false;
-    const onEdge = corners.some((p, i) => this.distanceToLine(point, p, corners[(i + 1) % corners.length]) <= tolerance);
+    const onEdge = this.onEdge(point, corners, tolerance);
     if (onEdge || !state.style.fillColor) return onEdge;
     // Inside a filled one: on the same side of all four edges.
     const sides = corners.map((p, i) => {
@@ -76,5 +76,16 @@ export class RotatedRectangleTool extends DrawingBase {
       return (q.x - p.x) * (point.y - p.y) - (q.y - p.y) * (point.x - p.x);
     });
     return sides.every((s) => s >= 0) || sides.every((s) => s <= 0);
+  }
+
+  /** Its four sides: its fill is not a line to take it by. */
+  hitTestOutline(point: Point, state: DrawingState, viewport: ViewportState, tolerance: number): boolean {
+    if (state.anchors.length < 3) return false;
+    const corners = this.corners(state, viewport);
+    return corners !== null && this.onEdge(point, corners, tolerance);
+  }
+
+  private onEdge(point: Point, corners: readonly Point[], tolerance: number): boolean {
+    return corners.some((p, i) => this.distanceToLine(point, p, corners[(i + 1) % corners.length]) <= tolerance);
   }
 }

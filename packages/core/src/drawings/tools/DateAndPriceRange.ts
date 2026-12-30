@@ -1,6 +1,6 @@
 import type { DrawingState, Point, ViewportState } from '@tradecanvas/commons';
 import { formatVolumeLoc, withAlpha } from '@tradecanvas/commons';
-import { DrawingBase } from '../DrawingBase.js';
+import { DrawingBase, nearBoxEdge } from '../DrawingBase.js';
 import { resolveBarIndex } from '../../viewport/ScaleMapping.js';
 import { barsBetween, drawLabelBox, formatPriceChange, spanBetween } from './labels.js';
 import { FILL_ALPHA, drawingFill, drawingLook } from '../drawingLook.js';
@@ -88,5 +88,15 @@ export class DateAndPriceRangeTool extends DrawingBase {
     const p1 = this.anchorToPixel(state.anchors[1], viewport);
     return point.x >= Math.min(p0.x, p1.x) - tolerance && point.x <= Math.max(p0.x, p1.x) + tolerance
       && point.y >= Math.min(p0.y, p1.y) - tolerance && point.y <= Math.max(p0.y, p1.y) + tolerance;
+  }
+
+  /** Its edge and the two arrows through its middle: its fill is not a line to take it by. */
+  hitTestOutline(point: Point, state: DrawingState, viewport: ViewportState, tolerance: number): boolean {
+    if (!this.hitTest(point, state, viewport, tolerance)) return false;
+    const p0 = this.anchorToPixel(state.anchors[0], viewport);
+    const p1 = this.anchorToPixel(state.anchors[1], viewport);
+    return nearBoxEdge(point, p0, p1, tolerance)
+      || Math.abs(point.x - (p0.x + p1.x) / 2) <= tolerance
+      || Math.abs(point.y - (p0.y + p1.y) / 2) <= tolerance;
   }
 }

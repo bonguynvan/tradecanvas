@@ -36,4 +36,11 @@ export class CircleTool extends DrawingBase {
     // Filled circles are grabbable anywhere inside; outlines only on the edge.
     return state.style.fillColor ? d <= r + tolerance : Math.abs(d - r) <= tolerance;
   }
+
+  /** Its edge: its fill is not a line to take it by. */
+  hitTestOutline(point: Point, state: DrawingState, viewport: ViewportState, tolerance: number): boolean {
+    if (state.anchors.length < 2) return false;
+    const { c, r } = this.geometry(state, viewport);
+    return Math.abs(Math.hypot(point.x - c.x, point.y - c.y) - r) <= tolerance;
+  }
 }

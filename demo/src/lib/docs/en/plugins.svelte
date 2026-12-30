@@ -458,7 +458,11 @@ chart.setDrawingTool('targetLine')`}</code></pre>
   <code>'clicks'</code>, <code>'freehand'</code> or <code>'path'</code>, with
   <code>maxAnchors</code>) and whether the dialog offers a fill
   (<code>fill</code>) or text (<code>text</code>). A tool can move handles that
-  are not anchors with <code>moveHandle()</code>, and receives the chart's bars
+  are not anchors with <code>moveHandle()</code>. One that fills an area tells its
+  lines from its fill with <code>hitTestOutline()</code>, asked as
+  <code>hitTest()</code> is and true on the lines alone: a mouse's press inside the
+  fill then goes on to the chart. One that draws its handles its own way draws them in
+  <code>renderHandles()</code> too, for the drawing under the pointer. It receives the chart's bars
   through <code>setDataGetter(getter, revision)</code> when it draws from them.
   <code>revision()</code> moves when a bar was corrected in the same array
   (<code>updateBar</code>): a tool that keeps what it computed from the bars

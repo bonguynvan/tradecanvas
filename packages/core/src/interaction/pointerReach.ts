@@ -1,8 +1,14 @@
 /** What pressed the chart: a mouse (or pen) or a finger. */
 export type PointerKind = 'mouse' | 'touch';
 
-/** How far, px, a finger may land from something and still take it. */
+/** How a press takes what is on the chart: how far from something, px, it may land and still take it. */
 export interface PointerReach {
+  /**
+   * What presses, a mouse when unset. A finger takes a filled shape by its
+   * inside, where a mouse's press goes on to the chart; and it takes a handle
+   * of the selected drawing only, having rested on none before it lands.
+   */
+  kind?: PointerKind;
   /** A drawing's line or shape. */
   line: number;
   /** A handle of the selected drawing, or a bracket's / an order draft's line. */
@@ -24,6 +30,7 @@ export interface PointerReach {
  * each side.
  */
 export const TOUCH_REACH: Readonly<PointerReach> = {
+  kind: 'touch',
   line: 16,
   handle: 22,
   alert: 16,
