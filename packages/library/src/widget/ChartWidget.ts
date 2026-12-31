@@ -858,6 +858,8 @@ export class ChartWidget {
         },
       },
       ...options.chartOptions,
+      // A widget's first bars come in; an app that wants them at once says `entrance: false`.
+      entrance: options.chartOptions?.entrance ?? true,
       // The book's readout in the widget's language; the app's own words, or anything else of its own, win.
       depthOverlay: {
         ...options.chartOptions?.depthOverlay,

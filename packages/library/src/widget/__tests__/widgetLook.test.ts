@@ -127,6 +127,23 @@ describe('the stylesheet’s look', () => {
     }
   });
 
+  it('makes a dialog’s field as tall as the buttons beside it, whichever part draws it', () => {
+    // They were 32, 30 and 34 px in one dialog, by no token, beside buttons of 28.
+    for (const sel of [
+      '.tcw-indi-input',
+      '.tcw-settings-select, .tcw-settings-number',
+      '.tcw-alerts-form input, .tcw-alerts-form select',
+      '.tcw-style-name',
+    ]) {
+      const rule = ruleBody(sel.replace(', ', ',\n'));
+      expect(rule, sel).toMatch(/\n\s*height: var\(--tcw-control-h\);/);
+      // With its border inside: without it the field is 2 px taller than it says.
+      expect(rule, sel).toContain('box-sizing: border-box');
+    }
+    // The one field of a name's dialog has no height of its own.
+    expect(ruleBody('.tcw-name-field .tcw-indi-input')).not.toMatch(/height/);
+  });
+
   it('sizes the bars and their controls by the tokens', () => {
     expect(ruleBody('.tcw-toolbar')).toContain('height: var(--tcw-toolbar-h)');
     expect(ruleBody('.tcw-sidebar')).toContain('width: var(--tcw-sidebar-w)');

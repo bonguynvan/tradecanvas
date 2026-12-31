@@ -459,7 +459,7 @@
 }
 
 .tcw-indi-range .tcw-indi-input {
-  width: 68px;
+  width: 86px;
   text-align: end;
 }
 
@@ -1946,7 +1946,7 @@ img.tcw-ss-badge {
   font-weight: var(--tcw-weight-strong);
 }
 .tcw-root[data-tcw-ui='graphite'] .tcw-ticket-side-btn { height: 36px; font-size: var(--tcw-font-size); }
-.tcw-root[data-tcw-ui='graphite'] .tcw-order-ticket .tcw-stepper { height: 36px; }
+.tcw-root[data-tcw-ui='graphite'] .tcw-order-ticket :is(.tcw-stepper, .tcw-ticket-expiry > input) { height: 36px; }
 .tcw-root[data-tcw-ui='graphite'] .tcw-order-ticket .tcw-segment { height: 28px; }
 .tcw-root[data-tcw-ui='graphite'] .tcw-order-ticket { --tcw-ticket-foot-btn-h: 40px; }
 .tcw-root[data-tcw-ui='graphite'] .tcw-order-ticket .tcw-modal-footer .tcw-ticket-place { flex: 1; }

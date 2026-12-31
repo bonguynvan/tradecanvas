@@ -110,6 +110,19 @@ afterEach(() => {
 // The dialogs load their code when first opened; here it is in up front, so each opens at once.
 beforeAll(preloadDialogs);
 
+describe('ChartWidget entrance', () => {
+  it('brings the first bars in unless the app says not to', () => {
+    make();
+    expect(FakeChart.last.options.entrance).toBe(true);
+    widget!.destroy();
+    make({ chartOptions: { entrance: undefined } });
+    expect(FakeChart.last.options.entrance).toBe(true);
+    widget!.destroy();
+    make({ chartOptions: { entrance: false } });
+    expect(FakeChart.last.options.entrance).toBe(false);
+  });
+});
+
 describe('ChartWidget timeframes', () => {
   it('shows the standard favourites and lists the rest in the menu', () => {
     make({ timeframe: '5m' });

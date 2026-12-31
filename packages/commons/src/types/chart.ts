@@ -357,7 +357,8 @@ export interface ChartOptions {
   maxPixelRatio?: number;
   /**
    * Bring the chart's first bars in from left to right, over half a second,
-   * as it is first drawn (default `false`). Once in a chart's life: not when
+   * as it is first drawn (default `false`, and `true` in `ChartWidget`, whose
+   * `chartOptions` turn it off). Once in a chart's life: not when
    * the symbol or timeframe changes, nor on a tick or a page of older bars.
    * The axes and the legend are there from the start. A reader who asked the
    * system for less motion sees the bars at once.
