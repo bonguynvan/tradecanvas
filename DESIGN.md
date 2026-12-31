@@ -125,6 +125,12 @@ components:
     textColor: "{colors.dark.text}"
     typography: "{typography.figure}"
     rounded: "{rounded.all}"
+    height: 28px
+  field-order:
+    backgroundColor: "{colors.dark.ground}"
+    textColor: "{colors.dark.text}"
+    typography: "{typography.figure}"
+    rounded: "{rounded.all}"
     height: 36px
   button-buy:
     backgroundColor: "{colors.dark.buy-fill}"
@@ -328,7 +334,7 @@ they line up.
 
 A ground or a colour changing under the pointer takes **120 ms**, on one curve. What comes
 in over the chart (a menu, a dialog) takes 110 to 260 ms and does not move far. Nothing moves to be noticed: no bounce, no pulse on a price, and
-no new kind of movement. A chart's first bars coming in (`entrance`) is the app's to ask for, never the default. With `prefers-reduced-motion` everything is immediate. A price that changes
+no new kind of movement. A widget's first bars come in once, as it opens (`entrance`), and never again on a symbol, an interval or a tick; the app can turn it off. With `prefers-reduced-motion` everything is immediate. A price that changes
 just changes.
 
 ## Voice & Content Strategy
@@ -351,7 +357,8 @@ just changes.
 - **Quiet button** (a toolbar's control, a tool, a row's action): no ground and no border at
   rest, the `hover` ground under the pointer, the `picked` ground when it is on. An outline
   around a button is not used: a button is filled, neutral or quiet.
-- **Field** (a number, a text, a select): the one part that keeps a 1 px line at rest, in
+- **Field** (a number, a text, a select): 28 px, as tall as the buttons beside it; 36 px in the order ticket
+  (`field-order`), where a figure is money. The one part that keeps a 1 px line at rest, in
   `border-strong`, as the line says "type here". **On focus the line takes the muted text's
   colour; no outline and no glow is added around it.** A field in focus must still be told
   from one at rest: the focused line is 3:1 or more against the line at rest and against the

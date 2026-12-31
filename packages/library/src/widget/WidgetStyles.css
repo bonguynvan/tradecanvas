@@ -2173,11 +2173,11 @@
   background: #fff;
 }
 
-.tcw-settings-select {
-  /* As tall as the number field beside it (32); the classic densities keep their 30. */
+.tcw-settings-select,
+.tcw-settings-number {
   box-sizing: border-box;
-  min-height: calc(32px - 2 * var(--tcw-odd));
-  padding: 6px 10px;
+  height: var(--tcw-control-h);
+  padding: 0 10px;
   font-size: var(--tcw-font-size-sm);
   font-family: inherit;
   background: var(--tcw-bg-surface);
@@ -3401,7 +3401,7 @@
   width: 100%;
   min-width: 0;
   box-sizing: border-box;
-  height: 32px;
+  height: var(--tcw-control-h);
   padding: 0 8px;
   font-size: var(--tcw-font-size-sm);
   color: var(--tcw-text);
@@ -3426,7 +3426,7 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: 34px;
+  height: var(--tcw-control-h);
   font-size: var(--tcw-font-size-sm);
   font-weight: var(--tcw-weight-strong);
   color: var(--tcw-accent-ink);
@@ -3896,8 +3896,9 @@
 .tcw-style-save { display: flex; gap: 6px; }
 .tcw-style-name {
   flex: 1;
+  box-sizing: border-box;
   min-width: 0;
-  height: 28px;
+  height: var(--tcw-control-h);
   padding: 0 8px;
   font-size: var(--tcw-font-size-sm);
   color: var(--tcw-text);
@@ -3912,7 +3913,7 @@
   align-items: center;
   gap: 4px;
   padding: 0 10px;
-  height: 28px;
+  height: var(--tcw-control-h);
   font-size: var(--tcw-font-size-sm);
   font-weight: var(--tcw-weight-strong);
   color: var(--tcw-accent-ink);
@@ -3986,8 +3987,10 @@
   }
 }
 .tcw-indi-input {
-  width: 110px;
-  height: 30px;
+  /* As tall as the buttons beside it, its border inside. */
+  box-sizing: border-box;
+  width: 128px;
+  height: var(--tcw-control-h);
   padding: 0 8px;
   font-size: var(--tcw-font-size-sm);
   color: var(--tcw-text);
@@ -4313,7 +4316,7 @@
   align-items: stretch;
   gap: var(--tcw-space-3);
 }
-.tcw-text-row .tcw-drawing-text { box-sizing: border-box; width: 100%; }
+.tcw-text-row .tcw-drawing-text { width: 100%; }
 .tcw-levels-editor { display: grid; gap: var(--tcw-space-3); }
 /* Two columns of levels on a desktop, as a Fibonacci tool has a dozen. */
 .tcw-levels-grid {
@@ -4333,7 +4336,7 @@
   align-items: center;
   gap: var(--tcw-space-3);
 }
-.tcw-level-row .tcw-indi-input { box-sizing: border-box; width: 100%; min-width: 0; }
+.tcw-level-row .tcw-indi-input { width: 100%; min-width: 0; }
 .tcw-level-row input[type='checkbox'] { accent-color: var(--tcw-accent); }
 .tcw-level-remove {
   display: inline-flex;
@@ -5169,7 +5172,7 @@
   background: var(--tcw-accent-fill);
 }
 .tcw-name-field { display: flex; flex-direction: column; gap: 6px; font-size: var(--tcw-font-size-sm); color: var(--tcw-text-dim); }
-.tcw-name-field .tcw-indi-input { width: 100%; height: 34px; font-size: var(--tcw-font-size); }
+.tcw-name-field .tcw-indi-input { width: 100%; font-size: var(--tcw-font-size); }
 
 /* --- Chart grid --- */
 .tcw-grid { background: var(--tcw-bg); }

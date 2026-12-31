@@ -153,11 +153,12 @@ chart.setFont(null)                         // the theme's own font again`}</cod
 <h2 id="entrance">The first bars coming in</h2>
 <p>
   With <code>entrance: true</code> the chart's first bars come in from left to right, over half a
-  second, with the axes and the price legend there from the start. It is off by default, as a trader
-  who opens a chart wants its last price now; a landing page or a report may want it on.
+  second, with the axes and the price legend there from the start. The widget does it by default;
+  a <code>Chart</code> of your own does when you ask. Where charts are opened and closed all day, a
+  trading desk say, <code>entrance: false</code> has the bars there at once.
 </p>
 <pre><code>{`new Chart(host, { entrance: true })
-new ChartWidget(host, { symbol: 'BTCUSDT', chartOptions: { entrance: true } })`}</code></pre>
+new ChartWidget(host, { symbol: 'BTCUSDT', chartOptions: { entrance: false } })`}</code></pre>
 <p>
   It plays once in a chart's life, when its first bars are drawn (a chart below the fold waits until
   it is scrolled to): not on a change of symbol or timeframe, a tick or a page of older bars. A reader who

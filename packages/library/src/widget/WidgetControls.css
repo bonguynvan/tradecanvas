@@ -699,6 +699,8 @@
 }
 .tcw-stepper:focus-within { box-shadow: var(--tcw-ring); }
 .tcw-stepper .tcw-indi-input {
+  /* Its width is the figure's: the stepper has the border and the height. */
+  box-sizing: content-box;
   width: 110px;
   height: auto;
   padding-inline: var(--tcw-space-3);
