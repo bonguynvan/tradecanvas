@@ -3,6 +3,7 @@ import { priceTagText, stepDecimals } from '@tradecanvas/commons';
 import { priceToY, yToPrice } from '../viewport/ScaleMapping.js';
 import { onGrid, onGridBeyond, withinBounds, type PriceBounds, type PriceRounding } from '../viewport/priceGrid.js';
 import { inPlot, levelLine } from './plot.js';
+import { MINUS_SIGN } from './positionFormat.js';
 import { drawAxisBadge, drawTags, type AxisBadge, type TradingTag } from './tradingTags.js';
 
 export type BracketHandle = 'entry' | 'sl' | 'tp';
@@ -294,7 +295,7 @@ export class BracketTool {
     const direction = d.side === 'buy' ? 1 : -1;
     const percent = (price: number) => {
       const pct = d.entry === 0 ? 0 : ((price - d.entry) / d.entry) * 100 * direction;
-      return `${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%`;
+      return `${pct >= 0 ? '+' : MINUS_SIGN}${Math.abs(pct).toFixed(2)}%`;
     };
     const quantity = bracketQuantity(d, this.size);
     const tags: TradingTag[] = [

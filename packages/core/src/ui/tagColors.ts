@@ -11,6 +11,12 @@ const TEXT_CONTRAST = 4.5;
  */
 const DEEPENED_FROM = 2.4;
 
+/**
+ * The same for a rise's and a fall's colour, a buy's and a sell's: a dark chart's green (2.26:1) is
+ * lighter than its red, and the two are to be written alike.
+ */
+const SIDE_DEEPENED_FROM = 2.1;
+
 /** What a coloured tag is filled with, and the ink on it. */
 export interface TagColors {
   fill: string;
@@ -28,4 +34,9 @@ export function tagColors(color: string, deepenedFrom = DEEPENED_FROM): TagColor
   if (ratio === null) return { fill: color, ink: WHITE };
   if (ratio < deepenedFrom) return { fill: color, ink: DARK };
   return { fill: readableOn(color, WHITE, '#000000', TEXT_CONTRAST), ink: WHITE };
+}
+
+/** `tagColors` for a colour that says a side: up or down, buy or sell, a profit or a loss. */
+export function sideTagColors(color: string): TagColors {
+  return tagColors(color, SIDE_DEEPENED_FROM);
 }

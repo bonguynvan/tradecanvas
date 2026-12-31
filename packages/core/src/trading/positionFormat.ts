@@ -73,15 +73,19 @@ export function formatPositionLabel(
 }
 
 /**
- * Money made or lost, signed ("+40.00", "-20.00"), grouped in the number
- * locale. What rounds to nothing has no sign: a short at its entry is "0.00",
+ * Money made or lost, signed ("+40.00", "−20.00": a minus as wide as the
+ * plus), grouped in the number locale. What rounds to nothing has no sign: a short at its entry is "0.00",
  * not "+-0.00".
  */
 export function formatAmount(value: number, precision: number, locale?: string): string {
   const scale = 10 ** precision;
   const rounded = Math.round(value * scale) / scale || 0;
-  return `${rounded > 0 ? '+' : ''}${groupedNumber(rounded, precision, locale)}`;
+  const sign = rounded > 0 ? '+' : rounded < 0 ? MINUS_SIGN : '';
+  return `${sign}${groupedNumber(Math.abs(rounded), precision, locale)}`;
 }
+
+/** The minus of a figure on the chart: a hyphen is half the plus's width. */
+export const MINUS_SIGN = '\u2212';
 
 /** Decimals an amount of money shows without a market's or a symbol's own. */
 const AMOUNT_DECIMALS = 2;

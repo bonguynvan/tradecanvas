@@ -4,7 +4,7 @@ import { PRICE_AXIS_WIDTH, autoPricePrecision, formatPrice, lineDash } from '@tr
 import { AXIS_TAG_TEXT_INSET, fillTag } from '../ui/shapes.js';
 import { hLine } from '../charts/pixelGrid.js';
 import { labelTextColor, tagFill } from '../ui/axisValueLabels.js';
-import { tagColors, type TagColors } from '../ui/tagColors.js';
+import { sideTagColors, type TagColors } from '../ui/tagColors.js';
 import { axisFigureFont, axisTagSize } from '../ui/chartType.js';
 import { priceScaleText } from '../axis/PriceAxis.js';
 
@@ -233,12 +233,6 @@ export class CurrentPriceLine {
   }
 }
 
-/**
- * The contrast white has on a bar's colour, at the least, for the tag to take white words: under a
- * drawing's, as a dark chart's green (2.26:1) is lighter than its red and the two are to be written alike.
- */
-const DAY_DEEPENED_FROM = 2.1;
-
 /** A tag in `color` with the ink that reads on it best, dark or light. */
 function inkedTag(color: string): TagColors {
   const fill = tagFill(color);
@@ -252,5 +246,5 @@ function inkedTag(color: string): TagColors {
 function dayTag(color: string, background: string | null, text: string | null): TagColors {
   if (background !== null) return { fill: background, ink: text ?? labelTextColor(background) };
   if (text !== null) return { fill: tagFill(color), ink: text };
-  return tagColors(color, DAY_DEEPENED_FROM);
+  return sideTagColors(color);
 }

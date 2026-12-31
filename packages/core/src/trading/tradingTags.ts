@@ -2,7 +2,8 @@ import type { IconDef, Theme, ViewportState } from '@tradecanvas/commons';
 import { PRICE_AXIS_WIDTH } from '@tradecanvas/commons';
 import { drawIcon } from '../ui/drawIcon.js';
 import { AXIS_TAG_TEXT_INSET, fillTag, outlineTag, tagPath } from '../ui/shapes.js';
-import { AXIS_LABEL_HEIGHT, labelTextColor, outlinedTagText, spreadLabels, tagFill } from '../ui/axisValueLabels.js';
+import { AXIS_LABEL_HEIGHT, outlinedTagText, spreadLabels } from '../ui/axisValueLabels.js';
+import { sideTagColors } from '../ui/tagColors.js';
 import type { LineButton, LineButtonAction } from './lineButtons.js';
 import type { BracketHandle } from './BracketTool.js';
 
@@ -48,6 +49,9 @@ export interface TradingTag {
   cells: readonly TagCell[];
   /** The line a press on it takes, as a press on the line itself would; none for a line that doesn't move. */
   grab?: TagGrab;
+  /** Which tag it is, and its line's price, written on it while it is pointed at (`drawTags`' `pointed`). */
+  key?: string;
+  price?: string;
 }
 
 /** Where a tag was drawn. */
@@ -56,6 +60,8 @@ export interface TagRect {
   y: number;
   width: number;
   height: number;
+  /** The tag's `key`, where it has one. */
+  key?: string;
 }
 
 /** Where a tag that takes its line was drawn (on the plot), its line's y, and the line. */
@@ -77,14 +83,15 @@ export function tagAt(boxes: readonly TagBox[], x: number, y: number): TagBox | 
   return null;
 }
 
-function cellFont(cell: TagCell, theme: Theme): string {
-  return `${cell.kind === 'text' ? '' : '600 '}${theme.font.sizeSmall}px ${theme.font.family}`;
+/** Every cell's font, plain: a stamp's fill and a button's border say what they are. */
+function cellFont(theme: Theme): string {
+  return `${theme.font.sizeSmall}px ${theme.font.family}`;
 }
 
 /** A cell's width: its text and the room around it, or a square as high as the tag for an icon. */
 function cellWidth(ctx: CanvasRenderingContext2D, cell: TagCell, theme: Theme): number {
   if (cell.kind === 'button' && cell.icon) return TAG_HEIGHT;
-  ctx.font = cellFont(cell, theme);
+  ctx.font = cellFont(theme);
   const width = Math.ceil(ctx.measureText(cell.text).width) + CELL_PAD * 2;
   // A button of words is never narrower than an icon's: a finger has to find it.
   return cell.kind === 'button' ? Math.max(TAG_HEIGHT, width) : width;
@@ -133,7 +140,8 @@ export function layoutTags(
  * `boxes`, where they were drawn. A tag that did not fit is drawn first,
  * under the others, with neither: what may lie under another tag can't be
  * pressed. `rightInset` keeps a strip at the plot's right edge clear, for
- * a control drawn there; `rects` gets where every tag was drawn.
+ * a control drawn there; `rects` gets where every tag was drawn. The tag
+ * whose key is `pointed` says its price too, where there is room.
  */
 export function drawTags(
   ctx: CanvasRenderingContext2D,
@@ -144,6 +152,7 @@ export function drawTags(
   boxes: TagBox[] = [],
   rightInset = 0,
   rects: TagRect[] = [],
+  pointed: string | null = null,
 ): void {
   if (tags.length === 0) return;
   const { chartRect } = viewport;
@@ -154,13 +163,14 @@ export function drawTags(
     tags = tags.map((tag, i) => (laid.places[i].fits ? tag : shortened(tag) ?? tag));
     laid = layOut(ctx, tags, theme, plot);
   }
+  ({ tags, laid } = withPrice(ctx, tags, laid, pointed, theme, plot));
   const { widths, sums, places } = laid;
   const order = tags.map((_, i) => i).sort((a, b) => Number(places[a].fits) - Number(places[b].fits));
   for (const i of order) {
     const { x, fits } = places[i];
     const top = tagTop(tags[i].y);
     drawTag(ctx, tags[i], x, top, widths[i], sums[i], theme, fits ? buttons : []);
-    rects.push({ x, y: top, width: sums[i], height: TAG_HEIGHT });
+    rects.push({ x, y: top, width: sums[i], height: TAG_HEIGHT, ...(tags[i].key === undefined ? {} : { key: tags[i].key }) });
     const grab = tags[i].grab;
     if (!fits || !grab) continue;
     // Only what shows: the plot clips a tag on a line near its edge.
@@ -178,6 +188,44 @@ function layOut(ctx: CanvasRenderingContext2D, tags: readonly TradingTag[], them
   return { widths, sums, places };
 }
 
+/**
+ * The tags with the pointed one's price on it, after its stamp: a tag ends at
+ * the axis, so what is right of the price, its buttons, stays under the
+ * pointer. Where that would push a tag out of the plot, and its buttons with
+ * it, the price stands in for the tag's first words; where that would too,
+ * the tags stay as they were.
+ */
+function withPrice(
+  ctx: CanvasRenderingContext2D,
+  tags: readonly TradingTag[],
+  laid: ReturnType<typeof layOut>,
+  pointed: string | null,
+  theme: Theme,
+  plot: { left: number; right: number },
+): { tags: readonly TradingTag[]; laid: ReturnType<typeof layOut> } {
+  const at = pointed === null ? -1 : tags.findIndex((tag) => tag.key === pointed);
+  const price = tags[at]?.price;
+  if (price === undefined) return { tags, laid };
+  const [stamp, ...rest] = tags[at].cells;
+  const cell: TagCell = { kind: 'text', text: price };
+  const ways = [[stamp, cell, ...rest], ...(rest[0]?.kind === 'text' ? [[stamp, cell, ...rest.slice(1)]] : [])];
+  for (const cells of ways) {
+    const priced = tags.map((tag, i) => (i === at ? { ...tag, cells } : tag));
+    const next = layOut(ctx, priced, theme, plot);
+    if (next.places.every((place, i) => place.fits || !laid.places[i].fits)) return { tags: priced, laid: next };
+  }
+  return { tags, laid };
+}
+
+/** The key of the tag drawn at (`x`, `y`), the one on top; null for none that has a key. */
+export function tagKeyAt(rects: readonly TagRect[], x: number, y: number): string | null {
+  for (let i = rects.length - 1; i >= 0; i--) {
+    const r = rects[i];
+    if (x >= r.x && x <= r.x + r.width && y >= r.y && y <= r.y + r.height) return r.key ?? null;
+  }
+  return null;
+}
+
 /** A tag with each cell that has a short form saying that; null when none has one. */
 function shortened(tag: TradingTag): TradingTag | null {
   if (!tag.cells.some((cell) => cell.kind === 'text' && cell.short !== undefined)) return null;
@@ -189,7 +237,8 @@ function shortened(tag: TradingTag): TradingTag | null {
 
 /**
  * One tag: its ground inside a border in the line's colour, the cells split
- * by hairlines of the same colour, a stamp filled with it.
+ * by hairlines of the same colour, a stamp filled with it and written in
+ * white: the colour a shade deeper where white would not read on it.
  */
 function drawTag(
   ctx: CanvasRenderingContext2D,
@@ -202,6 +251,7 @@ function drawTag(
   buttons: LineButton[],
 ): void {
   const middle = top + TAG_HEIGHT / 2;
+  const { fill, ink } = sideTagColors(tag.color);
   ctx.save();
   tagPath(ctx, x, top, width, TAG_HEIGHT, theme);
   ctx.clip();
@@ -212,31 +262,31 @@ function drawTag(
   let at = x;
   tag.cells.forEach((cell, i) => {
     const w = widths[i];
-    ctx.fillStyle = tag.color;
+    ctx.fillStyle = fill;
     if (cell.kind === 'stamp') ctx.fillRect(at, top, w, TAG_HEIGHT);
     else if (i > 0) ctx.fillRect(at, top, 1, TAG_HEIGHT);
     if (cell.kind === 'button' && cell.icon) {
       // On: the cell in the tag's colour, its icon in the ink that reads on it, as a stamp is.
       if (cell.active) ctx.fillRect(at, top, w, TAG_HEIGHT);
-      drawIcon(ctx, cell.icon, at + (w - ICON_SIZE) / 2, top + (TAG_HEIGHT - ICON_SIZE) / 2, ICON_SIZE, cell.active ? labelTextColor(tag.color) : theme.text);
+      drawIcon(ctx, cell.icon, at + (w - ICON_SIZE) / 2, top + (TAG_HEIGHT - ICON_SIZE) / 2, ICON_SIZE, cell.active ? ink : theme.text);
       buttons.push({ x: at, y: top, size: TAG_HEIGHT, action: cell.action });
     } else if (cell.kind === 'button') {
-      ctx.font = cellFont(cell, theme);
-      ctx.fillStyle = cell.color;
+      ctx.font = cellFont(theme);
+      ctx.fillStyle = outlinedTagText(cell.color, theme.background);
       ctx.textAlign = 'center';
       ctx.fillText(cell.text, at + w / 2, middle);
       ctx.textAlign = 'left';
       buttons.push({ x: at, y: top, size: TAG_HEIGHT, width: w, action: cell.action });
     } else {
-      ctx.font = cellFont(cell, theme);
-      ctx.fillStyle = cell.kind === 'stamp' ? labelTextColor(tag.color) : cell.color ?? theme.text;
+      ctx.font = cellFont(theme);
+      ctx.fillStyle = cell.kind === 'stamp' ? ink : cell.color ? outlinedTagText(cell.color, theme.background) : theme.text;
       ctx.fillText(cell.text, at + CELL_PAD, middle);
     }
     at += w;
   });
   // The border last, half a pixel in: it follows a rounded tag's arcs too.
   tagPath(ctx, x + 0.5, top + 0.5, width - 1, TAG_HEIGHT - 1, theme);
-  ctx.strokeStyle = tag.color;
+  ctx.strokeStyle = fill;
   ctx.lineWidth = 1;
   ctx.stroke();
   ctx.restore();
@@ -249,6 +299,8 @@ export interface AxisBadge {
   color: string;
   /** How strongly it is drawn: 1 when left out; less for an order not on the book. */
   alpha?: number;
+  /** Its line is being dragged. */
+  dragged?: true;
 }
 
 /**
@@ -266,7 +318,7 @@ export function spreadAxisBadges<T extends { y: number }>(badges: readonly T[], 
 
 /**
  * A price on the price axis, the axis's width: filled in its line's `color`
- * with its text in the ink that reads on it, or, where the theme outlines the
+ * with its text in white (dark on a light one), or, where the theme outlines the
  * values on its axis, outlined in that colour. Drawn after the axis, over its labels.
  */
 export function drawAxisBadge(ctx: CanvasRenderingContext2D, y: number, text: string, color: string, viewport: ViewportState, theme: Theme, alpha = 1): void {
@@ -290,11 +342,10 @@ function drawBadge(ctx: CanvasRenderingContext2D, y: number, text: string, color
     outlineTag(ctx, x, top, width, AXIS_LABEL_HEIGHT, theme, color, theme.background);
     ctx.fillStyle = outlinedTagText(color, theme.background);
   } else {
-    // Filled a shade deeper where no ink would read on the line's colour.
-    const fill = tagFill(color);
+    const { fill, ink } = sideTagColors(color);
     ctx.fillStyle = fill;
     fillTag(ctx, x, top, width, AXIS_LABEL_HEIGHT, theme);
-    ctx.fillStyle = labelTextColor(fill);
+    ctx.fillStyle = ink;
   }
   ctx.font = `${theme.font.sizeSmall}px ${theme.font.family}`;
   ctx.textAlign = 'left';

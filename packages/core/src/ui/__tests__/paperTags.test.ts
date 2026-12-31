@@ -106,13 +106,16 @@ describe('the last price’s tag in colours of its own', () => {
 describe('an indicator’s value tag on the price axis', () => {
   const labels = [{ y: 40, text: '101.25', color: '#4c8dff' }, { y: 70, text: '98.10', color: '#e0a030' }];
 
-  it('is filled with the line’s colour, as it was, when nothing says otherwise', () => {
+  it('is filled with the line’s colour when nothing says otherwise, deep enough for white where it takes it', () => {
     const theme = themed();
     const { ctx, fills, edges, texts } = recorder();
     drawAxisValueLabels(ctx, labels, 200, 70, theme);
-    expect(fills.map((f) => f.color)).toEqual(['#4c8dff', '#e0a030']);
+    const drawn = ['#4c8dff', '#e0a030'].map((color) => tagColors(color));
+    expect(fills.map((f) => f.color)).toEqual(drawn.map((d) => d.fill));
+    // An amber is a light colour: it stays, under dark ink.
+    expect(drawn[1].fill).toBe('#e0a030');
     expect(edges).toEqual([]);
-    expect(texts.map((t) => t.color)).toEqual([labelTextColor('#4c8dff'), labelTextColor('#e0a030')]);
+    expect(texts.map((t) => t.color)).toEqual(drawn.map((d) => d.ink));
   });
 
   it('is outlined with `axis.price.valueTagsOutlined`: the chart’s ground inside an edge of the line’s colour, its text in that colour', () => {

@@ -86,7 +86,7 @@ describe('a stop or a target while it is dragged', () => {
     manager.onPointerDown({ x: 500, y: 50 }, unitViewport);
     manager.onPointerMove({ x: 500, y: 45 }, unitViewport);
     // Two long from 60 with the stop at 55 lose 10.
-    expect(draw().texts).toContain('-10.00');
+    expect(draw().texts).toContain('\u221210.00');
     expect(axisTexts()).toContain('55.00');
   });
 });
@@ -168,7 +168,7 @@ describe('formatAmount and amountAt', () => {
 
   it('write a short’s profit with its sign, and nothing as no sign', () => {
     expect(formatAmount(amountAt('sell', 100, 2, 90), 2)).toBe('+20.00');
-    expect(formatAmount(amountAt('sell', 100, 2, 110), 2)).toBe('-20.00');
+    expect(formatAmount(amountAt('sell', 100, 2, 110), 2)).toBe('\u221220.00');
     expect(formatAmount(amountAt('sell', 100, 2, 100), 2)).toBe('0.00');
     expect(formatAmount(-0.001, 2)).toBe('0.00');
   });

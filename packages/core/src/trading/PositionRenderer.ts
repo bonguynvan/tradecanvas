@@ -188,7 +188,7 @@ export class PositionRenderer {
         const stop = this.stopTag(pos, which, viewport, config, dragState, currentPrice);
         if (stop) tags.push(stop);
       }
-      tags.push(...levelTags(levelsShown(pos, dragState), pos.side, pos.entryPrice, openQuantity(pos), viewport, config, pos.id, pos.multiplier));
+      tags.push(...levelTags(levelsShown(pos, dragState), pos.side, pos.entryPrice, openQuantity(pos), viewport, config, pos.id, pos.id, pos.multiplier));
     }
     return tags;
   }
@@ -238,7 +238,7 @@ export class PositionRenderer {
       if (show.reverse !== false) cells.push({ kind: 'button', icon: UI_ICONS.arrowUpDown, action: { type: 'reversePosition', positionId: pos.id } });
       if (show.close !== false) cells.push({ kind: 'button', icon: UI_ICONS.x, action: { type: 'closePosition', positionId: pos.id } });
     }
-    return { y, color: colors.entry, cells };
+    return { y, color: colors.entry, cells, key: `position:${pos.id}`, price: priceTagText(pos.entryPrice, viewport, config.pricePrecision) };
   }
 
   /** A stop's or a target's tag, where it is (or is being dragged to) on the plot: a handle for its line. */
@@ -269,7 +269,14 @@ export class PositionRenderer {
     if (config.lineButtons?.removeStops !== false && fitsPlot(y, viewport) && !dragged) {
       cells.push({ kind: 'button', icon: UI_ICONS.x, action: { type: 'removeStop', positionId: pos.id, which } });
     }
-    return { y, color: which === 'stopLoss' ? colors.loss : colors.profit, cells, grab: { kind: 'stop', positionId: pos.id, which } };
+    return {
+      y,
+      color: which === 'stopLoss' ? colors.loss : colors.profit,
+      cells,
+      grab: { kind: 'stop', positionId: pos.id, which },
+      key: `stop:${pos.id}:${which}`,
+      price: priceTagText(price, viewport, config.pricePrecision),
+    };
   }
 
   /**
@@ -293,16 +300,17 @@ export class PositionRenderer {
     const colors = colorsOf(config);
     const badges: AxisBadge[] = [];
     for (const pos of positions) {
+      const dragged = dragState?.orderId === pos.id ? dragState : null;
       const prices = [
-        [stopPrice(pos, 'stopLoss', dragState), colors.loss],
-        [stopPrice(pos, 'takeProfit', dragState), colors.profit],
-        ...(levelsShown(pos, dragState) ?? []).map((level) => [level.price, colors.profit] as const),
-        [pos.entryPrice, colors.entry],
+        [stopPrice(pos, 'stopLoss', dragState), colors.loss, dragged?.sourceType === 'stopLoss'],
+        [stopPrice(pos, 'takeProfit', dragState), colors.profit, dragged?.sourceType === 'takeProfit'],
+        ...(levelsShown(pos, dragState) ?? []).map((level, i) => [level.price, colors.profit, dragged?.sourceType === 'level' && dragged.level === i] as const),
+        [pos.entryPrice, colors.entry, false],
       ] as const;
-      for (const [price, color] of prices) {
+      for (const [price, color, moving] of prices) {
         if (price === undefined) continue;
         const y = priceToY(price, viewport);
-        if (inPlot(y, viewport)) badges.push({ y, text: priceTagText(price, viewport, config.pricePrecision), color });
+        if (inPlot(y, viewport)) badges.push({ y, text: priceTagText(price, viewport, config.pricePrecision), color, ...(moving ? { dragged: true } : {}) });
       }
     }
     return badges;
@@ -324,6 +332,8 @@ export function levelTags(
   open: number,
   viewport: ViewportState,
   config: TradingConfig,
+  /** The order or the position they are of. */
+  ownerId: string,
   positionId?: string,
   /** What the position's own price is worth, where it says: else the chart's market's. */
   multiplier?: number,
@@ -346,6 +356,8 @@ export function levelTags(
         { kind: 'text', text: quantityText(part) },
         { kind: 'text', text: formatAmount(amount, amountDecimals(amount, entry, config.pricePrecision), viewport.numberLocale), color: amount >= 0 ? colors.profit : colors.loss },
       ],
+      key: `level:${ownerId}:${i}`,
+      price: priceTagText(level.price, viewport, config.pricePrecision),
       ...(positionId === undefined ? {} : { grab: { kind: 'level' as const, positionId, index: i } }),
     });
   });

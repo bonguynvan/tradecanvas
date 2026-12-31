@@ -2,7 +2,8 @@ import type { DataSeries, Theme, ViewportState } from '@tradecanvas/commons';
 import { PRICE_AXIS_WIDTH, autoPricePrecision, formatPrice } from '@tradecanvas/commons';
 import { priceToY } from '../viewport/ScaleMapping.js';
 import { AXIS_TAG_TEXT_INSET, fillTag, outlineTag } from './shapes.js';
-import { labelTextColor, outlinedTagText, tagFill } from './axisValueLabels.js';
+import { outlinedTagText } from './axisValueLabels.js';
+import { sideTagColors } from './tagColors.js';
 import { hLine } from '../charts/pixelGrid.js';
 
 export type PriceLineKind = 'high' | 'low' | 'bid' | 'ask';
@@ -125,11 +126,10 @@ export class PriceLines {
         outlineTag(ctx, axisX, tagY - TAG_HEIGHT / 2, width, TAG_HEIGHT, theme, color, theme.background);
         ctx.fillStyle = outlinedTagText(color, theme.background);
       } else {
-        const fill = tagFill(color);
+        const { fill, ink } = sideTagColors(color);
         ctx.fillStyle = fill;
         fillTag(ctx, axisX, tagY - TAG_HEIGHT / 2, width, TAG_HEIGHT, theme);
-        // The ink every filled tag of the axis is written in: the one that reads on the fill.
-        ctx.fillStyle = labelTextColor(fill);
+        ctx.fillStyle = ink;
       }
       const text = viewport.formatPrice?.(level.price) ?? this.priceText?.(level.price) ?? formatPrice(level.price, precision);
       ctx.fillText(text, axisX + AXIS_TAG_TEXT_INSET, tagY);

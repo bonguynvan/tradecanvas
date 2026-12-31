@@ -301,6 +301,14 @@ export interface TradingConfig {
    * got (`addStops`). All on by default.
    */
   lineButtons?: { cancel?: boolean; close?: boolean; reverse?: boolean; removeStops?: boolean; trailStop?: boolean; addStops?: boolean };
+  /**
+   * When an order's, a position's, a stop's and a target's price has a tag on
+   * the price axis. `'dragged'` (the default): only while its line is dragged;
+   * at rest the line's own tag writes the price when it is pointed at or
+   * tapped. `'always'`: every one of them, all the time. A bracket or an order
+   * being placed has its prices there either way.
+   */
+  axisPrices?: 'dragged' | 'always';
   /** Marks where orders filled (from the execution adapter's fills). On by default. */
   fillMarks?: boolean;
   /** Decimals of the prices on the trading tags; unset, the price axis's (the market's or the range's). */

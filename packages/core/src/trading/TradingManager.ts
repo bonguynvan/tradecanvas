@@ -20,7 +20,7 @@ import { BracketTool, bracketRiskReward, type BracketDraft, type BracketSize } f
 import { OrderDraftTool } from './OrderDraftTool.js';
 import { buttonAt, sameLineAction, type LineButton, type LineButtonAction } from './lineButtons.js';
 import { renderFillMarks } from './fillMarks.js';
-import { drawAxisBadge, drawTags, spreadAxisBadges, tagAt, type AxisBadge, type TagBox, type TagRect } from './tradingTags.js';
+import { drawAxisBadge, drawTags, spreadAxisBadges, tagAt, tagKeyAt, type AxisBadge, type TagBox, type TagRect } from './tradingTags.js';
 import { clampToPlot } from './plot.js';
 import { boundsOnGrid, isWithinBounds, onGrid, onGridBeyond, withinBounds, type OrderBounds, type PriceRounding } from '../viewport/priceGrid.js';
 import { stopSide } from './positionStops.js';
@@ -51,6 +51,8 @@ export class TradingManager {
   private tagInset = 0;
   /** Where every tag was drawn last. */
   private drawnTags: TagRect[] = [];
+  /** The tag under the pointer, or tapped last: it says its price (`pointAt`). */
+  private pointed: string | null = null;
   /** A press on a tag drags its line: how far the line sits from the pointer. */
   private grabOffset = 0;
   /** Whether the line pressed has moved in this press: a click moves none. */
@@ -401,11 +403,26 @@ export class TradingManager {
   // --- Pointer events ---
 
   /**
+   * The pointer is at `pos` (null: it left). The order's or position's tag
+   * under it says its price until the pointer is elsewhere; a line being
+   * dragged keeps its tag as it was pressed.
+   */
+  pointAt(pos: Point | null): void {
+    if (this.dragHandler.isActive()) return;
+    const key = pos ? tagKeyAt(this.drawnTags, pos.x, pos.y) : null;
+    if (key === this.pointed) return;
+    this.pointed = key;
+    this.requestRender?.();
+  }
+
+  /**
    * A press at `pos`. `reach` widens what it takes for a finger: the handles
    * of a bracket or order draft, the lines' buttons, the lines.
    */
   onPointerDown(pos: Point, viewport: ViewportState, reach?: Pick<PointerReach, 'handle' | 'order' | 'button'>): boolean {
     if (!this.config.enabled) return false;
+    // A finger points by its press; a mouse was there already.
+    this.pointAt(pos);
     // A button on a tag acts; anywhere else on a tag takes its own line, whatever line is nearer.
     const button = buttonAt(this.buttons, pos, reach?.button);
     const tag = button ? null : tagAt(this.tagBoxes, pos.x, pos.y);
@@ -653,6 +670,11 @@ export class TradingManager {
     return true;
   }
 
+  /** Whether `pos` is on an order's, a position's or a placed line's tag. */
+  isOverTag(pos: Point): boolean {
+    return this.drawnTags.some((r) => pos.x >= r.x && pos.x <= r.x + r.width && pos.y >= r.y && pos.y <= r.y + r.height);
+  }
+
   /** Where the tags were drawn last: what the legend leaves showing. */
   tagRects(): readonly TagRect[] {
     return this.drawnTags;
@@ -710,7 +732,7 @@ export class TradingManager {
       ...this.positionRenderer.tags(positions, this.currentPrice, viewport, positionConfig, drag),
       ...this.orderRenderer.tags(orders, viewport, config, drag),
     ];
-    drawTags(ctx, tags, viewport, theme, this.buttons, this.tagBoxes, this.tagInset, this.drawnTags);
+    drawTags(ctx, tags, viewport, theme, this.buttons, this.tagBoxes, this.tagInset, this.drawnTags, config.axisPrices === 'always' ? null : this.pointed);
   }
 
   /**
@@ -748,12 +770,18 @@ export class TradingManager {
     return this.axisBadges(viewport, theme).sort((a, b) => a.y - b.y);
   }
 
-  /** Every price the lines put on the axis, where their lines are. */
+  /**
+   * Every price the lines put on the axis, where their lines are: of the
+   * positions and orders, those being dragged, or all with `axisPrices: 'always'`.
+   */
   private axisBadges(viewport: ViewportState, theme: Theme): AxisBadge[] {
     const config = tradingConfigFor(this.config, theme);
-    return [
+    const resting = [
       ...this.positionRenderer.axisBadges(this.shownPositions(), viewport, config, this.dragHandler.getDragState()),
       ...this.orderRenderer.axisBadges(this.shownOrders(), viewport, config, this.dragHandler.getDragState()),
+    ];
+    return [
+      ...(config.axisPrices === 'always' ? resting : resting.filter((badge) => badge.dragged)),
       ...this.bracket.axisBadges(viewport, theme, this.config.pricePrecision),
       ...this.orderDraft.axisBadges(viewport, theme, this.config.pricePrecision),
     ];

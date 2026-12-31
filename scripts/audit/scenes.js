@@ -148,20 +148,45 @@ async function manyCharts(layout, count) {
   return { grid, chart: charts[0], charts, checks };
 }
 
+/** A long with its stop and target, a sell limit and the quote by the last price. */
+async function ordersByPrice() {
+  const s = await widget({ trading: true });
+  const last = lastClose(s.chart);
+  const broker = new PaperExecutionAdapter({ markPrice: last });
+  s.chart.connectExecution(broker);
+  await broker.placeOrder({ side: 'buy', type: 'market', price: last, quantity: 2 });
+  const pos = broker.getPositions()[0];
+  await broker.modifyPosition({ positionId: pos.id, stopLoss: last * 0.994, takeProfit: last * 1.006 });
+  await broker.placeOrder({ side: 'sell', type: 'limit', price: last * 1.0006, quantity: 1 });
+  s.chart.setBidAsk({ bid: last * 0.9998, ask: last * 1.0003 });
+  s.chart.setHighLowLines(true);
+  return s;
+}
+
 const SCENES = {
-  /** A position and orders around the last price, with the bid and ask on: lines and tags meet there. */
+  /** A position and orders around the last price, with the bid and ask on, every price on the axis: lines and tags meet there. */
   async orderAtPrice() {
-    const s = await widget({ trading: true });
-    const last = lastClose(s.chart);
-    const broker = new PaperExecutionAdapter({ markPrice: last });
-    s.chart.connectExecution(broker);
-    await broker.placeOrder({ side: 'buy', type: 'market', price: last, quantity: 2 });
-    const pos = broker.getPositions()[0];
-    await broker.modifyPosition({ positionId: pos.id, stopLoss: last * 0.994, takeProfit: last * 1.006 });
-    await broker.placeOrder({ side: 'sell', type: 'limit', price: last * 1.0006, quantity: 1 });
-    s.chart.setBidAsk({ bid: last * 0.9998, ask: last * 1.0003 });
-    s.chart.setHighLowLines(true);
+    const s = await ordersByPrice();
+    s.chart.setTradingConfig({ axisPrices: 'always' });
     return s;
+  },
+
+  /** The same as it comes: no order's price on the axis, and the position's own on its tag, under the pointer, with no crosshair line through it. */
+  async orderPointed() {
+    const s = await ordersByPrice();
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const manager = s.chart.tradingManager;
+    const tag = () => manager.tagRects().find((rect) => rect.key?.startsWith('position:'));
+    const rest = tag().width;
+    const box = host.querySelector('canvas').parentElement.getBoundingClientRect();
+    const checks = () => {
+      const problems = [];
+      if (!manager.pointed?.startsWith('position:')) problems.push('the position’s tag under the pointer is not the pointed one');
+      if (tag().width === rest) problems.push('the position’s tag does not say its price under the pointer');
+      if (manager.axisBadgeLines(s.chart.viewport.getState()).length > 0) problems.push('an order’s price is on the axis at rest');
+      return problems;
+    };
+    return { ...s, checks, pointer: () => ({ x: box.left + tag().x + tag().width - 45, y: box.top + tag().y + tag().height / 2 }) };
   },
 
   /**
