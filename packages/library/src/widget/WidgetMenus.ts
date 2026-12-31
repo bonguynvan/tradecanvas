@@ -170,6 +170,7 @@ export class WidgetMenus {
       canGoToDate: true,
       canExport: this.host.canExport,
       autoScale: this.host.chart.isAutoScale(),
+      priceOnly: s.scalePriceOnly,
       scaleMode: this.host.effectiveScaleMode(),
       canLog: features.logScale !== false,
       inverted: this.host.chart.isInvertScale(),
@@ -318,6 +319,9 @@ export class WidgetMenus {
         break;
       case 'autoScale':
         this.host.changeSettings({ autoScale: !this.host.chart.isAutoScale() });
+        break;
+      case 'scalePriceOnly':
+        this.host.changeSettings({ scalePriceOnly: !s.scalePriceOnly });
         break;
       case 'invertScale':
         this.host.changeSettings({ invertScale: !this.host.chart.isInvertScale() });

@@ -173,6 +173,8 @@ export class InteractionManager {
   setOverlayDirtyCallback(cb: (hoverOnly?: boolean) => void): void { this.onOverlayDirty = cb; }
 
   setPanHandler(handler: PanHandler): void { this.panHandler = handler; this.refreshTouchAction(); }
+  /** End a flick's coasting at once: the chart is being taken somewhere. */
+  stopCoasting(): void { this.panHandler?.cancelMomentum(); }
   setZoomHandler(handler: ZoomHandler): void { this.zoomHandler = handler; this.refreshTouchAction(); }
   setCrosshairHandler(handler: CrosshairHandler): void { this.crosshairHandler = handler; }
 

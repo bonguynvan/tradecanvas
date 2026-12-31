@@ -178,6 +178,7 @@ export const DEFAULT_SETTINGS: ChartSettingsState = {
   logScale: false,
   scaleMode: 'regular',
   autoScale: true,
+  scalePriceOnly: false,
   invertScale: false,
   leftPriceScale: false,
   compareScale: 'auto',

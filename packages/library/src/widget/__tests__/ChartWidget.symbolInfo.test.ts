@@ -188,7 +188,7 @@ describe('ChartWidget symbol info', () => {
     const scroll = host.querySelector<HTMLButtonElement>('.tcw-nav [data-nav="scrollLeft"]')!;
     scroll.dispatchEvent(new MouseEvent('click', { detail: 0 })); // a keyboard press
     expect(FakeChart.last.scrolled).toEqual([-12]);
-    host.querySelector<HTMLButtonElement>('.tcw-nav [data-nav="latest"]')!.click();
+    host.querySelector<HTMLButtonElement>('.tcw-to-latest [data-nav="latest"]')!.click();
     expect(FakeChart.last.toEnd).toBe(1);
     widget.destroy();
     widget = new ChartWidget(host, { symbol: 'AAPL', symbols: ['AAPL'], navigation: false });

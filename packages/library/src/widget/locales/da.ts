@@ -353,6 +353,7 @@ export const DA_MESSAGES: WidgetMessages = {
   'settings.timezone.exchange': 'Børs',
   'settings.numberLocale': 'Talformat',
   'settings.autoScale': 'Automatisk skala',
+  'settings.scalePriceOnly': 'Skaler kun efter kursen',
   'settings.invertScale': 'Vend skala (Alt+I)',
   'settings.leftScale': 'Venstre kursskala',
   'settings.compareScale': 'Sammenligningslinjer',

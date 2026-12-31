@@ -346,6 +346,7 @@ export const RU_MESSAGES: WidgetMessages = {
   'settings.timezone.exchange': 'Биржа',
   'settings.numberLocale': 'Формат чисел',
   'settings.autoScale': 'Автомасштаб',
+  'settings.scalePriceOnly': 'Масштаб только по цене',
   'settings.invertScale': 'Перевернуть шкалу (Alt+I)',
   'settings.leftScale': 'Ценовая шкала слева',
   'settings.compareScale': 'Линии сравнения',

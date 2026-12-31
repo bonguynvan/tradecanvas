@@ -346,6 +346,7 @@ export const HU_MESSAGES: WidgetMessages = {
   'settings.timezone.exchange': 'Tőzsde',
   'settings.numberLocale': 'Számformátum',
   'settings.autoScale': 'Automatikus skála',
+  'settings.scalePriceOnly': 'Skálázás csak az árhoz',
   'settings.invertScale': 'Skála megfordítása (Alt+I)',
   'settings.leftScale': 'Bal oldali árskála',
   'settings.compareScale': 'Összehasonlító vonalak',

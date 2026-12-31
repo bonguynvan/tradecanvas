@@ -346,6 +346,7 @@ export const SK_MESSAGES: WidgetMessages = {
   'settings.timezone.exchange': 'Burzové',
   'settings.numberLocale': 'Formát čísel',
   'settings.autoScale': 'Automatická mierka',
+  'settings.scalePriceOnly': 'Mierka len podľa ceny',
   'settings.invertScale': 'Obrátiť mierku (Alt+I)',
   'settings.leftScale': 'Ľavá cenová mierka',
   'settings.compareScale': 'Porovnávacie čiary',

@@ -346,6 +346,7 @@ export const EL_MESSAGES: WidgetMessages = {
   'settings.timezone.exchange': 'Χρηματιστήριο',
   'settings.numberLocale': 'Μορφή αριθμών',
   'settings.autoScale': 'Αυτόματη κλίμακα',
+  'settings.scalePriceOnly': 'Κλίμακα μόνο με την τιμή',
   'settings.invertScale': 'Αντιστροφή κλίμακας (Alt+I)',
   'settings.leftScale': 'Αριστερή κλίμακα τιμών',
   'settings.compareScale': 'Γραμμές σύγκρισης',

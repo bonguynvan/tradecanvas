@@ -52,6 +52,8 @@ export class PriceFit {
   /** The series began with no bars, so they come one by one: see `settle`. */
   private arriving = true;
   private spacing: FitSpacing = CHART_SPACING[DEFAULT_CHART_DENSITY];
+  /** Fitted to the bars alone: indicators and compare lines may run off it. */
+  private priceOnly = false;
 
   constructor(autoScale: boolean) {
     this.auto = autoScale;
@@ -72,6 +74,15 @@ export class PriceFit {
   /** The margins the next fit leaves (the chart's density). */
   setSpacing(spacing: FitSpacing): void {
     this.spacing = spacing;
+  }
+
+  /** Whether a fit takes in the bars alone, or what is drawn over them too. */
+  setPriceOnly(on: boolean): void {
+    this.priceOnly = on;
+  }
+
+  isPriceOnly(): boolean {
+    return this.priceOnly;
   }
 
   isAuto(): boolean {
@@ -122,8 +133,8 @@ export class PriceFit {
   }
 
   /**
-   * Fit the scale to the bars on view, the overlay indicators and the compare
-   * lines, in the density's margins above and below; with volume on view, the
+   * Fit the scale to the bars on view, and unless it is for the price only
+   * the overlay indicators and the compare lines, in the density's margins above and below; with volume on view, the
    * band at the bottom is left to it, and a gap over it; and what is written
    * under the bars (`footRoom`) has room under the lowest of them.
    */
@@ -131,10 +142,8 @@ export class PriceFit {
     if (data.length === 0) return;
     const from = Math.max(0, vs.visibleRange.from);
     const to = Math.min(vs.visibleRange.to, data.length - 1);
-    const range = joinRanges(
-      joinRanges(computePriceRange(data, from, to, 0), sources.overlayRange(from, to)),
-      sources.compareRange(data, vs),
-    )!;
+    const bars = computePriceRange(data, from, to, 0);
+    const range = this.priceOnly ? bars : joinRanges(joinRanges(bars, sources.overlayRange(from, to)), sources.compareRange(data, vs))!;
     const ratio = sources.volumeRatio(data, from, to);
     const { priceMargin, volumeGap } = this.spacing;
     // What is written under the bars stands between the lowest of them and the volume's band.

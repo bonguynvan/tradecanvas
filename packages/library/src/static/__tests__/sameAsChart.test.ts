@@ -92,6 +92,17 @@ describe('the price chart drawn with no page is the chart’s own frame', () => 
     expect(firstDifference(staticFrame({ indicators: [{ id: 'sma', params: { period: 10 } }, { id: 'bb' }, { id: 'rsi', instanceId: 'momentum', paneInvert: true }, { id: 'macd' }, { id: 'stochastic', pane: 'momentum' }] }), onPage)).not.toBeNull();
   });
 
+  it('with the price scale for the price only, an average running off it', async () => {
+    // An average still far under prices that doubled just before the bars on view.
+    const jumped = bars.map((bar, i) => (i < 60 ? bar : { ...bar, open: bar.open * 2, high: bar.high * 2, low: bar.low * 2, close: bar.close * 2 }));
+    const range = { from: jumped[70].time, to: jumped[119].time };
+    const view = (chart: Chart) => chart.setVisibleRange(range.from, range.to);
+    const onPage = await chartFrame({ scalePriceOnly: true }, (chart) => { chart.addIndicator('sma', { period: 60 }); }, jumped, view);
+    const still = { indicators: [{ id: 'sma', params: { period: 60 } }], visibleRange: range };
+    expect(firstDifference(staticFrame({ scalePriceOnly: true, ...still }, jumped), onPage)).toBeNull();
+    expect(firstDifference(staticFrame(still, jumped), onPage)).not.toBeNull();
+  });
+
   it('as a line on a log scale in the light theme, with no volume and no grid', async () => {
     const options = { chartType: 'line', theme: 'light', logScale: true, features: { volume: false, grid: false } } as const;
     expect(firstDifference(staticFrame(options), await chartFrame(options, () => undefined))).toBeNull();

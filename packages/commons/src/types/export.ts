@@ -141,6 +141,7 @@ export interface PriceChartOptions
     | 'density'
     | 'rightMargin'
     | 'barLayout'
+    | 'scalePriceOnly'
     | 'logScale'
     | 'numberLocale'
     | 'priceFormat'

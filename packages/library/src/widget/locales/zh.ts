@@ -346,6 +346,7 @@ export const ZH_MESSAGES: WidgetMessages = {
   'settings.timezone.exchange': '交易所',
   'settings.numberLocale': '数字格式',
   'settings.autoScale': '自动缩放',
+  'settings.scalePriceOnly': '仅按价格缩放',
   'settings.invertScale': '反转坐标 (Alt+I)',
   'settings.leftScale': '左侧价格坐标',
   'settings.compareScale': '对比线',

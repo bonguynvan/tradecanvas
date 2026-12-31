@@ -404,6 +404,7 @@ export class WidgetSettings {
     this.addSection(undefined, [
       selectRow(this.t('settings.priceScale'), s.scaleMode, scales, (v) => this.patch({ scaleMode: v as ChartSettingsState['scaleMode'] })),
       toggleRow(this.t('settings.autoScale'), s.autoScale, (v) => this.patch({ autoScale: v })),
+      toggleRow(this.t('settings.scalePriceOnly'), s.scalePriceOnly, (v) => this.patch({ scalePriceOnly: v })),
       toggleRow(this.t('settings.invertScale'), s.invertScale, (v) => this.patch({ invertScale: v })),
       toggleRow(this.t('settings.leftScale'), s.leftPriceScale, (v) => this.patch({ leftPriceScale: v })),
       selectRow(this.t('settings.compareScale'), s.compareScale, [

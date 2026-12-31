@@ -166,16 +166,23 @@ chart.getEffectiveTimeZone()           // the zone it stands for: 'Asia/Ho_Chi_M
 
 <p>The same effects are also available programmatically:</p>
 <pre><code>{`chart.setAutoScale(false)  // hold the price range on screen (a new series is fitted once)
+chart.setScalePriceOnly(true) // fit the bars alone: a far-off average no longer presses them flat
 chart.setLogScale(true)    // switch to logarithmic price scale
 chart.setInvertScale(true) // upside down (Alt+I in the widget)
 chart.resetTimeScale()     // back to the view the chart opened on (Alt+R in the widget, with auto scale)
 chart.fitContent()         // zoom out to all data
-chart.scrollToEnd()
+chart.scrollToEnd()        // to the newest bar at once; { animate: true } glides there
+chart.isLatestBarVisible() // whether it is on screen: when to show a button of your own
 chart.setVisibleRangePreset('3M')       // 1D 5D 1M 3M 6M YTD 1Y 5Y All
 chart.setMinBarUnit(0.05)               // narrower bars, so 'All' fits a long series (0.25 by default)
 chart.goToTime(Date.UTC(2025, 0, 1))    // centre that bar (Alt+G in the widget)
 chart.setVisibleRange(from, to)         // the bars between two times, edge to edge (Go to's Custom range)
 chart.getVisibleTimeRange()             // { from, to }: the first and last bars on screen, or null`}</code></pre>
+<p>
+  <strong>New bars.</strong> While the newest bar is on screen it stays at its place there and the older ones move
+  left, wherever you left it: at its rest, or further in with room kept for what comes. With older bars alone on
+  screen nothing moves. <code>chart.setAutoScroll(false)</code> keeps the view still in both.
+</p>
 <p id="long-ranges">
   <strong>Long ranges.</strong> A bar slot is never narrower than 0.25 px, so a range longer than that allows (26 years of days on a laptop) shows its newest part. In the widget a long range on the range bar switches to the timeframe whose bars fit, at 2 px a bar or more: 5Y of days goes to weeks, All to months; a short range goes back to the timeframe you picked, never finer. It switches only to timeframes your feed serves (or the bars here resample to). <code>{`features: { 'statusBar.rangeTimeframe': false }`}</code> keeps the timeframe. On a bare <code>Chart</code>, <code>minBarUnit</code> (an option, or <code>setMinBarUnit</code>) lets slots go down to 0.02 px, drawn a pixel column at a time.
 </p>
@@ -1251,9 +1258,10 @@ widget.toggleSymbolInfo(true)`}</code></pre>
 
 <h3>Navigation, undo and direction</h3>
 <p>
-  Buttons over the chart — zoom out and in, scroll earlier and later (held, they keep going), go to the latest bar, reset —
-  show while the mouse is near the plot's bottom edge, out of the way of the data, or while one has focus
-  (<code>navigation: false</code> leaves them out). Settings changes and
+  Buttons over the chart — zoom out and in, scroll earlier and later (held, they keep going), reset —
+  show while the mouse is near the plot's bottom edge, out of the way of the data, or while one has focus.
+  While the newest bar is off the plot, a button in its lower right corner glides back to it, on a touch screen
+  too (<code>navigation: false</code> leaves them all out). Settings changes and
   chart type changes are undone with Ctrl/Cmd+Z, with drawings and indicators. In Arabic, Hebrew,
   Persian or Urdu the widget mirrors (<code>dir: 'auto'</code>; or <code>'rtl'</code> / <code>'ltr'</code>);
   the chart keeps time running left to right.

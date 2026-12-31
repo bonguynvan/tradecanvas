@@ -39,6 +39,18 @@ describe('PriceFit: what the scale is fitted to', () => {
     expect(calls.prices).toEqual([5, 30]);
   });
 
+  it('fits the bars alone when told to, the volume’s band still left to it', () => {
+    const data: DataSeries = [bar(1, 10, 20, 100)];
+    const sources: FitSources = { overlayRange: () => ({ min: 5, max: 15 }), compareRange: () => ({ min: 12, max: 30 }), volumeRatio: () => 0.3 };
+    const fit = new PriceFit(true);
+    expect(fit.isPriceOnly()).toBe(false);
+    fit.setPriceOnly(true);
+    const { t, calls } = target();
+    fit.fit(t, data, state(0, 0), sources);
+    expect(calls.prices).toEqual([10, 20]);
+    expect(calls.margins!.bottom).toBeCloseTo(0.3 + PHI ** -6);
+  });
+
   it('leaves the bottom band to the volume, and a gap above it, the top on an upside-down scale', () => {
     const data: DataSeries = [bar(1, 10, 20, 100)];
     const up = target();

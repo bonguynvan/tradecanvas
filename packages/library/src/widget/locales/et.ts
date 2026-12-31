@@ -353,6 +353,7 @@ export const ET_MESSAGES: WidgetMessages = {
   'settings.timezone.exchange': 'Börs',
   'settings.numberLocale': 'Numbrivorming',
   'settings.autoScale': 'Automaatne skaala',
+  'settings.scalePriceOnly': 'Skaala ainult hinna järgi',
   'settings.invertScale': 'Pööra skaala ümber (Alt+I)',
   'settings.leftScale': 'Vasak hinnaskaala',
   'settings.compareScale': 'Võrdlusjooned',

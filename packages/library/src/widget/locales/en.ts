@@ -354,6 +354,7 @@ export const EN_MESSAGES = {
   'settings.timezone.exchange': 'Exchange',
   'settings.numberLocale': 'Number format',
   'settings.autoScale': 'Auto scale',
+  'settings.scalePriceOnly': 'Scale to the price only',
   'settings.invertScale': 'Invert scale (Alt+I)',
   'settings.leftScale': 'Left price scale',
   'settings.compareScale': 'Compare lines',

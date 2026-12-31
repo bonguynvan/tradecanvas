@@ -257,11 +257,12 @@ The chart: `new Chart(host, options)`.
 | `setSessionBreaksConfig(config)` | The session break lines' colour, style and width. |
 | `getConnectionState()` | The stream's connection state: `'connected'`, `'connecting'`, `'reconnecting'`, `'disconnected'` or `'error'`. |
 | `getConnectionInfo()` | The stream's connection: its state, its latency, its retries, when it last heard from the feed, and its error. |
-| `setAutoScroll(enabled)` | Follow new bars to the right edge while the view is there (on by default); off keeps the view still. |
+| `setAutoScroll(enabled)` | Follow new bars while the newest is on view (on by default), keeping it where it is on screen; off keeps the view still. |
 | `scrollTo(timestamp)` | Scroll so the first bar at or after `timestamp` (seconds or milliseconds) is in view. |
 | `goToTime(time)` | Centre the bar that contains `time` — in seconds or milliseconds — (the first or last bar when `time` lies outside the data), keeping the zoom. |
 | `setVisibleRangePreset(preset)` | Show a span that ends at the last bar: 1D, 5D, 1M, 3M, 6M, YTD, 1Y, 5Y or All. |
-| `scrollToEnd()` | Scroll to the newest bar. |
+| `scrollToEnd(options?)` | Scroll to the newest bar, the zoom kept: at once, or gliding there with `{ animate: true }` (at once too for a reader who asked for less motion). |
+| `isLatestBarVisible()` | Whether the newest bar is on the plot; false with no bars. |
 | `scrollBars(bars)` | Scroll by `bars` bars: later for a positive count, earlier for a negative one. |
 | `getVisibleTimeRange()` | The times of the first and last bars on screen, in the bars' own unit: of the series drawn (a Renko chart's bricks, not the bars under them). |
 | `setVisibleRange(fromTimestamp, toTimestamp)` | Show the bars between two timestamps edge to edge. |
@@ -293,6 +294,8 @@ The chart: `new Chart(host, options)`.
 | `getStyleValue(key)` | What a key resolves to now: its override, or what it falls back to. |
 | `setWatermark(text, opts?)` | Write `text` large behind the bars (`''`: none). |
 | `setAutoScale(enabled)` | Fit the price axis to the bars on view as they move, or hold the range on screen (`false`), across `setData` too. |
+| `setScalePriceOnly(enabled)` | Fit the price axis to the bars alone (`true`), where an indicator or a compare line far from the price would press the bars flat: those lines may then run off the plot. |
+| `isScalePriceOnly()` | Whether the price axis is fitted to the bars alone (`setScalePriceOnly`). |
 | `isAutoScale()` | Whether the price scale fits the bars on screen by itself (`setAutoScale`; off once the scale is dragged). |
 | `setCrosshairMode(mode)` | How the crosshair follows the pointer: `'normal'`, `'magnet'` (to the bar's prices) or `'hidden'`. |
 | `getCrosshairMode()` | How the crosshair follows the pointer: `'normal'`, `'magnet'` or `'hidden'`. |

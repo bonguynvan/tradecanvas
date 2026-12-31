@@ -346,6 +346,7 @@ export const RO_MESSAGES: WidgetMessages = {
   'settings.timezone.exchange': 'Bursă',
   'settings.numberLocale': 'Format numere',
   'settings.autoScale': 'Scalare automată',
+  'settings.scalePriceOnly': 'Scalare doar după preț',
   'settings.invertScale': 'Inversare scară (Alt+I)',
   'settings.leftScale': 'Scară de preț în stânga',
   'settings.compareScale': 'Linii de comparație',

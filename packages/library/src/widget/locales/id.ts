@@ -346,6 +346,7 @@ export const ID_MESSAGES: WidgetMessages = {
   'settings.timezone.exchange': 'Bursa',
   'settings.numberLocale': 'Format angka',
   'settings.autoScale': 'Skala otomatis',
+  'settings.scalePriceOnly': 'Skala hanya mengikuti harga',
   'settings.invertScale': 'Balik skala (Alt+I)',
   'settings.leftScale': 'Skala harga kiri',
   'settings.compareScale': 'Garis pembanding',
