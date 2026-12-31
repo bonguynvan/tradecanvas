@@ -1293,6 +1293,13 @@
   cursor: pointer;
 }
 
+/* What it is set to, after its name: quieter, so a stack of rows reads by its names. */
+.tcw-ind-legend-inputs {
+  font-weight: normal;
+  color: var(--tcw-text-muted);
+  white-space: pre;
+}
+
 /* The name's words, cut with an ellipsis when the row has no room for them. */
 .tcw-ind-legend-name-text {
   display: block;
@@ -4189,6 +4196,19 @@
   gap: 2px;
   flex-shrink: 0;
 }
+/*
+ * Where a pointer can hover, a row at rest is its name: its buttons come with the pointer or the
+ * keyboard, and take no room before. One that says how the object is (hidden, locked) stays.
+ */
+@media (any-hover: hover) and (not (any-pointer: coarse)) {
+  .tcw-tree-row:not(:hover, :focus-within) .tcw-tree-actions > .tcw-tree-btn:not(.tcw-tree-on):not(.tcw-tree-eye-off) {
+    /* Its height stays, and the row's with it: only the room beside the name is given up. */
+    width: 0;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+  }
+}
 .tcw-tree-btn {
   display: inline-flex;
   align-items: center;
@@ -6271,6 +6291,11 @@
   .tcw-calendar-today,
   .tcw-root input[type='color'] {
     min-height: var(--tcw-hit-finger);
+  }
+
+  /* As tall as the quantity between them, whose field is a finger's press inside its border. */
+  .tcw-quote-btn {
+    height: auto;
   }
 
   /* A choice with a short name (an exchange's LO) is as wide as a finger's press too. */

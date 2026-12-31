@@ -153,6 +153,19 @@ interface LevelLabelSpot {
   top: number;
 }
 
+/** Whether the chart being drawn tags every level line's price on the price axis. */
+let levelPricesOnAxis = false;
+
+/** Say, for a pass of drawings, whether the price axis tags the level lines' prices; false after it. */
+export function setLevelPricesOnAxis(onAxis: boolean): void {
+  levelPricesOnAxis = onAxis;
+}
+
+/** Whether a level line's price stands on the axis at its end: beside the line it would be said twice. */
+export function areLevelPricesOnAxis(): boolean {
+  return levelPricesOnAxis;
+}
+
 /** How far under its line a level label may go to clear the legend: two labels' height (px). */
 const levelLabelReach = (): number => 2 * levelLabelSize();
 

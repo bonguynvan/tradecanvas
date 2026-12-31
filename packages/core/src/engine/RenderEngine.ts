@@ -325,6 +325,8 @@ export class FrameRenderer {
     // --- Chart objects: limits, trade zones, drawings, orders, markers, alerts ---
     if (ctx.priceLimits) this.renderPriceLimits(c, viewport, theme, ctx.priceLimits, ctx.formatPrice, axisTags.limits);
     ctx.tradeZoneManager?.render(c, viewport, theme);
+    // Before the drawings, which leave off the plot what the axes will say.
+    ctx.drawingRenderer?.setLevelPricesOnAxis?.(this.tagsDrawingSpans(ctx) && ctx.priceAxis !== null);
     ctx.drawingRenderer?.render(c, viewport, theme);
     // The price lines (high, low, bid, ask, the last price) under the orders and positions,
     // whose labels sit on them when the price is near.
@@ -363,6 +365,10 @@ export class FrameRenderer {
     ctx.timeAxis?.render(c, viewport, theme, data, ctx.timeAxisY);
     this.renderPanelAxes(c, ctx);
     this.renderDrawingSpans(c, ctx);
+  }
+
+  private tagsDrawingSpans(ctx: RenderContext): boolean {
+    return ctx.drawingAxisSpans !== false && ctx.crosshairHandler !== null;
   }
 
   /** The selected (or the drawn) drawing's span on the axes, over their labels and tags. */

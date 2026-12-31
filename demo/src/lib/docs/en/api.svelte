@@ -679,7 +679,7 @@ const sessions = computeSessionProfiles(bars, priceMin, priceMax, {}, 'Australia
   <tbody>
     <tr><td>1-finger drag (chart area)</td><td>Pan + move crosshair</td></tr>
     <tr><td>2-finger pinch</td><td>Zoom around the midpoint</td></tr>
-    <tr><td>Long-press (~500 ms)</td><td>Pin OHLC tooltip at the bar (mobile equivalent of Alt-click)</td></tr>
+    <tr><td>Hold still (~¼ s)</td><td>Take the crosshair: it stays when the finger lifts, and the legend reads the bar under it. A drag from anywhere then moves it by as much and pans nothing; a tap lets it go. Where a swipe scrolls the page (<code>pageScroll</code>) it goes as the finger lifts. With the crosshair hidden, a longer press pins the OHLC tooltip at the bar, as Alt-click does</td></tr>
     <tr><td>1-finger drag inside price / time axis strip</td><td>Scale the corresponding axis</td></tr>
     <tr><td>Tap</td><td>Click: <code>click</code>, <code>barClick</code>, a signal marker; on a drawing, select it</td></tr>
     <tr><td>Double tap</td><td>Double-click: on an axis, reset it; on a drawing, open its settings</td></tr>

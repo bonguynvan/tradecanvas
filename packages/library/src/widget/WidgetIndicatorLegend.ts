@@ -11,6 +11,8 @@ export interface IndicatorLegendRow {
   kind?: 'compare';
   /** "EMA 50", "MACD 12 26 9", "ETHUSDT". */
   label: string;
+  /** How much of `label` is the name, the inputs after it written quieter: 3 for "EMA 50". Left out, all of it. */
+  nameLength?: number;
   /** The colour of the line the row stands for, marked before its name (a compare's, whose figures are in the text colour). */
   swatch?: string;
   visible: boolean;
@@ -150,6 +152,10 @@ export class WidgetIndicatorLegend {
   private readonly rows = new Map<string, RowEls>();
   private readonly panes = new Map<string, PaneEls>();
   private collapsed = false;
+  /** Folded by itself, the price pane too short for the rows: they come back with the room. A press on the toggle makes it the reader's own. */
+  private foldedForRoom = false;
+  /** Whether the rows have no room in their pane. */
+  private crowded = false;
   private toggleKey = '';
   private stackKey = '';
   /** Tells of each row's values box resized: a narrow chart, a longer name beside them. */
@@ -182,6 +188,7 @@ export class WidgetIndicatorLegend {
     this.toggle.type = 'button';
     this.toggle.className = 'tcw-ind-legend-toggle';
     this.toggle.addEventListener('click', () => {
+      this.foldedForRoom = false;
       this.setCollapsed(!this.collapsed);
       this.renderToggle(this.overlayCount());
     });
@@ -202,8 +209,11 @@ export class WidgetIndicatorLegend {
   /**
    * `overlay`: where the rows over the plot start, and `room`, the plot's width less its insets:
    * what one of them takes while a finger has it open (0 or left out: the stack's width, as shut).
+   * `rowsFit`: how many rows the pane has the height for (left out: all of them), the toggle under
+   * two or more taking a row's. With more, they
+   * fold behind their count instead of lying over the pane below, until there is room again.
    */
-  update(rows: readonly IndicatorLegendRow[], overlay: { left: number; top: number; room?: number }, panes: readonly IndicatorLegendPane[] = []): void {
+  update(rows: readonly IndicatorLegendRow[], overlay: { left: number; top: number; room?: number; rowsFit?: number }, panes: readonly IndicatorLegendPane[] = []): void {
     this.updatePanes(panes);
     this.plotRoom = Math.max(0, Math.round(overlay.room ?? 0));
     const stackKey = `${Math.round(overlay.left)},${Math.round(overlay.top)}`;
@@ -239,8 +249,11 @@ export class WidgetIndicatorLegend {
       this.place(els, row.pane);
     }
     // A collapsed stack would hide the indicator just added: open it.
-    if (joinedStack && this.collapsed) this.setCollapsed(false);
-    this.renderToggle(rows.filter((r) => !r.pane).length);
+    if (joinedStack && this.collapsed && !this.foldedForRoom) this.setCollapsed(false);
+    const count = rows.filter((r) => !r.pane).length;
+    const lines = count >= COLLAPSE_FROM ? count + 1 : count;
+    this.foldForRoom(lines > (overlay.rowsFit ?? Infinity));
+    this.renderToggle(count);
   }
 
   destroy(): void {
@@ -440,7 +453,7 @@ export class WidgetIndicatorLegend {
 
   private fill(els: RowEls, row: IndicatorLegendRow): void {
     const note = this.offNote(row);
-    const state = `${row.label}|${row.visible}|${note}|${row.swatch ?? ''}`;
+    const state = `${row.label}|${row.nameLength ?? ''}|${row.visible}|${note}|${row.swatch ?? ''}`;
     if (state !== els.state) {
       els.state = state;
       if (els.swatch) els.swatch.style.backgroundColor = row.swatch ?? '';
@@ -448,7 +461,14 @@ export class WidgetIndicatorLegend {
       // In a span of its own: a long name ends in an ellipsis there, the press of the name around it left whole.
       const text = document.createElement('span');
       text.className = 'tcw-ind-legend-name-text';
-      text.textContent = row.label;
+      const nameEnd = row.nameLength ?? row.label.length;
+      text.textContent = row.label.slice(0, nameEnd);
+      if (nameEnd < row.label.length) {
+        const inputs = document.createElement('span');
+        inputs.className = 'tcw-ind-legend-inputs';
+        inputs.textContent = row.label.slice(nameEnd);
+        text.appendChild(inputs);
+      }
       els.name.replaceChildren(text);
       if (els.settings && els.name instanceof HTMLButtonElement) els.name.title = this.labels.settings;
       els.el.classList.toggle('tcw-ind-legend-row--hidden', !row.visible || note !== null);
@@ -522,13 +542,26 @@ export class WidgetIndicatorLegend {
     this.stack.classList.toggle('tcw-ind-legend--collapsed', collapsed);
   }
 
+  /** Fold the rows as they run out of room, and bring them back with it; between the two the toggle is the reader's. */
+  private foldForRoom(crowded: boolean): void {
+    if (crowded === this.crowded) return;
+    this.crowded = crowded;
+    if (crowded && !this.collapsed) {
+      this.foldedForRoom = true;
+      this.setCollapsed(true);
+    } else if (!crowded && this.foldedForRoom) {
+      this.foldedForRoom = false;
+      this.setCollapsed(false);
+    }
+  }
+
   private overlayCount(): number {
     return this.stack.querySelectorAll(':scope > .tcw-ind-legend-row').length;
   }
 
   /** Written only when something changed: `update()` runs every frame. */
   private renderToggle(count: number): void {
-    const shown = count >= COLLAPSE_FROM;
+    const shown = count >= COLLAPSE_FROM || (count > 0 && this.crowded);
     if (!shown && this.collapsed) this.setCollapsed(false);
     const key = `${shown}|${this.collapsed}|${count}`;
     if (key === this.toggleKey) return;

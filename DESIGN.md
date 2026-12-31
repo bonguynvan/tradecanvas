@@ -287,6 +287,12 @@ The chart is the page; everything above is its frame. On it:
 - **The price axis is as wide as its figures**, and no wider: 8 px before them, 6 after, for a label
   and a tag alike. What it does not take is the bars'. A label has no tick beside it (the grid's line
   meets the axis there), and is in `text-dim`, not `text-muted`: the scale is read all day.
+- **A price is said once.** A level line's price is on the axis, not beside the line as well.
+- **An indicator's row reads by its name.** The name is strong and in the text's ink, what it is set
+  to after it in the quiet ink, its values in their lines' colours. Rows that do not fit their pane
+  fold behind their count; they never lie over the pane below.
+- **A list's row at rest is its name.** Where a pointer hovers, a row's buttons come with it and take
+  no room before; one that says a state (hidden, locked) stays. The row's height never changes.
 - **The crosshair is dashed**, so it is not taken for a line somebody drew. Its tags are dark with
   light words on both grounds; a light grey one on white looked switched off.
 - The grid is the quietest thing drawn.

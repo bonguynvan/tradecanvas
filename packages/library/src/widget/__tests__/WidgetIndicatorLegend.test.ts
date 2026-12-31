@@ -306,3 +306,50 @@ describe('a legend row under a finger', () => {
     expect(open.classList.contains('tcw-ind-legend-row--open')).toBe(true);
   });
 });
+
+describe('an indicator legend in a pane too short for its rows', () => {
+  const rows = [row('EMA 21', ['1']), row('SMA 50', ['2']), row('BB 20 2', ['3'])];
+  const stack = () => host.querySelector('.tcw-ind-legend')!;
+  const folded = () => stack().classList.contains('tcw-ind-legend--collapsed');
+  const toggle = () => host.querySelector<HTMLButtonElement>('.tcw-ind-legend-toggle')!;
+
+  // With the account open on a phone, the third row lay over the RSI's own name in the pane below.
+  it('folds behind their count, and comes back with the room', () => {
+    legend.update(rows, { left: 0, top: 0, rowsFit: 4 });
+    expect(folded()).toBe(false);
+    legend.update(rows, { left: 0, top: 0, rowsFit: 3 });
+    expect(folded()).toBe(true);
+    expect(toggle().hidden).toBe(false);
+    expect(toggle().textContent).toBe('3');
+    legend.update(rows, { left: 0, top: 0, rowsFit: 4 });
+    expect(folded()).toBe(false);
+  });
+
+  it('leaves it to the reader once the toggle is pressed', () => {
+    legend.update(rows, { left: 0, top: 0, rowsFit: 1 });
+    toggle().click();
+    legend.update(rows, { left: 0, top: 0, rowsFit: 1 });
+    expect(folded()).toBe(false);
+    toggle().click();
+    legend.update(rows, { left: 0, top: 0, rowsFit: 9 });
+    expect(folded()).toBe(true);
+  });
+
+  it('stays folded as an indicator is added, and offers one row alone too', () => {
+    legend.update([rows[0]], { left: 0, top: 0, rowsFit: 0 });
+    expect(folded()).toBe(true);
+    expect(toggle().hidden).toBe(false);
+    legend.update(rows, { left: 0, top: 0, rowsFit: 0 });
+    expect(folded()).toBe(true);
+    expect(toggle().textContent).toBe('3');
+  });
+});
+
+describe('an indicator’s inputs in its row', () => {
+  it('stand apart from its name, the words the same', () => {
+    legend.update([{ ...row('BB 20 2', ['1']), nameLength: 2 }], { left: 0, top: 0 });
+    const name = host.querySelector('.tcw-ind-legend-name-text')!;
+    expect(name.textContent).toBe('BB 20 2');
+    expect(name.querySelector('.tcw-ind-legend-inputs')!.textContent).toBe(' 20 2');
+  });
+});

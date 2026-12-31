@@ -2,6 +2,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { Point, ViewportState } from '@tradecanvas/commons';
 import { InteractionManager } from '../InteractionManager.js';
+import { CrosshairHandler } from '../CrosshairHandler.js';
 import { PanHandler } from '../PanHandler.js';
 import { TOUCH_REACH } from '../pointerReach.js';
 import type { TradingManager } from '../../trading/TradingManager.js';
@@ -9,6 +10,7 @@ import type { ZoomHandler } from '../ZoomHandler.js';
 import type { AxisDragHandler } from '../AxisDragHandler.js';
 import type { AlertDragHandler } from '../AlertDragHandler.js';
 import type { PaneResizeHandler } from '../PaneResizeHandler.js';
+import type { PriceAxisAddButton } from '../PriceAxisAddButton.js';
 import type { DrawingManager } from '../../drawings/DrawingManager.js';
 
 let el: HTMLDivElement;
@@ -72,6 +74,7 @@ function drawings(takes: (pos: Point) => boolean = () => false, opts: { tool?: s
     takeBackPoint: () => { calls.push('take back'); return true; },
     getActiveTool: () => opts.tool ?? null,
     hoverCursorAt: () => null,
+    clearHover: () => {},
     drawingAt: (pos: Point, _vp: ViewportState, tolerance?: number) => (Math.abs(pos.x - 120) <= (tolerance ?? 8) ? 'd1' : null),
     justFinished: () => false,
   } as unknown as DrawingManager;
@@ -403,5 +406,117 @@ describe('InteractionManager — touch details', () => {
     onPinch.mockClear();
     touch('touchmove', [[100, 100], [200, 100]]);
     expect(onPinch.mock.calls[0]?.[0] ?? 1).toBeCloseTo(1);
+  });
+});
+
+describe('InteractionManager — the crosshair in a finger’s hand', () => {
+  let cross: CrosshairHandler;
+  let clicks: number[];
+
+  beforeEach(() => {
+    cross = new CrosshairHandler();
+    im.setCrosshairHandler(cross);
+    drawings();
+    clicks = [];
+    im.setClickHandler((pos) => clicks.push(pos.x));
+    im.attach();
+  });
+
+  const hold = (x: number, y = 100) => { down(x, y); vi.advanceTimersByTime(250); };
+
+  it('is taken by holding still, and stays when the finger lifts', () => {
+    hold(100);
+    up(100);
+    expect(cross.getPosition()).toEqual({ x: 100, y: 100 });
+    expect(clicks).toEqual([]);
+  });
+
+  it('moves by as much as the finger does, from wherever it is put down, and pans nothing', () => {
+    hold(100);
+    up(100);
+    down(300, 200); drag(280, 190); up(280, 190);
+    expect(cross.getPosition()).toEqual({ x: 80, y: 90 });
+    expect(pan).not.toHaveBeenCalled();
+  });
+
+  it('follows the finger that took it at once', () => {
+    hold(100);
+    drag(130, 120);
+    expect(cross.getPosition()).toEqual({ x: 130, y: 120 });
+    expect(pan).not.toHaveBeenCalled();
+  });
+
+  it('is kept on the plot', () => {
+    hold(100);
+    drag(-50, 900);
+    expect(cross.getPosition()).toEqual({ x: 0, y: 260 });
+  });
+
+  it('is let go by a tap, which is no click; the next tap is', () => {
+    hold(100);
+    up(100);
+    tap(200);
+    expect(cross.getPosition()).toBeNull();
+    expect(clicks).toEqual([]);
+    vi.advanceTimersByTime(1000);
+    tap(200);
+    expect(clicks).toEqual([200]);
+  });
+
+  it('stays through a pinch', () => {
+    hold(100);
+    up(100);
+    touch('touchstart', [[100, 100], [200, 100]]);
+    touch('touchmove', [[90, 100], [210, 100]]);
+    touch('touchend', [], [[90, 100], [210, 100]]);
+    expect(cross.getPosition()).toEqual({ x: 100, y: 100 });
+  });
+
+  it('goes with the finger where the finger pans before it is taken', () => {
+    down(100); drag(140); vi.advanceTimersByTime(600);
+    up(140);
+    expect(cross.getPosition()).toBeNull();
+    expect(pan).toHaveBeenCalled();
+  });
+
+  it('gives way to a mouse, and to a drawing tool in hand', () => {
+    hold(100);
+    up(100);
+    el.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: 50, clientY: 60 }));
+    expect(cross.getPosition()).toEqual({ x: 50, y: 60 });
+    down(200); drag(260); up(260);
+    expect(pan).toHaveBeenCalled();
+    hold(100);
+    up(100);
+    drawings(() => true, { tool: 'trendLine' });
+    down(200);
+    expect(cross.getPosition()).toBeNull();
+  });
+
+  it('offers the "+" at its own price, not the finger’s', () => {
+    const added: Point[] = [];
+    im.setPriceAxisAddButton({ hit: (pos: Point) => pos.x > 310 } as unknown as PriceAxisAddButton, (pos) => added.push(pos));
+    hold(100);
+    up(100);
+    tap(320, 112);
+    expect(added).toEqual([{ x: 320, y: 100 }]);
+    expect(cross.getPosition()).toBeNull();
+  });
+
+  it('pans again once the crosshair is hidden', () => {
+    hold(100);
+    up(100);
+    cross.setMode('hidden');
+    down(200); drag(260); up(260);
+    expect(pan).toHaveBeenCalled();
+  });
+
+  it('goes with the finger where the page scrolls', () => {
+    im.setPageScroll(true);
+    hold(100);
+    drag(120);
+    expect(cross.getPosition()).toEqual({ x: 120, y: 100 });
+    up(120);
+    expect(cross.getPosition()).toBeNull();
   });
 });

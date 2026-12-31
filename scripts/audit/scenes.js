@@ -1609,6 +1609,62 @@ const SCENES = {
   },
 
   /**
+   * The crosshair a finger took by holding still, the finger lifted and put down elsewhere to move
+   * it: it is where the drag left it, not under the finger, and the chart has not panned.
+   */
+  async crosshairInHand() {
+    const s = await widget();
+    const surface = host.querySelector('canvas');
+    const origin = surface.getBoundingClientRect();
+    const plot = s.chart.getPlotRect();
+    const at = (x, y) => ({ clientX: origin.left + plot.x + plot.width * x, clientY: origin.top + plot.y + plot.height * y });
+    const finger = (type, point) => {
+      const touch = new Touch({ identifier: 1, target: surface, ...point });
+      const down = type === 'touchend' ? [] : [touch];
+      surface.dispatchEvent(new TouchEvent(type, { touches: down, targetTouches: down, changedTouches: [touch], bubbles: true, cancelable: true }));
+    };
+    const offset = () => Math.round(s.chart.viewport.getState().offset);
+    const before = offset();
+    finger('touchstart', at(0.5, 0.5));
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    finger('touchend', at(0.5, 0.5));
+    finger('touchstart', at(0.8, 0.8));
+    finger('touchmove', at(0.7, 0.75));
+    finger('touchend', at(0.7, 0.75));
+    const checks = () => {
+      const cross = s.chart.crosshairHandler.getPosition();
+      if (!cross) return ['the crosshair went with the finger'];
+      const problems = [];
+      if (Math.abs(cross.x - (plot.x + plot.width * 0.4)) > 1 || Math.abs(cross.y - (plot.y + plot.height * 0.45)) > 1) problems.push('the crosshair did not move by as much as the finger');
+      if (offset() !== before) problems.push('the chart panned under a finger moving the crosshair');
+      return problems;
+    };
+    return { ...s, checks };
+  },
+
+  /**
+   * The account open under a chart of two panes and three indicators over the prices: those rows
+   * end inside the price pane, or are folded behind their count, and none lies over the pane below.
+   */
+  async shortPricePane() {
+    const s = await widget({ trading: true, instantOrders: true });
+    const last = lastClose(s.chart);
+    s.chart.connectExecution(new PaperExecutionAdapter({ markPrice: last }));
+    s.chart.addDrawing({ type: 'horizontalLine', anchors: [{ time: s.chart.getData().at(-20).time, price: last * 1.002 }] });
+    for (const id of ['ema', 'sma', 'bb', 'rsi', 'macd']) s.chart.addIndicator(id);
+    s.widget.toggleAccountPanel(true);
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    const checks = () => {
+      const plot = s.chart.getPlotRect();
+      const foot = host.querySelector('canvas').getBoundingClientRect().top + plot.y + plot.height;
+      return [...host.querySelectorAll('.tcw-ind-legend > .tcw-ind-legend-row')]
+        .filter((row) => row.offsetHeight > 0 && row.getBoundingClientRect().bottom > foot + 1)
+        .map((row) => `the row ${row.textContent} lies over the pane below`);
+    };
+    return { ...s, checks };
+  },
+
+  /**
    * The mouse pressed and held still on the plot: the floating tooltip of the bar under it, beside
    * the pointer and inside the plot. A pointer that only moves shows none: the legend says the bar.
    */

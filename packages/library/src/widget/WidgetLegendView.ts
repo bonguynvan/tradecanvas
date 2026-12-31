@@ -1,4 +1,4 @@
-import { widgetIndicatorLabel } from './indicatorInputWords.js';
+import { indicatorNameLength, widgetIndicatorLabel } from './indicatorInputWords.js';
 import { WidgetContextMenu, type ContextMenuEntry } from './WidgetContextMenu.js';
 import { type IndicatorLegendPane, type IndicatorLegendRow, type PaneAction } from './WidgetIndicatorLegend.js';
 import { indicatorPointAt, legendValues } from './legendValues.js';
@@ -34,6 +34,18 @@ function paneRowTop(row: number, rows: number, height: number, step: number): nu
   const last = Math.max(PANE_ROW_TOP, height - PANE_ROW_FOOT);
   const apart = rows > 1 ? Math.min(step, (last - PANE_ROW_TOP) / (rows - 1)) : step;
   return Math.round(PANE_ROW_TOP + row * apart);
+}
+
+/**
+ * A row of the price pane's stack and the pixel under it (px), as `.tcw-ind-legend-row` in
+ * WidgetStyles.css draws it: a line of 20 px, under a finger the 32 its name takes.
+ */
+const STACK_ROW_STEP = 21;
+const STACK_ROW_STEP_COARSE = 33;
+
+/** How many rows of the stack the price pane has the height for, from `top` to its foot. */
+function stackRowsFit(top: number, foot: number): number {
+  return Math.max(0, Math.floor((foot - top) / (coarsePointer() ? STACK_ROW_STEP_COARSE : STACK_ROW_STEP)));
 }
 
 /** Where a pane's buttons (move, fold, maximise) sit below its top edge. */
@@ -204,9 +216,11 @@ export class WidgetLegendView {
       const offChartType = ind.visible && ind.offChartType === true;
       const offInterval = ind.visible && ind.shown === false && !offChartType;
       const values = offInterval || offChartType ? [] : legendValues(ind.descriptor, point, style?.colors ?? [], style?.plots, drawn?.palette);
+      const label = widgetIndicatorLabel(ind, this.host.t, this.host.chart.getSymbol?.() ?? '');
       return {
         instanceId: ind.instanceId,
-        label: widgetIndicatorLabel(ind, this.host.t, this.host.chart.getSymbol?.() ?? ''),
+        label,
+        nameLength: indicatorNameLength(ind, label),
         visible: ind.visible,
         offInterval,
         offChartType,
@@ -235,7 +249,7 @@ export class WidgetLegendView {
       label: labelOf(pane.instanceId),
       ...state,
     }));
-    this.host.indicatorLegend.update(rows, { left: plot.x + inset, top: rowsTop, room: plot.width - 2 * inset }, paneControls);
+    this.host.indicatorLegend.update(rows, { left: plot.x + inset, top: rowsTop, room: plot.width - 2 * inset, rowsFit: stackRowsFit(rowsTop, plot.y + plot.height) }, paneControls);
   }
 
   /** A compare line's menu, under its settings button: the ways to show it (the widget's own lines), and its colour. */
