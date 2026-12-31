@@ -420,7 +420,7 @@
 
 .tcw-calendar {
   z-index: 120;
-  width: 268px;
+  width: calc(268px * var(--tcw-scale));
   padding: 10px;
   background: var(--tcw-bg-elevated);
   border: var(--tcw-border-w) solid var(--tcw-border);

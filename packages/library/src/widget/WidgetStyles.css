@@ -180,6 +180,8 @@
   --tcw-sidebar-radius: 0px;
   --tcw-toolbar-h: 40px;
   --tcw-control-h: 28px;
+  /* How much bigger than its sizes the look is drawn; the widget writes it past full HD (`ui.scale`). */
+  --tcw-scale: 1;
   --tcw-control-h-sm: 24px;
   /* The least a control takes of a press, each way: under a finger (a coarse pointer), and under a
      mouse's pointer. Not a look's to set: a pane's buttons and its legend rows are laid out for
@@ -1863,7 +1865,7 @@
   background: var(--tcw-bg-elevated);
   border: var(--tcw-border-w) solid var(--tcw-border);
   border-radius: var(--tcw-dialog-radius);
-  width: 520px;
+  width: calc(520px * var(--tcw-scale));
   max-width: 92vw;
   max-height: 82vh;
   max-height: 82dvh;
@@ -3983,7 +3985,7 @@
 /* Narrow on a desktop; on a phone a sheet across the screen like every dialog. */
 @media (min-width: 641px) {
   .tcw-modal-narrow {
-    max-width: 360px;
+    max-width: calc(360px * var(--tcw-scale));
   }
 }
 .tcw-indi-input {

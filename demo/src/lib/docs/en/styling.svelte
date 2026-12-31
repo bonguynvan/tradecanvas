@@ -199,7 +199,8 @@ new ChartWidget(host, { symbol: 'BTCUSDT', chartOptions: { entrance: false } })`
 <p>
   The widget draws its bars, buttons, icons and type bigger as it widens, so a 4K screen is not all small print:
   as set up to full HD, then a sixth of φ bigger from 1800 px wide, a third from 2560 (4K at 150%) and a half from
-  3400 (4K at 100%), each size to the even number nearest. The chart's axis type grows with it. <code>ui.scale</code> sets a scale of your own at every
+  3400 (4K at 100%), each size to the even number nearest. The chart's axis type grows with it, and so do the dialogs; the symbol search,
+  the indicators and the shortcuts are taller too on a tall screen, for more rows. <code>ui.scale</code> sets a scale of your own at every
   width; <code>1</code> keeps the sizes as they are.
 </p>
 

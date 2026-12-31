@@ -31,6 +31,29 @@ describe('the widget’s own box', () => {
   });
 });
 
+describe('the dialogs on a wide screen', () => {
+  // Their type and controls grew with the screen, their boxes did not.
+  it('writes no dialog’s width or height as a length the look’s scale leaves out', () => {
+    const sized = [...`${css}\n${dialogs}`.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]*\.tcw-modal(?:-narrow)?[^{}]*)\{([^{}]*)\}/g)]
+      .filter((m) => m[1].split(',').some((s) => /\.tcw-modal(-narrow)?(\.[\w-]+)*$/.test(s.trim())))
+      .flatMap((m) => [...m[2].matchAll(/(?:^|[;\s])((?:max-)?(?:width|height):[^;]*\d{3}px[^;]*)/g)].map((d) => `${m[1].trim()} ${d[1]}`));
+    expect(sized.length).toBeGreaterThan(10);
+    expect(sized.filter((s) => !/\d{3}px \* var\(--tcw-scale\)/.test(s))).toEqual([]);
+  });
+
+  // `fit-content(89px * 2)` is no length: the browser drops the whole list of columns, and each cell
+  // of the symbol search took a line of its own.
+  it('multiplies only where the browser does sums', () => {
+    const bare = (sheet: string) => sheet.replace(/\/\*[\s\S]*?\*\//g, '').match(/(?:fit-content|minmax|repeat)\([^()]*\* var\(--tcw-scale\)/g) ?? [];
+    expect(bare('columns: fit-content(89px * var(--tcw-scale));')).toHaveLength(1);
+    for (const sheet of [css, dialogs, read('WidgetControls.css')]) expect(bare(sheet)).toEqual([]);
+  });
+
+  it('is at 1 until the widget writes another', () => {
+    expect(rule('.tcw-root')).toMatch(/--tcw-scale:\s*1;/);
+  });
+});
+
 describe('the toolbar’s symbol', () => {
   // A long ticker on a 390 phone held its width and pushed "more" off the bar.
   it('gives way only when the fit squeezes it, its ticker cut short', () => {
@@ -183,8 +206,13 @@ describe('the symbol search', () => {
   // held the exchange column at 89 on every row.
   // A feed's figure of 1e21 wrote every digit in a column as wide as it, and pushed the name out.
   it('keeps the price and change columns to a width, a huge figure cut in its own', () => {
-    expect(blocks(dialogs, '.tcw-ss-results.tcw-ss--quoted')[0]).toContain('fit-content(144px) fit-content(144px) fit-content(89px) auto;');
+    expect(blocks(dialogs, '.tcw-ss-results.tcw-ss--quoted')[0]).toContain('fit-content(calc(144px * var(--tcw-scale))) fit-content(calc(144px * var(--tcw-scale))) fit-content(calc(89px * var(--tcw-scale))) auto;');
     expect(phone(dialogs)).toMatch(/\.tcw-ss-results\.tcw-ss--quoted\s*\{\s*grid-template-columns:[^;]*minmax\(0, 1fr\) fit-content\(89px\) auto;/);
+  });
+
+  // "-3.00%" was drawn "3.00%-" in a right-to-left widget.
+  it('keeps a figure’s sign before it in a widget written right to left', () => {
+    for (const cell of ['.tcw-ss-last', '.tcw-ss-chg']) expect(blocks(dialogs, cell).join('')).toMatch(/direction:\s*ltr;/);
   });
 
   it('keeps a ticker whole on a phone before its name', () => {
@@ -194,17 +222,24 @@ describe('the symbol search', () => {
 
   // At 1920 the search stayed a 610 box, and "HYPERLIQUID:xyz:SP500" lost its venue to the ellipsis
   // in a 144 column with 8 px before its name.
-  it('grows with a wide screen, phi steps from 610 to 987', () => {
-    expect(blocks(dialogs, '.tcw-modal.tcw-ss')[0]).toMatch(/width:\s*min\(987px, max\(610px, 38\.2vw\)\);/);
+  it('grows with a wide screen, phi steps from 610 to 987, each at the look’s scale', () => {
+    expect(blocks(dialogs, '.tcw-modal.tcw-ss')[0]).toMatch(/width:\s*min\(987px \* var\(--tcw-scale\), max\(610px \* var\(--tcw-scale\), 38\.2vw\)\);/);
+  });
+
+  // On a 4K screen its type was a quarter bigger in a box still 610 tall: 30% of the screen, ten rows.
+  it('is taller on a tall screen, and so is the indicators dialog', () => {
+    const tall = /height:\s*min\(86dvh, clamp\(610px \* var\(--tcw-scale\), 61\.8dvh, 776px \* var\(--tcw-scale\)\)\);/;
+    expect(blocks(dialogs, '.tcw-modal.tcw-ss')[0]).toMatch(tall);
+    expect(blocks(dialogs, '.tcw-modal.tcw-ip')[0]).toMatch(tall);
   });
 
   // 'XYZ · HYPERLIQUID' showed 'XYZ · HYPERLI…' in an 89 px column beside a short name with room.
   it('lets an exchange take its width up to 144, the name giving way first', () => {
-    expect(blocks(dialogs, '.tcw-ss-results')[0]).toContain('minmax(0, 1fr) fit-content(89px) fit-content(144px) auto;');
+    expect(blocks(dialogs, '.tcw-ss-results')[0]).toContain('minmax(0, 1fr) fit-content(calc(89px * var(--tcw-scale))) fit-content(calc(144px * var(--tcw-scale))) auto;');
   });
 
   it('gives the symbol column up to 233 as the dialog grows, and a clear gap before the name', () => {
-    expect(blocks(dialogs, '.tcw-ss-results')[0]).toMatch(/grid-template-columns:\s*max-content fit-content\(clamp\(144px, 25%, 233px\)\) minmax\(0, 1fr\)/);
+    expect(blocks(dialogs, '.tcw-ss-results')[0]).toMatch(/grid-template-columns:\s*max-content fit-content\(clamp\(144px \* var\(--tcw-scale\), 25%, 233px \* var\(--tcw-scale\)\)\) minmax\(0, 1fr\)/);
     expect(blocks(dialogs, '.tcw-modal.tcw-ss').join('')).toMatch(/--tcw-ss-name-gap:\s*var\(--tcw-space-4\);/);
     // On the name's side: the cell is left to right in any widget, so a side, not its end.
     expect(blocks(dialogs, '.tcw-ss-symbol')[0]).toMatch(/padding-right:\s*var\(--tcw-ss-name-gap\)/);
