@@ -20,6 +20,7 @@ import {
   type Rect,
   type TooltipLine,
 } from './chartKit.js';
+import { drawEmptyText } from './emptyText.js';
 import { drawReadLine, fade } from './marks.js';
 
 /** How strongly a side's colour fills its steps at the plot's top, fading to its foot. */
@@ -121,7 +122,10 @@ export function renderDepthChart(
   ctx.fillStyle = theme.background;
   ctx.fillRect(0, 0, width, height);
   const { data } = options;
-  if (data.bids.length === 0 && data.asks.length === 0) return;
+  if (data.bids.length === 0 && data.asks.length === 0) {
+    drawEmptyText(ctx, width, height, options, theme);
+    return;
+  }
 
   const measureText: Measure = measure ?? ((text, size = LABEL_SIZE) => {
     ctx.font = fontOf(theme, size);

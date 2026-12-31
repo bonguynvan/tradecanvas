@@ -223,6 +223,7 @@ describe('a finance chart coming in', () => {
     ['radar', (h) => new RadarChart(h, { ...on, axes: [{ label: 'a' }, { label: 'b' }, { label: 'c' }], series: [{ name: 'A', values: [] }] }), { series }],
     ['payoff', (h) => new PayoffChart(h, { ...on, legs: [] }), { legs: [{ type: 'call', side: 'long', strike: 100, premium: 4 }] }],
     ['calendar', (h) => new CalendarChart(h, { ...on, from: '2026-03-01', to: '2026-03-31', data: [] }), { data: [{ date: '2026-03-02', value: 1 }] }],
+    ['calendar of days with no values', (h) => new CalendarChart(h, { ...on, from: '2026-03-01', to: '2026-03-31', data: [{ date: '2026-03-02', value: NaN }] }), { data: [{ date: '2026-03-02', value: 1 }] }],
   ])('%s: an empty one waits for its data to come in', (_name, make, filled) => {
     const chart = make(host);
     vi.advanceTimersByTime(700);

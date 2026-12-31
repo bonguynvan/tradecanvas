@@ -15,7 +15,8 @@ export class CalendarChart extends InteractiveChart<CalendarChartOptions, Calend
   /** The days, from the first week on: the weekdays' names beside them are there from the start. */
   protected opening(): ChartOpening | null {
     const cells = this.layout?.cells;
-    if (!cells?.length || this.options.data.length === 0) return null;
+    // Days with no value yet are nothing to show, as the renderer has it.
+    if (!cells?.some((cell) => cell.color !== null)) return null;
     const left = cells.reduce((least, cell) => Math.min(least, cell.x), Infinity);
     return { kind: 'wipe', area: { x: left, y: 0, width: this.width - left, height: this.height } };
   }

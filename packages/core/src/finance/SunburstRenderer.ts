@@ -12,6 +12,7 @@ import {
   seriesColor,
   type Measure,
 } from './chartKit.js';
+import { drawEmptyText } from './emptyText.js';
 import { STEP_BACK, traceRingPart } from './marks.js';
 import { readableText } from './colorScale.js';
 
@@ -213,7 +214,10 @@ export function renderSunburst(
 ): SunburstLayout {
   ctx.fillStyle = theme.background;
   ctx.fillRect(0, 0, width, height);
-  if (layout.arcs.length === 0) return layout;
+  if (layout.arcs.length === 0) {
+    drawEmptyText(ctx, width, height, options, theme);
+    return layout;
+  }
 
   const measure = canvasMeasure(ctx, theme);
   const format = options.valueFormat ?? numberFormat(options.locale);

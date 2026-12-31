@@ -21,6 +21,7 @@ import {
   type Rect,
   type TooltipLine,
 } from './chartKit.js';
+import { drawEmptyText } from './emptyText.js';
 import { BAR_SHARE, PART_GAP, STEP_BACK, fillBar, type BarEnd } from './marks.js';
 
 export interface BarRect {
@@ -186,6 +187,7 @@ export function renderBarChart(
 
   ctx.fillStyle = theme.background;
   ctx.fillRect(0, 0, width, height);
+  if (layout.bars.length === 0 && drawEmptyText(ctx, width, height, options, theme)) return layout;
   if (layout.legend) drawLegend(ctx, layout.legend, PAD, layout.legendY, theme);
   drawValueAxis(ctx, plot, layout.scale, horizontal ? 'horizontal' : 'vertical', theme, options.valueFormat ?? axisFormat(layout.scale, options.locale));
 

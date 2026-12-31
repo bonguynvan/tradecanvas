@@ -33,6 +33,8 @@ export interface PerformanceDashboardOptions {
   labels?: Partial<DashboardLabels>;
   /** Bring its charts in as they are first drawn (`entrance` of the finance charts; default `false`): not again for a new result or theme. */
   entrance?: boolean;
+  /** What its charts say while they have nothing to show (`emptyText` of the finance charts): a result with no equity curve yet. */
+  emptyText?: string;
 }
 
 /** The names' size and the figures', px. */
@@ -133,6 +135,7 @@ export class PerformanceDashboard {
       locale,
       ariaLabel: labels.equityCurve,
       entrance: entrance.equity,
+      emptyText: this.options.emptyText,
       // The colour of what it came to: a losing run is not drawn in the colour of a gain.
       lineColor: result.metrics.totalReturnPct < 0 ? t.candleDown : t.candleUp,
       fillArea: true,
@@ -148,6 +151,7 @@ export class PerformanceDashboard {
       locale,
       ariaLabel: labels.drawdown,
       entrance: entrance.drawdown,
+      emptyText: this.options.emptyText,
       lineColor: t.candleDown,
       fillArea: true,
       // A fall hangs from the peak: the area is what was lost, not what is left.
@@ -166,6 +170,7 @@ export class PerformanceDashboard {
       locale,
       ariaLabel: labels.monthlyReturns,
       entrance: entrance.monthly,
+      emptyText: this.options.emptyText,
       showValues: true,
       valueFormat: (v) => `${v >= 0 ? '+' : ''}${v.toFixed(1)}`,
     });

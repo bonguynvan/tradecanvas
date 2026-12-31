@@ -1,8 +1,9 @@
 import type { DepthLevel, DepthSnapshot, DepthSurface, SurfaceChartOptions, SurfacePoint, Theme } from '@tradecanvas/commons';
 import { withAlpha } from '@tradecanvas/commons';
 import { CHART_PAD, axisFormat, canvasMeasure, decimalsFor, drawTooltip, extent, fixedFormat, niceScale, readoutFormat, shareBetween, type Measure, type NiceScale, type Rect } from './chartKit.js';
+import { drawEmptyText } from './emptyText.js';
 import { BAR_LABEL_SIZE, COLOR_BAR_ROOM, colorBarLabelWidth, drawRangeBar, rampColor, resolveColorRamp, type ResolvedRamp } from './colorScale.js';
-import { BOX_SIZE, computeScene3D, drawScene3D, drawSceneLabels, faceLight, inQuad, sceneX, sceneY, type Axis3D, type Scene3D } from './scene3d.js';
+import { BOX_SIZE, besideCorner, computeScene3D, drawScene3D, drawSceneLabels, faceLight, inQuad, largerIn, sceneX, sceneY, type Axis3D, type Scene3D } from './scene3d.js';
 
 /** No more points along an axis are drawn than this: a grid past it is thinned, both ends kept. */
 export const MAX_SURFACE_POINTS = 120;
@@ -187,8 +188,14 @@ export function computeSurfaceLayout(options: SurfaceChartOptions, width: number
   const z: Axis3D = { title: options.valueLabel, ticks: zScale.ticks.map((tick) => ({ at: up(tick), text: valueText(tick) })) };
 
   const legendRoom = options.legend === false ? 0 : COLOR_BAR_ROOM;
-  const area = { x: CHART_PAD, y: CHART_PAD, width: Math.max(1, width - CHART_PAD * 2), height: Math.max(1, height - CHART_PAD * 2 - legendRoom) };
-  const scene = computeScene3D(area, options.view, { x: x.axis, y: y.axis, z }, measure);
+  const axes = { x: x.axis, y: y.axis, z };
+  const whole = { x: CHART_PAD, y: CHART_PAD, width: Math.max(1, width - CHART_PAD * 2), height: Math.max(1, height - CHART_PAD * 2) };
+  const over = { ...whole, height: Math.max(1, whole.height - legendRoom) };
+  const barWidth = Math.min(whole.width, Math.max(BAR_WIDTH, colorBarLabelWidth(ramp, valueText, (text) => measure(text, BAR_LABEL_SIZE))));
+  // A wide chart has room beside the box: the colours' bar goes in a corner there, and takes no row of its own.
+  const beside = besideCorner(whole, barWidth);
+  const inCorner = legendRoom > 0 && largerIn(beside, over, axes, measure);
+  const scene = computeScene3D(inCorner ? beside : over, options.view, axes, measure);
 
   const heights = new Float64Array(n * m);
   const sx = new Float64Array(n * m);
@@ -204,9 +211,7 @@ export function computeSurfaceLayout(options: SurfaceChartOptions, width: number
 
   let bar: Rect | null = null;
   if (legendRoom > 0) {
-    const labels = colorBarLabelWidth(ramp, valueText, (text) => measure(text, BAR_LABEL_SIZE));
-    const barWidth = Math.min(area.width, Math.max(BAR_WIDTH, labels));
-    bar = { x: area.x + (area.width - barWidth) / 2, y: area.y + area.height + BAR_GAP, width: barWidth, height: legendRoom - BAR_GAP };
+    bar = { x: whole.x + (inCorner ? 0 : (whole.width - barWidth) / 2), y: over.y + over.height + BAR_GAP, width: barWidth, height: legendRoom - BAR_GAP };
   }
   return {
     scene,
@@ -400,7 +405,10 @@ export function renderSurface(
   ctx.fillStyle = theme.background;
   ctx.fillRect(0, 0, width, height);
   const { scene, ramp } = layout;
-  if (!scene) return layout;
+  if (!scene) {
+    drawEmptyText(ctx, width, height, options, theme);
+    return layout;
+  }
 
   drawScene3D(ctx, scene, theme);
   ctx.save();

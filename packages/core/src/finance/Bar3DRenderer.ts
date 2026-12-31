@@ -1,8 +1,9 @@
 import type { Bar3DChartOptions, BarHit, Theme } from '@tradecanvas/commons';
 import { withAlpha } from '@tradecanvas/commons';
 import { CHART_PAD, LABEL_GAP, axisFormat, canvasMeasure, drawLegend, drawTooltip, extent, layoutLegend, niceScale, numberFormat, seriesColor, shareBetween, type LegendLayout, type Measure, type NiceScale } from './chartKit.js';
+import { drawEmptyText } from './emptyText.js';
 import { litColor } from './colorScale.js';
-import { computeScene3D, drawScene3D, drawSceneLabels, faceLight, inQuad, sceneX, sceneY, type Axis3D, type Scene3D } from './scene3d.js';
+import { besideCorner, computeScene3D, drawScene3D, drawSceneLabels, faceLight, inQuad, largerIn, sceneX, sceneY, type Axis3D, type Scene3D } from './scene3d.js';
 
 /** Categories and series past this many are left out: their columns would be under a few pixels. */
 export const MAX_BAR3D_SIZE = 120;
@@ -73,8 +74,12 @@ export function computeBar3DLayout(options: Bar3DChartOptions, width: number, he
   };
   const named = options.legend ?? m > 1;
   const legend = named ? layoutLegend(series.map((one, j) => ({ label: one.name, color: seriesColor(j, one.color) })), width - CHART_PAD * 2, measure) : null;
-  const top = CHART_PAD + (legend ? legend.height + LABEL_GAP : 0);
-  const scene = computeScene3D({ x: CHART_PAD, y: top, width: Math.max(1, width - CHART_PAD * 2), height: Math.max(1, height - top - CHART_PAD) }, options.view, axes, measure);
+  const whole = { x: CHART_PAD, y: CHART_PAD, width: Math.max(1, width - CHART_PAD * 2), height: Math.max(1, height - CHART_PAD * 2) };
+  const taken = legend ? legend.height + LABEL_GAP : 0;
+  const below = { ...whole, y: whole.y + taken, height: Math.max(1, whole.height - taken) };
+  // A wide chart has room beside the box: the legend takes no row of its own there.
+  const beside = legend ? besideCorner(whole, legend.width) : whole;
+  const scene = computeScene3D(largerIn(beside, below, axes, measure) ? beside : below, options.view, axes, measure);
 
   const corner = (u: number, v: number, h: number) => [sceneX(scene, u, v), sceneY(scene, u, v, h)];
   const under: Bar3DBox[] = [];
@@ -148,7 +153,10 @@ export function renderBar3D(
   ctx.fillStyle = theme.background;
   ctx.fillRect(0, 0, width, height);
   const { scene } = layout;
-  if (!scene) return layout;
+  if (!scene) {
+    drawEmptyText(ctx, width, height, options, theme);
+    return layout;
+  }
 
   drawScene3D(ctx, scene, theme);
   const hovered = pointer && options.crosshair !== false ? hitBar3D(layout, pointer.x, pointer.y) : null;

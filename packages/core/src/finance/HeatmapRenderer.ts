@@ -4,6 +4,7 @@ import type { GroupRect, LayoutRect } from './HeatmapLayout.js';
 import type { CellImage } from './ImageStore.js';
 import { drawLogo } from '../ui/drawLogo.js';
 import { drawTooltip, fitText, type TooltipLine } from './chartKit.js';
+import { drawEmptyText } from './emptyText.js';
 import { readableText, resolveColorScale } from './colorScale.js';
 import { CORNER } from './marks.js';
 
@@ -236,6 +237,7 @@ export function renderHeatmap(
   if (width <= 0 || height <= 0) return null;
   ctx.fillStyle = theme.background;
   ctx.fillRect(0, 0, width, height);
+  if (cells.length === 0) drawEmptyText(ctx, width, height, options, theme);
   if (cells.length === 0 || layoutRects.length === 0) return null;
 
   // The theme's own colours for a fall and a rise, and a faint surface of it

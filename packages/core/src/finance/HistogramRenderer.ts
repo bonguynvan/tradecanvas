@@ -16,6 +16,7 @@ import {
   type NiceScale,
   type Rect,
 } from './chartKit.js';
+import { drawEmptyText } from './emptyText.js';
 import { PART_GAP, STEP_BACK, fillBar } from './marks.js';
 
 /** Rounding slack, so a value on a bin edge lands in the bin it starts. */
@@ -154,6 +155,7 @@ export function renderHistogram(
 
   ctx.fillStyle = theme.background;
   ctx.fillRect(0, 0, width, height);
+  if (layout.bars.length === 0 && drawEmptyText(ctx, width, height, options, theme)) return layout;
   drawValueAxis(ctx, plot, layout.yScale, 'vertical', theme, axisFormat(layout.yScale, options.locale));
   drawValueAxis(ctx, plot, layout.xScale, 'horizontal', theme, options.valueFormat ?? axisFormat(layout.xScale, options.locale), false);
 

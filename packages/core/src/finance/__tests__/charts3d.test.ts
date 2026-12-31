@@ -378,6 +378,26 @@ describe('a surface chart’s drawing', () => {
     expect(without.scene!.scale).toBeGreaterThan(layout.scene!.scale);
   });
 
+  it('puts the colours’ bar in a corner of a wide chart, clear of the sheet, and keeps it there as the chart is turned', () => {
+    const wide = { width: 900, height: 380 };
+    const at = (view?: SurfaceChartOptions['view'], options = SMILE) => computeSurfaceLayout({ ...options, view }, wide.width, wide.height, DARK_THEME, measure);
+    const layout = at();
+    expect(layout.bar!.x).toBe(12);
+    // As large as with no bar at all.
+    expect(layout.scene!.scale).toBeCloseTo(at(undefined, { ...SMILE, legend: false }).scene!.scale, 6);
+    for (let yaw = -180; yaw < 180; yaw += 30) {
+      for (const pitch of [0, 28, 60, 90]) {
+        const turned = at({ yaw, pitch });
+        expect(turned.bar).toEqual(layout.bar);
+        expect(Math.min(...turned.sx)).toBeGreaterThan(layout.bar!.x + layout.bar!.width);
+        for (const label of turned.scene!.labels) expect(label.x - (label.align === 'right' ? measure(label.text) : 0)).toBeGreaterThan(layout.bar!.x + layout.bar!.width);
+      }
+    }
+    // Where there is no such room it is under the chart, in the middle.
+    const narrow = computeSurfaceLayout(SMILE, W, H, DARK_THEME, measure).bar!;
+    expect(narrow.x + narrow.width / 2).toBeCloseTo(W / 2, 6);
+  });
+
   it('writes the axes’ names, and its numbers as the formats say', () => {
     const { ctx, texts } = recorder();
     renderSurface(ctx, W, H, { ...SMILE, xLabel: 'Strike', yLabel: 'Days', valueLabel: 'IV', xFormat: (v) => `K${v}`, yFormat: (v) => `${v}d`, valueFormat: (v) => `${Math.round(v * 100)}%` }, DARK_THEME, null);
@@ -704,5 +724,24 @@ describe('a chart of columns in 3D', () => {
     const layout = computeBar3DLayout({ ...BARS, series: [{ ...BARS.series[0], color: '#ff0000' }, BARS.series[1]] }, W, H, DARK_THEME, measure);
     expect(layout.bars.find((b) => b.hit.series === 'Stocks')!.color).toBe('#ff0000');
     expect(layout.bars.find((b) => b.hit.series === 'Bonds')!.color).not.toBe('#ff0000');
+  });
+});
+
+describe('the names of a 3D bar chart’s series', () => {
+  const options: Bar3DChartOptions = { categories: ['Q1', 'Q2'], series: [{ name: 'Stocks', values: [4, 6] }, { name: 'Bonds', values: [2, 3] }] };
+
+  it('take no row of their own where the chart is wide enough for them beside the columns', () => {
+    const scaleOf = (width: number, height: number, legend: boolean) => computeBar3DLayout({ ...options, legend }, width, height, DARK_THEME, measure).scene!.scale;
+    expect(scaleOf(900, 380, true)).toBeCloseTo(scaleOf(900, 380, false), 6);
+    expect(scaleOf(380, 300, true)).toBeLessThan(scaleOf(380, 300, false));
+  });
+
+  it('stay clear of the columns at every turn there', () => {
+    for (let yaw = -180; yaw < 180; yaw += 30) {
+      const layout = computeBar3DLayout({ ...options, view: { yaw, pitch: 10 } }, 900, 380, DARK_THEME, measure);
+      const { scene, legend } = layout;
+      const left = Math.min(...[[0, 0], [1, 0], [0, 1], [1, 1]].map(([u, v]) => sceneX(scene!, u, v)));
+      expect(left).toBeGreaterThan(12 + legend!.width);
+    }
   });
 });

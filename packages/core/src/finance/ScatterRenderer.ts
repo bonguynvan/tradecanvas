@@ -21,6 +21,7 @@ import {
   type Rect,
   type TooltipLine,
 } from './chartKit.js';
+import { drawEmptyText } from './emptyText.js';
 import { STEP_BACK } from './marks.js';
 
 export interface PlacedPoint {
@@ -157,6 +158,7 @@ export function renderScatter(
 
   ctx.fillStyle = theme.background;
   ctx.fillRect(0, 0, width, height);
+  if (layout.points.length === 0 && drawEmptyText(ctx, width, height, options, theme)) return layout;
   if (layout.legend) drawLegend(ctx, layout.legend, PAD, PAD, theme);
   drawValueAxis(ctx, plot, yScale, 'vertical', theme, yFormat);
   drawValueAxis(ctx, plot, xScale, 'horizontal', theme, xFormat);

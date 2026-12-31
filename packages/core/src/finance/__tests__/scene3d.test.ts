@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { DARK_THEME, LIGHT_THEME } from '@tradecanvas/commons';
 import { computeScene3D, inQuad, resolveView, sceneDepth, sceneX, sceneY, type Axis3D, type Scene3D } from '../scene3d.js';
 import { rampColor, resolveColorRamp } from '../colorScale.js';
+import { LABEL_SIZE, type Rect } from '../chartKit.js';
 import { H, W, measure } from './charts3dKit.js';
 
 const AREA = { x: 0, y: 0, width: W, height: H };
@@ -156,6 +157,88 @@ describe('a 3D chart’s box on the screen', () => {
         const off = (second.x - first.x) * (label.y - first.y) - (second.y - first.y) * (label.x - first.x);
         expect(Math.abs(off) / Math.hypot(second.x - first.x, second.y - first.y), `${label.text} at yaw ${yaw}`).toBeLessThan(0.5);
       }
+    }
+  });
+
+  /** What the box and its texts cover on the screen over a whole turn. */
+  function covered(area: Rect, pitch: number, axes = AXES): { left: number; right: number; top: number; bottom: number } {
+    const at = { left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity };
+    const add = (left: number, top: number, right: number, bottom: number) => {
+      at.left = Math.min(at.left, left);
+      at.right = Math.max(at.right, right);
+      at.top = Math.min(at.top, top);
+      at.bottom = Math.max(at.bottom, bottom);
+    };
+    for (let yaw = -180; yaw < 180; yaw += 7) {
+      const scene = computeScene3D(area, { yaw, pitch }, axes, measure);
+      for (const { x, y } of corners(scene)) add(x, y, x, y);
+      for (const label of scene.labels) {
+        const width = measure(label.text);
+        if (label.title) {
+          const across = (Math.abs(Math.cos(label.angle)) * width + Math.abs(Math.sin(label.angle)) * LABEL_SIZE) / 2;
+          const down = (Math.abs(Math.sin(label.angle)) * width + Math.abs(Math.cos(label.angle)) * LABEL_SIZE) / 2;
+          add(label.x - across, label.y - down, label.x + across, label.y + down);
+          continue;
+        }
+        const left = label.align === 'left' ? label.x : label.align === 'right' ? label.x - width : label.x - width / 2;
+        const top = label.baseline === 'top' ? label.y : label.baseline === 'bottom' ? label.y - LABEL_SIZE : label.y - LABEL_SIZE / 2;
+        add(left, top, left + width, top + LABEL_SIZE);
+      }
+    }
+    return at;
+  }
+
+  const ROOMS: Rect[] = [{ x: 12, y: 12, width: 356, height: 226 }, { x: 0, y: 40, width: 880, height: 330 }, { x: 5, y: 5, width: 310, height: 420 }, { x: 12, y: 12, width: 496, height: 76 }];
+
+  it('takes the room it has: over a turn it and its texts come to the edges, one way or the other', () => {
+    for (const area of ROOMS) {
+      const at = covered(area, 28);
+      const across = area.width - (at.right - at.left);
+      const down = area.height - (at.bottom - at.top);
+      expect(Math.min(across, down), `in ${area.width} × ${area.height}`).toBeLessThan(12);
+      // What is left over is the same on both sides.
+      expect(Math.abs(at.left - area.x - (area.x + area.width - at.right))).toBeLessThan(24);
+      expect(Math.abs(at.top - area.y - (area.y + area.height - at.bottom))).toBeLessThan(12);
+    }
+  });
+
+  it('keeps its texts, long ones and titles too, inside a room of any shape', () => {
+    const long = { x: { ...ticks(['Consumer goods', 'Technology', 'Health care']), title: 'A sector with a long name' }, y: { ...ticks(['Three months', 'Six months']), title: 'Time left' }, z: { ...ticks(['-1,200.5', '0', '1,200.5']), title: 'Weight of each' } };
+    for (const area of ROOMS) {
+      for (const axes of [AXES, long, { x: ticks(['1', '2']), y: { ticks: [] }, z: ticks(['0', '1']) } as unknown as typeof AXES]) {
+        for (const pitch of [0, 28, 55, 90]) {
+          const at = covered(area, pitch, axes);
+          const where = `in ${area.width} × ${area.height} at pitch ${pitch}`;
+          expect(at.left, where).toBeGreaterThanOrEqual(area.x - 1);
+          expect(at.right, where).toBeLessThanOrEqual(area.x + area.width + 1);
+          expect(at.top, where).toBeGreaterThanOrEqual(area.y - 1);
+          expect(at.bottom, where).toBeLessThanOrEqual(area.y + area.height + 1);
+        }
+      }
+    }
+  });
+
+  it('keeps a title in its room where a tick beside it is set a line lower', () => {
+    const area = { x: 12, y: 12, width: 216, height: 108 };
+    for (let yaw = -180; yaw < 180; yaw += 3) {
+      for (const pitch of [0, 20, 45]) {
+        const scene = computeScene3D(area, { yaw, pitch }, AXES, measure);
+        for (const label of scene.labels.filter((l) => l.title)) {
+          const half = (Math.abs(Math.sin(label.angle)) * measure(label.text) + Math.abs(Math.cos(label.angle)) * LABEL_SIZE) / 2;
+          expect(label.y + half, `${label.text} at yaw ${yaw}, pitch ${pitch}`).toBeLessThanOrEqual(area.y + area.height + 0.01);
+        }
+      }
+    }
+  });
+
+  it('stays in one place as it is turned, its middle where it was', () => {
+    const middles = [-170, -35, 20, 100].map((yaw) => {
+      const scene = computeScene3D(AREA, { yaw, pitch: 28 }, AXES, measure);
+      return [sceneX(scene, 0.5, 0.5), sceneY(scene, 0.5, 0.5, 0.5)];
+    });
+    for (const [x, y] of middles) {
+      expect(x).toBeCloseTo(middles[0][0], 6);
+      expect(y).toBeCloseTo(middles[0][1], 6);
     }
   });
 

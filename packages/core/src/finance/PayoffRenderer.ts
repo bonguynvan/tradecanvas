@@ -25,6 +25,7 @@ import {
   type NiceScale,
   type Rect,
 } from './chartKit.js';
+import { drawEmptyText } from './emptyText.js';
 import { drawDot, drawReadLine, fade } from './marks.js';
 
 /** How far past the lowest and the highest strike the prices drawn go when no range is given, as a share of them. */
@@ -340,6 +341,7 @@ export function renderPayoff(
 
   ctx.fillStyle = theme.background;
   ctx.fillRect(0, 0, width, height);
+  if (options.legs.length === 0 && drawEmptyText(ctx, width, height, options, theme)) return layout;
   drawValueAxis(ctx, plot, layout.yScale, 'vertical', theme, options.valueFormat ?? axisFormat(layout.yScale, options.locale));
   drawValueAxis(ctx, plot, layout.xScale, 'horizontal', theme, options.priceFormat ?? axisFormat(layout.xScale, options.locale), false);
   if (points.length < 2) return layout;
