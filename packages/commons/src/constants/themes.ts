@@ -262,7 +262,8 @@ export const GRAPHITE_DARK_THEME: Theme = {
   volumeUp: withAlpha(GRAPHITE_NIGHT_INK, 0.14),
   volumeDown: withAlpha(GRAPHITE_NIGHT_INK, 0.08),
   axisLine: '#2a2c31',
-  axisLabel: '#90939b',
+  // 9:1: the scale is read all day, a step over the quieter text.
+  axisLabel: '#b0b3ba',
   axisLabelBackground: '#2b2d33',
   font: GRAPHITE_FONT,
   valueTagsOutlined: true,
@@ -288,7 +289,7 @@ export const GRAPHITE_LIGHT_THEME: Theme = {
   volumeUp: withAlpha(GRAPHITE_DAY_INK, 0.13),
   volumeDown: withAlpha(GRAPHITE_DAY_INK, 0.08),
   axisLine: '#dfe1e5',
-  axisLabel: '#5f6570',
+  axisLabel: '#454a53',
   axisLabelBackground: '#eceef1',
   font: GRAPHITE_FONT,
   valueTagsOutlined: true,

@@ -29,9 +29,9 @@ describe('requiredPriceAxisWidth', () => {
   });
 
   it('measures the scale’s labels in the market’s decimals too', () => {
-    // With 0 decimals every label is "123,456,789": 11 chars → 66px + 22px crosshair-pill chrome = 88.
+    // With 0 decimals every label is "123,456,789": 11 chars → 66px + 14px tag chrome = 80.
     // ("123,456,789.00" on the scale would need 14 chars: 84px + 14px label chrome = 98 → 100.)
-    expect(requiredPriceAxisWidth({ ...base, min: 123_456_000, max: 123_456_789, tagPrecision: 0 })).toBe(88);
+    expect(requiredPriceAxisWidth({ ...base, min: 123_456_000, max: 123_456_789, tagPrecision: 0 })).toBe(80);
   });
 
   it('makes room for the crosshair’s percentage where it writes one', () => {
@@ -57,14 +57,30 @@ describe('requiredPriceAxisWidth', () => {
     expect(requiredPriceAxisWidth({ ...base, min: 100, max: 120, paneLabels: [], paneTags: [] })).toBe(PRICE_AXIS_WIDTH);
   });
 
+  it('makes room for what the last price’s tag says on a percent scale', () => {
+    // "+12.34%" is 7 chars → 42px + 14px = 56, though the price itself is two figures.
+    expect(requiredPriceAxisWidth({ ...base, min: 10, max: 20, lastPrice: 12, scaleLabel: () => '+12%', lastTag: '+12.34%' })).toBe(56);
+  });
+
+  it('makes room for the countdown under the last price', () => {
+    // A day's bar: "00:00:00" is 8 chars → 48px + 14px tag chrome = 62 → 64.
+    expect(requiredPriceAxisWidth({ ...base, min: 10, max: 20, countdown: '00:00:00' })).toBe(64);
+    expect(requiredPriceAxisWidth({ ...base, min: 10, max: 20, countdown: null })).toBe(PRICE_AXIS_WIDTH);
+  });
+
+  it('is no wider than its figures need: a price of six figures and a point leaves nothing spare', () => {
+    // "66,885.14" is 9 chars → 54px + 14px = 68, where a tag's old notch kept 8px more.
+    expect(requiredPriceAxisWidth({ ...base, min: 65_000, max: 67_000, lastPrice: 66_885.14 })).toBe(68);
+  });
+
   it('keeps the default width when labels are short', () => {
     expect(requiredPriceAxisWidth({ ...base, min: 10, max: 20 })).toBe(PRICE_AXIS_WIDTH);
   });
 
   it('widens for sub-cent labels so the price tag is not clipped', () => {
     const w = requiredPriceAxisWidth({ ...base, min: 0.0000042, max: 0.0000045, lastPrice: 0.000004349 });
-    // "0.000004349" = 11 chars → 66px + 22px crosshair-pill chrome = 88.
-    expect(w).toBe(88);
+    // "0.000004349" = 11 chars → 66px + 14px tag chrome = 80.
+    expect(w).toBe(80);
   });
 
   it('accounts for a longer explicit market precision', () => {

@@ -143,12 +143,12 @@ describe('Chart history paging', () => {
 
   it('pages through the adapter of a connected stream', async () => {
     const adapter = fakeAdapter(true);
-    await chart.connect({ adapter, symbol: 'BTCUSDT', timeframe: '1h', historyLimit: 200, historyPageSize: 150 });
-    expect(chart.getData()).toHaveLength(200);
+    await chart.connect({ adapter, symbol: 'BTCUSDT', timeframe: '1h', historyLimit: 240, historyPageSize: 150 });
+    expect(chart.getData()).toHaveLength(240);
 
     chart.scrollTo(T0 + 1000 * HOUR);
     await vi.waitFor(() => expect(adapter.fetchHistoryBefore).toHaveBeenCalledWith('BTCUSDT', '1h', T0 + 1000 * HOUR, 150));
-    await vi.waitFor(() => expect(chart.getData()).toHaveLength(350));
+    await vi.waitFor(() => expect(chart.getData()).toHaveLength(390));
   });
 
   it('does not page when the adapter cannot', async () => {
@@ -160,7 +160,7 @@ describe('Chart history paging', () => {
 
   it('stops paging the stream after a disconnect', async () => {
     const adapter = fakeAdapter(true);
-    await chart.connect({ adapter, symbol: 'BTCUSDT', timeframe: '1h', historyLimit: 200 });
+    await chart.connect({ adapter, symbol: 'BTCUSDT', timeframe: '1h', historyLimit: 240 });
     chart.disconnectStream();
     expect(await chart.loadMoreHistory()).toBe(0);
     expect(adapter.fetchHistoryBefore).not.toHaveBeenCalled();

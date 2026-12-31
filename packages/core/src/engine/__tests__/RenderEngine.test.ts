@@ -1180,6 +1180,11 @@ describe('RenderEngine — overlay value tags on the price axis', () => {
     expect(tagTexts({})).toContain('110.00');
   });
 
+  it('writes them in the decimals the price has: the market’s, or as many as a small price needs', () => {
+    expect(tagTexts({ pricePrecision: 0 })).toContain('110');
+    expect(tagTexts({ pricePrecision: 4 })).toContain('110.0000');
+  });
+
   it('writes them in percent on a percent scale, and indexed on an indexed one, as the scale reads', () => {
     expect(tagTexts({ scaleMode: 'percentage', scaleBaseline: 100 })).toContain('+10.00%');
     expect(tagTexts({ scaleMode: 'indexedTo100', scaleBaseline: 50 })).toContain('220.00');
@@ -1319,6 +1324,28 @@ describe('RenderEngine — a pane’s scale', () => {
     expect(onPane.length).toBeGreaterThan(0);
     expect(onPane.map((w) => w.text)).not.toContain('0');
     expect(onPane.map((w) => w.text)).not.toContain('100');
+  });
+
+  it('leaves out a label a value’s tag would half cover', () => {
+    const written = (value: number | null) => {
+      const { ctx } = makeContext();
+      const pane = { x: 0, y: 200, width: 300, height: 100 };
+      ctx.panels = [{ instanceId: 'rsi', rect: pane, viewport: { ...ctx.viewport, chartRect: pane, priceRange: { min: 0, max: 100 } } as ViewportState }];
+      ctx.indicatorEngine = {
+        ...fakeIndicators([]), getLatestValues: () => (value === null ? [] : [{ value, color: '#f00' }]),
+      } as unknown as RenderContext['indicatorEngine'];
+      engine.setRenderContext(ctx);
+      engine.start();
+      const texts: string[] = [];
+      engine.layerManager.getLayer(LayerType.Main)!.ctx.fillText = ((text: string) => texts.push(text)) as CanvasRenderingContext2D['fillText'];
+      engine.requestRender();
+      runFrame();
+      return texts;
+    };
+    expect(written(null)).toContain('50');
+    expect(written(56)).toContain('56.00');
+    expect(written(56)).not.toContain('50');
+    expect(written(80)).toContain('50');
   });
 });
 

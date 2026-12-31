@@ -59,6 +59,11 @@
   - **A Long/Short position is quiet at rest**: one tag with its side and R:R, where four covered the bars. Its quantity, target, stop and how the trade closed show while it is selected or under the pointer. *Always show stats* (`alwaysShowStats: true`) keeps them all on the chart.
   - **Marks are a ring and a letter** in their colour (news, earnings, dividends, splits, your own), filled under the pointer: a row of solid circles stood out more than the bars. What a mark says is in a box as wide as its words, over the crosshair, whose line ran through them.
   - The words in a bubble stand in its middle; they sat high. The bands of a Fibonacci are a little stronger (10%, from 6%), so its zones can be told apart.
+- **The price axis and the crosshair** (`@tradecanvas/chart`, `@tradecanvas/core`, `@tradecanvas/commons`):
+  - The price axis is as wide as its figures and no wider, and the bars have the rest: 68 px from 76 for a price such as 66,885.14, 64 from 70 for 99.63. It kept 8 px for a notch its tags no longer have, and was never under 70 (`PRICE_AXIS_WIDTH`, 54 now). It keeps room for the countdown under the last price.
+  - The scale's labels stand out more in the default look, dark and light (9:1 on the ground, from 6:1), and have no tick beside them.
+  - The crosshair's lines are dashed, so they are not taken for lines drawn on the chart. `crosshair.horizontal.style` and `crosshair.vertical.style` set to `'solid'`, or Chart Settings, give the solid ones back.
+  - On a light chart the crosshair's price and time are white on a dark tag, where they were dark on a grey one. `crosshair.labelBackground` and `crosshair.labelTextColor` are over it.
 - **Drawings off the plot are not drawn** (`@tradecanvas/core`, `@tradecanvas/chart`, `@tradecanvas/commons`): every drawing was drawn on every frame, wherever it was. A chart kept for long has most of its drawings in its past: with 1,000 drawings, nine in ten of them off screen, the drawings took 21 ms of a frame and now take 9 ms (1600 × 900 in Chrome; an off-screen Fibonacci retracement went from about 65 µs to 1). Tools that run on without end (rays, pitchforks, fans, time zones, an anchored VWAP) are drawn as before.
   - A drawing tool of your own says how far it draws with `area` (`DrawingPlugin`), for which `DrawingBase` has `areaBy`; without it, it is always drawn. One that extends a built-in tool and draws further than that one gives its own.
 - **The wheel and the trackpad** (`@tradecanvas/core`, `@tradecanvas/chart`): the chart read a wheel's travel up and down only, and as whatever number the browser gave.
@@ -76,6 +81,8 @@
 
 ### Fixed
 
+- **A pane's scale writes no figure half under a value's tag** (`@tradecanvas/core`): the figure a pane's tag stood partly over showed above or below it. It is left out, as on the price scale.
+- **An indicator's tag on the price axis has the price's decimals** (`@tradecanvas/core`): it always had two, so an average of EUR/USD at 1.0834 was tagged 1.08, and one of a stock quoted in whole numbers 25,314.52. It is written as the last price is, in the market's `pricePrecision` or as many as the prices on view need.
 - **A figure of the price scale half under a drawing's tag is left out** (`@tradecanvas/core`, `@tradecanvas/chart`): the scale's `96` showed over the top of a horizontal line's `95.50`.
 - **A drawing's labels stay where they are when the pointer comes over it** (`@tradecanvas/core`, `@tradecanvas/chart`): one moved clear of the legend was written a second time under it.
 - **Labels no longer stay behind when their drawing has left the plot** (`@tradecanvas/core`, `@tradecanvas/chart`): the figures of a price range, a date range, a measure, an info line, a forecast or a projection, a trend line's stats and a horizontal ray's words are kept inside the plot, and stayed at its edge, over the bars and the legend, however far their drawing had been scrolled away. They now go with it.

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readIndicatorPlotStyles as readPlotStyles } from '@tradecanvas/commons';
 import {
   CHART_STYLE_KEYS,
+  contrastRatio,
   crosshairTagLook,
   DARK_THEME,
   LIGHT_THEME,
@@ -22,12 +23,16 @@ describe('resolveChartTheme', () => {
     const s = t.style!;
     expect(s.grid.horizontal).toEqual({ visible: true, color: DARK_THEME.grid, style: 'solid', width: 1 });
     expect(s.grid.vertical).toEqual({ visible: true, color: DARK_THEME.grid, style: 'solid', width: 1 });
-    expect(s.crosshair.horizontal).toEqual({ visible: true, color: DARK_THEME.crosshair, style: 'solid', width: 1 });
+    expect(s.crosshair.horizontal).toEqual({ visible: true, color: DARK_THEME.crosshair, style: 'dashed', width: 1 });
     // The crosshair's tags: the ink faded into the ground, its words in the ink.
     expect(s.crosshair.labelBackground).toBe(crosshairTagLook(DARK_THEME.background, DARK_THEME.text).background);
     expect(s.crosshair.labelBackground).not.toBe(DARK_THEME.text);
     expect(s.crosshair.labelBackground).not.toBe(DARK_THEME.background);
     expect(s.crosshair.labelText).toBe(DARK_THEME.text);
+    // On a light ground the tag is dark too, its words the ground's.
+    const light = crosshairTagLook('#ffffff', '#1a1c20');
+    expect(light.text).toBe('#ffffff');
+    expect(contrastRatio(light.background, '#ffffff')!).toBeGreaterThan(7);
     // Colours that can't be mixed keep the plain pair: never the words in their own ground.
     expect(crosshairTagLook('black', 'hsl(40 10% 90%)')).toEqual({ background: 'hsl(40 10% 90%)', text: 'black' });
     expect(crosshairTagLook('#131416', 'ivory')).toEqual({ background: 'ivory', text: '#131416' });

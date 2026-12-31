@@ -53,7 +53,7 @@ function onUnits(step: number, unit: number | undefined): number {
   return s;
 }
 import { priceToY, priceToYMapper } from '../viewport/ScaleMapping.js';
-import { hLine, vLine } from '../charts/pixelGrid.js';
+import { vLine } from '../charts/pixelGrid.js';
 
 /** The spacing (px) price labels aim for: how many fit follows the scale's height. */
 export const PRICE_LABEL_SPACING_PX = 56;
@@ -127,6 +127,8 @@ export function stepTicks(min: number, max: number, step: number): number[] {
 const TAG_CLEARANCE_PX = 12;
 /** Tick labels this close (px) to any other tag on the axis give way to it, when only its centre is given. */
 const AVOID_CLEARANCE_PX = 14;
+/** Where a label's figures start, from the axis's line (px): a tag's do too. */
+const LABEL_INSET_PX = 8;
 /** Room (px) kept between a tick label's text and a tag it gives way to. */
 const TAG_GAP_PX = 1;
 
@@ -321,22 +323,10 @@ export class PriceAxis {
     ctx.textBaseline = 'middle';
     ctx.textAlign = left ? 'right' : 'left';
 
-    // Tiny tick marks (3px notch) — gives the axis structure without the heavy
-    // background rectangles that the previous implementation drew per label.
-    ctx.strokeStyle = theme.style?.axis.price.line ?? theme.axisLine;
-    ctx.globalAlpha = 0.45;
-    ctx.beginPath();
-    const tick = left ? -1 : 1;
-    for (const { y } of labels) {
-      hLine(ctx, axisX + tick, axisX + 4 * tick, y + 0.5);
-    }
-    ctx.stroke();
-    ctx.globalAlpha = 1;
-
-    // Text labels — single fillStyle pass.
+    // Text labels, with no tick beside them: the grid's line meets the axis there.
     ctx.fillStyle = theme.style?.axis.price.text ?? theme.axisLabel;
     for (const { y, text } of labels) {
-      ctx.fillText(text, axisX + 8 * tick, y);
+      ctx.fillText(text, axisX + LABEL_INSET_PX * (left ? -1 : 1), y);
     }
     if (!left) this.rows = labels.map((l) => l.y);
   }

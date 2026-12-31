@@ -45,6 +45,8 @@ describe('CurrentPriceLine', () => {
     const percent = recordingCtx();
     line.render(percent.ctx, { ...viewport(90, 110), scaleMode: 'percentage', scaleBaseline: 100 }, DARK_THEME);
     expect(percent.texts).toEqual(['\u22122.00%']);
+    // What the axis is measured by is what the tag says.
+    expect(line.tagText({ ...viewport(90, 110), scaleMode: 'percentage', scaleBaseline: 100 })).toBe('\u22122.00%');
     const indexed = recordingCtx();
     line.render(indexed.ctx, { ...viewport(90, 110), scaleMode: 'indexedTo100', scaleBaseline: 100 }, DARK_THEME);
     expect(indexed.texts[0]).toMatch(/^98/);

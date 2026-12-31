@@ -645,6 +645,7 @@ export class PriceFrame {
       scaleLabel: (price) => this.priceAxis.labelText(price, this.viewport.getState()),
       ...this.paneAxisTexts(),
       crosshairChange: theme.style?.crosshair.labelChange ?? false,
+      lastTag: this.lastPrice.tagText(this.viewport.getState()),
       fontFamily: theme.font.family,
       fontSizeSmall: theme.font.sizeSmall,
       measure: this.measure,

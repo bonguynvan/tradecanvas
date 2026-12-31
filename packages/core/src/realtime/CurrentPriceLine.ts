@@ -188,6 +188,19 @@ export class CurrentPriceLine {
     ctx.globalAlpha = 1;
   }
 
+  /** What the tag says on `viewport`'s scale, for the axis to be as wide as it; null without a price. */
+  tagText(viewport: ViewportState): string | null {
+    return this.price === null ? null : this.priceText(this.price, viewport);
+  }
+
+  private priceText(price: number, viewport: ViewportState): string {
+    // On a percent or indexed scale it reads as the scale does, as the overlays' tags do.
+    const relative = (viewport.scaleMode === 'percentage' || viewport.scaleMode === 'indexedTo100') && viewport.scaleBaseline;
+    if (relative) return priceScaleText(price, viewport, RELATIVE_DECIMALS, this.locale);
+    if (viewport.formatPrice) return viewport.formatPrice(price);
+    return formatPrice(price, this.pricePrecision ?? autoPricePrecision(viewport.priceRange.min, viewport.priceRange.max), this.locale);
+  }
+
   /** The price's tag on the axis, over the axis and its other tags. */
   renderTag(ctx: CanvasRenderingContext2D, viewport: ViewportState, theme: Theme, limits?: readonly LimitLine[], rises?: boolean): void {
     this.tag = null;
@@ -198,11 +211,7 @@ export class CurrentPriceLine {
 
     // Price badge on axis
     const axisX = chartRect.x + chartRect.width + 1;
-    const precision = this.pricePrecision ?? autoPricePrecision(viewport.priceRange.min, viewport.priceRange.max);
-    // On a percent or indexed scale it reads as the scale does, as the overlays' tags do.
-    const relative = (viewport.scaleMode === 'percentage' || viewport.scaleMode === 'indexedTo100') && viewport.scaleBaseline;
-    const text = relative ? priceScaleText(this.price, viewport, RELATIVE_DECIMALS, this.locale)
-      : viewport.formatPrice ? viewport.formatPrice(this.price) : formatPrice(this.price, precision, this.locale);
+    const text = this.priceText(this.price, viewport);
     // The size the axis's width is measured with (`requiredPriceAxisWidth`).
     ctx.font = axisFigureFont(axisTagSize(theme.font.sizeSmall), theme.font.family);
     // The axis's width, as every tag on it is: an order's, an alert's and this one line up edge to edge.

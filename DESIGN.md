@@ -280,6 +280,11 @@ The chart is the page; everything above is its frame. On it:
   and takes more of the axis. On the time axis the largest step on view alone is strong (a year
   among months, a month among days, a day among times), so where it starts is read at a glance;
   where every label is of one step, none is.
+- **The price axis is as wide as its figures**, and no wider: 8 px before them, 6 after, for a label
+  and a tag alike. What it does not take is the bars'. A label has no tick beside it (the grid's line
+  meets the axis there), and is in `text-dim`, not `text-muted`: the scale is read all day.
+- **The crosshair is dashed**, so it is not taken for a line somebody drew. Its tags are dark with
+  light words on both grounds; a light grey one on white looked switched off.
 - The grid is the quietest thing drawn.
 
 ### The finance charts

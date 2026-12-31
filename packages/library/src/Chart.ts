@@ -8903,6 +8903,8 @@ export class Chart {
       scaleLabel: (price) => this.priceAxis.labelText(price, this.viewport.getState()),
       ...this.paneAxisTexts(),
       crosshairChange: theme.style?.crosshair.labelChange ?? false,
+      lastTag: this.currentPriceLine.tagText(this.viewport.getState()),
+      countdown: this.countdownText(theme),
       fontFamily: theme.font.family,
       fontSizeSmall: theme.font.sizeSmall,
       measure: (text, font) => this.measureText(text, font),
@@ -8916,6 +8918,12 @@ export class Chart {
     this.panes.invalidate();
     this.viewport.setChartRect(this.getResolvedLayout().mainChartRect);
     return true;
+  }
+
+  /** The countdown at its widest where the last price's tag is drawn for it to hang under, or null. */
+  private countdownText(theme: Theme): string | null {
+    if (this.currentPriceLine.getPrice() === null || theme.style?.lastPrice.visible === false) return null;
+    return this.barCountdown.widestText();
   }
 
   /**
