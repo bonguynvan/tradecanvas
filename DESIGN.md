@@ -313,6 +313,10 @@ and a dot are the same ones on every chart:
   across.
 - A control is at least 20 px each way under a pointer and 32 px under a finger, whatever it
   looks like.
+- **A dialog's box grows with its type.** Its sizes are written at the look's scale
+  (`--tcw-scale`): 377, 480, 610 or 776 px wide on a laptop, 1.27 times that on a 4K screen. A
+  dialog that is a list (the symbol search, the indicators, the shortcuts) is also taller on a
+  tall screen, up to 61.8% of it.
 - The chart keeps the most room. A panel that opens takes a fixed height, so the chart does not
   jump as rows come and go.
 

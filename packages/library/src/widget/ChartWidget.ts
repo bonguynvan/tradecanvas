@@ -144,6 +144,9 @@ const SCALED_TOKENS = [
   '--tcw-line-height', '--tcw-line-xs', '--tcw-label-size',
 ] as const;
 
+/** The look's scale, for the boxes the stylesheet sizes itself. */
+const SCALE_TOKEN = '--tcw-scale';
+
 /** The phone's drawing button (44 px) and its 10 px in from the price pane's edge, top and bottom. */
 const DRAWING_BUTTON_ROOM = 44 + 10 * 2;
 
@@ -2387,6 +2390,9 @@ export class ChartWidget {
     this.docking?.dock?.setScale(this.uiScale);
     for (const el of [this.root, this.portal]) {
       applyWidgetUI(el, shown, { variables: this.uiVariables });
+      // What the dialogs' boxes are drawn at. A smaller look keeps their room: they hold what they held.
+      if (this.uiScale > 1) el.style.setProperty(SCALE_TOKEN, this.uiScale.toFixed(4));
+      else el.style.removeProperty(SCALE_TOKEN);
       // With no look given the host's CSS keeps its tokens; a bigger scale sets only the sizes it grows.
       if (this.uiVariables) continue;
       const vars = widgetUIVariables(shown);

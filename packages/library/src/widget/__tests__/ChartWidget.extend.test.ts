@@ -1582,6 +1582,23 @@ describe('ChartWidget on a wide screen', () => {
     delete proto.getTheme;
   });
 
+  // The dialogs' boxes were the size they are on a laptop, round type a quarter bigger.
+  it('gives the dialogs its scale, and takes it back on a narrower screen', () => {
+    const scales = () => [...document.querySelectorAll<HTMLElement>('.tcw-root')].map((el) => Number(el.style.getPropertyValue('--tcw-scale') || 1));
+    wide(3840);
+    widget = new ChartWidget(host, { symbol: 'AAA', watchlist: false });
+    // The widget's root, and the layer its dialogs open in.
+    expect(scales()).toHaveLength(2);
+    for (const scale of scales()) expect(scale).toBeCloseTo(1.272, 3);
+    widget.setUI({ preset: 'graphite', scale: 1 });
+    expect(scales()).toEqual([1, 1]);
+    // A look drawn smaller keeps its dialogs' room.
+    widget.setUI({ preset: 'graphite', scale: 0.75 });
+    expect(scales()).toEqual([1, 1]);
+    widget.setUI({ preset: 'graphite', scale: 1.5 });
+    expect(scales()).toEqual([1.5, 1.5]);
+  });
+
   it('sets only the sizes it grows, so the other tokens a host sets in CSS stay', () => {
     wide(2600);
     widget = new ChartWidget(host, { symbol: 'AAA', watchlist: false });

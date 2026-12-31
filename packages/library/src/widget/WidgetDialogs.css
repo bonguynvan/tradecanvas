@@ -1,11 +1,14 @@
 /* === The indicators dialog === */
 
 /* 610 wide, a Fibonacci number: the groups take 233 and the list 377 beside them (377 : 233 = phi).
-   A fixed height, so the dialog keeps still while a search shortens the list. */
+   A fixed height, so the dialog keeps still while a search shortens the list: 610, and on a tall screen
+   1 / phi of it, up to 776 (half a step of phi over 610), for more rows.
+   A dialog's box is drawn at the look's scale (`--tcw-scale`), as its type and its controls are: left
+   at one size, it was a small box of big print on a 4K screen. */
 .tcw-modal.tcw-ip {
-  width: 610px;
-  height: min(610px, 86vh);
-  height: min(610px, 86dvh);
+  width: calc(610px * var(--tcw-scale));
+  height: min(86vh, clamp(610px * var(--tcw-scale), 61.8vh, 776px * var(--tcw-scale)));
+  height: min(86dvh, clamp(610px * var(--tcw-scale), 61.8dvh, 776px * var(--tcw-scale)));
   max-height: none;
 }
 
@@ -92,7 +95,7 @@
 
 .tcw-ip-body {
   display: grid;
-  grid-template-columns: 233px minmax(0, 1fr);
+  grid-template-columns: calc(233px * var(--tcw-scale)) minmax(0, 1fr);
   flex: 1;
   min-height: 0;
 }
@@ -399,7 +402,7 @@
 @media (min-width: 641px) {
   .tcw-modal.tcw-modal-narrow.tcw-indi,
   .tcw-modal.tcw-modal-narrow.tcw-drawing-settings {
-    width: 480px;
+    width: calc(480px * var(--tcw-scale));
     max-width: 92vw;
   }
 }
@@ -593,16 +596,16 @@
 /* 776 x 610: half a step of phi wider than the indicators dialog (610 x sqrt(phi) = 776), as tall as it,
    so the dialog is a sqrt(phi) rectangle. The tabs take 233 down the side, as the indicator groups do. */
 .tcw-modal.tcw-set {
-  width: 776px;
+  width: calc(776px * var(--tcw-scale));
   max-width: 94vw;
-  height: min(610px, 86vh);
-  height: min(610px, 86dvh);
+  height: min(610px * var(--tcw-scale), 86vh);
+  height: min(610px * var(--tcw-scale), 86dvh);
   max-height: none;
 }
 
 .tcw-set-body {
   display: grid;
-  grid-template-columns: 233px minmax(0, 1fr);
+  grid-template-columns: calc(233px * var(--tcw-scale)) minmax(0, 1fr);
   flex: 1;
   min-height: 0;
 }
@@ -631,11 +634,12 @@
 
 /* As still as the indicators dialog: a fixed height while a search shortens the list. As wide as it,
    610, up to a screen 1597 wide; past that a phi share of the screen (1 / phi^2), up to 987, the next
-   Fibonacci number: about 733 at 1920, 978 at 2560, room for ids with a venue before the ticker. */
+   Fibonacci number: about 733 at 1920, 978 at 2560, room for ids with a venue before the ticker. The
+   look's scale takes the 610 and the 987 with it: 1255 x 987 on 4K, a sqrt(phi) rectangle. */
 .tcw-modal.tcw-ss {
-  width: min(987px, max(610px, 38.2vw));
-  height: min(610px, 86vh);
-  height: min(610px, 86dvh);
+  width: min(987px * var(--tcw-scale), max(610px * var(--tcw-scale), 38.2vw));
+  height: min(86vh, clamp(610px * var(--tcw-scale), 61.8vh, 776px * var(--tcw-scale)));
+  height: min(86dvh, clamp(610px * var(--tcw-scale), 61.8dvh, 776px * var(--tcw-scale)));
   max-height: none;
 }
 
@@ -764,7 +768,7 @@
 .tcw-root .tcw-ss-exchange-filter {
   flex: none;
   width: auto;
-  max-width: 144px;
+  max-width: calc(144px * var(--tcw-scale));
   height: var(--tcw-control-h);
   margin-inline-start: auto;
   padding-block: 0;
@@ -779,7 +783,7 @@
    its column. */
 .tcw-ss-results {
   display: grid;
-  grid-template-columns: max-content fit-content(clamp(144px, 25%, 233px)) minmax(0, 1fr) fit-content(89px) fit-content(144px) auto;
+  grid-template-columns: max-content fit-content(clamp(144px * var(--tcw-scale), 25%, 233px * var(--tcw-scale))) minmax(0, 1fr) fit-content(calc(89px * var(--tcw-scale))) fit-content(calc(144px * var(--tcw-scale))) auto;
   align-content: start;
   column-gap: var(--tcw-space-4);
   flex: 1;
@@ -792,7 +796,7 @@
 }
 
 .tcw-ss-results.tcw-ss--quoted {
-  grid-template-columns: max-content fit-content(clamp(144px, 25%, 233px)) minmax(0, 1fr) fit-content(89px) fit-content(144px) fit-content(144px) fit-content(89px) auto;
+  grid-template-columns: max-content fit-content(clamp(144px * var(--tcw-scale), 25%, 233px * var(--tcw-scale))) minmax(0, 1fr) fit-content(calc(89px * var(--tcw-scale))) fit-content(calc(144px * var(--tcw-scale))) fit-content(calc(144px * var(--tcw-scale))) fit-content(calc(89px * var(--tcw-scale))) auto;
 }
 
 /* Comparing, under a heading of its own as well. */
@@ -991,6 +995,9 @@ img.tcw-ss-badge {
   font-size: var(--tcw-font-size-sm);
   text-overflow: ellipsis;
   white-space: nowrap;
+  /* A figure keeps its sign before it in a right-to-left widget too, as the watchlist's do. */
+  unicode-bidi: isolate;
+  direction: ltr;
 }
 
 .tcw-ss-last {
@@ -1120,7 +1127,7 @@ img.tcw-ss-badge {
 /* 377: the step of phi under the search dialogs. */
 @media (min-width: 641px) {
   .tcw-modal.tcw-goto {
-    width: 377px;
+    width: calc(377px * var(--tcw-scale));
   }
 }
 
@@ -1141,7 +1148,7 @@ img.tcw-ss-badge {
 /* The date takes the room; the time 144 beside it; a range's end named above its two. */
 .tcw-goto-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 144px;
+  grid-template-columns: minmax(0, 1fr) calc(144px * var(--tcw-scale));
   gap: var(--tcw-space-3) var(--tcw-space-4);
   align-items: center;
 }
@@ -1338,9 +1345,9 @@ img.tcw-ss-badge {
 
 /* As wide and as still as the indicators dialog: 610, a fixed height while a search shortens the list. */
 .tcw-modal.tcw-hotkey-sheet {
-  width: 610px;
-  height: min(610px, 86vh);
-  height: min(610px, 86dvh);
+  width: calc(610px * var(--tcw-scale));
+  height: min(86vh, clamp(610px * var(--tcw-scale), 61.8vh, 776px * var(--tcw-scale)));
+  height: min(86dvh, clamp(610px * var(--tcw-scale), 61.8dvh, 776px * var(--tcw-scale)));
   max-height: none;
 }
 
@@ -1454,9 +1461,9 @@ img.tcw-ss-badge {
 .tcw-modal.tcw-cp {
   top: 19.1%;
   transform: translate(-50%, 0);
-  width: 610px;
-  max-height: min(610px, 76.4vh);
-  max-height: min(610px, 76.4dvh);
+  width: calc(610px * var(--tcw-scale));
+  max-height: min(610px * var(--tcw-scale), 76.4vh);
+  max-height: min(610px * var(--tcw-scale), 76.4dvh);
   animation: none;
 }
 
@@ -1529,11 +1536,11 @@ img.tcw-ss-badge {
 
 /* 480, as the settings of an indicator: a list of names and when they were saved. On a phone, the sheet's width. */
 .tcw-modal.tcw-layouts-dialog {
-  max-height: min(610px, 86vh);
-  max-height: min(610px, 86dvh);
+  max-height: min(610px * var(--tcw-scale), 86vh);
+  max-height: min(610px * var(--tcw-scale), 86dvh);
 }
 @media (min-width: 641px) {
-  .tcw-modal.tcw-layouts-dialog { width: 480px; }
+  .tcw-modal.tcw-layouts-dialog { width: calc(480px * var(--tcw-scale)); }
 }
 
 .tcw-layouts-body {
@@ -1693,11 +1700,11 @@ img.tcw-ss-badge {
 
 /* 480, as a drawing's settings: the side, the order, its stop and target, then the receipt. On a phone, the sheet's width. */
 .tcw-modal.tcw-order-ticket {
-  max-height: min(610px, 92vh);
-  max-height: min(610px, 92dvh);
+  max-height: min(610px * var(--tcw-scale), 92vh);
+  max-height: min(610px * var(--tcw-scale), 92dvh);
 }
 @media (min-width: 641px) {
-  .tcw-modal.tcw-order-ticket { width: 480px; }
+  .tcw-modal.tcw-order-ticket { width: calc(480px * var(--tcw-scale)); }
 }
 .tcw-order-ticket[data-side='buy'] { --tcw-side: var(--tcw-green); }
 .tcw-order-ticket[data-side='sell'] { --tcw-side: var(--tcw-red); }
