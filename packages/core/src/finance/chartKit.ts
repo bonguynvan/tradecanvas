@@ -277,6 +277,8 @@ export interface LegendLayout {
   column?: boolean;
   rows: number;
   height: number;
+  /** How far its widest row reaches. */
+  width: number;
 }
 
 /** Legend entries in rows that fit `maxWidth`, from (0, 0); `column`: one entry a row. */
@@ -284,6 +286,7 @@ export function layoutLegend(items: readonly LegendItem[], maxWidth: number, mea
   const placed: LegendLayout['items'] = [];
   let x = 0;
   let row = 0;
+  let reach = 0;
   const nameEnd = (item: LegendItem): number => sampleWidth(item) + LEGEND_GAP + measure(item.label, LABEL_SIZE);
   // In a column the figures end in line, clear of the longest name.
   const figures = column ? Math.max(0, ...items.map((item) => (item.figure ? nameEnd(item) + LEGEND_ITEM_GAP + measure(item.figure, LABEL_SIZE) : 0))) : 0;
@@ -299,10 +302,11 @@ export function layoutLegend(items: readonly LegendItem[], maxWidth: number, mea
       ? fitText(item.label, figureX - measure(item.figure, LABEL_SIZE) - LEGEND_GAP * 2 - sampleWidth(item), measure)
       : item.label;
     placed.push({ ...item, label, x, y: row * LEGEND_ROW, ...(item.figure ? { figureX } : {}) });
+    reach = Math.max(reach, column && item.figure ? figureX : x + width);
     x += width + LEGEND_ITEM_GAP;
   }
   const rows = items.length === 0 ? 0 : row + 1;
-  return { items: placed, rows, height: rows * LEGEND_ROW + (rows > 0 && !column ? LEGEND_FOOT : 0), ...(column ? { column } : {}) };
+  return { items: placed, rows, width: Math.min(maxWidth, reach), height: rows * LEGEND_ROW + (rows > 0 && !column ? LEGEND_FOOT : 0), ...(column ? { column } : {}) };
 }
 
 export function drawLegend(ctx: CanvasRenderingContext2D, layout: LegendLayout, ox: number, oy: number, theme: Theme): void {

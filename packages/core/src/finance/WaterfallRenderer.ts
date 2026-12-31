@@ -23,6 +23,7 @@ import {
   type Rect,
   type TooltipLine,
 } from './chartKit.js';
+import { drawEmptyText } from './emptyText.js';
 import { growWaterfall } from './growth.js';
 import { BAR_SHARE, STEP_BACK, fillBar } from './marks.js';
 
@@ -228,7 +229,10 @@ export function renderWaterfall(
   ctx.fillStyle = theme.background;
   ctx.fillRect(0, 0, width, height);
   const data = options.data;
-  if (!data || data.length === 0) return { hitBar: null };
+  if (!data || data.length === 0) {
+    drawEmptyText(ctx, width, height, options, theme);
+    return { hitBar: null };
+  }
 
   const measureText: Measure = measure ?? ((text, size = LABEL_SIZE) => {
     ctx.font = fontOf(theme, size);

@@ -27,6 +27,7 @@ import {
   type Rect,
   type TooltipLine,
 } from './chartKit.js';
+import { drawEmptyText } from './emptyText.js';
 import { readableText } from './colorScale.js';
 import { AREA_TOP_ALPHA, drawDot, drawReadLine, fade } from './marks.js';
 import { spreadLabels } from '../ui/axisValueLabels.js';
@@ -429,7 +430,10 @@ export function renderEquityCurve(
   if (width <= 0 || height <= 0) return;
   ctx.fillStyle = theme.background;
   ctx.fillRect(0, 0, width, height);
-  if (options.data.length < 2) return;
+  if (options.data.length < 2) {
+    drawEmptyText(ctx, width, height, options, theme);
+    return;
+  }
   const data = byTime(options.data);
   const benchmark = options.benchmark && byTime(options.benchmark);
 

@@ -9,8 +9,6 @@ export const DEFAULT_VIEW: Required<View3D> = { yaw: -35, pitch: 28 };
 const BOX_WIDTH = 1;
 const BOX_DEPTH = 1;
 const BOX_HEIGHT = 0.618;
-/** Half the floor's diagonal: the furthest the box reaches to a side at any turn. */
-const REACH = Math.hypot(BOX_WIDTH, BOX_DEPTH) / 2;
 const RADIANS = Math.PI / 180;
 /** An axis shorter than this on the screen, px, is seen end on: its labels would lie on each other. */
 const MIN_AXIS_LENGTH = 24;
@@ -39,6 +37,10 @@ const LIGHT_LENGTH = Math.hypot(LIGHT[0], LIGHT[1], LIGHT[2]);
 /** How much of its light a sheet's underside has: seen from below, it is in its own shade. */
 const UNDERSIDE = 0.72;
 const FACE_ALPHA = 0.03;
+/** Between a legend in a corner and the room of the chart beside it, px. */
+const CORNER_GAP = 12;
+/** The turns a box is fitted for, degrees from one to the next: a quarter turn of them stands for all, the floor being square. */
+const FIT_STEP = 5;
 
 function wrapTurn(degrees: number): number {
   const turned = ((degrees % 360) + 360) % 360;
@@ -182,6 +184,9 @@ const overlap = (a: Rect, b: Rect) =>
 
 const inside = (box: Rect, area: Rect) => box.x >= area.x && box.y >= area.y && box.x + box.width <= area.x + area.width && box.y + box.height <= area.y + area.height;
 
+/** `value` held between `least` and `most`; as it is where there is no room between them. */
+const within = (value: number, least: number, most: number): number => (most > least ? Math.min(most, Math.max(least, value)) : value);
+
 /**
  * An axis's ticks and title along one edge of the box, on the side of it
  * away from the box: a tick's text beside its point, the title beyond the
@@ -219,7 +224,9 @@ function labelAxis(axis: Axis3D, from: Point, to: Point, centre: Point, area: Re
       if (crowded || !inside(box, area) || taken.some((other) => overlap(box, other))) continue;
       own.push(box);
       labels.push({ text: tick.text, x, y, align, baseline, angle: 0, title: false });
-      reach = Math.max(reach, out + Math.abs(nx) * width + Math.abs(ny) * (LABEL_SIZE + lower));
+      // One set aside at a corner is past the title's end: the title does not go further out for it.
+      const beside = Math.abs(tick.at - 0.5) <= TITLE_SHARE / 2;
+      reach = Math.max(reach, (beside ? out : 0) + Math.abs(nx) * width + Math.abs(ny) * (LABEL_SIZE + (beside ? lower : 0)));
       break;
     }
   }
@@ -231,7 +238,13 @@ function labelAxis(axis: Axis3D, from: Point, to: Point, centre: Point, area: Re
   let angle = Math.atan2(dy, dx);
   if (angle >= Math.PI / 2) angle -= Math.PI;
   else if (angle < -Math.PI / 2) angle += Math.PI;
-  labels.push({ text: title, x: mx + nx * out, y: my + ny * out, align: 'center', baseline: 'middle', angle, title: true });
+  // Beyond a tick set a line lower it may reach out of its room: it is kept inside.
+  const wide = measure(title, LABEL_SIZE);
+  const halfX = (Math.abs(Math.cos(angle)) * wide + Math.abs(Math.sin(angle)) * LABEL_SIZE) / 2;
+  const halfY = (Math.abs(Math.sin(angle)) * wide + Math.abs(Math.cos(angle)) * LABEL_SIZE) / 2;
+  const x = within(mx + nx * out, area.x + halfX, area.x + area.width - halfX);
+  const y = within(my + ny * out, area.y + halfY, area.y + area.height - halfY);
+  labels.push({ text: title, x, y, align: 'center', baseline: 'middle', angle, title: true });
 }
 
 /** Every nth tick, so that no more than MAX_GRID_LINES have a line. */
@@ -241,10 +254,129 @@ function gridTicks(axis: Axis3D): number[] {
   return within.filter((_, i) => i % every === 0);
 }
 
+/** What a side of the room must hold, as pixels: `share` of the scale, and `fixed` for the texts there. */
+interface Need {
+  share: number;
+  fixed: number;
+}
+
+/** The widest text of each kind an axis has, px, and whether a title goes beyond them. */
+interface TextRoom {
+  widest: number;
+  titled: boolean;
+}
+
+function textRoom(axes: readonly Axis3D[], measure: Measure): TextRoom {
+  let widest = 0;
+  for (const axis of axes) for (const tick of axis.ticks) widest = Math.max(widest, measure(tick.text, LABEL_SIZE));
+  return { widest, titled: axes.some((axis) => axis.title) };
+}
+
+/**
+ * What the box and its texts need from its middle to the right and to the
+ * bottom of the room, at every turn: `above` is how much of the floor's depth
+ * shows from this tilt, `level` how much of the height. A floor's edge runs
+ * from its nearest corner to one side, and what goes for one side goes for
+ * the other a quarter turn on.
+ */
+function floorNeeds(level: number, above: number, floor: TextRoom): { side: Need[]; foot: Need[]; reach: number; top: number } {
+  const side: Need[] = [];
+  const foot: Need[] = [];
+  let reach = 0;
+  let top = 0;
+  for (let turn = 0; turn <= 90; turn += FIT_STEP) {
+    const across = Math.cos(turn * RADIANS);
+    const back = Math.sin(turn * RADIANS);
+    const half = (across + back) / 2;
+    const down = ((across + back) * above + BOX_HEIGHT * level) / 2;
+    reach = Math.max(reach, half);
+    top = Math.max(top, down);
+    side.push({ share: half, fixed: 0 });
+    foot.push({ share: down, fixed: 0 });
+    const rise = back * above;
+    const length = Math.hypot(across, rise);
+    if (length === 0) continue;
+    // Square to the edge, away from the box.
+    const nx = rise / length;
+    const ny = across / length;
+    if (floor.widest > 0) {
+      side.push({ share: half, fixed: nx * LABEL_GAP + (nx > SIDEWAYS ? floor.widest : floor.widest / 2) });
+      foot.push({ share: down, fixed: ny * LABEL_GAP + (ny < SIDEWAYS ? LABEL_SIZE / 2 : LABEL_SIZE) });
+    }
+    if (floor.titled) {
+      // The title's middle is by the edge's, and it runs along the edge, half its length each way.
+      const out = LABEL_GAP * 2 + nx * floor.widest + ny * LABEL_SIZE + LABEL_SIZE / 2;
+      const along = TITLE_SHARE / 2;
+      side.push({ share: half - across / 2 + across * along, fixed: nx * out + (nx * LABEL_SIZE) / 2 });
+      foot.push({ share: down - rise / 2 + rise * along, fixed: ny * out + (ny * LABEL_SIZE) / 2 });
+    }
+  }
+  return { side, foot, reach, top };
+}
+
+/** The largest scale at which `near` and one of `far` at a time fit in `room` together. */
+function largest(room: number, near: readonly Need[], far: readonly Need[]): number {
+  let scale = Infinity;
+  for (const a of near) for (const b of far) if (a.share + b.share > 0) scale = Math.min(scale, (room - a.fixed - b.fixed) / (a.share + b.share));
+  return scale;
+}
+
+const needAt = (needs: readonly Need[], scale: number): number => needs.reduce((most, need) => Math.max(most, need.share * scale + need.fixed), 0);
+
+/**
+ * How large the box is in `area` at this tilt, and where its middle goes:
+ * as large as it can be with its texts beside it at every turn, so that it
+ * stays one size and in one place while it is turned. The values are at its
+ * left; no text is over it, so the top has room for half a label alone.
+ */
+function fitScene(area: Rect, pitch: number, floorAxes: readonly Axis3D[], values: Axis3D, measure: Measure): { scale: number; cx: number; cy: number } {
+  const needs = floorNeeds(Math.cos(pitch * RADIANS), Math.sin(pitch * RADIANS), textRoom(floorAxes, measure));
+  const { widest, titled } = textRoom([values], measure);
+  const left = [...needs.side, { share: needs.reach, fixed: (widest > 0 ? LABEL_GAP + widest : 0) + (titled ? LABEL_GAP + LABEL_SIZE : 0) }];
+  const top = [{ share: needs.top, fixed: LABEL_SIZE / 2 }];
+  const scale = Math.max(1, Math.min(largest(area.width, left, needs.side), largest(area.height, top, needs.foot)));
+  // What is left over is shared out evenly.
+  const middle = (start: number, room: number, before: number, after: number) => start + before + (room - before - after) / 2;
+  return {
+    scale,
+    cx: middle(area.x, area.width, needAt(left, scale), needAt(needs.side, scale)),
+    cy: middle(area.y, area.height, needAt(top, scale), needAt(needs.foot, scale)),
+  };
+}
+
+/** The axes with each tick's text cut to the room a tick has in `area`. */
+function fitTicks(axes: Axes3D, area: Rect, measure: Measure): { x: Axis3D; y: Axis3D; z: Axis3D } {
+  const room = Math.max(0, Math.min(MAX_TICK_WIDTH, area.width * MAX_TICK_SHARE));
+  const fitted = (axis: Axis3D): Axis3D => ({ title: axis.title, ticks: axis.ticks.map((tick) => ({ at: tick.at, text: fitText(tick.text, room, measure) })) });
+  return { x: fitted(axes.x), y: fitted(axes.y), z: fitted(axes.z) };
+}
+
+/**
+ * The room for a chart with a legend `width` wide in one of its corners: all
+ * of `area` but as much on both sides as the legend takes, so that the box
+ * stays in the middle and clear of it at every turn.
+ */
+export function besideCorner(area: Rect, width: number): Rect {
+  const taken = width + CORNER_GAP;
+  return { ...area, x: area.x + taken, width: Math.max(1, area.width - taken * 2) };
+}
+
+/**
+ * Whether the box is larger in `one` room than in `other`. Asked at the tilt
+ * a chart opens at, whatever its tilt is now: what is chosen by it (where a
+ * legend goes) does not change as the chart is turned.
+ */
+export function largerIn(one: Rect, other: Rect, axes: Axes3D, measure: Measure): boolean {
+  const scaleIn = (area: Rect) => {
+    const { x, y, z } = fitTicks(axes, area, measure);
+    return fitScene(area, DEFAULT_VIEW.pitch, [x, y], z, measure).scale;
+  };
+  return scaleIn(one) > scaleIn(other);
+}
+
 /**
  * The box for a chart drawn in `area`, seen from `view`, with its axes'
- * texts placed. It is fitted to the widest it gets at any turn, so that it
- * stays one size while it is turned.
+ * texts placed. It is one size and in one place at every turn.
  */
 export function computeScene3D(area: Rect, view: View3D | undefined, axes: Axes3D, measure: Measure): Scene3D {
   const seen = resolveView(view);
@@ -253,23 +385,8 @@ export function computeScene3D(area: Rect, view: View3D | undefined, axes: Axes3
   const level = Math.cos(seen.pitch * RADIANS);
   const above = Math.sin(seen.pitch * RADIANS);
 
-  const tickRoom = Math.max(0, Math.min(MAX_TICK_WIDTH, area.width * MAX_TICK_SHARE));
-  const fitted = (axis: Axis3D): Axis3D => ({ title: axis.title, ticks: axis.ticks.map((tick) => ({ at: tick.at, text: fitText(tick.text, tickRoom, measure) })) });
-  const x = fitted(axes.x);
-  const y = fitted(axes.y);
-  const z = fitted(axes.z);
-  let widest = 0;
-  for (const axis of [x, y, z]) for (const tick of axis.ticks) widest = Math.max(widest, measure(tick.text, LABEL_SIZE));
-  const titleRoom = [x, y, z].some((axis) => axis.title) ? LABEL_GAP + LABEL_SIZE : 0;
-  // Room for the texts on every side: a tick's beside the box, a title's beyond it.
-  const marginX = LABEL_GAP + widest + titleRoom;
-  const marginY = LABEL_GAP + LABEL_SIZE + titleRoom;
-  const roomX = Math.max(1, area.width - marginX * 2);
-  const roomY = Math.max(1, area.height - marginY * 2);
-  const scale = Math.max(1, Math.min(roomX / (2 * REACH), roomY / (BOX_HEIGHT * level + 2 * REACH * above)));
-
-  const cx = area.x + area.width / 2;
-  const cy = area.y + area.height / 2;
+  const { x, y, z } = fitTicks(axes, area, measure);
+  const { scale, cx, cy } = fitScene(area, seen.pitch, [x, y], z, measure);
   const ux = scale * BOX_WIDTH * cos;
   const vx = scale * BOX_DEPTH * sin;
   const uy = scale * BOX_WIDTH * sin * above;

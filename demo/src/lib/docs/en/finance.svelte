@@ -90,6 +90,22 @@ new PerformanceDashboard(element, { result, entrance: true })`}</code></pre>
   price chart has <a href={href('/docs/styling#entrance')}>its own</a>.
 </p>
 
+<h2 id="empty">Nothing to show yet</h2>
+<p>
+  <code>emptyText</code> is written in the middle of a chart while it has nothing to show, in place of its
+  axes, and goes as data comes in. It is your words, on one line, cut where the chart is too narrow for it.
+  Left out, an empty chart is its background, and some have empty axes. Every chart takes it but the gauge,
+  which shows a dash for a value it does not have.
+</p>
+<pre><code>{`const flows = new BarChart(element, { categories: [], series: [], emptyText: 'No trades yet' })
+flows.setOptions({ categories, series })
+
+new PerformanceDashboard(element, { result, emptyText: 'Run the backtest to see it here' })`}</code></pre>
+<p>
+  On a dashboard its three charts say it while the result has no equity curve; a run that made no trade has
+  one, a flat line, and draws it.
+</p>
+
 <h2 id="pictures">Pictures, paper, and drawing with no page</h2>
 <p>
   Every chart gives a picture of itself, as the price chart does: <code>screenshot(filename, options)</code>
@@ -532,7 +548,8 @@ chart.update(nextValues)                   // or update(values, { x, y }) when t
   <code>getView()</code> reads where it is seen from now, <code>setView()</code> sets it,
   <code>onViewChange</code> follows it, and <code>rotate: false</code> holds it still. The chart is drawn
   without perspective, so lines that are parallel in the data stay parallel on the screen, and it keeps one
-  size as it is turned.
+  size as it is turned. The colours' bar is under the chart, and in its lower left corner where the chart is
+  wide enough for both (<code>legend: false</code> hides it).
 </p>
 <p>
   <code>style</code> is <code>'surface'</code> (a shaded sheet, the default), <code>'wireframe'</code> (its

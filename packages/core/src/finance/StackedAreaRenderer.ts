@@ -25,6 +25,7 @@ import {
   type Rect,
   type TooltipLine,
 } from './chartKit.js';
+import { drawEmptyText } from './emptyText.js';
 import { drawDot, drawReadLine } from './marks.js';
 
 /** How strongly a series' colour fills its area: the grid shows through, the line over it is the colour itself. */
@@ -149,6 +150,7 @@ export function renderStackedArea(
 
   ctx.fillStyle = theme.background;
   ctx.fillRect(0, 0, width, height);
+  if (bands.every((band) => band.values.length === 0) && drawEmptyText(ctx, width, height, options, theme)) return layout;
   drawValueAxis(ctx, plot, yScale, 'vertical', theme, normalized ? share : (options.valueFormat ?? axisFormat(yScale, options.locale)));
   if (layout.legend) drawLegend(ctx, layout.legend, CHART_PAD, CHART_PAD, theme);
 

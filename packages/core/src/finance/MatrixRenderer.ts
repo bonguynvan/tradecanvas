@@ -1,5 +1,6 @@
 import type { MatrixCell, MatrixChartOptions, Theme } from '@tradecanvas/commons';
 import { groundInk, LABEL_SIZE, NOTE_SIZE, canvasMeasure, drawTooltip, fitText, fontOf, type Measure, type Rect } from './chartKit.js';
+import { drawEmptyText } from './emptyText.js';
 import { CORNER, PART_GAP, fillBar } from './marks.js';
 import { BAR_LABEL_SIZE, COLOR_BAR_ROOM, colorBarLabelWidth, drawColorBar, readableText, resolveColorScale, scaleColor, type ResolvedScale } from './colorScale.js';
 
@@ -220,6 +221,14 @@ export function hitMatrixCell(layout: MatrixLayout, x: number, y: number): Matri
   return layout.at[Math.floor((y - grid.y) / pitchY)]?.[Math.floor((x - grid.x) / pitchX)] ?? null;
 }
 
+/** Whether there is no value to show: not the same as no room for the cells. */
+function hasNoValue(layout: MatrixLayout, options: MatrixChartOptions): boolean {
+  if (layout.cells.length > 0) return false;
+  // The rows may be missing, or be no rows, where the options come from plain JavaScript.
+  const { values } = options as { values?: unknown };
+  return !(Array.isArray(values) && values.some((row) => Array.isArray(row) && row.some((value) => Number.isFinite(value))));
+}
+
 export function renderMatrix(
   ctx: CanvasRenderingContext2D,
   width: number,
@@ -232,6 +241,7 @@ export function renderMatrix(
   const format = options.valueFormat ?? twoDecimals;
   ctx.fillStyle = theme.background;
   ctx.fillRect(0, 0, width, height);
+  if (hasNoValue(layout, options) && drawEmptyText(ctx, width, height, options, theme)) return layout;
   const hovered = pointer && options.crosshair !== false ? hitMatrixCell(layout, pointer.x, pointer.y) : null;
 
   ctx.save();

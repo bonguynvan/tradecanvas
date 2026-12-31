@@ -26,6 +26,7 @@ import {
   type Rect,
   type TooltipLine,
 } from './chartKit.js';
+import { drawEmptyText } from './emptyText.js';
 import { drawDot, drawReadLine } from './marks.js';
 
 /** The dashes of a line drawn dashed, px. */
@@ -256,6 +257,7 @@ export function renderCurve(
 
   ctx.fillStyle = theme.background;
   ctx.fillRect(0, 0, width, height);
+  if (lines.every((line) => line.points.length === 0) && drawEmptyText(ctx, width, height, options, theme)) return layout;
   drawValueAxis(ctx, plot, yScale, 'vertical', theme, options.valueFormat ?? axisFormat(yScale, options.locale));
   drawXAxis(ctx, plot, xScale, theme, xFormat);
   if (layout.legend) drawLegend(ctx, layout.legend, CHART_PAD, CHART_PAD, theme);

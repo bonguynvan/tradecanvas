@@ -288,6 +288,10 @@ and a dot are the same ones on every chart:
   the figures in line at the right. No colon between them.
 - The colours of a rise and a fall are for money made or lost and a side of the book. A ratio, a
   total and a subtotal are in the text's ink or a grey.
+- A 3D chart's box is as large as its room allows with its labels beside it, and one size in one
+  place at every turn. Its legend goes in a corner where the chart is wide enough for both.
+- A chart with nothing to show is its ground and, where the app gives one, a line in the quiet ink
+  in its middle: no axes of made-up numbers behind it.
 - A gauge's needle is slim, one piece from hub to tip, and stops short of the ring; the figure is
   under the hub, clear of it.
 

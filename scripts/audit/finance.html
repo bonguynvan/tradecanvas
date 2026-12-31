@@ -18,6 +18,7 @@
   body.dark { background: #2b2d31; color: #ddd; }
   body.light { background: #d9d9d6; color: #222; }
   #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px; padding: 8px; }
+  .cell.across { grid-column: 1 / -1; }
   .cell b { display: block; padding: 2px 4px; }
   .box { height: 240px; }
   .box.small { height: 56px; }
@@ -52,9 +53,9 @@ const stage = (window.stage = {
 window.addEventListener('error', (e) => stage.errors.push(e.message));
 
 const grid = document.getElementById('grid');
-function cell(name, make, small) {
+function cell(name, make, small, across) {
   const wrap = document.createElement('div');
-  wrap.className = 'cell';
+  wrap.className = across ? 'cell across' : 'cell';
   const title = document.createElement('b');
   title.textContent = name;
   const box = document.createElement('div');
@@ -200,12 +201,23 @@ const prices3d = Array.from({ length: 15 }, (_, i) => 80 + i * 3);
 cell('surface-wireframe-profit', (el) => new lib.SurfaceChart(el, { ...base, style: 'wireframe', x: prices3d, y: days3d, values: days3d.map((d) => prices3d.map((p) => (p === 101 && d === 30 ? NaN : Math.max(-6, 14 - Math.abs(p - 101) * (0.5 + 12 / d)) - 4))), colorRamp: { colors: ['#e8505b', '#8d8b86', '#1c9e6d'], min: -10, max: 10 }, xLabel: 'Price', yLabel: 'Days left', valueLabel: 'Profit' }));
 cell('surface-dense', (el) => new lib.SurfaceChart(el, { ...base, x: Array.from({ length: 300 }, (_, i) => i), y: Array.from({ length: 300 }, (_, i) => i), values: Array.from({ length: 300 }, (_, r) => Array.from({ length: 300 }, (_, c) => Math.sin(c / 28) * Math.cos(r / 34) + (c + r) / 500)), legend: false }));
 cell('surface-flat-long-names', (el) => new lib.SurfaceChart(el, { ...base, x: ['Consumer discretionary', 'Information technology', 'Health care'], y: ['Three months to expiry', 'Six months to expiry'], values: [[5, 5, 5], [5, 5, 5]], xLabel: 'A sector with a long name', yLabel: 'Time left', valueLabel: 'Weight' }));
+// Across the page: on a wide screen their legends go in a corner.
+cell('surface-wide', (el) => new lib.SurfaceChart(el, { ...base, x: strikes, y: tenors, values: volatility, xLabel: 'Strike', yLabel: 'Expiry', valueLabel: 'IV', valueFormat: (v) => `${(v * 100).toFixed(1)}%` }), false, true);
+cell('bar3d-wide', (el) => new lib.Bar3DChart(el, { ...base, categories: quarters, series: classes, valueFormat: (v) => `${v.toFixed(1)}%` }), false, true);
 cell('surface-from-above', (el) => new lib.SurfaceChart(el, { ...base, x: strikes, y: tenors, values: volatility, view: { yaw: 0, pitch: 90 }, valueFormat: (v) => `${(v * 100).toFixed(1)}%` }));
 cell('surface-level-end-on', (el) => new lib.SurfaceChart(el, { ...base, style: 'slices', x: strikes, y: tenors, values: volatility, view: { yaw: 0, pitch: 0 }, rotate: false, valueFormat: (v) => `${(v * 100).toFixed(1)}%` }));
 cell('surface-one-row', (el) => new lib.SurfaceChart(el, { ...base, x: strikes, y: ['1M'], values: [volatility[1]], view: { yaw: 150, pitch: 20 } }));
 cell('bar3d-negative-one-series', (el) => new lib.Bar3DChart(el, { ...base, categories: ['Revenue from operations', 'Costs', 'Tax', 'Net'], series: [{ name: 'Year', values: [120, -45, -15, 60], color: 'teal' }], xLabel: 'Line', valueLabel: 'Amount' }));
 cell('bar3d-many', (el) => new lib.Bar3DChart(el, { ...base, categories: Array.from({ length: 24 }, (_, i) => `${String(i).padStart(2, '0')}:00`), series: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((name, d) => ({ name, values: Array.from({ length: 24 }, (_, hour) => (hour === 3 && d === 2 ? NaN : 20 + Math.sin((hour - 6) / 3.8) * 14 + d * 2 + random() * 6)) })), view: { yaw: -50, pitch: 40 }, xLabel: 'Hour', valueLabel: 'Volume' }));
 cell('empty-surface', (el) => new lib.SurfaceChart(el, { ...base, x: [], y: [], values: [] }));
+for (const [name, make] of [
+  ['bar', (el, o) => new lib.BarChart(el, { ...o, categories: [], series: [] })],
+  ['donut', (el, o) => new lib.DonutChart(el, { ...o, data: [], centerLabel: 'Total', centerValue: '0' })],
+  ['calendar', (el, o) => new lib.CalendarChart(el, { ...o, data: [], from: '2026-01-01', to: '2026-06-30' })],
+  ['equity', (el, o) => new lib.EquityCurveChart(el, { ...o, data: [] })],
+  ['surface', (el, o) => new lib.SurfaceChart(el, { ...o, x: [], y: [], values: [] })],
+]) cell(`says-empty-${name}`, (el) => make(el, { ...base, emptyText: 'No trades in this period yet' }));
+cell('says-empty-sparkline', (el) => new lib.SparklineChart(el, { ...base, data: [], emptyText: 'No trades in this period yet' }), true);
 cell('empty-bar3d', (el) => new lib.Bar3DChart(el, { ...base, categories: ['Q1'], series: [] }));
 cell('empty-radar', (el) => new lib.RadarChart(el, { ...base, axes: [{ label: 'Only' }, { label: 'Two' }], series: [{ name: 's', values: [1, 2] }] }));
 

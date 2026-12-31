@@ -1,6 +1,7 @@
 import type { CalendarChartOptions, CalendarDay, Theme } from '@tradecanvas/commons';
 import { withAlpha } from '@tradecanvas/commons';
 import { NOTE_SIZE, LABEL_SIZE, canvasMeasure, numberFormat, drawTooltip, fontOf, type Measure, type Rect, type TooltipLine } from './chartKit.js';
+import { drawEmptyText } from './emptyText.js';
 import { BAR_LABEL_SIZE, COLOR_BAR_ROOM, colorBarLabelWidth, drawColorBar, resolveColorScale, scaleColor, type ResolvedScale } from './colorScale.js';
 
 const DAY_MS = 86_400_000;
@@ -226,6 +227,12 @@ export function hitDay(layout: CalendarLayout, x: number, y: number): CalendarCe
   return null;
 }
 
+/** Whether no day has a value: none is given, or none of those given is in the days drawn. */
+function hasNoDay(layout: CalendarLayout, options: CalendarChartOptions): boolean {
+  // No cells for days that have values: the chart has no room for them, which is not the same.
+  return layout.cells.length === 0 ? !options.data.some((day) => Number.isFinite(day.value)) : layout.cells.every((cell) => cell.color === null);
+}
+
 export function renderCalendar(
   ctx: CanvasRenderingContext2D,
   width: number,
@@ -238,6 +245,7 @@ export function renderCalendar(
   const format = options.valueFormat ?? numberFormat(options.locale);
   ctx.fillStyle = theme.background;
   ctx.fillRect(0, 0, width, height);
+  if (hasNoDay(layout, options) && drawEmptyText(ctx, width, height, options, theme)) return layout;
 
   const hovered = pointer && options.crosshair !== false ? hitDay(layout, pointer.x, pointer.y) : null;
   const blank = withAlpha(theme.textSecondary, 0.09);

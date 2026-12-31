@@ -1,4 +1,5 @@
 import type { SparklineOptions, Theme } from '@tradecanvas/commons';
+import { drawEmptyText } from './emptyText.js';
 import { fade } from './marks.js';
 
 const DOT = 3;
@@ -11,7 +12,11 @@ export function renderSparkline(
   theme: Theme,
 ): void {
   const { data, mode = 'area', lineWidth = 1.5, showLastPoint = false, showMinMax = false } = options;
-  if (data.length < 2 || width <= 0 || height <= 0) return;
+  if (width <= 0 || height <= 0) return;
+  if (data.length < 2) {
+    drawEmptyText(ctx, width, height, options, theme);
+    return;
+  }
 
   const color = options.color ?? theme.lineColor;
   const fillColor = options.fillColor ?? color;

@@ -15,6 +15,7 @@ import {
   type NiceScale,
   type Rect,
 } from './chartKit.js';
+import { drawEmptyText } from './emptyText.js';
 import { drawDot } from './marks.js';
 
 const PAD = 12;
@@ -172,6 +173,7 @@ export function renderCounterClock(
   const volumeFormat = options.volumeFormat ?? numberFormat(options.locale);
   ctx.fillStyle = theme.background;
   ctx.fillRect(0, 0, width, height);
+  if (points.length === 0 && drawEmptyText(ctx, width, height, options, theme)) return layout;
   drawValueAxis(ctx, plot, layout.yScale, 'vertical', theme, options.priceFormat ?? axisFormat(layout.yScale, options.locale));
   drawValueAxis(ctx, plot, layout.xScale, 'horizontal', theme, options.volumeFormat ?? axisFormat(layout.xScale, options.locale));
   drawTitles(ctx, plot, options, theme);

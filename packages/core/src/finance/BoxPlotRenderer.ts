@@ -20,6 +20,7 @@ import {
   type NiceScale,
   type Rect,
 } from './chartKit.js';
+import { drawEmptyText } from './emptyText.js';
 import { CORNER, STEP_BACK } from './marks.js';
 
 /** How far a whisker reaches past the box, in box heights, when the options do not say: Tukey's. */
@@ -207,6 +208,7 @@ export function renderBoxPlot(
 
   ctx.fillStyle = theme.background;
   ctx.fillRect(0, 0, width, height);
+  if (layout.boxes.length === 0 && drawEmptyText(ctx, width, height, options, theme)) return layout;
   drawValueAxis(ctx, plot, yScale, 'vertical', theme, options.valueFormat ?? axisFormat(yScale, options.locale));
 
   const hovered = pointer && options.crosshair !== false ? hitBox(layout, pointer.x, pointer.y) : null;

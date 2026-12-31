@@ -263,6 +263,14 @@ describe('what every finance chart takes', () => {
     gauge.destroy();
   });
 
+  it('a dashboard’s charts say what it is told to while a run has nothing to show', () => {
+    const metrics = { totalReturnPct: 0, cagr: 0, sharpe: 0, sortino: 0, maxDrawdownPct: 0, winRate: 0, profitFactor: 0, trades: 0 };
+    const dash = new PerformanceDashboard(host, { result: { equityCurve: [], metrics } as never, emptyText: 'No trades yet' });
+    const charts = dash as unknown as Record<'equityChart' | 'drawdownChart' | 'heatmap', { options: { emptyText?: string } }>;
+    for (const name of ['equityChart', 'drawdownChart', 'heatmap'] as const) expect(charts[name].options.emptyText).toBe('No trades yet');
+    dash.destroy();
+  });
+
   it('a dashboard in your words and your language', () => {
     const day = 86_400_000;
     const equityCurve = Array.from({ length: 70 }, (_, i) => ({ time: Date.UTC(2026, 0, 1) + i * day, equity: 100 + i }));

@@ -17,6 +17,7 @@ import {
   type Measure,
   type TooltipLine,
 } from './chartKit.js';
+import { drawEmptyText } from './emptyText.js';
 import { drawDot, webInk } from './marks.js';
 
 const TOP = -Math.PI / 2;
@@ -181,6 +182,7 @@ export function renderRadar(
 ): RadarLayout {
   ctx.fillStyle = theme.background;
   ctx.fillRect(0, 0, width, height);
+  if (layout.shapes.every((shape) => shape.points.every((point) => point.value === null)) && drawEmptyText(ctx, width, height, options, theme)) return layout;
   if (layout.spokes.length === 0) return layout;
 
   const format = options.valueFormat ?? numberFormat(options.locale);

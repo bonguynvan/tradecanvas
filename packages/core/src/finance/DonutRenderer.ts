@@ -14,6 +14,7 @@ import {
   type LegendLayout,
   type Measure,
 } from './chartKit.js';
+import { drawEmptyText } from './emptyText.js';
 import { readableText } from './colorScale.js';
 import { STEP_BACK, traceRingPart } from './marks.js';
 
@@ -118,6 +119,7 @@ export function renderDonut(
   const format = options.valueFormat ?? numberFormat(options.locale);
   ctx.fillStyle = theme.background;
   ctx.fillRect(0, 0, width, height);
+  if (layout.slices.length === 0 && drawEmptyText(ctx, width, height, options, theme)) return layout;
 
   const hovered = pointer && options.crosshair !== false ? hitSlice(layout, pointer.x, pointer.y) : null;
   const { cx, cy, radius, inner } = layout;

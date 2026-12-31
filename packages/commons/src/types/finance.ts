@@ -22,6 +22,13 @@ export interface BaseFinanceChartOptions {
   /** What the chart shows, for screen readers; every chart describes itself (in English) without one. */
   ariaLabel?: string;
   /**
+   * What is written in the middle of the chart while it has nothing to show
+   * ("No trades yet"), in place of its axes: in your words, on one line, cut
+   * where it is too long. Nothing is written when left out. A gauge with no
+   * value shows its own dash instead.
+   */
+  emptyText?: string;
+  /**
    * Bring the chart in over half a second as it is first drawn (default
    * `false`): bars and boxes grow, a donut and a sunburst turn open, a radar
    * spreads from its centre, a line opens from left to right, a heatmap, a
