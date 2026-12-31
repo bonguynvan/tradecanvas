@@ -5482,6 +5482,18 @@
 @media (hover: none) {
   .tcw-nav { display: none; }
 }
+/* The way back to the newest bar: in the plot's lower right corner while that bar is off it, on a
+ * touch screen too. Under the navigation where a narrow chart brings them together. */
+.tcw-to-latest {
+  position: absolute;
+  z-index: 13;
+  display: flex;
+  border: var(--tcw-border-w) solid var(--tcw-border);
+  border-radius: calc(var(--tcw-control-radius) + var(--tcw-border-w));
+  background: var(--tcw-bg-elevated);
+  box-shadow: var(--tcw-menu-shadow);
+  transform: translate(calc(-100% - 12px), calc(-100% - 12px));
+}
 
 /* === Symbol info ===
  * Top left, beside the drawing tools: the panels on the right stay clear. */

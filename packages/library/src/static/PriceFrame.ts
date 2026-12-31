@@ -157,6 +157,7 @@ export class PriceFrame {
     this.themes = this.makeThemes();
     this.priceFit = new PriceFit(true);
     this.priceFit.setSpacing(spacing);
+    this.priceFit.setPriceOnly(options.scalePriceOnly === true);
     // Before the built-in indicators, as the chart has them: one of theirs under a built-in's id is the built-in.
     this.plugins = new PluginManager(this.indicators, { plugins: options.plugins });
     this.chartRenderer = this.makeRenderer();

@@ -831,6 +831,8 @@ export interface ChartSettingsState {
   scaleMode: PriceScaleMode;
   /** The price scale fits the bars on screen; a drag on the axis turns it off. */
   autoScale: boolean;
+  /** The price scale is fitted to the bars alone: indicators and compare lines on it may run off the plot. */
+  scalePriceOnly: boolean;
   /** Price scale upside down. */
   invertScale: boolean;
   /** A price scale on the left too (it carries overlays put on it, else mirrors the price scale). */

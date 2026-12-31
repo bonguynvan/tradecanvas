@@ -346,6 +346,7 @@ export const NL_MESSAGES: WidgetMessages = {
   'settings.timezone.exchange': 'Beurs',
   'settings.numberLocale': 'Getalnotatie',
   'settings.autoScale': 'Automatisch schalen',
+  'settings.scalePriceOnly': 'Alleen op de koers schalen',
   'settings.invertScale': 'Schaal omkeren (Alt+I)',
   'settings.leftScale': 'Koersschaal links',
   'settings.compareScale': 'Vergelijkingslijnen',

@@ -346,6 +346,7 @@ export const JA_MESSAGES: WidgetMessages = {
   'settings.timezone.exchange': '取引所',
   'settings.numberLocale': '数値の書式',
   'settings.autoScale': '自動スケール',
+  'settings.scalePriceOnly': '価格だけに合わせる',
   'settings.invertScale': 'スケールを反転 (Alt+I)',
   'settings.leftScale': '左側の価格スケール',
   'settings.compareScale': '比較ライン',

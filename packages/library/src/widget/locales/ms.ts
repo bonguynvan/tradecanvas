@@ -353,6 +353,7 @@ export const MS_MESSAGES: WidgetMessages = {
   'settings.timezone.exchange': 'Bursa',
   'settings.numberLocale': 'Format nombor',
   'settings.autoScale': 'Skala automatik',
+  'settings.scalePriceOnly': 'Skala mengikut harga sahaja',
   'settings.invertScale': 'Songsangkan skala (Alt+I)',
   'settings.leftScale': 'Skala harga kiri',
   'settings.compareScale': 'Garisan perbandingan',

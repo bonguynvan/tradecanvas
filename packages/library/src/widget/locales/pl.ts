@@ -346,6 +346,7 @@ export const PL_MESSAGES: WidgetMessages = {
   'settings.timezone.exchange': 'Giełdowa',
   'settings.numberLocale': 'Format liczb',
   'settings.autoScale': 'Autoskalowanie',
+  'settings.scalePriceOnly': 'Skaluj tylko do ceny',
   'settings.invertScale': 'Odwróć skalę (Alt+I)',
   'settings.leftScale': 'Lewa skala cenowa',
   'settings.compareScale': 'Linie porównania',

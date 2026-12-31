@@ -346,6 +346,7 @@ export const CS_MESSAGES: WidgetMessages = {
   'settings.timezone.exchange': 'Burzovní',
   'settings.numberLocale': 'Formát čísel',
   'settings.autoScale': 'Automatické měřítko',
+  'settings.scalePriceOnly': 'Měřítko jen podle ceny',
   'settings.invertScale': 'Obrátit měřítko (Alt+I)',
   'settings.leftScale': 'Levé cenové měřítko',
   'settings.compareScale': 'Porovnávací čáry',

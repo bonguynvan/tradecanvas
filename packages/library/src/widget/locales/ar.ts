@@ -353,6 +353,7 @@ export const AR_MESSAGES: WidgetMessages = {
   'settings.timezone.exchange': 'البورصة',
   'settings.numberLocale': 'تنسيق الأرقام',
   'settings.autoScale': 'مقياس تلقائي',
+  'settings.scalePriceOnly': 'المقياس حسب السعر فقط',
   'settings.invertScale': 'عكس المقياس (Alt+I)',
   'settings.leftScale': 'مقياس السعر الأيسر',
   'settings.compareScale': 'خطوط المقارنة',

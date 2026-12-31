@@ -346,6 +346,7 @@ export const KO_MESSAGES: WidgetMessages = {
   'settings.timezone.exchange': '거래소',
   'settings.numberLocale': '숫자 형식',
   'settings.autoScale': '자동 눈금',
+  'settings.scalePriceOnly': '가격에만 눈금 맞춤',
   'settings.invertScale': '눈금 반전 (Alt+I)',
   'settings.leftScale': '왼쪽 가격 눈금',
   'settings.compareScale': '비교 선',

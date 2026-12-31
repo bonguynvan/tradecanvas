@@ -16,6 +16,7 @@ const ctx = (over: Partial<ChartMenuContext> = {}): ChartMenuContext => ({
   canPaste: false,
   hasIndicators: false,
   autoScale: true,
+  priceOnly: false,
   scaleMode: 'regular',
   canLog: true,
   inverted: false,
@@ -85,7 +86,7 @@ describe('chart menus', () => {
   it('builds the price axis’s menu: the scale’s switches, its mode, its labels and lines', () => {
     const entries = chartMenuEntries('priceAxis', ctx(), EN_TRANSLATOR);
     expect(ids(entries)).toEqual([
-      'resetPriceScale', 'autoScale', 'invertScale', 'leftScale', '|',
+      'resetPriceScale', 'autoScale', 'scalePriceOnly', 'invertScale', 'leftScale', '|',
       'regularScale', 'logScale', 'percentScale', 'indexedScale', '|',
       'labels', 'lines', '|', 'alert', '|', 'settings',
     ]);
@@ -101,7 +102,7 @@ describe('chart menus', () => {
     // The price axis offers them too: with every line on the price scale the left one and its menu are gone.
     const right = chartMenuEntries('priceAxis', ctx({ compareScale: 'right' }), EN_TRANSLATOR);
     expect(ids(right)).toEqual([
-      'resetPriceScale', 'autoScale', 'invertScale', 'leftScale', '|',
+      'resetPriceScale', 'autoScale', 'scalePriceOnly', 'invertScale', 'leftScale', '|',
       'regularScale', 'logScale', 'percentScale', 'indexedScale', '|',
       'compareScaleAuto', 'compareScaleLeft', 'compareScaleRight', '|',
       'labels', 'lines', '|', 'alert', '|', 'settings',
@@ -113,13 +114,13 @@ describe('chart menus', () => {
 
   it('ticks the price axis’s switches, and its mode among the four, as they are', () => {
     const entries = chartMenuEntries('priceAxis', ctx({
-      scaleMode: 'logarithmic', inverted: true, autoScale: false, leftScale: true,
+      scaleMode: 'logarithmic', inverted: true, autoScale: false, priceOnly: true, leftScale: true,
       labels: { values: true, aligned: false, countdown: false }, lines: { highLow: true, lastPrice: false },
     }), EN_TRANSLATOR);
     const checked = (list: readonly ContextMenuEntry[]) =>
       Object.fromEntries(list.flatMap((e) => (e === 'separator' || e.checked === undefined ? [] : [[e.id, e.checked]])));
     expect(checked(entries)).toEqual({
-      autoScale: false, invertScale: true, leftScale: true,
+      autoScale: false, scalePriceOnly: true, invertScale: true, leftScale: true,
       regularScale: false, logScale: true, percentScale: false, indexedScale: false,
     });
     expect(entries.filter((e): e is Item => e !== 'separator' && e.radio === true).map((e) => e.id))

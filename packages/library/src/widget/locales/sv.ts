@@ -346,6 +346,7 @@ export const SV_MESSAGES: WidgetMessages = {
   'settings.timezone.exchange': 'Börs',
   'settings.numberLocale': 'Talformat',
   'settings.autoScale': 'Automatisk skala',
+  'settings.scalePriceOnly': 'Skala bara efter kursen',
   'settings.invertScale': 'Invertera skala (Alt+I)',
   'settings.leftScale': 'Vänster prisskala',
   'settings.compareScale': 'Jämförelselinjer',

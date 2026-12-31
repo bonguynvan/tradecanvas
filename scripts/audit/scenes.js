@@ -865,6 +865,18 @@ const SCENES = {
     return s;
   },
 
+  /** Older bars on view, the newest off the plot: the way back to it stands in the corner, over the marks' row. */
+  async olderBars() {
+    const s = await widget();
+    const data = s.chart.getData();
+    s.chart.addIndicator('rsi');
+    s.chart.scrollBars(-Math.round(data.length / 2));
+    const shown = s.chart.getVisibleTimeRange();
+    s.chart.setMarks([{ id: 'x', time: shown.to, title: 'Trading halted', label: 'H', color: '#e5484d' }]);
+    const checks = () => (document.querySelector('.tcw-to-latest:not([hidden])') ? [] : ['no way back to the newest bar']);
+    return { ...s, checks };
+  },
+
   /** The book, the volume profile and the heatmap on at once; the pointer on a level of the book: its readout. */
   async bookLane() {
     const s = await bookScene();

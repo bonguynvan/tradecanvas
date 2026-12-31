@@ -103,6 +103,7 @@ export const CHART_MENU_FEATURES: Readonly<Record<ChartMenuAction, readonly Widg
   exportData: ['menu.chart.exportData'],
   resetPriceScale: ['menu.chart.scale'],
   autoScale: ['menu.chart.scale'],
+  scalePriceOnly: ['menu.chart.scale'],
   invertScale: ['menu.chart.scale'],
   leftScale: ['menu.chart.scale'],
   regularScale: ['menu.chart.scale'],

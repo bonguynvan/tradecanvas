@@ -353,6 +353,7 @@ export const VI_MESSAGES: WidgetMessages = {
   'settings.timezone.exchange': 'Giờ sàn',
   'settings.numberLocale': 'Định dạng số',
   'settings.autoScale': 'Tự co giãn',
+  'settings.scalePriceOnly': 'Chỉ co giãn theo giá',
   'settings.invertScale': 'Đảo thang (Alt+I)',
   'settings.leftScale': 'Thang giá bên trái',
   'settings.compareScale': 'Đường so sánh',

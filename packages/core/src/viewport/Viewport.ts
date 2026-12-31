@@ -563,20 +563,41 @@ export class Viewport {
 
   /**
    * Whether the view rests at the latest bars (within two bars of the resting
-   * position). Panned into history — or out into empty future space — it is
-   * not, so a new bar doesn't yank the view back.
+   * position). Panned into history, or out into empty future space, it is not.
    */
   isAtEnd(): boolean {
     const barUnit = this.state.barWidth + this.state.barSpacing;
     return Math.abs(this.state.offset - this.endOffset()) <= barUnit * 2;
   }
 
-  scrollToEnd(): void {
+  /** Whether the newest bar is on the plot; never with no bars, or no room for them. */
+  isNewestInView(): boolean {
+    return this.dataLength > 0 && this.state.chartRect.width > 0 && this.newestWithin(this.state.chartRect.width);
+  }
+
+  /** How far the view is from its rest at the newest bar, px: under 0 back among older bars, over 0 on past the newest. */
+  getEndDistance(): number {
+    return this.state.offset - this.endOffset();
+  }
+
+  /**
+   * How far from its rest to keep the view as bars come (`scrollToEnd` takes
+   * it once they are in), so the newest bar stays where it is on screen: the
+   * distance now while that bar is on view, 0 with the view all but at rest,
+   * null while it is among older bars, which stay where they are.
+   */
+  followDistance(): number | null {
+    if (this.isNewestInView()) return this.getEndDistance();
+    return this.dataLength > 0 && this.isAtEnd() ? 0 : null;
+  }
+
+  /** To the view's rest at the newest bar, or `distance` px from it (see `getEndDistance`). */
+  scrollToEnd(distance = 0): void {
     // Position last bar with rightMargin breathing room from the right edge.
     // For short data this offset is negative — that's intentional. It puts
     // the bars on the right side of the viewport with empty space on the
     // left, the usual behaviour for sparse charts.
-    this.state.offset = this.endOffset();
+    this.state.offset = this.endOffset() + distance;
     this.invalidate();
     this.updateVisibleRange();
   }
@@ -680,10 +701,15 @@ export class Viewport {
     const now = this.state.chartRect.width;
     const barUnit = this.state.barWidth + this.state.barSpacing;
     if (this.dataLength === 0 || was <= 0 || now === was || barUnit <= 0) return;
+    if (this.newestWithin(was)) this.state.offset += was - now;
+  }
+
+  /** Whether the newest bar, half its slot at least, is within a plot `width` px wide. */
+  private newestWithin(width: number): boolean {
+    const barUnit = this.state.barWidth + this.state.barSpacing;
     // The newest bar's slot ends this far from the plot's left edge.
     const newestEnd = this.dataLength * barUnit - this.state.offset;
-    if (newestEnd <= 0 || newestEnd > was + barUnit / 2) return;
-    this.state.offset += was - now;
+    return newestEnd > 0 && newestEnd <= width + barUnit / 2;
   }
 
   private updateVisibleRange(): void {

@@ -353,6 +353,7 @@ export const FA_MESSAGES: WidgetMessages = {
   'settings.timezone.exchange': 'بورس',
   'settings.numberLocale': 'قالب اعداد',
   'settings.autoScale': 'مقیاس خودکار',
+  'settings.scalePriceOnly': 'مقیاس فقط بر اساس قیمت',
   'settings.invertScale': 'معکوس کردن مقیاس (Alt+I)',
   'settings.leftScale': 'مقیاس قیمت چپ',
   'settings.compareScale': 'خطوط مقایسه',

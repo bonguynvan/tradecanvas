@@ -353,6 +353,7 @@ export const HE_MESSAGES: WidgetMessages = {
   'settings.timezone.exchange': 'בורסה',
   'settings.numberLocale': 'תבנית מספרים',
   'settings.autoScale': 'סקאלה אוטומטית',
+  'settings.scalePriceOnly': 'סקאלה לפי המחיר בלבד',
   'settings.invertScale': 'היפוך סקאלה (Alt+I)',
   'settings.leftScale': 'סקאלת מחיר שמאלית',
   'settings.compareScale': 'קווי השוואה',

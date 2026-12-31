@@ -279,6 +279,12 @@ export interface ChartOptions {
    */
   autoScale?: boolean;
   /**
+   * Fit the price axis to the bars alone: indicators and compare lines on it
+   * may run off the plot, where one far from the price would press the bars
+   * flat. Default `false`. Change it with `chart.setScalePriceOnly`.
+   */
+  scalePriceOnly?: boolean;
+  /**
    * How much room the chart leaves around its bars: `'comfortable'` (the
    * default) or `'compact'`, the chart as it was before 2.0 (see
    * `ChartDensity`). `barLayout` and `rightMargin` win over it. Change it

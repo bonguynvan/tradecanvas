@@ -7330,6 +7330,12 @@
         "kind": "boolean"
       },
       {
+        "name": "scalePriceOnly",
+        "type": "boolean",
+        "doc": "Fit the price axis to the bars alone: indicators and compare lines on it may run off the plot, where one far from the price would press the bars flat. Default `false`. Change it with `chart.setScalePriceOnly`.",
+        "kind": "boolean"
+      },
+      {
         "name": "density",
         "type": "ChartDensity",
         "doc": "How much room the chart leaves around its bars: `'comfortable'` (the default) or `'compact'`, the chart as it was before 2.0 (see `ChartDensity`). `barLayout` and `rightMargin` win over it. Change it with `chart.setDensity`. ChartWidget sets it from its `ui.density`.",
@@ -7700,6 +7706,12 @@
         "name": "autoScale",
         "type": "boolean",
         "doc": "Fit the price axis to the bars on view as they move (default `true`). `false` holds the range on screen; each new series (the first bars, `setData`'s, a stream's symbol or timeframe switch) is still fitted once, and bars that come one by one into an empty chart until they fill it.",
+        "kind": "boolean"
+      },
+      {
+        "name": "scalePriceOnly",
+        "type": "boolean",
+        "doc": "Fit the price axis to the bars alone: indicators and compare lines on it may run off the plot, where one far from the price would press the bars flat. Default `false`. Change it with `chart.setScalePriceOnly`.",
         "kind": "boolean"
       },
       {
@@ -10573,6 +10585,12 @@
         {
           "name": "theme",
           "type": "ThemeName | Theme"
+        },
+        {
+          "name": "scalePriceOnly",
+          "type": "boolean",
+          "doc": "Fit the price axis to the bars alone: indicators and compare lines on it may run off the plot, where one far from the price would press the bars flat. Default `false`. Change it with `chart.setScalePriceOnly`.",
+          "kind": "boolean"
         },
         {
           "name": "density",

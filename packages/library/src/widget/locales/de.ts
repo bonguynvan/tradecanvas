@@ -346,6 +346,7 @@ export const DE_MESSAGES: WidgetMessages = {
   'settings.timezone.exchange': 'Börse',
   'settings.numberLocale': 'Zahlenformat',
   'settings.autoScale': 'Automatische Skalierung',
+  'settings.scalePriceOnly': 'Nur nach dem Kurs skalieren',
   'settings.invertScale': 'Skala umkehren (Alt+I)',
   'settings.leftScale': 'Linke Preisskala',
   'settings.compareScale': 'Vergleichslinien',

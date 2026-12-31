@@ -346,6 +346,7 @@ export const ZH_HANT_MESSAGES: WidgetMessages = {
   'settings.timezone.exchange': '交易所',
   'settings.numberLocale': '數字格式',
   'settings.autoScale': '自動縮放',
+  'settings.scalePriceOnly': '僅依價格縮放',
   'settings.invertScale': '反轉座標 (Alt+I)',
   'settings.leftScale': '左側價格座標',
   'settings.compareScale': '比較線',

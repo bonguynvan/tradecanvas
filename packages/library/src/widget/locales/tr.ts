@@ -346,6 +346,7 @@ export const TR_MESSAGES: WidgetMessages = {
   'settings.timezone.exchange': 'Borsa',
   'settings.numberLocale': 'Sayı biçimi',
   'settings.autoScale': 'Otomatik ölçek',
+  'settings.scalePriceOnly': 'Yalnızca fiyata göre ölçekle',
   'settings.invertScale': 'Ölçeği ters çevir (Alt+I)',
   'settings.leftScale': 'Sol fiyat ölçeği',
   'settings.compareScale': 'Karşılaştırma çizgileri',

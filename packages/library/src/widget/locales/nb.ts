@@ -353,6 +353,7 @@ export const NB_MESSAGES: WidgetMessages = {
   'settings.timezone.exchange': 'Børs',
   'settings.numberLocale': 'Tallformat',
   'settings.autoScale': 'Automatisk skala',
+  'settings.scalePriceOnly': 'Skaler bare etter kursen',
   'settings.invertScale': 'Snu skalaen (Alt+I)',
   'settings.leftScale': 'Venstre kursskala',
   'settings.compareScale': 'Sammenligningslinjer',

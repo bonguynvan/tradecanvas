@@ -10,7 +10,7 @@ export type ChartMenuAction =
   | 'alert' | 'buyLimit' | 'buyStop' | 'sellLimit' | 'sellStop' | 'orderTicket' | 'horizontalLine'
   | 'resetView' | 'paste' | 'hideDrawings' | 'showDrawings' | 'removeDrawings' | 'removeIndicators'
   | 'settings' | 'exportData'
-  | 'resetPriceScale' | 'autoScale' | 'invertScale' | 'leftScale'
+  | 'resetPriceScale' | 'autoScale' | 'scalePriceOnly' | 'invertScale' | 'leftScale'
   | 'regularScale' | 'logScale' | 'percentScale' | 'indexedScale'
   | 'indicatorValueLabels' | 'alignAxisLabels' | 'barCountdown' | 'highLowLines' | 'lastPriceLine'
   | 'goToDate'
@@ -80,6 +80,8 @@ export interface ChartMenuContext {
   /** A download of the bars and indicator lines (`features.dataExport`). */
   canExport?: boolean;
   autoScale: boolean;
+  /** The price scale is fitted to the bars alone. */
+  priceOnly: boolean;
   scaleMode: PriceScaleMode;
   /** A logarithmic scale is on offer (`features.logScale`). */
   canLog: boolean;
@@ -173,6 +175,7 @@ function priceAxisEntries(ctx: ChartMenuContext, t: Translator): ContextMenuEntr
   const scale: MenuItem[] = [
     { id: 'resetPriceScale', label: t('chartMenu.resetPriceScale') },
     { id: 'autoScale', label: t('settings.autoScale'), checked: ctx.autoScale },
+    { id: 'scalePriceOnly', label: t('settings.scalePriceOnly'), checked: ctx.priceOnly },
     keyed({ id: 'invertScale', label: t('chartMenu.invertScale'), checked: ctx.inverted }, ctx),
     { id: 'leftScale', label: t('settings.leftScale'), checked: ctx.leftScale },
   ];

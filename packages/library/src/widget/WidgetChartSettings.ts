@@ -366,6 +366,7 @@ export class WidgetChartSettings {
       crosshairCursor: chart.getCrosshairCursor?.(),
       scaleMode: this.userScaleMode(),
       autoScale: chart.isAutoScale?.(),
+      scalePriceOnly: chart.isScalePriceOnly?.(),
       invertScale: chart.isInvertScale?.(),
       timezone: zone === undefined ? undefined : timezoneToSetting(zone),
       numberLocale: chart.getNumberLocale?.(),
@@ -483,6 +484,7 @@ export class WidgetChartSettings {
     if (patch.crosshairMode !== undefined) this.host.chart.setCrosshairMode(patch.crosshairMode);
     if (patch.crosshairCursor !== undefined) this.host.chart.setCrosshairCursor(patch.crosshairCursor);
     if (patch.autoScale !== undefined) this.host.chart.setAutoScale(patch.autoScale);
+    if (patch.scalePriceOnly !== undefined) this.host.chart.setScalePriceOnly(patch.scalePriceOnly);
     if (patch.invertScale !== undefined) this.host.chart.setInvertScale(patch.invertScale);
     if (patch.leftPriceScale !== undefined) {
       this.host.chart.setLeftPriceScaleVisible(patch.leftPriceScale);

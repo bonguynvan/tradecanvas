@@ -28,6 +28,7 @@ import { WidgetMarks, type MarksHost } from './WidgetMarks.js';
 import { chartInfoFor, cleanSymbolInfo, mergeSymbolInfo, readSymbolCatalog, splitVenue, symbolTitle } from './symbolCatalog.js';
 import { TOOL_HOTKEYS, toolShortcuts } from './drawingHotkeys.js';
 import { WidgetChartNav } from './WidgetChartNav.js';
+import { WidgetToLatest } from './WidgetToLatest.js';
 import type { AlertRequest } from '../model/alertRequest.js';
 import { indicatorChipLabel } from '../indicatorLabel.js';
 import { widgetIndicatorLabel } from './indicatorInputWords.js';
@@ -428,6 +429,7 @@ export class ChartWidget {
   private clockTimer: ReturnType<typeof setInterval> | null = null;
   private onPageShown: (() => void) | null = null;
   private chartNav: WidgetChartNav | null = null;
+  private toLatest: WidgetToLatest | null = null;
   /** Bars on screen, for the navigation's scroll step. */
   private visibleBarCount = 50;
   private root!: HTMLDivElement;
@@ -899,10 +901,20 @@ export class ChartWidget {
       zoomIn: () => this.chart.zoomIn(),
       zoomOut: () => this.chart.zoomOut(),
       scroll: (direction) => this.chart.scrollBars(direction * Math.max(1, Math.round(this.visibleBarCount / 10))),
-      latest: () => this.chart.scrollToEnd(),
       reset: () => this.resetView(),
       plotRect: () => this.chart.getPlotRect(),
     }, this.t);
+    // The way back to the newest bar, while it is off the plot; it keeps to the plot's corner as that moves.
+    const toLatest = new WidgetToLatest(this.chartContainer, {
+      // With no bars, or no room for them (a hidden tab), there is nowhere to go back to.
+      isAway: () => this.chart.isLatestBarVisible?.() === false && this.chart.getData().length > 0 && this.chart.getPlotRect().width > 0,
+      go: () => this.chart.scrollToEnd({ animate: true }),
+      plotRect: () => this.chart.getPlotRect(),
+    }, this.t);
+    this.toLatest = toLatest;
+    for (const event of ['visibleRangeChange', 'priceRangeChange', 'dataUpdate', 'resize', 'paneResize', 'paneChange', 'replayStep', 'chartTypeChange'] as const) {
+      this.chart.on(event, () => toLatest.update());
+    }
 
     // New bars end the loading state, whoever supplied them (stream snapshot,
     // widget.setData, or the host calling getChart().setData directly); stream
@@ -2579,6 +2591,7 @@ export class ChartWidget {
     if (this.onPageShown) document.removeEventListener('visibilitychange', this.onPageShown);
     this.onPageShown = null;
     this.chartNav?.destroy();
+    this.toLatest?.destroy();
     this.symbolInfoPart?.destroy();
     this.docking.dock?.destroy();
     this.watching.stopQuotes?.();
@@ -4528,7 +4541,10 @@ export class ChartWidget {
       },
       // A page of somebody else's: it gets no handle on this one.
       openLink: (url) => { window.open(url, '_blank', 'noopener,noreferrer'); },
-      liftNavigation: (px) => w.chartNav?.setLift(px),
+      liftNavigation: (px) => {
+        w.chartNav?.setLift(px);
+        w.toLatest?.setLift(px);
+      },
       hideNavigation: (hidden) => w.chartNav?.setSuppressed(hidden),
     };
   }

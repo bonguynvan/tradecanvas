@@ -346,6 +346,7 @@ export const TH_MESSAGES: WidgetMessages = {
   'settings.timezone.exchange': 'ตามตลาด',
   'settings.numberLocale': 'รูปแบบตัวเลข',
   'settings.autoScale': 'ปรับสเกลอัตโนมัติ',
+  'settings.scalePriceOnly': 'ปรับสเกลตามราคาเท่านั้น',
   'settings.invertScale': 'กลับสเกล (Alt+I)',
   'settings.leftScale': 'สเกลราคาด้านซ้าย',
   'settings.compareScale': 'เส้นเปรียบเทียบ',
