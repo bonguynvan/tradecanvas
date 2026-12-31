@@ -242,12 +242,17 @@ The chart is the page; everything above is its frame. On it:
 
 - **An indicator's value is never a block of colour on the price axis.** It is an outlined tag, its
   figure in its line's colour, deepened where it must be to read at 4.5:1. The last price is filled,
-  the countdown under it in its colour. The bid's, the ask's, the high's and the low's tags, and an
-  order's and a position's, are outlined with it: the last price is the one block on the axis.
+  the countdown under it in its colour. The bid's, the ask's, the high's and the low's tags are
+  outlined with it: the last price is the one block on the axis.
+- **An order's price is there when it is asked for.** At rest its line has one tag, on the plot; the
+  price is written on that tag when it is pointed at or tapped, and on the axis, outlined, while the
+  line is dragged. A position with a stop, a target and two orders by it puts nothing on the axis.
 - **A price reads on its own tag.** The last price is white on its candle's colour, a shade deeper
-  where white would not read on it at 4.5:1, in the dark theme and the light one alike. On any other
-  filled tag the ink is the dark or the light one by contrast with the fill. A coloured figure on a
-  card is taken toward the text the same way.
+  where white would not read on it at 4.5:1, in the dark theme and the light one alike. So is every filled tag: a drawing's, an order's
+  stamp (its quantity, TP, SL, STOP), an indicator's value where a look fills it. Only a light colour
+  (an amber, a yellow) keeps dark ink. A coloured figure on a card is taken toward the text the same way.
+- **An order's tag is one shape**: its edge, its hairlines and its stamp are the same shade, its words
+  plain. A loss has a minus as wide as a profit's plus (U+2212), so the two line up.
 - **A drawing's tag is white on its colour, a shade deeper** where white would not read on it at
   4.5:1 (`tagColors`), on the plot and on the axis; only a light colour (an amber, a yellow) stays
   as it is under dark ink. Dark ink on a middle blue or red looks muddy.

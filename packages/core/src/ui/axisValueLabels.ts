@@ -2,6 +2,7 @@ import type { Theme } from '@tradecanvas/commons';
 import { contrastRatio, inkOn, readableOn } from '@tradecanvas/commons';
 import { AXIS_TAG_TEXT_INSET, fillTag, outlineTag } from './shapes.js';
 import { axisFigureFont } from './chartType.js';
+import { tagColors } from './tagColors.js';
 
 /** A coloured tag on a value axis: an indicator line's latest value. */
 export interface AxisValueLabel {
@@ -172,10 +173,10 @@ export function drawAxisValueLabels(
       outlineTag(ctx, axisX + 1, top, axisWidth - 2, AXIS_LABEL_HEIGHT, theme, label.color, ground);
       ctx.fillStyle = outlinedTagText(label.color, ground);
     } else {
-      const fill = tagFill(label.color);
+      const { fill, ink } = tagColors(label.color);
       ctx.fillStyle = fill;
       fillTag(ctx, axisX + 1, top, axisWidth - 2, AXIS_LABEL_HEIGHT, theme);
-      ctx.fillStyle = labelTextColor(fill);
+      ctx.fillStyle = ink;
     }
     ctx.fillText(label.text, axisX + 1 + AXIS_TAG_TEXT_INSET, Math.round(label.y));
   }

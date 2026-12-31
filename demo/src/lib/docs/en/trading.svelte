@@ -44,8 +44,10 @@ new ChartWidget(host, { chartOptions: { features: { tradingContextMenu: true } }
 <p>
   Each line has a tag at its right end, by the price axis. The entry's gives the quantity, the side
   and the open profit or loss, then <strong>⇅</strong> and <strong>×</strong>; the stop's and the target's say
-  what the position would make or lose there. Every price is on the axis too. Tags that would cover each other
-  stand side by side, and the badges on the axis move apart. Drag a stop or a target by its line or by its tag.
+  what the position would make or lose there. Point at a tag, or tap it, and it says its price, the crosshair's line and price out of its way; while a line is
+  dragged its price is on the axis. Tags that would cover each other stand side by side.
+  <code>setTradingConfig({'{'} axisPrices: 'always' {'}'})</code> keeps every one of these prices on the axis, for a chart
+  that is read or saved as a picture with no pointer over it. Drag a stop or a target by its line or by its tag.
 </p>
 <p>
   A position with no stop-loss or no take-profit has an <strong>SL</strong> or a <strong>TP</strong> button on its
@@ -83,7 +85,7 @@ chart.setIndicatorsVisible(ids, false)   // several indicators at once, one undo
 
 <p>
   The order's tag gives its quantity and its kind (<code>0.25</code>, <code>Sell limit</code>), then
-  <strong>×</strong> to cancel it; its tag on the price axis carries the price, written as the axis writes it.
+  <strong>×</strong> to cancel it; pointed at, or tapped, it says its price too, written as the axis writes it.
   An order that opens with a stop and a target shows them as dotted lines, with what they would make. Drag the
   line, or its tag, to modify; subscribe via <code>chart.on('orderModify', ...)</code>.
 </p>

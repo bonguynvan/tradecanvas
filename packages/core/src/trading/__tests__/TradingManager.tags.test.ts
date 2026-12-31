@@ -112,7 +112,7 @@ describe('the tags on the trading lines', () => {
   it('say what the stop and the target would make, each with its ×', () => {
     const { texts, buttons } = draw();
     // Two long from 60: the stop at 50 loses 20, the target at 80 makes 40.
-    expect(texts).toEqual(expect.arrayContaining(['SL', '-20.00', 'TP', '+40.00']));
+    expect(texts).toEqual(expect.arrayContaining(['SL', '\u221220.00', 'TP', '+40.00']));
     expect(button(buttons, 'removeStop', 'stopLoss').y).toBe(50 - 10);
     expect(button(buttons, 'removeStop', 'takeProfit').y).toBe(20 - 10);
   });
@@ -140,7 +140,7 @@ describe('the tags on the trading lines', () => {
     manager.setOrders([{ id: 'o1', side: 'buy', type: 'limit', price: 30, quantity: 1, stopLoss: 20, takeProfit: 45 }]);
     const { texts, buttons } = draw();
     // One to buy at 30: its stop at 20 would lose 10, its target at 45 make 15.
-    expect(texts).toEqual(expect.arrayContaining(['SL', '-10.00', 'TP', '+15.00']));
+    expect(texts).toEqual(expect.arrayContaining(['SL', '\u221210.00', 'TP', '+15.00']));
     expect(buttons.filter((b) => b.action.type === 'removeStop')).toEqual([]);
   });
 
@@ -216,6 +216,7 @@ describe('the tags on the trading lines', () => {
     const stopLimit = { id: 'o1', side: 'buy' as const, type: 'stopLimit' as const, price: 85, stopPrice: 80, quantity: 1, label: 'STOP LIMIT' as const };
     const lineYs = (calls: { name: string; args: unknown[] }[]) => calls.filter((call) => call.name === 'moveTo').map((call) => call.args[1]);
     const axis = () => {
+      manager.setConfig({ axisPrices: 'always' });
       const { ctx, texts } = recordingCtx();
       manager.renderAxisBadges(ctx, unitViewport, theme);
       return texts;
@@ -401,7 +402,8 @@ describe('the tags on the trading lines', () => {
     });
   });
 
-  it('put every price on the axis: entries, orders, stops and targets', () => {
+  it('put every price on the axis where asked to: entries, orders, stops and targets', () => {
+    manager.setConfig({ axisPrices: 'always' });
     const { ctx, texts } = recordingCtx();
     manager.renderAxisBadges(ctx, unitViewport, theme);
     expect(texts).toEqual(expect.arrayContaining(['60.00', '50.00', '80.00', '30.00']));
@@ -409,6 +411,7 @@ describe('the tags on the trading lines', () => {
 
   it('keep their prices on the axis apart, each as near its line as the others allow', () => {
     // The entry at y 40 and the stop at 50 are nearer than a badge is high (16): the stop's moves down, and the order's after it.
+    manager.setConfig({ axisPrices: 'always' });
     const { ctx, calls } = recordingCtx();
     manager.renderAxisBadges(ctx, unitViewport, theme);
     const ys = calls.filter((c) => c.name === 'fillText').map((c) => c.args[2] as number).sort((a, b) => a - b);
@@ -427,7 +430,7 @@ describe('the bracket and the order draft', () => {
     manager.startBracket('buy', 50);
     const { texts, calls } = draw();
     // Defaults: the stop 1 % under, the target twice as far over.
-    expect(texts).toEqual(expect.arrayContaining(['Long', '2.00R', 'TP', '+2.00%', 'SL', '-1.00%']));
+    expect(texts).toEqual(expect.arrayContaining(['Long', '2.00R', 'TP', '+2.00%', 'SL', '\u22121.00%']));
     expect(calls.some((c) => c.name === 'arc')).toBe(false);
     const axis = recordingCtx();
     manager.renderAxisBadges(axis.ctx, unitViewport, theme);
@@ -464,8 +467,8 @@ describe('the tag of an order that fills in parts', () => {
     manager.setOrders([{ id: 'o1', side: 'buy', type: 'limit', price: 30, quantity: 5, filledQuantity: 2, stopLoss: 20, takeProfit: 50, takeProfits: [{ price: 40, quantity: 4 }] }]);
     const { texts } = draw();
     // Three are left: ten under for each at the stop, twenty over at the target.
-    expect(texts).toEqual(expect.arrayContaining(['-30.00', '+60.00']));
-    expect(texts).not.toContain('-50.00');
+    expect(texts).toEqual(expect.arrayContaining(['\u221230.00', '+60.00']));
+    expect(texts).not.toContain('\u221250.00');
     expect(texts).not.toContain('+100.00');
     // A level is a size of the position's plan, not of what is left of the order: written as planned.
     expect(texts).toEqual(expect.arrayContaining(['TP1', '4', '+40.00']));

@@ -465,6 +465,7 @@ export class InteractionManager {
     // move cursor over a drawing's handles.
     const hoverCursor = (pos: Point): string => {
       const axis = hitAxis(pos);
+      this.tradingManager?.pointAt(axis ? null : pos);
       // A divider lights where the cursor says a press resizes: not under an axis.
       this.paneResizeHandler?.hover(axis ? null : pos);
       if (axis === 'price') return 'ns-resize';
@@ -887,6 +888,7 @@ export class InteractionManager {
       // A drawing that glowed under the pointer stops when the pointer goes.
       this.drawingManager?.clearHover();
       this.tradingManager?.onPointerUp();
+      this.tradingManager?.pointAt(null);
       this.alertDragHandler?.end();
       this.paneResizeHandler?.end();
       this.paneResizeHandler?.hover(null);

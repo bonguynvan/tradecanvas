@@ -76,8 +76,8 @@ export class CrosshairHandler {
   private magnetMode = true;
   private mode: CrosshairMode = 'magnet';
   private cursor: CrosshairCursor = 'cross';
-  /** Whether a line is being dragged to a price just now: asked at each frame. */
-  private priceHeld: () => boolean = () => false;
+  /** Whether another price has the place of the pointer's just now (`setPriceHeld`): asked at each frame, with where the pointer is. */
+  private priceHeld: (at: Point) => boolean = () => false;
   /** How the price written on the axis is put on the market's grid; null writes the pointer's own. */
   private priceRound: PriceRounding | null = null;
   /** The last price, read at each frame: what the price on the axis is counted from. Null with none. */
@@ -191,9 +191,10 @@ export class CrosshairHandler {
    * price on the axis: a line dragged to a price (an order's, a stop's)
    * writes that price itself, a few pixels from where the pointer is, and two
    * lines and two prices that near read as one mistake. The vertical line and
-   * the time stay.
+   * the time stay. So too over an order's tag: the line would strike through
+   * its words. `held` is given where the pointer is.
    */
-  setPriceHeld(held: () => boolean): void {
+  setPriceHeld(held: (at: Point) => boolean): void {
     this.priceHeld = held;
   }
 
@@ -309,7 +310,7 @@ export class CrosshairHandler {
     drawVerticalLine(ctx, x, chartRect, looks.vertical);
 
     const h = looks.horizontal;
-    if (h.visible && !this.priceHeld()) {
+    if (h.visible && !this.priceHeld(this.position ?? { x, y })) {
       ctx.setLineDash(lineDash(h.style, CROSSHAIR_DASH, h.width));
       ctx.strokeStyle = h.color;
       // On the same device-pixel row a drawing line this wide at this y takes.
@@ -361,7 +362,7 @@ export class CrosshairHandler {
     const font = axisFigureFont(theme.font.sizeSmall, theme.font.family);
 
     // ── Price pill (right axis) ──
-    if (!this.priceHeld()) this.drawPricePill(ctx, viewport, theme, y, font, priceRows);
+    if (!this.priceHeld(this.position ?? { x, y })) this.drawPricePill(ctx, viewport, theme, y, font, priceRows);
 
     // ── Time pill (bottom axis) ──
     this.drawTimePill(ctx, viewport, theme, data, slot, x, timeAxisY, timeColumns);

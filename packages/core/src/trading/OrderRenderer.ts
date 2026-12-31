@@ -200,14 +200,21 @@ export class OrderRenderer {
         }
         // Not on the book, it has no price there to move.
         const grab = !canMove(order) ? undefined : { kind: 'order' as const, orderId: order.id };
-        tags.push({ y, color: order.side === 'buy' ? colors.buy : colors.sell, cells, grab });
+        tags.push({ y, color: order.side === 'buy' ? colors.buy : colors.sell, cells, grab, key: `order:${order.id}`, price: orderPriceText(price, viewport, config) });
       }
       // A stop-limit's stop says what it is, and takes its own line: the stop moves alone, the order by its own.
       const trigger = stopOf(order, dragState);
       const triggerY = trigger === undefined ? NaN : priceToY(trigger, viewport);
       if (inPlot(triggerY, viewport)) {
         const grab = !canMove(order) ? undefined : { kind: 'orderStop' as const, orderId: order.id };
-        stops.push({ y: triggerY, color: order.side === 'buy' ? colors.buy : colors.sell, cells: [{ kind: 'stamp', text: STOP_STAMP }], grab });
+        stops.push({
+          y: triggerY,
+          color: order.side === 'buy' ? colors.buy : colors.sell,
+          cells: [{ kind: 'stamp', text: STOP_STAMP }],
+          grab,
+          key: `orderStop:${order.id}`,
+          price: orderPriceText(trigger as number, viewport, config),
+        });
       }
       // What its stop and its target would make is of what is left of it: what has filled is a position, with tags of its own.
       const left = leftOf(order);
@@ -219,6 +226,8 @@ export class OrderRenderer {
         tags.push({
           y: stopY,
           color: which === 'stopLoss' ? colors.loss : colors.profit,
+          key: `planned:${order.id}:${which}`,
+          price: priceTagText(stop, viewport, config.pricePrecision),
           cells: [
             // A stop that will follow the price once the order fills says so: TSL.
             { kind: 'stamp', text: which === 'takeProfit' ? 'TP' : typeof order.trailingStop === 'number' && order.trailingStop > 0 ? 'TSL' : 'SL' },
@@ -227,7 +236,7 @@ export class OrderRenderer {
         });
       }
       // Its levels are sizes of the position's plan, not of what is left of the order: written as planned.
-      tags.push(...levelTags(order.takeProfits, order.side, price, order.quantity, viewport, config));
+      tags.push(...levelTags(order.takeProfits, order.side, price, order.quantity, viewport, config, order.id));
     }
     return [...tags, ...stops];
   }
@@ -253,17 +262,19 @@ export class OrderRenderer {
   axisBadges(orders: TradingOrder[], viewport: ViewportState, config: TradingConfig, dragState: DragState | null): AxisBadge[] {
     const colors = colorsOf(config);
     const badges: AxisBadge[] = [];
-    // An order resting off the scale's decimals (its market's step grew since) is written at its own price.
-    const decimals = (price: number) => (config.pricePrecision === undefined ? undefined : restingPriceDecimals(price, config.pricePrecision));
     for (const order of orders) {
       const color = order.side === 'buy' ? colors.buy : colors.sell;
       // Faint, as its line is, for one not on the book.
       const faint = isOffBook(order) ? { alpha: OFF_BOOK_ALPHA } : {};
       // The order's price, and a stop-limit's stop.
-      for (const price of [priceOf(order, dragState), stopOf(order, dragState)]) {
+      const prices = [priceOf(order, dragState), stopOf(order, dragState)];
+      prices.forEach((price, i) => {
         const y = price === undefined ? NaN : priceToY(price, viewport);
-        if (price !== undefined && inPlot(y, viewport)) badges.push({ y, text: priceTagText(price, viewport, decimals(price)), color, ...faint });
-      }
+        if (price === undefined || !inPlot(y, viewport)) return;
+        // The order's own line taken takes its stop along: both are on their way.
+        const dragged = dragState?.orderId === order.id && (dragState.sourceType === 'order' || (dragState.sourceType === 'orderStop' && i === 1));
+        badges.push({ y, text: orderPriceText(price, viewport, config), color, ...faint, ...(dragged ? { dragged: true } : {}) });
+      });
     }
     return badges;
   }
@@ -281,4 +292,10 @@ export class OrderRenderer {
     }
     return null;
   }
+}
+
+/** An order's price as the axis writes it; one resting off the market's decimals (its step grew since) at its own. */
+function orderPriceText(price: number, viewport: ViewportState, config: TradingConfig): string {
+  const decimals = config.pricePrecision === undefined ? undefined : restingPriceDecimals(price, config.pricePrecision);
+  return priceTagText(price, viewport, decimals);
 }

@@ -284,7 +284,8 @@ A tool of your own (`registerPlugin({ kind: 'drawing', plugin })`) is named by i
 (`setDrawingTool('targetLine')`, `addDrawing`); `BuiltInDrawingToolType` lists the built-in ones.
 Positions and orders get a tag at the right end of their lines (quantity, side, open profit;
 what a stop or a target would make) with × and ⇅ (`setTradingConfig({ lineButtons })`), and
-their prices on the axis; a press on an order's, a stop's or a target's tag drags its line.
+their prices when pointed at or dragged (`setTradingConfig({ axisPrices: 'always' })` keeps
+them on the price axis); a press on an order's, a stop's or a target's tag drags its line.
 
 ## Signals, trades and replay
 

@@ -413,6 +413,15 @@ describe('CrosshairHandler while a line is dragged to a price', () => {
     expect(drawn(handler)).toEqual(free);
   });
 
+  it('asks with where the pointer is, not the bar it snaps to: a tag starts between bars', () => {
+    const handler = new CrosshairHandler();
+    const asked = vi.fn(() => false);
+    handler.setPriceHeld(asked);
+    handler.onPointerMove({ x: 207, y: 150 });
+    handler.render(recorder().ctx, viewport, theme);
+    expect(asked).toHaveBeenCalledWith({ x: 207, y: 150 });
+  });
+
   it('still reports the bar under the pointer', async () => {
     const handler = new CrosshairHandler();
     const callback = vi.fn();

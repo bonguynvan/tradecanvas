@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { contrastRatio } from '@tradecanvas/commons';
-import { tagColors } from '../tagColors.js';
+import { sideTagColors, tagColors } from '../tagColors.js';
 
 describe('the colours of a tag', () => {
   it('are white on a full colour, a shade deeper where white would not read on it', () => {
@@ -22,6 +22,15 @@ describe('the colours of a tag', () => {
       expect(fill).toBe(color);
       expect(contrastRatio(fill, ink)!, color).toBeGreaterThanOrEqual(4.5);
     }
+  });
+
+  it('write a dark chart’s rise in white as its fall is, where they say a side', () => {
+    for (const color of ['#2fc29a', '#f2665c']) {
+      const { fill, ink } = sideTagColors(color);
+      expect(ink, color).toBe('#ffffff');
+      expect(contrastRatio(fill, ink)!, color).toBeGreaterThanOrEqual(4.5);
+    }
+    expect(sideTagColors('#ffd700').fill).toBe('#ffd700');
   });
 
   it('take white on a colour that cannot be read', () => {

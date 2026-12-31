@@ -310,6 +310,7 @@ describe('TradingManager: positions and orders hidden or locked', () => {
   const buttonsNow = () => (manager as unknown as { buttons: { action: { type: string } }[] }).buttons.map((b) => b.action.type);
 
   it('draws none of them while hidden, and they take no press; a bracket being placed still shows', () => {
+    manager.setConfig({ axisPrices: 'always' });
     manager.setHidden(true);
     expect(manager.isHidden()).toBe(true);
     const { ctx, texts } = recordingCtx();

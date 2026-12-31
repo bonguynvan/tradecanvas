@@ -886,7 +886,8 @@ export class Chart {
     }
     if (isCrosshairCursor(options.crosshair?.cursor)) this.crosshairHandler.setCursor(options.crosshair.cursor);
     // An order's line dragged to a price writes that price itself: the crosshair's would sit a few pixels from it.
-    this.crosshairHandler.setPriceHeld(() => this.tradingManager.isDraggingLine());
+    // Over a tag it would strike through the words, which have the price.
+    this.crosshairHandler.setPriceHeld((at) => this.tradingManager.isDraggingLine() || this.tradingManager.isOverTag(at));
     // The price it writes is the market's there: what the "+" beside it, or a right-click, places at.
     this.crosshairHandler.setPriceRounding((price) => this.roundPrice(price));
     // Where the theme says so, the price under the pointer says how far it is from the last.
