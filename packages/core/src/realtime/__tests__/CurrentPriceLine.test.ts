@@ -1,7 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
-import type { ViewportState } from '@tradecanvas/commons';
+import type { Theme, ViewportState } from '@tradecanvas/commons';
 import { DARK_THEME, PRICE_AXIS_WIDTH } from '@tradecanvas/commons';
 import { CurrentPriceLine } from '../CurrentPriceLine.js';
+import { tagColors } from '../../ui/tagColors.js';
 
 function viewport(min: number, max: number, priceAxisWidth?: number): ViewportState {
   return {
@@ -30,6 +31,10 @@ function recordingCtx(charWidth = 7) {
   return { ctx, texts, rects };
 }
 
+/** The tag's fill for a rise and a fall: the bar's colour, deepened for white words. */
+const UP_TAG = tagColors(DARK_THEME.candleUp).fill;
+const DOWN_TAG = tagColors(DARK_THEME.candleDown).fill;
+
 describe('CurrentPriceLine', () => {
   it('shows a sub-cent price at the axis precision instead of 0.00', () => {
     const line = new CurrentPriceLine();
@@ -45,6 +50,8 @@ describe('CurrentPriceLine', () => {
     const percent = recordingCtx();
     line.render(percent.ctx, { ...viewport(90, 110), scaleMode: 'percentage', scaleBaseline: 100 }, DARK_THEME);
     expect(percent.texts).toEqual(['\u22122.00%']);
+    // What the axis is measured by is what the tag says.
+    expect(line.tagText({ ...viewport(90, 110), scaleMode: 'percentage', scaleBaseline: 100 })).toBe('\u22122.00%');
     const indexed = recordingCtx();
     line.render(indexed.ctx, { ...viewport(90, 110), scaleMode: 'indexedTo100', scaleBaseline: 100 }, DARK_THEME);
     expect(indexed.texts[0]).toMatch(/^98/);
@@ -95,9 +102,9 @@ describe('CurrentPriceLine', () => {
     it('is measured from the close given, else from the price shown before', () => {
       const line = new CurrentPriceLine();
       line.setPrice(96, 100);
-      expect(colour(line)).toBe(DARK_THEME.candleDown);
+      expect(colour(line)).toBe(DOWN_TAG);
       line.setPrice(97);
-      expect(colour(line)).toBe(DARK_THEME.candleUp);
+      expect(colour(line)).toBe(UP_TAG);
     });
 
     describe('told how the newest bar is drawn', () => {
@@ -110,23 +117,23 @@ describe('CurrentPriceLine', () => {
         const line = new CurrentPriceLine();
         // Over the close before, beside a bar drawn as fallen: a gap up that sold off.
         line.setPrice(96, 90);
-        expect(colourAs(line, false)).toBe(DARK_THEME.candleDown);
+        expect(colourAs(line, false)).toBe(DOWN_TAG);
         // Under the close before, beside a bar drawn as risen.
         line.setPrice(96, 99);
-        expect(colourAs(line, true)).toBe(DARK_THEME.candleUp);
+        expect(colourAs(line, true)).toBe(UP_TAG);
       });
 
       it('is that bar’s colour for a chart’s first bars, with no close before to measure from', () => {
         const line = new CurrentPriceLine();
         line.setPrice(96);
-        expect(colourAs(line, false)).toBe(DARK_THEME.candleDown);
+        expect(colourAs(line, false)).toBe(DOWN_TAG);
       });
 
       it('is measured from the close before again once it is not told', () => {
         const line = new CurrentPriceLine();
         line.setPrice(96, 100);
-        expect(colourAs(line, true)).toBe(DARK_THEME.candleUp);
-        expect(colour(line)).toBe(DARK_THEME.candleDown);
+        expect(colourAs(line, true)).toBe(UP_TAG);
+        expect(colour(line)).toBe(DOWN_TAG);
       });
 
       it('is measured from the price before at a price no bar closed at, whatever the newest bar did', () => {
@@ -134,15 +141,15 @@ describe('CurrentPriceLine', () => {
         // The newest bar rose to 101; a trade in hours not shown then came at 95.
         line.setPrice(101, 100);
         line.setPriceOffBars(95);
-        expect(colourAs(line, true)).toBe(DARK_THEME.candleDown);
+        expect(colourAs(line, true)).toBe(DOWN_TAG);
         line.setPriceOffBars(97);
-        expect(colourAs(line, false)).toBe(DARK_THEME.candleUp);
+        expect(colourAs(line, false)).toBe(UP_TAG);
         // The same price again says nothing new.
         line.setPriceOffBars(97);
-        expect(colourAs(line, false)).toBe(DARK_THEME.candleUp);
+        expect(colourAs(line, false)).toBe(UP_TAG);
         // A bar's close again: as the bar is drawn.
         line.setPrice(96, 97);
-        expect(colourAs(line, true)).toBe(DARK_THEME.candleUp);
+        expect(colourAs(line, true)).toBe(UP_TAG);
       });
 
       it('draws its line in that colour too', () => {
@@ -163,12 +170,33 @@ describe('CurrentPriceLine', () => {
       const line = new CurrentPriceLine();
       line.setPrice(96, 100);
       line.setPrice(96);
-      expect(colour(line)).toBe(DARK_THEME.candleDown);
+      expect(colour(line)).toBe(DOWN_TAG);
     });
   });
 });
 
 describe('CurrentPriceLine: a tag that reads', () => {
+  it('is written in white on a dark chart too, a rise as a fall, and in dark ink on a light colour', async () => {
+    const { GRAPHITE_DARK_THEME, contrastRatio, resolveChartTheme } = await import('@tradecanvas/commons');
+    const tag = (theme: Theme, price: number) => {
+      const line = new CurrentPriceLine();
+      line.setPrice(price, 100);
+      line.renderTag(recordingCtx().ctx, viewport(90, 110), theme);
+      return line.getTag()!;
+    };
+    for (const price of [101, 99]) {
+      const { color, textColor } = tag(GRAPHITE_DARK_THEME, price);
+      expect(textColor).toBe('#ffffff');
+      expect(contrastRatio(color, textColor)!).toBeGreaterThanOrEqual(4.5);
+    }
+    const yellow = tag(resolveChartTheme(GRAPHITE_DARK_THEME, 'candlestick', { 'lastPrice.upColor': '#ffd700' }), 101);
+    expect(yellow.color).toBe('#ffd700');
+    expect(contrastRatio(yellow.color, yellow.textColor)!).toBeGreaterThan(7);
+    // Words of a look's own keep the ground they were chosen on: the bar's colour.
+    const words = tag(resolveChartTheme(GRAPHITE_DARK_THEME, 'candlestick', { 'lastPrice.labelTextColor': '#000000' }), 101);
+    expect(words).toMatchObject({ color: GRAPHITE_DARK_THEME.candleUp, textColor: '#000000' });
+  });
+
   it('fills its tag in the day’s colour deepened until its ink reads at 4.5:1, and leaves a look’s own colours alone', async () => {
     const { GRAPHITE_LIGHT_THEME, contrastRatio, resolveChartTheme } = await import('@tradecanvas/commons');
     for (const [price, close] of [[101, 100], [99, 100]]) {
@@ -233,8 +261,8 @@ describe('CurrentPriceLine: at the day’s limits', () => {
   });
 
   it('is the day’s colour between them, and everywhere with the style off or no limits known', async () => {
-    const up = DARK_THEME.candleUp.toLowerCase();
-    const down = DARK_THEME.candleDown.toLowerCase();
+    const up = UP_TAG.toLowerCase();
+    const down = DOWN_TAG.toLowerCase();
     expect(await tagAt(103, true)).toBe(up);
     expect(await tagAt(97, true)).toBe(down);
     expect(await tagAt(107, false)).toBe(up);

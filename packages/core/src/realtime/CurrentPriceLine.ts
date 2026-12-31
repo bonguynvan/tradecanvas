@@ -4,6 +4,7 @@ import { PRICE_AXIS_WIDTH, autoPricePrecision, formatPrice, lineDash } from '@tr
 import { AXIS_TAG_TEXT_INSET, fillTag } from '../ui/shapes.js';
 import { hLine } from '../charts/pixelGrid.js';
 import { labelTextColor, tagFill } from '../ui/axisValueLabels.js';
+import { tagColors, type TagColors } from '../ui/tagColors.js';
 import { axisFigureFont, axisTagSize } from '../ui/chartType.js';
 import { priceScaleText } from '../axis/PriceAxis.js';
 
@@ -188,6 +189,19 @@ export class CurrentPriceLine {
     ctx.globalAlpha = 1;
   }
 
+  /** What the tag says on `viewport`'s scale, for the axis to be as wide as it; null without a price. */
+  tagText(viewport: ViewportState): string | null {
+    return this.price === null ? null : this.priceText(this.price, viewport);
+  }
+
+  private priceText(price: number, viewport: ViewportState): string {
+    // On a percent or indexed scale it reads as the scale does, as the overlays' tags do.
+    const relative = (viewport.scaleMode === 'percentage' || viewport.scaleMode === 'indexedTo100') && viewport.scaleBaseline;
+    if (relative) return priceScaleText(price, viewport, RELATIVE_DECIMALS, this.locale);
+    if (viewport.formatPrice) return viewport.formatPrice(price);
+    return formatPrice(price, this.pricePrecision ?? autoPricePrecision(viewport.priceRange.min, viewport.priceRange.max), this.locale);
+  }
+
   /** The price's tag on the axis, over the axis and its other tags. */
   renderTag(ctx: CanvasRenderingContext2D, viewport: ViewportState, theme: Theme, limits?: readonly LimitLine[], rises?: boolean): void {
     this.tag = null;
@@ -198,11 +212,7 @@ export class CurrentPriceLine {
 
     // Price badge on axis
     const axisX = chartRect.x + chartRect.width + 1;
-    const precision = this.pricePrecision ?? autoPricePrecision(viewport.priceRange.min, viewport.priceRange.max);
-    // On a percent or indexed scale it reads as the scale does, as the overlays' tags do.
-    const relative = (viewport.scaleMode === 'percentage' || viewport.scaleMode === 'indexedTo100') && viewport.scaleBaseline;
-    const text = relative ? priceScaleText(this.price, viewport, RELATIVE_DECIMALS, this.locale)
-      : viewport.formatPrice ? viewport.formatPrice(this.price) : formatPrice(this.price, precision, this.locale);
+    const text = this.priceText(this.price, viewport);
     // The size the axis's width is measured with (`requiredPriceAxisWidth`).
     ctx.font = axisFigureFont(axisTagSize(theme.font.sizeSmall), theme.font.family);
     // The axis's width, as every tag on it is: an order's, an alert's and this one line up edge to edge.
@@ -210,10 +220,8 @@ export class CurrentPriceLine {
 
     // The tag in a colour of its own where the look sets one (the line keeps the day's); its text the same way.
     const look = theme.style?.lastPrice;
-    // The day's colour, a shade deeper where its ink would not read on it; a look's own colour is the look's to choose.
     // At a limit the limit's colour is the tag's, over a look's own: the key is there to say the price is at it.
-    const fill = at.atLimit ? tagFill(color) : look?.labelBackground ?? tagFill(color);
-    const textColor = at.atLimit ? labelTextColor(fill) : look?.labelText ?? labelTextColor(fill);
+    const { fill, ink: textColor } = at.atLimit ? inkedTag(color) : dayTag(color, look?.labelBackground ?? null, look?.labelText ?? null);
     ctx.fillStyle = fill;
     fillTag(ctx, axisX, y - TAG_HEIGHT / 2, badgeWidth, TAG_HEIGHT, theme);
     this.tag = { x: axisX, y: y - TAG_HEIGHT / 2, width: badgeWidth, height: TAG_HEIGHT, color: fill, textColor };
@@ -223,4 +231,26 @@ export class CurrentPriceLine {
     ctx.textAlign = 'left';
     ctx.fillText(text, axisX + AXIS_TAG_TEXT_INSET, y);
   }
+}
+
+/**
+ * The contrast white has on a bar's colour, at the least, for the tag to take white words: under a
+ * drawing's, as a dark chart's green (2.26:1) is lighter than its red and the two are to be written alike.
+ */
+const DAY_DEEPENED_FROM = 2.1;
+
+/** A tag in `color` with the ink that reads on it best, dark or light. */
+function inkedTag(color: string): TagColors {
+  const fill = tagFill(color);
+  return { fill, ink: labelTextColor(fill) };
+}
+
+/**
+ * The last price's tag in its bar's colour: white, on a shade of it deep enough to read. A look's own
+ * colours are the look's to choose: beside one of them the other is as it reads best with it.
+ */
+function dayTag(color: string, background: string | null, text: string | null): TagColors {
+  if (background !== null) return { fill: background, ink: text ?? labelTextColor(background) };
+  if (text !== null) return { fill: tagFill(color), ink: text };
+  return tagColors(color, DAY_DEEPENED_FROM);
 }

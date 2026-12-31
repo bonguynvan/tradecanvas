@@ -254,7 +254,7 @@ describe('the price chart drawn with no page is the chart’s own frame', () => 
     const onPage = await chartFrame({}, () => undefined, dear);
     expect(firstDifference(staticFrame({}, dear), onPage)).toBeNull();
     // The scale is wider than a chart's first: the two would be alike without it.
-    expect(onPage.join(' ')).toMatch(/rect\(0,0,7[0-2]\d,/);
+    expect(onPage.join(' ')).toMatch(/rect\(0,0,7[0-3]\d,/);
     const german = await chartFrame({ numberLocale: 'de-DE' }, () => undefined, dear);
     expect(firstDifference(staticFrame({ numberLocale: 'de-DE' }, dear), german)).toBeNull();
     const left = await chartFrame({}, (chart) => void chart.addIndicator('ema', { period: 8 }, 'bottom', { scale: 'left' }), dear);

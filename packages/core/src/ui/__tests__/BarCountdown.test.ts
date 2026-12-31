@@ -40,6 +40,17 @@ function recorder() {
 afterEach(() => vi.useRealTimers());
 
 describe('the bar countdown', () => {
+  it('says how wide it gets: a whole bar left, in zeros', () => {
+    const countdown = new BarCountdown();
+    expect(countdown.widestText()).toBeNull(); // no timeframe: nothing is counted
+    countdown.setTimeframeMs(60_000);
+    expect(countdown.widestText()).toBe('00:00');
+    countdown.setTimeframeMs(7 * 24 * 3_600_000);
+    expect(countdown.widestText()).toBe('000:00:00');
+    countdown.setVisible(false);
+    expect(countdown.widestText()).toBeNull();
+  });
+
   it('hangs under the last-price tag, in its colour, at its left edge', () => {
     vi.useFakeTimers();
     vi.setSystemTime(Date.UTC(2026, 0, 1, 0, 0, 10));

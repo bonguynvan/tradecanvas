@@ -68,10 +68,10 @@ describe('Chart.connect with a feed', () => {
 
   it('pages back through getBars with the time of the oldest bar', async () => {
     const { feed, requests } = pagedFeed();
-    await chart.connect({ feed, symbol: 'AAA', timeframe: '1h', historyLimit: 200, historyPageSize: 150 });
-    expect(chart.getData()).toHaveLength(200);
+    await chart.connect({ feed, symbol: 'AAA', timeframe: '1h', historyLimit: 240, historyPageSize: 150 });
+    expect(chart.getData()).toHaveLength(240);
     expect(await chart.loadMoreHistory()).toBe(150);
-    expect(requests.at(-1)).toMatchObject({ symbol: 'AAA', timeframe: '1h', countBack: 150, before: T0 + 1800 * HOUR });
+    expect(requests.at(-1)).toMatchObject({ symbol: 'AAA', timeframe: '1h', countBack: 150, before: T0 + 1760 * HOUR });
   });
 
   it('subscribes again on a switch, and drops what the old subscription still sends', async () => {

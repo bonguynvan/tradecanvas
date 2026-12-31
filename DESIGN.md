@@ -244,14 +244,13 @@ The chart is the page; everything above is its frame. On it:
   figure in its line's colour, deepened where it must be to read at 4.5:1. The last price is filled,
   the countdown under it in its colour. The bid's, the ask's, the high's and the low's tags, and an
   order's and a position's, are outlined with it: the last price is the one block on the axis.
-- **A price reads on its own tag.** The ink on a filled tag is the dark or the light one by contrast
-  with the fill, never white by habit: dark ink on the candles' green and red in the dark theme.
-  Where neither ink reads at 4.5:1 (the light theme's candles), the tag is a shade deeper than its
-  candle. A coloured figure on a card is taken toward the text the same way.
+- **A price reads on its own tag.** The last price is white on its candle's colour, a shade deeper
+  where white would not read on it at 4.5:1, in the dark theme and the light one alike. On any other
+  filled tag the ink is the dark or the light one by contrast with the fill. A coloured figure on a
+  card is taken toward the text the same way.
 - **A drawing's tag is white on its colour, a shade deeper** where white would not read on it at
   4.5:1 (`tagColors`), on the plot and on the axis; only a light colour (an amber, a yellow) stays
-  as it is under dark ink. A candle's tag has to match its candle, a drawing's does not, and dark
-  ink on a middle blue or red looks muddy.
+  as it is under dark ink. Dark ink on a middle blue or red looks muddy.
 - **What is not being looked at is quiet.** A mark at the foot of the plot is a ring and a letter,
   filled under the pointer. A Long/Short position says its side and R:R at rest, and its quantity,
   target, stop and result once it is selected or under the pointer.
@@ -280,6 +279,11 @@ The chart is the page; everything above is its frame. On it:
   and takes more of the axis. On the time axis the largest step on view alone is strong (a year
   among months, a month among days, a day among times), so where it starts is read at a glance;
   where every label is of one step, none is.
+- **The price axis is as wide as its figures**, and no wider: 8 px before them, 6 after, for a label
+  and a tag alike. What it does not take is the bars'. A label has no tick beside it (the grid's line
+  meets the axis there), and is in `text-dim`, not `text-muted`: the scale is read all day.
+- **The crosshair is dashed**, so it is not taken for a line somebody drew. Its tags are dark with
+  light words on both grounds; a light grey one on white looked switched off.
 - The grid is the quietest thing drawn.
 
 ### The finance charts

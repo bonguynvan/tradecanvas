@@ -56,7 +56,8 @@ describe('chart events', () => {
   it('scrollBars: the view moves by bars, later for a positive count', () => {
     const seen: { from: number; to: number }[] = [];
     chart.on('visibleRangeChange', (e) => seen.push(e.payload as { from: number; to: number }));
-    chart.scrollBars(-20);
+    // Less than the bars there are before the view: past the first one there is nowhere to go.
+    chart.scrollBars(-15);
     const back = seen.at(-1)!;
     chart.scrollBars(10);
     const forward = seen.at(-1)!;

@@ -78,7 +78,8 @@ export const DEFAULT_TIMEFRAME_FAVORITES: TimeFrame[] = [
 
 export const DEFAULT_BAR_WIDTH = 8;
 export const DEFAULT_BAR_SPACING = 2;
-export const PRICE_AXIS_WIDTH = 70;
+/** The price axis's width at the least, px: it is as wide as its widest label, and no narrower than this. */
+export const PRICE_AXIS_WIDTH = 54;
 export const TIME_AXIS_HEIGHT = 30;
 export const MIN_PANEL_HEIGHT = 60;
 export const DEFAULT_PANEL_HEIGHT = 120;

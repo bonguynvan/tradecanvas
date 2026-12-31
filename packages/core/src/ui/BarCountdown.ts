@@ -25,6 +25,12 @@ export class BarCountdown {
     return this.remaining(data) > 0;
   }
 
+  /** The text at its widest, a whole bar left, in zeros: what the axis keeps room for. Null with no countdown. */
+  widestText(): string | null {
+    if (!this.visible || !(this.timeframeMs > 0)) return null;
+    return this.formatRemaining(this.timeframeMs).replace(/\d/g, '0');
+  }
+
   render(ctx: CanvasRenderingContext2D, _viewport: ViewportState, theme: Theme, data: DataSeries, tag: LastPriceTag | null = null): void {
     const remainingMs = this.remaining(data);
     if (tag === null || remainingMs <= 0) return;

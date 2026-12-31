@@ -8,7 +8,7 @@ import { DARK_PRICE_LIMITS, LIGHT_PRICE_LIMITS, PRICE_AXIS_WIDTH, autoPricePreci
 import { priceScaleText, stepTicks } from '../axis/PriceAxis.js';
 import { MIN_PANE_PLOT_HEIGHT, panelScale, panelTagText } from '../axis/panelAxisTexts.js';
 import { LayerManager } from './LayerManager.js';
-import { AXIS_LABEL_HEIGHT, labelTextColor, tagFill, darkInkReads, renderAxisValueLabels, layoutAxisValueLabels, drawAxisValueLabels, type AxisValueLabel, type FixedAxisTag } from '../ui/axisValueLabels.js';
+import { AXIS_LABEL_HEIGHT, labelTextColor, tagFill, darkInkReads, layoutAxisValueLabels, drawAxisValueLabels, type AxisValueLabel, type FixedAxisTag } from '../ui/axisValueLabels.js';
 import { RenderLoop } from './RenderLoop.js';
 import { DPRManager } from './DPRManager.js';
 import type { CanvasLayer } from './CanvasLayer.js';
@@ -650,9 +650,11 @@ export class FrameRenderer {
     const locale = ctx.numberLocale ?? 'en-US';
     // On a percent or indexed scale, as the scale reads (and pane tags already do), not a price.
     const relative = (viewport.scaleMode === 'percentage' || viewport.scaleMode === 'indexedTo100') && viewport.scaleBaseline;
+    // In the decimals the last price's tag has: two would write an average of 1.0834 as 1.08.
+    const decimals = viewport.pricePrecision ?? autoPricePrecision(viewport.priceRange.min, viewport.priceRange.max);
     const format = relative
       ? (v: number) => priceScaleText(v, viewport, 2, locale)
-      : ctx.formatPrice ?? ((v: number) => formatPrice(v, 2, locale));
+      : ctx.formatPrice ?? ((v: number) => formatPrice(v, decimals, locale));
     const labels: AxisValueLabel[] = values.map((v) => ({ y: priceToY(v.value, viewport), text: format(v.value), color: v.color }));
     return layoutAxisValueLabels(labels, { top: chartRect.y, bottom: chartRect.y + chartRect.height }, fixed);
   }
@@ -749,36 +751,33 @@ export class FrameRenderer {
       // Half a label's height: one whose text would run past the pane's edge, over its border and
       // the pane beside it (RSI's "0", a correlation's "−1.0"), is not written.
       const half = theme.font.sizeSmall / 2 + 1;
+      const tags = this.paneValueTags(ctx, panel, locale);
       for (const val of stepTicks(min, max, step)) {
         const y = priceToY(val, pv);
         if (y < insetRect.y || y > insetRect.y + insetRect.height) continue;
         if (y - half < pr.y || y + half > pr.y + pr.height) continue;
-        c.strokeStyle = axisLine;
-        c.beginPath();
-        hLine(c, axisX, axisX + 4, Math.round(y) + 0.5);
-        c.stroke();
+        // Nor one a tag would half cover.
+        if (tags.some((tag) => Math.abs(tag.y - y) < AXIS_LABEL_HEIGHT / 2 + half)) continue;
         c.fillStyle = axisText;
         // Where the chart's own scale writes its labels, and every tag on the axis its price.
         c.fillText(priceScaleText(val, pv, precision, locale), axisX + 1 + AXIS_TAG_TEXT_INSET, y);
       }
 
-      // The pane indicator's latest values, tagged on its axis.
-      const latest = ctx.indicatorValueLabels !== false
-        ? [panel.instanceId, ...(panel.members ?? [])].flatMap((id) => ctx.indicatorEngine?.getLatestValues(id) ?? [])
-        : null;
-      if (latest?.length) {
-        const labels = latest.map((v) => ({
-          y: priceToY(v.value, pv),
-          // On a percent pane, in percent like its scale.
-          text: panelTagText(v.value, pv, locale),
-          color: v.color,
-        }));
-        // An outlined tag is on the pane's own ground, where the pane has one.
-        renderAxisValueLabels(c, labels, axisX, ctx.viewport.priceAxisWidth ?? PRICE_AXIS_WIDTH,
-          { top: insetRect.y, bottom: insetRect.y + insetRect.height }, theme,
-          panel.style?.background ?? theme.style?.panes.background ?? theme.background);
-      }
+      // An outlined tag is on the pane's own ground, where the pane has one.
+      drawAxisValueLabels(c, tags, axisX, ctx.viewport.priceAxisWidth ?? PRICE_AXIS_WIDTH, theme,
+        panel.style?.background ?? theme.style?.panes.background ?? theme.background);
     }
+  }
+
+  /** The tags of a pane's latest values, where they stand on its axis. */
+  private paneValueTags(ctx: RenderContext, panel: PanelRenderInfo, locale: string): AxisValueLabel[] {
+    if (ctx.indicatorValueLabels === false) return [];
+    const pv = panel.viewport;
+    const labels = [panel.instanceId, ...(panel.members ?? [])]
+      .flatMap((id) => ctx.indicatorEngine?.getLatestValues(id) ?? [])
+      // On a percent pane, in percent like its scale.
+      .map((v) => ({ y: priceToY(v.value, pv), text: panelTagText(v.value, pv, locale), color: v.color }));
+    return layoutAxisValueLabels(labels, { top: pv.chartRect.y, bottom: pv.chartRect.y + pv.chartRect.height });
   }
 
   /** Crosshair lines inside the hovered indicator pane. */

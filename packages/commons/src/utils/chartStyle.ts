@@ -12,7 +12,7 @@ import {
   type StyleValueKind,
 } from '../types/style.js';
 import { resolveVolumeColors } from '../constants/themes.js';
-import { lerpColor } from './color.js';
+import { inkOn, lerpColor } from './color.js';
 
 const LINE_STYLES: readonly LineStyle[] = ['solid', 'dashed', 'dotted'];
 
@@ -25,6 +25,8 @@ export const INDICATOR_MARKER_SHAPES: readonly IndicatorMarkerShape[] = ['triang
 
 /** How much of the ink a crosshair tag's ground takes. */
 const CROSSHAIR_TAG_INK = 0.28;
+/** The same on a light ground, where the tag is dark. */
+const CROSSHAIR_TAG_INK_ON_LIGHT = 0.8;
 
 /** The colours of the crosshair's tags on the axes. */
 export interface CrosshairTagLook {
@@ -33,8 +35,10 @@ export interface CrosshairTagLook {
 }
 
 /**
- * The crosshair's tags on the axes: `text` faded into `background` as their
- * ground, their words in `text`. A theme whose colours can't be mixed (a
+ * The crosshair's tags on the axes, dark with light words on either ground.
+ * On a dark one `text` faded into it, the words in `text`. On a light one the
+ * other way round, the text's own dark a little lighter with the words in
+ * `background`: faded into white it was a grey that read as switched off. A theme whose colours can't be mixed (a
  * name, hsl(), one of them missing) keeps the plain pair, the text colour as
  * the ground and the background for the words: mixed wrong, the words would
  * be written in their own ground.
@@ -42,8 +46,10 @@ export interface CrosshairTagLook {
 export function crosshairTagLook(background: string, text: string): CrosshairTagLook {
   const plain = { background: text, text: background };
   if (typeof background !== 'string' || typeof text !== 'string') return plain;
-  const ground = lerpColor(background, text, CROSSHAIR_TAG_INK);
-  return ground === background || ground === text ? plain : { background: ground, text };
+  const onLight = inkOn(background, '#000000', '#ffffff') === '#000000';
+  const ground = lerpColor(background, text, onLight ? CROSSHAIR_TAG_INK_ON_LIGHT : CROSSHAIR_TAG_INK);
+  if (ground === background || ground === text) return plain;
+  return onLight ? { background: ground, text: background } : { background: ground, text };
 }
 /** Widths past this are a mistake, not a look. */
 const MAX_WIDTH = 20;
@@ -199,8 +205,8 @@ export function resolveChartTheme(base: Theme, chartType: ChartType, overrides: 
     // tags are the ink faded into the ground: read when looked for, quieter
     // than the last price's beside them.
     crosshair: {
-      horizontal: lineLook(o, 'crosshair.horizontal', { visible: true, color: plain.crosshair, style: 'solid', width: 1 }),
-      vertical: lineLook(o, 'crosshair.vertical', { visible: true, color: plain.crosshair, style: 'solid', width: 1 }),
+      horizontal: lineLook(o, 'crosshair.horizontal', { visible: true, color: plain.crosshair, style: 'dashed', width: 1 }),
+      vertical: lineLook(o, 'crosshair.vertical', { visible: true, color: plain.crosshair, style: 'dashed', width: 1 }),
       labelBackground: str('crosshair.labelBackground', crosshairTagLook(background, plain.text).background),
       labelText: str('crosshair.labelTextColor', crosshairTagLook(background, plain.text).text),
       labelChange: (o('crosshair.labelChange') as boolean | undefined) ?? plain.crosshairChange ?? false,

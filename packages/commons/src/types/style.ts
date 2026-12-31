@@ -22,8 +22,9 @@ export type StyleValueKind = 'color' | 'lineStyle' | 'width' | 'boolean';
  *   whichever way the newest bar went, and `lastPrice.labelTextColor` colours
  *   its text. Unset, the tag is the up or the down colour, as the chart type
  *   draws its newest bar (a candle from its open, a hollow candle from the
- *   close before; a line, with no such bars, from the close before), and its
- *   text the one that reads on it. The line keeps `upColor` and `downColor`
+ *   close before; a line, with no such bars, from the close before), a shade
+ *   deeper where white would not read on it, and its text white (dark on a
+ *   very light colour). The line keeps `upColor` and `downColor`
  *   either way.
  * - `lastPrice.limitColors` draws the last price's line and tag in a day's
  *   limit's colour while the price is at that limit: the ceiling's at or
