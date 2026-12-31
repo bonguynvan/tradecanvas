@@ -1,4 +1,4 @@
-import type { DrawingState, Point, ViewportState } from '@tradecanvas/commons';
+import type { DrawingState, Point, ScreenArea, ViewportState } from '@tradecanvas/commons';
 import { DEFAULT_DRAWING_STYLE, withAlpha } from '@tradecanvas/commons';
 import { DrawingBase, nearBoxEdge } from '../DrawingBase.js';
 import { drawPill, formatPriceChange, pillHeight, pillWidth } from './labels.js';
@@ -17,6 +17,10 @@ const TAG_GAP = 6;
  */
 export class PriceRangeTool extends DrawingBase {
   descriptor = { type: 'priceRange' as const, name: 'Price Range', requiredAnchors: 2 };
+
+  override area(state: DrawingState, viewport: ViewportState): ScreenArea | null {
+    return this.areaBy(this.anchorPixels(state, viewport), state);
+  }
 
   render(ctx: CanvasRenderingContext2D, state: DrawingState, viewport: ViewportState, selected: boolean): void {
     if (state.anchors.length < 2) return;

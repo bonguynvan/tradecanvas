@@ -1,4 +1,4 @@
-import type { DrawingDescriptor, DrawingState, Point, ViewportState } from '@tradecanvas/commons';
+import type { DrawingDescriptor, DrawingState, Point, ScreenArea, ViewportState } from '@tradecanvas/commons';
 import { DrawingBase } from '../DrawingBase.js';
 import { resolveAnnotationText } from './TextAnnotation.js';
 import { BUBBLE_RADIUS, BoxCache, TAIL_HALF, boundsOf, boxFont, drawTextBox, inRect, inTriangle, measureTextBox, strokeSelectionFrame, tailFeet, tailedBox, textLook, type Rect } from './textBox.js';
@@ -40,6 +40,10 @@ export class NoteTool extends DrawingBase {
   };
 
   private boxes = new BoxCache();
+
+  override area(state: DrawingState, viewport: ViewportState): ScreenArea | null {
+    return this.areaBy(this.anchorPixels(state, viewport), state, true);
+  }
 
   render(ctx: CanvasRenderingContext2D, state: DrawingState, viewport: ViewportState, selected: boolean): void {
     if (state.anchors.length < 1) return;
@@ -89,6 +93,10 @@ export class CalloutTool extends DrawingBase {
   descriptor = { type: 'callout' as const, name: 'Callout', requiredAnchors: 2, text: true, fill: true };
 
   private boxes = new BoxCache();
+
+  override area(state: DrawingState, viewport: ViewportState): ScreenArea | null {
+    return this.areaBy(this.anchorPixels(state, viewport), state, true);
+  }
 
   render(ctx: CanvasRenderingContext2D, state: DrawingState, viewport: ViewportState, selected: boolean): void {
     if (state.anchors.length < 1) return;
@@ -179,6 +187,10 @@ const FLAG_HEIGHT = 10;
 export class FlagTool extends DrawingBase {
   descriptor = { type: 'flag' as const, name: 'Flag Mark', requiredAnchors: 1 };
 
+  override area(state: DrawingState, viewport: ViewportState): ScreenArea | null {
+    return this.areaBy(this.anchorPixels(state, viewport), state, true);
+  }
+
   render(ctx: CanvasRenderingContext2D, state: DrawingState, viewport: ViewportState, selected: boolean): void {
     if (state.anchors.length < 1) return;
     const p = this.anchorToPixel(state.anchors[0], viewport);
@@ -252,6 +264,12 @@ export class ArrowMarkTool extends DrawingBase {
     const dir = DIRECTIONS[this.option<Direction>(state, 'direction')] ?? DIRECTIONS.up;
     const size = this.option<number>(state, 'size');
     return { points: arrowOutline(tip, dir, size), dir, tail: { x: tip.x - dir.x * size, y: tip.y - dir.y * size } };
+  }
+
+  override area(state: DrawingState, viewport: ViewportState): ScreenArea | null {
+    const area = this.areaBy(this.anchorPixels(state, viewport), state);
+    const size = this.option<number>(state, 'size');
+    return area && { left: area.left - size, right: area.right + size, top: area.top - size, bottom: area.bottom + size };
   }
 
   render(ctx: CanvasRenderingContext2D, state: DrawingState, viewport: ViewportState, selected: boolean): void {
@@ -373,6 +391,12 @@ export class IconTool extends DrawingBase {
       size: { kind: 'number' as const, label: 'Size', default: 22, min: 10, max: 80, step: 2 },
     },
   };
+
+  override area(state: DrawingState, viewport: ViewportState): ScreenArea | null {
+    const area = this.areaBy(this.anchorPixels(state, viewport), state);
+    const size = this.option<number>(state, 'size');
+    return area && { left: area.left - size, right: area.right + size, top: area.top - size, bottom: area.bottom + size };
+  }
 
   render(ctx: CanvasRenderingContext2D, state: DrawingState, viewport: ViewportState, selected: boolean): void {
     if (state.anchors.length < 1) return;

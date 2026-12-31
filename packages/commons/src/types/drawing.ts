@@ -183,6 +183,14 @@ export interface DrawingDescriptor {
   axisSpan?: 'both' | 'price' | 'time' | 'none';
 }
 
+/** A part of the screen, in the plot's pixels; a side that has no end is infinite. */
+export interface ScreenArea {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+
 export interface DrawingPlugin {
   descriptor: DrawingDescriptor;
   render(
@@ -203,6 +211,15 @@ export interface DrawingPlugin {
     viewport: ViewportState,
     tolerance: number,
   ): number;
+  /**
+   * All that `render` can draw on: the drawing's lines, fills, labels and
+   * handles. While none of it is on the plot the drawing is neither drawn nor
+   * looked for under the pointer, so a chart with hundreds of drawings in its
+   * past stays quick. Too large only costs a little; too small cuts the
+   * drawing off early. Without it, or null, the drawing is always drawn. A
+   * tool that extends a built-in one and draws further than it says so here.
+   */
+  area?(state: DrawingState, viewport: ViewportState): ScreenArea | null;
   /**
    * The drawing after handle `index` (from `hitTestAnchor`) is dragged to
    * `anchor`. Without it, the handle is anchor `index` and moves there. A

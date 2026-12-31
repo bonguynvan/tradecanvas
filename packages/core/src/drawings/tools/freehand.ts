@@ -1,4 +1,4 @@
-import type { AnchorPoint, DrawingDescriptor, DrawingState, Point, ViewportState } from '@tradecanvas/commons';
+import type { AnchorPoint, DrawingDescriptor, DrawingState, Point, ScreenArea, ViewportState } from '@tradecanvas/commons';
 import { DrawingBase, nearPolyline } from '../DrawingBase.js';
 import { priceToY, timeToX } from '../../viewport/ScaleMapping.js';
 import { arrowHeadSize, drawingFill } from '../drawingLook.js';
@@ -85,6 +85,12 @@ export class BrushTool extends DrawingBase {
     return { width: state.style.lineWidth, alpha: 1 };
   }
 
+  override area(state: DrawingState, viewport: ViewportState): ScreenArea | null {
+    if (state.anchors.length < 2) return null;
+    const box = this.screenBox(state, viewport);
+    return this.areaBy([{ x: box.x0, y: box.y0 }, { x: box.x1, y: box.y1 }], state);
+  }
+
   render(ctx: CanvasRenderingContext2D, state: DrawingState, viewport: ViewportState, selected: boolean): void {
     if (state.anchors.length < 2) return;
     const pts = state.anchors.map((a) => this.anchorToPixel(a, viewport));
@@ -160,6 +166,10 @@ export class PathTool extends DrawingBase {
     },
   };
 
+  override area(state: DrawingState, viewport: ViewportState): ScreenArea | null {
+    return this.areaBy(this.anchorPixels(state, viewport), state);
+  }
+
   render(ctx: CanvasRenderingContext2D, state: DrawingState, viewport: ViewportState, selected: boolean): void {
     if (state.anchors.length < 2) return;
     const pts = state.anchors.map((a) => this.anchorToPixel(a, viewport));
@@ -182,6 +192,10 @@ export class PathTool extends DrawingBase {
 /** A closed shape through points clicked one by one, filled; a double-click or Enter ends it. */
 export class PolylineTool extends DrawingBase {
   descriptor = { type: 'polyline' as const, name: 'Polyline', requiredAnchors: 3, creation: 'path' as const, fill: true };
+
+  override area(state: DrawingState, viewport: ViewportState): ScreenArea | null {
+    return this.areaBy(this.anchorPixels(state, viewport), state);
+  }
 
   render(ctx: CanvasRenderingContext2D, state: DrawingState, viewport: ViewportState, selected: boolean): void {
     if (state.anchors.length < 2) return;

@@ -1,4 +1,4 @@
-import type { DrawingState, Point, ViewportState } from '@tradecanvas/commons';
+import type { DrawingState, Point, ScreenArea, ViewportState } from '@tradecanvas/commons';
 import { DrawingBase } from '../DrawingBase.js';
 import { formatDrawingPrice, fillLevelLabel } from './labels.js';
 import { handleRadius, readableText } from '../drawingLook.js';
@@ -17,6 +17,12 @@ export class HorizontalRayTool extends DrawingBase {
   priceAt(state: DrawingState, time: number): number[] | null {
     if (state.anchors.length < 1 || time < state.anchors[0].time) return null;
     return [state.anchors[0].price];
+  }
+
+  /** Its price, from its point on to the right. */
+  override area(state: DrawingState, viewport: ViewportState): ScreenArea | null {
+    const area = this.areaBy(this.anchorPixels(state, viewport), state, true);
+    return area && { ...area, right: Infinity };
   }
 
   render(ctx: CanvasRenderingContext2D, state: DrawingState, viewport: ViewportState, selected: boolean): void {

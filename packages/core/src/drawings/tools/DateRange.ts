@@ -1,4 +1,4 @@
-import type { DrawingState, Point, ViewportState } from '@tradecanvas/commons';
+import type { DrawingState, Point, ScreenArea, ViewportState } from '@tradecanvas/commons';
 import { DrawingBase } from '../DrawingBase.js';
 import { barsBetween, drawPill, pillHeight, pillWidth, spanBetween } from './labels.js';
 import { drawingFill, keepOnPlot, roleFont } from '../drawingLook.js';
@@ -22,6 +22,12 @@ export class DateRangeTool extends DrawingBase {
 
   protected override handlePoints(state: DrawingState, viewport: ViewportState): Point[] {
     return this.timeHandles(state, viewport);
+  }
+
+  /** The bars it spans, from the plot's top to its foot. */
+  override area(state: DrawingState, viewport: ViewportState): ScreenArea | null {
+    const area = this.areaBy(this.anchorPixels(state, viewport), state);
+    return area && { ...area, top: -Infinity, bottom: Infinity };
   }
 
   render(ctx: CanvasRenderingContext2D, state: DrawingState, viewport: ViewportState, selected: boolean): void {

@@ -1,10 +1,14 @@
-import type { DrawingState, Point, ViewportState } from '@tradecanvas/commons';
+import type { DrawingState, Point, ScreenArea, ViewportState } from '@tradecanvas/commons';
 import { DrawingBase } from '../DrawingBase.js';
 import { fillArrowHead } from './lineDecor.js';
 import { drawLineText, TextHitCache } from './lineText.js';
 
 export class ArrowTool extends DrawingBase {
   descriptor = { type: 'arrow' as const, name: 'Arrow', requiredAnchors: 2, text: true };
+
+  override area(state: DrawingState, viewport: ViewportState): ScreenArea | null {
+    return this.areaBy(this.anchorPixels(state, viewport), state);
+  }
 
   render(ctx: CanvasRenderingContext2D, state: DrawingState, viewport: ViewportState, selected: boolean): void {
     // Words not drawn this time (no text, the line off the plot or its points together) are not there to click.

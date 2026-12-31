@@ -1,4 +1,4 @@
-import type { DrawingState, Point, ViewportState } from '@tradecanvas/commons';
+import type { DrawingState, Point, ScreenArea, ViewportState } from '@tradecanvas/commons';
 import { DrawingBase, nearPolyline } from '../DrawingBase.js';
 import { drawingLook, roleFont } from '../drawingLook.js';
 import { drawVertexLabels, type VertexMark } from './patternLabels.js';
@@ -54,6 +54,10 @@ const DEGREE_OPTION = {
  */
 abstract class WaveTool extends DrawingBase {
   protected abstract readonly labels: readonly string[];
+
+  override area(state: DrawingState, viewport: ViewportState): ScreenArea | null {
+    return this.areaBy(this.anchorPixels(state, viewport), state, true);
+  }
 
   render(ctx: CanvasRenderingContext2D, state: DrawingState, viewport: ViewportState, selected: boolean): void {
     if (state.anchors.length < 2) return;

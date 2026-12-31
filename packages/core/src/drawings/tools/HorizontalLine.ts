@@ -1,4 +1,4 @@
-import type { DrawingState, Point, ViewportState } from '@tradecanvas/commons';
+import type { DrawingState, Point, ScreenArea, ViewportState } from '@tradecanvas/commons';
 import { DrawingBase } from '../DrawingBase.js';
 import { priceToY } from '../../viewport/ScaleMapping.js';
 import { formatDrawingPrice, fillLevelLabel } from './labels.js';
@@ -11,6 +11,12 @@ export class HorizontalLineTool extends DrawingBase {
 
   priceAt(state: DrawingState): number[] | null {
     return state.anchors.length < 1 ? null : [state.anchors[0].price];
+  }
+
+  /** Its price, right across the plot. */
+  override area(state: DrawingState, viewport: ViewportState): ScreenArea | null {
+    const area = this.areaBy(this.anchorPixels(state, viewport), state, true);
+    return area && { ...area, left: -Infinity, right: Infinity };
   }
 
   render(ctx: CanvasRenderingContext2D, state: DrawingState, viewport: ViewportState, selected: boolean): void {

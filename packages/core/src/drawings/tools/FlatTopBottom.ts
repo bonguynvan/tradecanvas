@@ -1,4 +1,4 @@
-import type { DrawingState, Point, ViewportState } from '@tradecanvas/commons';
+import type { DrawingState, Point, ScreenArea, ViewportState } from '@tradecanvas/commons';
 import { DrawingBase, lineSpace } from '../DrawingBase.js';
 import { extendOptions } from './options.js';
 import { drawingFill } from '../drawingLook.js';
@@ -38,6 +38,11 @@ export class FlatTopBottomTool extends DrawingBase {
     const points = super.handlePoints(state, viewport);
     const { level } = this.ends(state, viewport);
     return level && points.length >= 3 ? [points[0], points[1], { x: (level[0].x + level[1].x) / 2, y: level[0].y }] : points;
+  }
+
+  override area(state: DrawingState, viewport: ViewportState): ScreenArea | null {
+    if (state.anchors.length < 2) return null;
+    return this.areaBy([...this.anchorPixels(state, viewport).slice(0, 2), ...this.lines(state, viewport).flat()], state);
   }
 
   render(ctx: CanvasRenderingContext2D, state: DrawingState, viewport: ViewportState, selected: boolean): void {

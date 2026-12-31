@@ -1,4 +1,4 @@
-import type { DrawingState, Point, ViewportState } from '@tradecanvas/commons';
+import type { DrawingState, Point, ScreenArea, ViewportState } from '@tradecanvas/commons';
 import { DrawingBase } from '../DrawingBase.js';
 import { barsBetween, drawLabelBox, formatPriceChange, spanBetween } from './labels.js';
 import { screenAngleDeg } from './TrendAngle.js';
@@ -18,6 +18,10 @@ export function infoLineLines(state: DrawingState, viewport: ViewportState, angl
 /** Trend line with a stats box: price change and %, bars and time spanned, angle. */
 export class InfoLineTool extends DrawingBase {
   descriptor = { type: 'infoLine' as const, name: 'Info Line', requiredAnchors: 2, text: true };
+
+  override area(state: DrawingState, viewport: ViewportState): ScreenArea | null {
+    return this.areaBy(this.anchorPixels(state, viewport), state);
+  }
 
   render(ctx: CanvasRenderingContext2D, state: DrawingState, viewport: ViewportState, selected: boolean): void {
     // Words not drawn this time (no text, the line off the plot or its points together) are not there to click.
