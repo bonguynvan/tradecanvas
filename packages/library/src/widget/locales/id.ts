@@ -624,6 +624,7 @@ export const ID_MESSAGES: WidgetMessages = {
   'ticket.targets': 'Target',
   'ticket.timeInForce': 'Masa berlaku',
   'ticket.tif.gtc': 'Berlaku hingga dibatalkan',
+  'ticket.tif.gtcShort': 'GTC',
   'ticket.tif.day': 'Harian',
   'ticket.tif.gtd': 'GTD',
   'ticket.tif.ioc': 'IOC',

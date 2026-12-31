@@ -630,6 +630,7 @@ export const HE_MESSAGES: WidgetMessages = {
   'ticket.targets': 'יעדים',
   'ticket.timeInForce': 'תוקף הפקודה',
   'ticket.tif.gtc': 'בתוקף עד ביטול',
+  'ticket.tif.gtcShort': 'GTC',
   'ticket.tif.day': 'יומית',
   'ticket.tif.gtd': 'GTD',
   'ticket.tif.ioc': 'IOC',

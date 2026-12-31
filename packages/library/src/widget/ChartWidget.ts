@@ -2216,7 +2216,7 @@ export class ChartWidget {
       names: this.displayInfo(),
       quote: this.watching.quotes.get(symbol),
       bars: this.chart.getData(),
-      formatPrice: (p) => this.formatAlertPrice(p),
+      formatPrice: (p, scale) => this.formatAlertPrice(p, scale),
       t: this.t,
       textLocale: this.textLocale(),
       numberLocale: this.intlLocale(),

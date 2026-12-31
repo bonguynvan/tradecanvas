@@ -630,6 +630,7 @@ export const NB_MESSAGES: WidgetMessages = {
   'ticket.targets': 'Mål',
   'ticket.timeInForce': 'Gyldighet',
   'ticket.tif.gtc': 'Gyldig til kansellert',
+  'ticket.tif.gtcShort': 'GTC',
   'ticket.tif.day': 'Kun i dag',
   'ticket.tif.gtd': 'GTD',
   'ticket.tif.ioc': 'IOC',

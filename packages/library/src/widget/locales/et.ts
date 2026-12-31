@@ -630,6 +630,7 @@ export const ET_MESSAGES: WidgetMessages = {
   'ticket.targets': 'Sihid',
   'ticket.timeInForce': 'Kehtivus',
   'ticket.tif.gtc': 'Kehtib tühistamiseni',
+  'ticket.tif.gtcShort': 'GTC',
   'ticket.tif.day': 'Päeva lõpuni',
   'ticket.tif.gtd': 'GTD',
   'ticket.tif.ioc': 'IOC',

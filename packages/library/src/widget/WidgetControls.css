@@ -829,6 +829,8 @@
  * the pointer to tell the two apart. Today is told by its line and its weight, not by the accent.
  */
 .tcw-root[data-tcw-ui='graphite'] .tcw-calendar-day.tcw-today { color: var(--tcw-text); }
+.tcw-root[data-tcw-ui='graphite'] .tcw-calendar-today { color: var(--tcw-text); }
+.tcw-root[data-tcw-ui='graphite'] .tcw-calendar-today:hover { background: var(--tcw-hover-bg); }
 .tcw-root[data-tcw-ui='graphite'] .tcw-calendar-day[aria-selected='true'] {
   background: var(--tcw-text);
   color: var(--tcw-bg-elevated);

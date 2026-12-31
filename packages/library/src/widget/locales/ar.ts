@@ -630,6 +630,7 @@ export const AR_MESSAGES: WidgetMessages = {
   'ticket.targets': 'الأهداف',
   'ticket.timeInForce': 'مدة صلاحية الأمر',
   'ticket.tif.gtc': 'ساري حتى الإلغاء',
+  'ticket.tif.gtcShort': 'GTC',
   'ticket.tif.day': 'يومي',
   'ticket.tif.gtd': 'GTD',
   'ticket.tif.ioc': 'IOC',

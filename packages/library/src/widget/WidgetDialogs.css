@@ -528,6 +528,12 @@
   box-shadow: var(--tcw-ring);
 }
 
+/* The chart settings' rows are one height, a switch's as tall as a list's: the rules between them fall evenly. */
+.tcw-set .tcw-settings-row {
+  box-sizing: border-box;
+  min-height: calc(var(--tcw-control-h) + 2 * var(--tcw-space-4));
+}
+
 /* A drawing's switches: the box, then its name, a list without rules between. */
 .tcw-check-row {
   justify-content: flex-start;
@@ -1310,6 +1316,11 @@ img.tcw-ss-badge {
   .tcw-ss-symbol,
   .tcw-ss-last {
     grid-row: 1;
+  }
+
+  /* Nothing under it: the ticker is in the middle of its row, beside its badge. */
+  .tcw-ss-row--one-line .tcw-ss-symbol {
+    grid-row: 1 / span 2;
   }
 
   .tcw-ss-exchange {

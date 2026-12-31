@@ -631,6 +631,7 @@ export const EN_MESSAGES = {
   'ticket.targets': 'Targets',
   'ticket.timeInForce': 'Time in force',
   'ticket.tif.gtc': 'Good till cancelled',
+  'ticket.tif.gtcShort': 'GTC',
   'ticket.tif.day': 'Day',
   'ticket.tif.gtd': 'GTD',
   'ticket.tif.ioc': 'IOC',

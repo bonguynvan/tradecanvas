@@ -29,6 +29,9 @@ type MenuItem = Exclude<ContextMenuEntry, 'separator'>;
 
 /** Room kept between the menu and the edge it would touch. */
 const MENU_MARGIN = 4;
+/** A menu with more rows than this takes this much of the room's height, and scrolls. */
+const LONG_LIST_ROWS = 20;
+const LONG_LIST_SHARE = 0.618;
 /** Room between a menu and the button it hangs under. */
 const MENU_GAP = 2;
 /**
@@ -261,8 +264,10 @@ export class WidgetContextMenu {
     const hostRect = this.host.getBoundingClientRect();
     const right = Math.min(this.host.clientWidth, window.innerWidth - hostRect.left) - MENU_MARGIN;
     const bottom = Math.min(this.host.clientHeight, window.innerHeight - hostRect.top) - MENU_MARGIN;
+    // A list with more rows than are read at once (the time zones) scrolls in part of the room, the chart still in sight.
+    const room = entries.filter((entry) => entry !== 'separator').length > LONG_LIST_ROWS ? bottom * LONG_LIST_SHARE : bottom;
     // Taller than the room (a short widget, the time zones), it scrolls, its padding and border in the room too.
-    this.el.style.maxHeight = `${Math.max(0, bottom - this.frameHeight())}px`;
+    this.el.style.maxHeight = `${Math.max(0, room - this.frameHeight())}px`;
     this.el.style.left = `${place(at.x, this.el.offsetWidth, right, at.xBack, at.before)}px`;
     this.el.style.top = `${place(at.y, this.el.offsetHeight, bottom, at.yBack)}px`;
     document.addEventListener('pointerdown', this.onDocPointer, true);

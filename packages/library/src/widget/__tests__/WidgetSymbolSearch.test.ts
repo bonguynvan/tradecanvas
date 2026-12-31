@@ -56,10 +56,16 @@ describe('WidgetSymbolSearch as a dialog', () => {
     expect(input().getAttribute('aria-activedescendant')).toBe(rows()[1].id);
   });
 
-  it('heads its columns inside what scrolls, out of the list a screen reader hears', () => {
-    search.open({ symbols: ['ETHUSDT'], current: '' });
+  it('heads no column that is empty in every row, and centres a ticker with nothing under it', () => {
+    search.open({ symbols: ['ETHUSDT', { symbol: 'SOLUSDT', exchange: 'BINANCE' }], current: '' });
     const columns = host.querySelector<HTMLElement>('.tcw-ss-columns')!;
-    expect(columns.textContent).toMatch(/Symbol.*Description.*Type.*Exchange/);
+    expect([...columns.children].map((c) => c.textContent)).toEqual(['', 'Symbol', '', '', 'Exchange']);
+    expect(rows().map((r) => r.classList.contains('tcw-ss-row--one-line'))).toEqual([true, false]);
+  });
+
+  it('heads its columns inside what scrolls, out of the list a screen reader hears', () => {
+    search.open({ symbols: [{ symbol: 'ETHUSDT', description: 'Ether', type: 'crypto', exchange: 'BINANCE' }], current: '' });
+    const columns = host.querySelector<HTMLElement>('.tcw-ss-columns')!;
     expect([...columns.children].map((c) => c.textContent)).toEqual(['', 'Symbol', 'Description', 'Type', 'Exchange']);
     expect(columns.parentElement?.classList.contains('tcw-ss-results')).toBe(true);
     expect(columns.closest('[role="listbox"]')).toBeNull();

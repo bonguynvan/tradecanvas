@@ -624,6 +624,7 @@ export const SK_MESSAGES: WidgetMessages = {
   'ticket.targets': 'Ciele',
   'ticket.timeInForce': 'Platnosť',
   'ticket.tif.gtc': 'Do zrušenia',
+  'ticket.tif.gtcShort': 'GTC',
   'ticket.tif.day': 'Do konca dňa',
   'ticket.tif.gtd': 'GTD',
   'ticket.tif.ioc': 'IOC',

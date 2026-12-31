@@ -196,6 +196,14 @@ describe('WidgetContextMenu', () => {
     afterEach(() => sheet.remove());
 
     // The time zones over the clock: 300 tall less the 4 kept from the edge, its padding and border in it.
+    it('gives a long list part of the room, the chart still in sight over it', () => {
+      menu.open(Array.from({ length: 21 }, (_, i) => ({ id: `z${i}`, label: `Zone ${i}` })), 0, 0, () => {});
+      expect(parseFloat(el().style.maxHeight)).toBeCloseTo((300 - 4) * 0.618 - 2 * 3 - 2 * 1, 3);
+      // A line between rows is no row.
+      menu.open([...Array.from({ length: 20 }, (_, i) => ({ id: `z${i}`, label: `Zone ${i}` })), 'separator'], 0, 0, () => {});
+      expect(el().style.maxHeight).toBe(`${300 - 4 - 2 * 3 - 2 * 1}px`);
+    });
+
     it('scrolls inside the room with its padding and border, not past the window by them', () => {
       menu.open(ENTRIES, 0, 290, () => {});
       expect(el().style.maxHeight).toBe(`${300 - 4 - 2 * 3 - 2 * 1}px`);

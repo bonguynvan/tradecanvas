@@ -140,6 +140,17 @@ function withoutQuote(info: SymbolInfo): SymbolInfo {
   return rest;
 }
 
+/** What a row says the symbol is, when that is more than its name. */
+function descriptionOf(row: Row): string {
+  const said = row.info?.description;
+  return said && said !== row.symbol ? said : '';
+}
+
+/** The kind of symbol, as the feed wrote it. */
+function kindOf(row: Row): string {
+  return row.info?.type?.trim() ?? '';
+}
+
 /** A row's exchange: the one its feed names, else the venue before its ticker ("BINANCE:" is BINANCE). */
 function exchangeOf(row: Row): string {
   return row.info?.exchange?.trim() || venueName(row.symbol);
@@ -382,13 +393,17 @@ export class WidgetSymbolSearch {
     const columns = document.createElement('div');
     columns.className = 'tcw-ss-columns';
     columns.setAttribute('aria-hidden', 'true');
-    this.fillColumns(columns, false);
+    this.fillColumns(columns, [], false);
     return columns;
   }
 
-  /** The heads, and with `quoted` the last price's and the day's change's at the end. */
-  private fillColumns(columns: HTMLElement, quoted: boolean): void {
-    const heads = ['', this.t('symbolSearch.symbol'), this.t('symbolSearch.description'), this.t('symbolSearch.type'), this.t('symbolSearch.exchange')];
+  /**
+   * The heads, and with `quoted` the last price's and the day's change's at the end. A column no
+   * row `listed` says anything in keeps its place with no head over it.
+   */
+  private fillColumns(columns: HTMLElement, listed: readonly Row[], quoted: boolean): void {
+    const headed = (key: Parameters<typeof this.t>[0], says: (row: Row) => string) => (listed.some((row) => says(row) !== '') ? this.t(key) : '');
+    const heads = ['', this.t('symbolSearch.symbol'), headed('symbolSearch.description', descriptionOf), headed('symbolSearch.type', kindOf), headed('symbolSearch.exchange', exchangeOf)];
     if (quoted) heads.push(this.t('watchlist.columnPrice'), this.t('watchlist.columnChange'));
     columns.replaceChildren(...heads.map((text) => this.tag('tcw-ss-head', text)));
   }
@@ -686,7 +701,7 @@ export class WidgetSymbolSearch {
     // A price and a change in two columns of their own, when a row listed has either.
     const quoted = listed.some((row) => hasQuote(row.info));
     results.classList.toggle('tcw-ss--quoted', quoted);
-    if (this.columns) this.fillColumns(this.columns, quoted);
+    if (this.columns) this.fillColumns(this.columns, listed, quoted);
     list.replaceChildren(...listed.map((row, i) => this.row(row, i, query, comparing && onChart.has(row.symbol), quoted)));
     const note = this.shown.length === 0 ? this.emptyNote(typed, comparing) : this.moreNote(this.shown.length - listed.length);
     results.replaceChildren(...(this.columns ? [this.columns] : []), ...before, list, ...(note ? [note] : []));
@@ -738,10 +753,11 @@ export class WidgetSymbolSearch {
     if (isCurrent && !start?.marked) el.setAttribute('aria-current', 'true');
 
     // Every row has the same cells, empty where nothing was said, so the columns line up.
-    const kind = this.tag('tcw-ss-kind', row.info?.type?.trim() ?? '');
+    const kind = this.tag('tcw-ss-kind', kindOf(row));
     // The exchange the feed names, else the venue before the ticker, which the symbol cell leaves out.
     const exchange = this.tag('tcw-ss-exchange', exchangeOf(row));
     kind.dir = exchange.dir = 'auto';
+    el.classList.toggle('tcw-ss-row--one-line', !exchange.textContent);
     el.append(createSymbolBadge(row.symbol, row.info), createSymbolCell(row.symbol, query), this.descriptionCell(row), kind, exchange);
     if (quoted) el.append(...this.quoteCells(row.info));
     if (isCurrent || onChart) {
@@ -791,7 +807,7 @@ export class WidgetSymbolSearch {
   private descriptionCell(row: Row): HTMLSpanElement {
     const cell = document.createElement('span');
     cell.className = 'tcw-ss-desc-cell';
-    const desc = row.info?.description && row.info.description !== row.symbol ? row.info.description : '';
+    const desc = descriptionOf(row);
     if (desc) {
       const text = this.tag('tcw-ss-desc', desc);
       // A feed's words read in their own direction ("Apple Inc." in a right-to-left widget).

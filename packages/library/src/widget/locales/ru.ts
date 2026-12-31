@@ -624,6 +624,7 @@ export const RU_MESSAGES: WidgetMessages = {
   'ticket.targets': 'Цели',
   'ticket.timeInForce': 'Срок действия',
   'ticket.tif.gtc': 'До отмены',
+  'ticket.tif.gtcShort': 'GTC',
   'ticket.tif.day': 'На день',
   'ticket.tif.gtd': 'GTD',
   'ticket.tif.ioc': 'IOC',

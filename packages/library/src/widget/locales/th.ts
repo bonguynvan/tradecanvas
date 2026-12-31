@@ -624,6 +624,7 @@ export const TH_MESSAGES: WidgetMessages = {
   'ticket.targets': 'เป้าหมาย',
   'ticket.timeInForce': 'ระยะเวลาคำสั่ง',
   'ticket.tif.gtc': 'มีผลจนกว่าจะยกเลิก',
+  'ticket.tif.gtcShort': 'GTC',
   'ticket.tif.day': 'เฉพาะวันนี้',
   'ticket.tif.gtd': 'GTD',
   'ticket.tif.ioc': 'IOC',

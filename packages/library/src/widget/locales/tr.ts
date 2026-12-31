@@ -624,6 +624,7 @@ export const TR_MESSAGES: WidgetMessages = {
   'ticket.targets': 'Hedefler',
   'ticket.timeInForce': 'Geçerlilik süresi',
   'ticket.tif.gtc': 'İptale kadar geçerli',
+  'ticket.tif.gtcShort': 'GTC',
   'ticket.tif.day': 'Gün',
   'ticket.tif.gtd': 'GTD',
   'ticket.tif.ioc': 'IOC',

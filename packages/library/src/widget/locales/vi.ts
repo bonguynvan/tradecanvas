@@ -630,6 +630,7 @@ export const VI_MESSAGES: WidgetMessages = {
   'ticket.targets': 'Số mục tiêu',
   'ticket.timeInForce': 'Hiệu lực',
   'ticket.tif.gtc': 'Đến khi huỷ',
+  'ticket.tif.gtcShort': 'GTC',
   'ticket.tif.day': 'Trong ngày',
   'ticket.tif.gtd': 'GTD',
   'ticket.tif.ioc': 'IOC',

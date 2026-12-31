@@ -624,6 +624,7 @@ export const KO_MESSAGES: WidgetMessages = {
   'ticket.targets': '목표 수',
   'ticket.timeInForce': '주문 유효 기간',
   'ticket.tif.gtc': '취소 시까지 유효',
+  'ticket.tif.gtcShort': 'GTC',
   'ticket.tif.day': '당일',
   'ticket.tif.gtd': 'GTD',
   'ticket.tif.ioc': 'IOC',

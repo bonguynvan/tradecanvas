@@ -624,6 +624,7 @@ export const DE_MESSAGES: WidgetMessages = {
   'ticket.targets': 'Ziele',
   'ticket.timeInForce': 'Gültigkeit',
   'ticket.tif.gtc': 'Gültig bis Widerruf',
+  'ticket.tif.gtcShort': 'GTC',
   'ticket.tif.day': 'Tagesorder',
   'ticket.tif.gtd': 'GTD',
   'ticket.tif.ioc': 'IOC',
