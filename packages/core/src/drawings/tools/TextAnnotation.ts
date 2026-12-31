@@ -1,4 +1,4 @@
-import type { DrawingDescriptor, DrawingState, Point, ViewportState } from '@tradecanvas/commons';
+import type { DrawingDescriptor, DrawingState, Point, ScreenArea, ViewportState } from '@tradecanvas/commons';
 import { DrawingBase } from '../DrawingBase.js';
 import { BoxCache, PAD_X, PAD_Y, drawTextBox, inRect, strokeSelectionFrame, textLook, type Rect } from './textBox.js';
 import { textSize } from '../drawingLook.js';
@@ -27,6 +27,10 @@ export class TextAnnotationTool extends DrawingBase {
   descriptor: DrawingDescriptor = { type: 'text', name: 'Text', requiredAnchors: 1, text: true, fill: true };
 
   private boxes = new BoxCache();
+
+  override area(state: DrawingState, viewport: ViewportState): ScreenArea | null {
+    return this.areaBy(this.anchorPixels(state, viewport), state, true);
+  }
 
   render(ctx: CanvasRenderingContext2D, state: DrawingState, viewport: ViewportState, selected: boolean): void {
     if (state.anchors.length < 1) return;

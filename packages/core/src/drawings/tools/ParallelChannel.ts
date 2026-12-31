@@ -1,4 +1,4 @@
-import type { DrawingState, Point, ViewportState } from '@tradecanvas/commons';
+import type { DrawingState, Point, ScreenArea, ViewportState } from '@tradecanvas/commons';
 import { DrawingBase, lineSpace } from '../DrawingBase.js';
 import { extendOptions } from './options.js';
 import { dashFor, drawingFill } from '../drawingLook.js';
@@ -62,6 +62,12 @@ export class ParallelChannelTool extends DrawingBase {
     if (!corners || points.length < 3) return points;
     const [, , q2, q1] = corners;
     return [points[0], points[1], { x: (q1.x + q2.x) / 2, y: (q1.y + q2.y) / 2 }];
+  }
+
+  override area(state: DrawingState, viewport: ViewportState): ScreenArea | null {
+    if (state.anchors.length < 2) return null;
+    const { base, parallel, corners } = this.lines(state, viewport);
+    return this.areaBy([...base, ...(parallel ?? []), ...(corners ?? [])], state);
   }
 
   render(ctx: CanvasRenderingContext2D, state: DrawingState, viewport: ViewportState, selected: boolean): void {

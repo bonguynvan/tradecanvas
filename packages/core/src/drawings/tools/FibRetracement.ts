@@ -1,4 +1,4 @@
-import type { DrawingState, Point, ViewportState } from '@tradecanvas/commons';
+import type { DrawingState, Point, ScreenArea, ViewportState } from '@tradecanvas/commons';
 import { DrawingBase } from '../DrawingBase.js';
 import { FIB_EXTRA_OPTIONS, LEVEL_EXTEND_OPTIONS, LEVEL_LABEL_OPTIONS, fibLevelList } from './options.js';
 import { hitPriceLevels, inOneColor, renderPriceLevels, strokeTrendLine, type PriceLevel } from './priceLevels.js';
@@ -45,6 +45,14 @@ export class FibRetracementTool extends DrawingBase {
       this.option<boolean>(state, 'extendLeft') ? chartRect.x : Math.min(a, b),
       this.option<boolean>(state, 'extendRight') ? chartRect.x + chartRect.width : Math.max(a, b),
     ];
+  }
+
+  /** The bars it spans, or on to the plot's edge; at any price, its levels reaching far past its points. */
+  override area(state: DrawingState, viewport: ViewportState): ScreenArea | null {
+    if (state.anchors.length < 2) return null;
+    const [left, right] = this.span(state, viewport);
+    const area = this.areaBy([...this.anchorPixels(state, viewport), { x: left, y: 0 }, { x: right, y: 0 }], state, true);
+    return area && { ...area, top: -Infinity, bottom: Infinity };
   }
 
   render(ctx: CanvasRenderingContext2D, state: DrawingState, viewport: ViewportState, selected: boolean): void {

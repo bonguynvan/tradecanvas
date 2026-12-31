@@ -1,4 +1,4 @@
-import type { DrawingState, OHLCBar, Point, ViewportState } from '@tradecanvas/commons';
+import type { DrawingState, OHLCBar, Point, ScreenArea, ViewportState } from '@tradecanvas/commons';
 import { DrawingBase, distanceToSegment, nearBoxEdge } from '../DrawingBase.js';
 import { barIndexToX, priceToY, resolveBarIndex, timestampToBarIndex } from '../../viewport/ScaleMapping.js';
 import { drawArrowHead } from './freehand.js';
@@ -45,6 +45,10 @@ export class ForecastTool extends DrawingBase {
 
   setDataGetter(getter: () => readonly OHLCBar[]): void {
     this.bars = getter;
+  }
+
+  override area(state: DrawingState, viewport: ViewportState): ScreenArea | null {
+    return this.areaBy(this.anchorPixels(state, viewport), state);
   }
 
   render(ctx: CanvasRenderingContext2D, state: DrawingState, viewport: ViewportState, selected: boolean): void {
@@ -100,6 +104,11 @@ export class ProjectionTool extends DrawingBase {
     const [a, b, c] = state.anchors;
     const bars = resolveBarIndex(b.time, viewport) - resolveBarIndex(a.time, viewport);
     return { x: barIndexToX(resolveBarIndex(c.time, viewport) + bars, viewport), y: priceToY(c.price + (b.price - a.price), viewport) };
+  }
+
+  override area(state: DrawingState, viewport: ViewportState): ScreenArea | null {
+    if (state.anchors.length < 3) return null;
+    return this.areaBy([...this.anchorPixels(state, viewport), this.target(state, viewport)], state);
   }
 
   render(ctx: CanvasRenderingContext2D, state: DrawingState, viewport: ViewportState, selected: boolean): void {

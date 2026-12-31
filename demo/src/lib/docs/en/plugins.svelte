@@ -462,7 +462,11 @@ chart.setDrawingTool('targetLine')`}</code></pre>
   lines from its fill with <code>hitTestOutline()</code>, asked as
   <code>hitTest()</code> is and true on the lines alone: a mouse's press inside the
   fill then goes on to the chart. One that draws its handles its own way draws them in
-  <code>renderHandles()</code> too, for the drawing under the pointer. It receives the chart's bars
+  <code>renderHandles()</code> too, for the drawing under the pointer. One that keeps by its points
+  says how far it draws with <code>area()</code> (<code>return this.areaBy(this.anchorPixels(state, viewport), state)</code>,
+  with <code>true</code> as a third argument when it writes labels beside them): off the plot it is then skipped, not
+  drawn and not looked for under the pointer. Without it a tool is always drawn. A tool that extends a built-in
+  one and draws further than it gives an <code>area()</code> of its own. It receives the chart's bars
   through <code>setDataGetter(getter, revision)</code> when it draws from them.
   <code>revision()</code> moves when a bar was corrected in the same array
   (<code>updateBar</code>): a tool that keeps what it computed from the bars

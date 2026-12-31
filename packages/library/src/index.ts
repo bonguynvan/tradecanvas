@@ -90,6 +90,7 @@ export type {
   DrawingState,
   DrawingStyle,
   DrawingPlugin,
+  ScreenArea,
   DrawingDescriptor,
   FeaturesConfig,
   SessionBreakOptions,

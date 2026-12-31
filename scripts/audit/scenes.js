@@ -865,6 +865,22 @@ const SCENES = {
     return s;
   },
 
+  /** Ranges and measures scrolled off the plot, their labels gone with them; a line still on it. */
+  async drawingsLeftBehind() {
+    const s = await widget();
+    const data = s.chart.getData();
+    const at = (i) => ({ time: data[i].time, price: data[i].close });
+    s.chart.scrollToEnd();
+    const { from } = s.chart.getVisibleTimeRange();
+    const first = data.findIndex((bar) => bar.time >= from);
+    const behind = Math.max(0, first - 40);
+    for (const type of ['dateRange', 'priceRange', 'measure', 'infoLine', 'dateAndPriceRange', 'forecast']) {
+      s.chart.addDrawing({ type, anchors: [at(behind), at(behind + 12)] });
+    }
+    s.chart.addDrawing({ type: 'trendLine', anchors: [at(first + 5), at(first + 20)] });
+    return s;
+  },
+
   /** Older bars on view, the newest off the plot: the way back to it stands in the corner, over the marks' row. */
   async olderBars() {
     const s = await widget();

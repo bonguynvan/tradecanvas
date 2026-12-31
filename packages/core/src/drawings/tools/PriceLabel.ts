@@ -1,4 +1,4 @@
-import type { DrawingState, Point, ViewportState } from '@tradecanvas/commons';
+import type { DrawingState, Point, ScreenArea, ViewportState } from '@tradecanvas/commons';
 import { DrawingBase } from '../DrawingBase.js';
 import { formatDrawingPrice } from './labels.js';
 import { BoxCache, boxFont } from './textBox.js';
@@ -40,6 +40,10 @@ export class PriceLabelTool extends DrawingBase {
     const textW = ctx ? ctx.measureText(text).width : text.length * fontSize * 0.6;
     const h = boxHeight(fontSize);
     return { x: p.x + OFFSET_X, y: p.y - OFFSET_Y - h / 2, w: Math.ceil(textW) + PAD_X * 2, h };
+  }
+
+  override area(state: DrawingState, viewport: ViewportState): ScreenArea | null {
+    return this.areaBy(this.anchorPixels(state, viewport), state, true);
   }
 
   render(ctx: CanvasRenderingContext2D, state: DrawingState, viewport: ViewportState, selected: boolean): void {

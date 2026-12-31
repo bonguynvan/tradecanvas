@@ -1,4 +1,4 @@
-import type { DrawingDescriptor, DrawingState, Point, ViewportState } from '@tradecanvas/commons';
+import type { DrawingDescriptor, DrawingState, Point, ScreenArea, ViewportState } from '@tradecanvas/commons';
 import { DrawingBase } from '../DrawingBase.js';
 import { resolveAnnotationText, TextAnnotationTool } from './TextAnnotation.js';
 import { NoteTool } from './annotations.js';
@@ -57,6 +57,10 @@ export class SignpostTool extends DrawingBase {
 
   private boxes = new BoxCache();
 
+  override area(state: DrawingState, viewport: ViewportState): ScreenArea | null {
+    return this.areaBy(this.anchorPixels(state, viewport), state, true);
+  }
+
   render(ctx: CanvasRenderingContext2D, state: DrawingState, viewport: ViewportState, selected: boolean): void {
     if (state.anchors.length < 1) return;
     const p = this.anchorToPixel(state.anchors[0], viewport);
@@ -93,6 +97,10 @@ export class BalloonTool extends DrawingBase {
   descriptor: DrawingDescriptor = { type: 'balloon', name: 'Balloon', requiredAnchors: 1, text: true, fill: true };
 
   private boxes = new BoxCache();
+
+  override area(state: DrawingState, viewport: ViewportState): ScreenArea | null {
+    return this.areaBy(this.anchorPixels(state, viewport), state, true);
+  }
 
   render(ctx: CanvasRenderingContext2D, state: DrawingState, viewport: ViewportState, selected: boolean): void {
     if (state.anchors.length < 1) return;

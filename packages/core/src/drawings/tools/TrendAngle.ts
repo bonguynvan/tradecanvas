@@ -1,5 +1,5 @@
 import { fillTextWithHalo } from './labels.js';
-import type { DrawingState, Point, ViewportState } from '@tradecanvas/commons';
+import type { DrawingState, Point, ScreenArea, ViewportState } from '@tradecanvas/commons';
 import { DrawingBase } from '../DrawingBase.js';
 import { drawLineText, TextHitCache } from './lineText.js';
 import { readableText, roleFont } from '../drawingLook.js';
@@ -18,6 +18,10 @@ export function screenAngleDeg(a: Point, b: Point): number {
  */
 export class TrendAngleTool extends DrawingBase {
   descriptor = { type: 'trendAngle' as const, name: 'Trend Angle', requiredAnchors: 2, text: true };
+
+  override area(state: DrawingState, viewport: ViewportState): ScreenArea | null {
+    return this.areaBy(this.anchorPixels(state, viewport), state, true);
+  }
 
   render(ctx: CanvasRenderingContext2D, state: DrawingState, viewport: ViewportState, selected: boolean): void {
     // Words not drawn this time (no text, the line off the plot or its points together) are not there to click.

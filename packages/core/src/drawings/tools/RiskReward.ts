@@ -1,5 +1,5 @@
 import { belowKeepOut, drawPill, formatPercent, labelBlocked, pillWidth, pillHeight, rightOfKeepOut, takeLabelBox } from './labels.js';
-import type { AnchorPoint, DataSeries, DrawingState, OrderSide, Point, ViewportState } from '@tradecanvas/commons';
+import type { AnchorPoint, DataSeries, DrawingState, OrderSide, Point, ScreenArea, ViewportState } from '@tradecanvas/commons';
 import { autoPricePrecision, formatPrice, priceTagText, withAlpha } from '@tradecanvas/commons';
 import { DrawingBase } from '../DrawingBase.js';
 import { drawingLook, handleRadius, roleFont } from '../drawingLook.js';
@@ -222,6 +222,14 @@ export class RiskRewardTool extends DrawingBase {
     const { x, width, stopX } = this.span(state, viewport);
     const edgeX = stopX >= entry.x ? x + width : x;
     return [entry, { x: entry.x, y: stopY }, { x: entry.x, y: targetY }, { x: edgeX, y: entry.y }];
+  }
+
+  /** The bars it spans, at any price: its tags are kept on the plot when a level is off it. */
+  override area(state: DrawingState, viewport: ViewportState): ScreenArea | null {
+    if (state.anchors.length < 2) return null;
+    const { x, width } = this.span(state, viewport);
+    const area = this.areaBy([{ x, y: 0 }, { x: x + width, y: 0 }], state);
+    return area && { ...area, top: -Infinity, bottom: Infinity };
   }
 
   render(ctx: CanvasRenderingContext2D, state: DrawingState, viewport: ViewportState, selected: boolean): void {

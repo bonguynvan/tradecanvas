@@ -8,10 +8,12 @@ import type {
   Point,
   ViewportState,
   AnchorPoint,
+  ScreenArea,
 } from '@tradecanvas/commons';
 import { crispX, crispY } from '../charts/pixelGrid.js';
 import { drawAnchorHandles } from './handles.js';
 import { dashFor } from './drawingLook.js';
+import { areaAround, labelRoom, lineRoom, textRoom } from './drawnArea.js';
 import { isScreenAnchored, pixelToScreenPoint, screenPointToPixel } from './screenAnchors.js';
 import { priceToY, resolveBarIndex, timeToX, xToTime, yToPrice } from '../viewport/ScaleMapping.js';
 
@@ -114,6 +116,28 @@ export abstract class DrawingBase implements DrawingPlugin {
       }
     }
     return best;
+  }
+
+  /** Null: always drawn. A tool that keeps by its points says so with `areaBy`. */
+  area(_state: DrawingState, _viewport: ViewportState): ScreenArea | null {
+    return null;
+  }
+
+  /**
+   * The area of a tool that draws by `points` only: its lines and handles, its
+   * text, and with `labels` the figures it writes beside them. A tool whose
+   * label is kept on the plot leaves `labels` out, so the label goes with the
+   * shape it belongs to.
+   */
+  protected areaBy(points: readonly Point[], state: DrawingState, labels = false): ScreenArea | null {
+    // Kept to the screen, it is always on it.
+    if (points.length === 0 || isScreenAnchored(this.descriptor)) return null;
+    return areaAround(points, lineRoom(state) + textRoom(state) + (labels ? labelRoom() : 0));
+  }
+
+  /** The drawing's points on screen. */
+  protected anchorPixels(state: DrawingState, viewport: ViewportState): Point[] {
+    return state.anchors.map((anchor) => this.anchorToPixel(anchor, viewport));
   }
 
   /** One of the drawing's options (see `descriptor.options`), its default when unset. */

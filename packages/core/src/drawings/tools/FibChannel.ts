@@ -1,5 +1,5 @@
 import { clearSpot, fillTextWithHalo, type LabelBox } from './labels.js';
-import type { DrawingState, Point, ViewportState } from '@tradecanvas/commons';
+import type { DrawingState, Point, ScreenArea, ViewportState } from '@tradecanvas/commons';
 import { DrawingBase } from '../DrawingBase.js';
 import { fibLevelList } from './options.js';
 import { drawingLook, readableText, roleFont } from '../drawingLook.js';
@@ -44,6 +44,14 @@ export class FibChannelTool extends DrawingBase {
     requiredAnchors: 3,
     options: { levels: { kind: 'levels' as const, label: 'Levels', default: fibLevelList(FIB_CHANNEL_LEVELS, [2.618, 3.618, 4.236]) } },
   };
+
+  override area(state: DrawingState, viewport: ViewportState): ScreenArea | null {
+    const points = this.anchorPixels(state, viewport);
+    if (points.length < 3) return this.areaBy(points, state);
+    const [a, b, c] = points;
+    const levels = this.visibleLevels(state).map((level) => level.value);
+    return this.areaBy([...points, ...levels.flatMap((level) => fibChannelSegment(a, b, c, level))], state, true);
+  }
 
   render(ctx: CanvasRenderingContext2D, state: DrawingState, viewport: ViewportState, selected: boolean): void {
     if (state.anchors.length < 2) return;

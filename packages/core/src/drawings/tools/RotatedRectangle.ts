@@ -1,4 +1,4 @@
-import type { DrawingState, Point, ViewportState } from '@tradecanvas/commons';
+import type { DrawingState, Point, ScreenArea, ViewportState } from '@tradecanvas/commons';
 import { DrawingBase } from '../DrawingBase.js';
 import { drawingFill } from '../drawingLook.js';
 
@@ -32,6 +32,11 @@ export class RotatedRectangleTool extends DrawingBase {
     const corners = points.length >= 3 ? this.corners(state, viewport) : null;
     if (!corners) return points;
     return [points[0], points[1], { x: (corners[2].x + corners[3].x) / 2, y: (corners[2].y + corners[3].y) / 2 }];
+  }
+
+  override area(state: DrawingState, viewport: ViewportState): ScreenArea | null {
+    const corners = state.anchors.length >= 3 ? this.corners(state, viewport) : null;
+    return this.areaBy(corners ?? this.anchorPixels(state, viewport), state);
   }
 
   render(ctx: CanvasRenderingContext2D, state: DrawingState, viewport: ViewportState, selected: boolean): void {

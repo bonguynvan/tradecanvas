@@ -1,4 +1,4 @@
-import type { AnchorPoint, DrawingState, Point, ViewportState } from '@tradecanvas/commons';
+import type { AnchorPoint, DrawingState, Point, ScreenArea, ViewportState } from '@tradecanvas/commons';
 import { DrawingBase, nearBoxEdge } from '../DrawingBase.js';
 import { drawBoxText, TextHitCache } from './lineText.js';
 import { drawingFill } from '../drawingLook.js';
@@ -15,6 +15,10 @@ const SIDE_HANDLES: ReadonlySet<number> = new Set([4, 5, 6, 7]);
  */
 export class RectangleTool extends DrawingBase {
   descriptor = { type: 'rectangle' as const, name: 'Rectangle', requiredAnchors: 2, fill: true, text: true };
+
+  override area(state: DrawingState, viewport: ViewportState): ScreenArea | null {
+    return this.areaBy(this.anchorPixels(state, viewport), state);
+  }
 
   render(ctx: CanvasRenderingContext2D, state: DrawingState, viewport: ViewportState, selected: boolean): void {
     // Words not drawn this time (no text, the line off the plot or its points together) are not there to click.

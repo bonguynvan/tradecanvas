@@ -39,6 +39,7 @@ import { DrawingDrag, shiftAnchors, shiftAnchorsBySteps, type DragEdit } from '.
 import { constrainedAnchor, cornerAcross, handleCursor, keepsAngle, keepsSquare, squareAnchor, type DrawingCursor } from './drawingEditing.js';
 import { clampScreenPoints, isScreenAnchored, offsetScreenPoints, pixelToScreenPoint, screenPointToPixel, shiftScreenPoints } from './screenAnchors.js';
 import { textSize, beginExtent, endExtent, setDrawingPlot, type ExtentRect } from './drawingLook.js';
+import { isOffPlot } from './drawnArea.js';
 import { drawingAxisSpan, isLevelLine, type AxisSpan } from './axisSpan.js';
 
 export type { DrawingOrderMove, DrawingPatch } from './drawingState.js';
@@ -1658,7 +1659,7 @@ export class DrawingManager {
         if (!this.shown(drawing)) continue;
         const plugin = this.registry.get(drawing.type);
         const on = this.viewportFor(drawing.paneId, viewport);
-        if (!plugin || !on) continue;
+        if (!plugin || !on || offPlot(plugin, drawing, on)) continue;
         beginExtent();
         let covered: ExtentRect | null = null;
         try {
@@ -1794,7 +1795,7 @@ export class DrawingManager {
   private erasableAt(pos: Point, scope: { pane: string | undefined; viewport: ViewportState }, tolerance = MOUSE_REACH.line): string | null {
     for (let i = this.drawings.length - 1; i >= 0; i--) {
       const d = this.drawings[i];
-      if (!this.shown(d) || d.locked || d.paneId !== scope.pane) continue;
+      if (d.locked || !this.onPlot(d, scope)) continue;
       if (this.registry.get(d.type)?.hitTest(pos, d, scope.viewport, tolerance)) return d.id;
     }
     return null;
@@ -1843,12 +1844,21 @@ export class DrawingManager {
     if (!scope) return null;
     for (let i = this.drawings.length - 1; i >= 0; i--) {
       const d = this.drawings[i];
-      if (!this.shown(d) || d.paneId !== scope.pane) continue;
+      if (!this.onPlot(d, scope)) continue;
       if (this.takes(d, pos, scope.viewport, tolerance, inside)) return d.id;
       // On one of its handles too, which can lie in its fill (a circle's middle): what a press there takes.
       if (!inside && (d.id === this.selection.primary ? this.handleAt(d, pos, scope.viewport, MOUSE_REACH.handle) : this.freeHandleAt(d, pos, scope.viewport, MOUSE_REACH.handle)) >= 0) return d.id;
     }
     return null;
+  }
+
+  /**
+   * Whether `d` is on the pane of `scope` to be pressed. One off the plot is
+   * not drawn, so it is nowhere: not where its words were last either.
+   */
+  private onPlot(d: DrawingState, scope: { pane: string | undefined; viewport: ViewportState }): boolean {
+    const plugin = this.registry.get(d.type);
+    return !!plugin && d.paneId === scope.pane && this.shown(d) && !offPlot(plugin, d, scope.viewport);
   }
 
   /**
@@ -1927,7 +1937,7 @@ export class DrawingManager {
     if (!drawing || drawing.locked || !this.shown(drawing)) return;
     const plugin = this.registry.get(drawing.type);
     const on = this.viewportFor(drawing.paneId, viewport);
-    if (!plugin || !on) return;
+    if (!plugin || !on || offPlot(plugin, drawing, on)) return;
     renderIsolated(ctx, plugin, drawing, on, false, true);
     // Its handles too, before it is selected: where a press reshapes it. The eraser takes it whole.
     if (!plugin.renderHandles || this.eraser) return;
@@ -2005,13 +2015,13 @@ export class DrawingManager {
     // A finger takes a filled shape by its inside; a mouse's press there is the chart's.
     const finger = reach.kind === 'touch';
     const primary = this.drawings.find((d) => d.id === this.selection.primary);
-    if (primary && this.shown(primary) && !primary.locked && primary.paneId === scope.pane) {
+    if (primary && !primary.locked && this.onPlot(primary, scope)) {
       const handle = this.handleAt(primary, pos, scope.viewport, reach.handle);
       if (handle >= 0 || this.takes(primary, pos, scope.viewport, reach.line, finger)) return { drawing: primary, handle };
     }
     for (let i = this.drawings.length - 1; i >= 0; i--) {
       const drawing = this.drawings[i];
-      if (!this.shown(drawing) || drawing.paneId !== scope.pane) continue;
+      if (!this.onPlot(drawing, scope)) continue;
       // A handle shown under the pointer is taken with the press that selects its drawing: one
       // drag reshapes it. A finger rested on none before landing, and moves the drawing whole.
       const handle = finger ? -1 : this.freeHandleAt(drawing, pos, scope.viewport, reach.handle);
@@ -2084,6 +2094,12 @@ function glowLines(ctx: CanvasRenderingContext2D, color: string): () => void {
   return () => {
     for (const name of UNGLOWED) delete own[name];
   };
+}
+
+/** Whether nothing of `drawing` can be on the plot of the pane it is on, as its tool tells it (`DrawingPlugin.area`). */
+function offPlot(plugin: DrawingPlugin, drawing: DrawingState, viewport: ViewportState): boolean {
+  const area = plugin.area?.(drawing, viewport);
+  return !!area && isOffPlot(area, viewport.chartRect);
 }
 
 function renderIsolated(

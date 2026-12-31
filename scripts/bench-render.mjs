@@ -61,6 +61,7 @@ const DESKTOP_SCENES = [
   { id: 'S15a', label: '2560x1400, 300 visible, candles only', w: 2560, h: 1400, visible: 300, extra: true },
   { id: 'S15b', label: '2560x1400, 300 visible + 2 compares', w: 2560, h: 1400, visible: 300, compares: 2, extra: true },
   { id: 'S15c', label: '2560x1400, 300 visible, % scale', w: 2560, h: 1400, visible: 300, percent: true, extra: true },
+  { id: 'S16', label: 'candles 500 + 1,000 drawings, most in the past', visible: 500, drawings: 1000 },
   // One indicator at a time on the heaviest view, to see which costs what.
   { id: 'S6a', label: 'zoomed out on 200k + Bollinger', n: 200_000, zoomOut: true, indicators: ['bb'], extra: true },
   { id: 'S6b', label: 'zoomed out on 200k + EMA', n: 200_000, zoomOut: true, indicators: ['ema'], extra: true },
@@ -118,6 +119,16 @@ function addCompares(chart, sc, n) {
   }
   if (sc.percent) chart.setScaleMode('percentage');
 }
+/** \`sc.drawings\` drawings of the kinds most drawn: one in ten on view, the rest in the bars before. */
+function addDrawings(chart, sc, data) {
+  const kinds = ['trendLine', 'rectangle', 'fibRetracement', 'text', 'riskReward', 'arrow', 'parallelChannel'];
+  const first = data.length - sc.visible;
+  for (let i = 0; i < (sc.drawings ?? 0); i++) {
+    const at = i % 10 ? (i * 7) % (first - 60) : first + (i * 3) % (sc.visible - 60);
+    const price = data[at].close;
+    chart.addDrawing({ type: kinds[i % kinds.length], anchors: [0, 12, 24].map((k, j) => ({ time: data[at + k].time, price: price * (1 + ((i + j) % 3) * 0.004) })) });
+  }
+}
 const pct = (a, p) => { const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(s.length * p))]; };
 async function run(sc) {
   const grid = document.getElementById('grid');
@@ -134,6 +145,7 @@ async function run(sc) {
     for (const id of sc.indicators ?? []) c.addIndicator(id, {});
     if (sc.heatmap) feedHeatmap(c, data, sc.visible);
     addCompares(c, sc, n);
+    addDrawings(c, sc, data);
     if (sc.zoomOut) c.fitContent(); else c.setVisibleRange(data[n - sc.visible].time, data[n - 1].time);
     return c;
   });
@@ -187,6 +199,7 @@ async function show(sc) {
     for (const id of sc.indicators ?? []) c.addIndicator(id, {});
     if (sc.heatmap) feedHeatmap(c, data, sc.visible);
     addCompares(c, sc, n);
+    addDrawings(c, sc, data);
     if (sc.zoomOut) c.fitContent(); else c.setVisibleRange(data[n - sc.visible].time, data[n - 1].time);
     if (RENDERER !== 'canvas') for (let i = 0; i < 100 && c.getRenderer() !== 'webgl'; i++) await sleep(50);
   }

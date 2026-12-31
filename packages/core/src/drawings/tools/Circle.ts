@@ -1,4 +1,4 @@
-import type { DrawingState, Point, ViewportState } from '@tradecanvas/commons';
+import type { DrawingState, Point, ScreenArea, ViewportState } from '@tradecanvas/commons';
 import { DrawingBase } from '../DrawingBase.js';
 import { drawingFill } from '../drawingLook.js';
 
@@ -10,6 +10,12 @@ export class CircleTool extends DrawingBase {
     const c = this.anchorToPixel(state.anchors[0], viewport);
     const e = this.anchorToPixel(state.anchors[1], viewport);
     return { c, r: Math.hypot(e.x - c.x, e.y - c.y) };
+  }
+
+  override area(state: DrawingState, viewport: ViewportState): ScreenArea | null {
+    if (state.anchors.length < 2) return null;
+    const { c, r } = this.geometry(state, viewport);
+    return this.areaBy([{ x: c.x - r, y: c.y - r }, { x: c.x + r, y: c.y + r }], state);
   }
 
   render(ctx: CanvasRenderingContext2D, state: DrawingState, viewport: ViewportState, selected: boolean): void {

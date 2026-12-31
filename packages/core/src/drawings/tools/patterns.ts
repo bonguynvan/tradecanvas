@@ -1,4 +1,4 @@
-import type { DrawingState, Point, ViewportState } from '@tradecanvas/commons';
+import type { DrawingState, Point, ScreenArea, ViewportState } from '@tradecanvas/commons';
 import { DrawingBase } from '../DrawingBase.js';
 import { legRatio } from './labels.js';
 import { drawingFill, drawingLook, readableText, roleFont } from '../drawingLook.js';
@@ -23,6 +23,10 @@ abstract class PatternTool extends DrawingBase {
   protected readonly ratioLinks: RatioLink[] = [];
   /** Triangles (by anchor index) filled with the drawing's fill color. */
   protected readonly triangles: [number, number, number][] = [];
+
+  override area(state: DrawingState, viewport: ViewportState): ScreenArea | null {
+    return this.areaBy(this.anchorPixels(state, viewport), state, true);
+  }
 
   render(ctx: CanvasRenderingContext2D, state: DrawingState, viewport: ViewportState, selected: boolean): void {
     if (state.anchors.length < 2) return;
@@ -156,6 +160,12 @@ export class HeadAndShouldersTool extends PatternTool {
     return { font: roleFont('label', { weight: 600, prose: true }), height: drawingLook().sizes.label };
   }
   protected override readonly triangles: [number, number, number][] = [[0, 1, 2], [2, 3, 4], [4, 5, 6]];
+
+  /** As a pattern's, at any price: the neckline carried to its ends runs far off its points when the two are close. */
+  override area(state: DrawingState, viewport: ViewportState): ScreenArea | null {
+    const area = super.area(state, viewport);
+    return area && { ...area, top: -Infinity, bottom: Infinity };
+  }
 
   protected override renderExtras(ctx: CanvasRenderingContext2D, state: DrawingState, pts: Point[]): void {
     if (pts.length < 5) return;

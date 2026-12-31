@@ -1,5 +1,5 @@
 import { fillTextWithHalo } from './labels.js';
-import type { DrawingLevel, DrawingState, Point, ViewportState } from '@tradecanvas/commons';
+import type { DrawingLevel, DrawingState, Point, ScreenArea, ViewportState } from '@tradecanvas/commons';
 import { DrawingBase, distanceToSegment, nearPolyline } from '../DrawingBase.js';
 import { fibLevelList } from './options.js';
 import { drawingLook, readableText, roleFont } from '../drawingLook.js';
@@ -70,6 +70,16 @@ function normal(a: Point, b: Point): Point {
  */
 abstract class LevelShapesTool extends DrawingBase {
   /** One shape per visible level, as points, with where its label goes. */
+  /** The area of levels drawn round the first point: out to the largest of them. */
+  protected radialArea(state: DrawingState, viewport: ViewportState): ScreenArea | null {
+    const pts = this.anchorPixels(state, viewport);
+    if (pts.length < 2) return null;
+    const [c, edge] = pts;
+    const most = Math.max(1, ...this.visibleLevels(state).map((level) => Math.abs(level.value)));
+    const r = Math.hypot(edge.x - c.x, edge.y - c.y) * most;
+    return this.areaBy([...pts, { x: c.x - r, y: c.y - r }, { x: c.x + r, y: c.y + r }], state, true);
+  }
+
   protected abstract shapes(
     pts: Point[],
     levels: DrawingLevel[],
@@ -155,6 +165,10 @@ export class FibCirclesTool extends LevelShapesTool {
     options: levelOptions([...FIB_RATIOS, 1.618, 2.618], [3.618, 4.236]),
   };
 
+  override area(state: DrawingState, viewport: ViewportState): ScreenArea | null {
+    return this.radialArea(state, viewport);
+  }
+
   protected shapes(pts: Point[], levels: DrawingLevel[]) {
     const [c, edge] = pts;
     const radius = Math.hypot(edge.x - c.x, edge.y - c.y);
@@ -181,6 +195,10 @@ export class FibArcsTool extends LevelShapesTool {
     },
   };
 
+  override area(state: DrawingState, viewport: ViewportState): ScreenArea | null {
+    return this.radialArea(state, viewport);
+  }
+
   protected shapes(pts: Point[], levels: DrawingLevel[], _viewport: ViewportState, state: DrawingState) {
     const [a, b] = pts;
     const length = Math.hypot(b.x - a.x, b.y - a.y);
@@ -199,6 +217,10 @@ export class FibArcsTool extends LevelShapesTool {
 /** Arcs at Fibonacci shares of a move, between two lines from its start: click the apex, then the two ends. */
 export class FibWedgeTool extends LevelShapesTool {
   descriptor = { type: 'fibWedge' as const, name: 'Fib Wedge', requiredAnchors: 3, options: levelOptions(FIB_RATIOS) };
+
+  override area(state: DrawingState, viewport: ViewportState): ScreenArea | null {
+    return this.radialArea(state, viewport);
+  }
 
   protected override guides(pts: Point[]): [Point, Point][] {
     return pts.slice(1).map((p) => [pts[0], p] as [Point, Point]);
@@ -340,6 +362,16 @@ export class GannSquareTool extends DrawingBase {
       })
       : [];
     return { grid, arcs };
+  }
+
+  override area(state: DrawingState, viewport: ViewportState): ScreenArea | null {
+    if (state.anchors.length < 2) return null;
+    const [a, b] = this.anchorPixels(state, viewport);
+    // A level past 1, or under 0, draws outside the square.
+    const most = Math.max(1, ...this.visibleLevels(state).map((level) => Math.abs(level.value)));
+    const w = (b.x - a.x) * most;
+    const h = (b.y - a.y) * most;
+    return this.areaBy([{ x: a.x - w, y: a.y - h }, { x: a.x + w, y: a.y + h }], state);
   }
 
   render(ctx: CanvasRenderingContext2D, state: DrawingState, viewport: ViewportState, selected: boolean): void {

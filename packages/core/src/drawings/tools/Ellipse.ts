@@ -1,4 +1,4 @@
-import type { AnchorPoint, DrawingState, Point, ViewportState } from '@tradecanvas/commons';
+import type { AnchorPoint, DrawingState, Point, ScreenArea, ViewportState } from '@tradecanvas/commons';
 import { DrawingBase } from '../DrawingBase.js';
 import { drawingFill } from '../drawingLook.js';
 
@@ -10,6 +10,10 @@ import { drawingFill } from '../drawingLook.js';
  */
 export class EllipseTool extends DrawingBase {
   descriptor = { type: 'ellipse' as const, name: 'Ellipse', requiredAnchors: 2, fill: true };
+
+  override area(state: DrawingState, viewport: ViewportState): ScreenArea | null {
+    return this.areaBy(this.anchorPixels(state, viewport), state);
+  }
 
   render(ctx: CanvasRenderingContext2D, state: DrawingState, viewport: ViewportState, selected: boolean): void {
     if (state.anchors.length < 2) return;

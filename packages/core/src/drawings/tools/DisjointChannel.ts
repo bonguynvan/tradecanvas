@@ -1,4 +1,4 @@
-import type { DrawingState, Point, ViewportState } from '@tradecanvas/commons';
+import type { DrawingState, Point, ScreenArea, ViewportState } from '@tradecanvas/commons';
 import { DrawingBase, lineSpace } from '../DrawingBase.js';
 import { extendOptions } from './options.js';
 import { drawingFill } from '../drawingLook.js';
@@ -47,6 +47,11 @@ export class DisjointChannelTool extends DrawingBase {
     const { second } = this.ends(state, viewport);
     if (!second || points.length < 3) return points;
     return [points[0], points[1], { x: (second[0].x + second[1].x) / 2, y: (second[0].y + second[1].y) / 2 }];
+  }
+
+  override area(state: DrawingState, viewport: ViewportState): ScreenArea | null {
+    if (state.anchors.length < 2) return null;
+    return this.areaBy([...this.anchorPixels(state, viewport).slice(0, 2), ...this.lines(state, viewport).flat()], state);
   }
 
   render(ctx: CanvasRenderingContext2D, state: DrawingState, viewport: ViewportState, selected: boolean): void {

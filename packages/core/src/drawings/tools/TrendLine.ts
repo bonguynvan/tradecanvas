@@ -1,4 +1,4 @@
-import type { DrawingState, Point, ViewportState } from '@tradecanvas/commons';
+import type { DrawingState, Point, ScreenArea, ViewportState } from '@tradecanvas/commons';
 import { DrawingBase, lineSpace } from '../DrawingBase.js';
 import { extendOptions } from './options.js';
 import { LINE_END_OPTIONS, LINE_STATS_OPTIONS, drawLineEnds, drawLineStats } from './lineDecor.js';
@@ -17,6 +17,11 @@ export class TrendLineTool extends DrawingBase {
     const p1 = this.anchorToPixel(state.anchors[0], viewport);
     const p2 = this.anchorToPixel(state.anchors[1], viewport);
     return this.extendLine(p1, p2, viewport, this.option(state, 'extendLeft'), this.option(state, 'extendRight'));
+  }
+
+  override area(state: DrawingState, viewport: ViewportState): ScreenArea | null {
+    if (state.anchors.length < 2) return null;
+    return this.areaBy([...this.segment(state, viewport), ...this.anchorPixels(state, viewport)], state);
   }
 
   render(ctx: CanvasRenderingContext2D, state: DrawingState, viewport: ViewportState, selected: boolean): void {
