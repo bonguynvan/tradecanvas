@@ -15,6 +15,7 @@ import {
   type NiceScale,
   type Rect,
 } from './chartKit.js';
+import { drawDot } from './marks.js';
 
 const PAD = 12;
 const TITLE_ROOM = 18;
@@ -176,8 +177,8 @@ export function renderCounterClock(
   drawTitles(ctx, plot, options, theme);
 
   ctx.save();
-  ctx.lineWidth = 1.5;
-  ctx.lineJoin = 'round';
+  // The path fades with age; its points are found by the pointer, not each marked.
+  ctx.lineWidth = 2;
   for (let i = 1; i < points.length; i++) {
     ctx.strokeStyle = withAlpha(color, points[i].alpha);
     ctx.beginPath();
@@ -185,37 +186,19 @@ export function renderCounterClock(
     ctx.lineTo(points[i].px, points[i].py);
     ctx.stroke();
   }
-  for (const p of points) {
-    ctx.fillStyle = withAlpha(color, p.alpha);
-    ctx.beginPath();
-    ctx.arc(p.px, p.py, 2, 0, Math.PI * 2);
-    ctx.fill();
-  }
   const newest = points[points.length - 1];
-  if (newest) {
-    ctx.fillStyle = color;
-    ctx.strokeStyle = theme.background;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(newest.px, newest.py, 5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-  }
+  if (newest) drawDot(ctx, newest.px, newest.py, 5, color, theme.background);
   ctx.restore();
 
   const hovered = pointer && options.crosshair !== false ? nearestCounterClockPoint(layout, pointer.x, pointer.y) : null;
   if (hovered && pointer) {
     ctx.save();
-    ctx.strokeStyle = theme.text;
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.arc(hovered.px, hovered.py, 5, 0, Math.PI * 2);
-    ctx.stroke();
+    drawDot(ctx, hovered.px, hovered.py, 4, theme.text, theme.background);
     ctx.restore();
     drawTooltip(ctx, [
       { text: timeFormat(hovered.point.time), bold: true, color },
-      { text: `${options.yLabel ?? 'Price'}: ${priceFormat(hovered.point.price)}` },
-      { text: `${options.xLabel ?? 'Volume'}: ${volumeFormat(hovered.point.volume)}` },
+      { label: options.yLabel ?? 'Price', text: priceFormat(hovered.point.price) },
+      { label: options.xLabel ?? 'Volume', text: volumeFormat(hovered.point.volume) },
     ], pointer, { x: 0, y: 0, width, height }, theme);
   }
   return layout;

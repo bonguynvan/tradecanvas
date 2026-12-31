@@ -139,6 +139,7 @@ function inkWatcher(): { ctx: CanvasRenderingContext2D; strokes: { color: string
       if (prop === 'setLineDash') return (dash: number[]) => void (ink.dash = [...dash]);
       if (prop === 'stroke') return () => void strokes.push({ color: ink.strokeStyle, dashed: ink.dash.length > 0 });
       if (prop === 'fillRect') return () => void squares.push(ink.fillStyle);
+      if (prop === 'createLinearGradient') return () => ({ addColorStop: () => {} });
       return () => {};
     },
     set: (target, prop, value) => {

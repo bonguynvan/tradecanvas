@@ -449,7 +449,7 @@ describe('what the pointer is on, on a surface', () => {
     const { ctx, texts } = recorder();
     const n = layout.columns.length;
     renderSurface(ctx, W, H, options, DARK_THEME, { x: layout.sx[n + 1] + 2, y: layout.sy[n + 1] - 2 }, layout);
-    expect(texts.slice(quiet.texts.length)).toEqual(['IV: 0.21', 'Strike: 100', 'Days: 60d']);
+    expect(texts.slice(quiet.texts.length)).toEqual(['IV', '0.21', 'Strike', '100', 'Days', '60d']);
     // With the readout off, nothing more than the chart.
     const off = recorder();
     renderSurface(off.ctx, W, H, { ...options, crosshair: false }, DARK_THEME, { x: layout.sx[n + 1] + 2, y: layout.sy[n + 1] - 2 }, layout);
@@ -461,7 +461,7 @@ describe('what the pointer is on, on a surface', () => {
     const { ctx, texts } = recorder();
     const n = layout.columns.length;
     renderSurface(ctx, W, H, SMILE, DARK_THEME, { x: layout.sx[n + 1] + 2, y: layout.sy[n + 1] - 2 }, layout);
-    expect(texts.slice(-3)).toEqual(['0.21', 'x: 100', 'y: 60']);
+    expect(texts.slice(-5)).toEqual(['0.21', 'x', '100', 'y', '60']);
   });
 });
 
@@ -690,7 +690,7 @@ describe('a chart of columns in 3D', () => {
     const front = layout.bars.at(-1)!;
     const { ctx, texts } = recorder();
     renderBar3D(ctx, W, H, BARS, DARK_THEME, front.top, layout);
-    expect(texts.slice(quiet.texts.length)).toEqual(['Q1', 'Stocks: 4']);
+    expect(texts.slice(quiet.texts.length)).toEqual(['Q1', 'Stocks', '4']);
     // One series needs no names over the chart.
     const one = recorder();
     renderBar3D(one.ctx, W, H, { ...BARS, series: [BARS.series[0]] }, DARK_THEME, null);

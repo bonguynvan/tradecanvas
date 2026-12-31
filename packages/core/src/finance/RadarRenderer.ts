@@ -17,6 +17,7 @@ import {
   type Measure,
   type TooltipLine,
 } from './chartKit.js';
+import { drawDot, webInk } from './marks.js';
 
 const TOP = -Math.PI / 2;
 const FULL = Math.PI * 2;
@@ -26,7 +27,7 @@ const DEFAULT_RINGS = 4;
 const MAX_RINGS = 10;
 /** A spoke's label takes no more of the chart's width than this share, each side. */
 const LABEL_SHARE = 0.22;
-const SHAPE_FILL_ALPHA = 0.18;
+const SHAPE_FILL_ALPHA = 0.14;
 const DOT_RADIUS = 2.5;
 /** The pointer reads a spoke at least this far past the rim, px, and as far as its label goes. */
 const HIT_MARGIN = 28;
@@ -130,7 +131,8 @@ export function hitRadarAxis(layout: RadarLayout, x: number, y: number): number 
 
 function drawGrid(ctx: CanvasRenderingContext2D, layout: RadarLayout, theme: Theme, hovered: number | null): void {
   const { cx, cy, radius, rings, spokes } = layout;
-  ctx.strokeStyle = theme.grid;
+  const web = webInk(theme);
+  ctx.strokeStyle = web;
   ctx.lineWidth = 1;
   for (let ring = 1; ring <= rings; ring++) {
     const r = (radius * ring) / rings;
@@ -145,7 +147,7 @@ function drawGrid(ctx: CanvasRenderingContext2D, layout: RadarLayout, theme: The
     ctx.stroke();
   }
   spokes.forEach((spoke, i) => {
-    ctx.strokeStyle = i === hovered ? theme.crosshair : theme.grid;
+    ctx.strokeStyle = i === hovered ? theme.crosshair : web;
     ctx.beginPath();
     ctx.moveTo(cx, cy);
     ctx.lineTo(spoke.x, spoke.y);
@@ -198,12 +200,7 @@ export function renderRadar(
     ctx.lineWidth = 2;
     ctx.lineJoin = 'round';
     ctx.stroke();
-    ctx.fillStyle = shape.color;
-    shape.points.forEach((point, i) => {
-      ctx.beginPath();
-      ctx.arc(point.x, point.y, i === hovered ? DOT_RADIUS + 1.5 : DOT_RADIUS, 0, FULL);
-      ctx.fill();
-    });
+    shape.points.forEach((point, i) => drawDot(ctx, point.x, point.y, i === hovered ? DOT_RADIUS + 1.5 : DOT_RADIUS, shape.color, theme.background));
   }
   ctx.restore();
   if (layout.legend) drawLegend(ctx, layout.legend, CHART_PAD, height - CHART_PAD - layout.legend.height, theme);
@@ -212,7 +209,7 @@ export function renderRadar(
     const rows: TooltipLine[] = [{ text: layout.spokes[hovered].label, bold: true }];
     for (const shape of layout.shapes) {
       const { value } = shape.points[hovered];
-      if (value !== null) rows.push({ text: `${shape.name}: ${format(value)}`, color: shape.color });
+      if (value !== null) rows.push({ label: shape.name, text: format(value), color: shape.color });
     }
     drawTooltip(ctx, rows, pointer, { x: 0, y: 0, width, height }, theme);
   }

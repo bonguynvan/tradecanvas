@@ -114,7 +114,7 @@ describe('waterfall', () => {
 
 describe('colours faded by the older charts', () => {
   it('fade a short hex, a hex with alpha and an rgb() in a sparkline’s area', () => {
-    for (const [color, faded] of [['#0af', 'rgba(0, 170, 255, 0.25)'], ['#00aaff80', 'rgba(0, 170, 255, 0.25)'], ['rgb(0, 170, 255)', 'rgba(0, 170, 255, 0.25)']]) {
+    for (const [color, faded] of [['#0af', 'rgba(0, 170, 255, 0.26)'], ['#00aaff80', 'rgba(0, 170, 255, 0.26)'], ['rgb(0, 170, 255)', 'rgba(0, 170, 255, 0.26)']]) {
       const { ctx, stops } = recorder();
       renderSparkline(ctx, 100, 30, { data: [1, 2, 3], color }, DARK_THEME);
       expect(stops[0]).toBe(faded);
@@ -126,16 +126,16 @@ describe('colours faded by the older charts', () => {
     const { ctx, stops, fills } = recorder();
     const theme = { ...DARK_THEME, candleDown: '#f00' };
     renderEquityCurve(ctx, 400, 300, { data, lineColor: '#0af', fillArea: true, drawdown: true }, theme, null);
-    expect(stops[0]).toBe('rgba(0, 170, 255, 0.25)');
+    expect(stops[0]).toBe('rgba(0, 170, 255, 0.26)');
     expect(fills).toContain('rgba(255, 0, 0, 0.19)');
   });
 
   it('fade them under a depth chart’s sides', () => {
-    const { ctx, fills } = recorder();
+    const { ctx, stops } = recorder();
     const data = { bids: [{ price: 99, volume: 1 }, { price: 98, volume: 2 }], asks: [{ price: 101, volume: 1 }, { price: 102, volume: 2 }] };
     renderDepthChart(ctx, 400, 300, { data, bidColor: 'rgb(1, 2, 3)', askColor: '#f00' }, DARK_THEME, null);
-    expect(fills).toContain('rgba(1, 2, 3, 0.25)');
-    expect(fills).toContain('rgba(255, 0, 0, 0.25)');
+    // Each to itself at no strength, not to a see-through black.
+    expect(stops).toEqual(['rgba(1, 2, 3, 0.36)', 'rgba(1, 2, 3, 0)', 'rgba(255, 0, 0, 0.36)', 'rgba(255, 0, 0, 0)']);
   });
 });
 
@@ -145,12 +145,41 @@ describe('equity curve', () => {
   /** Where a time falls across the plot of the curve drawn alone, or with a benchmark. */
   const xOf = (time: number, options: Parameters<typeof computeEquityLayout>[0] = { data }) => plotOf(options).x + (time / 3000) * plotOf(options).width;
 
+  it('names the curve beside the benchmark, over the plot and at the pointer, when it is given a name', () => {
+    const benchmark = [{ time: 0, value: 5 }, { time: 3000, value: 8 }];
+    const named = { data, benchmark, label: 'Fund' };
+    const { ctx, texts } = recorder();
+    renderEquityCurve(ctx, 400, 300, named, DARK_THEME, { x: xOf(2900, named), y: 100 });
+    expect(texts.filter((t) => t === 'Fund')).toHaveLength(2);
+    expect(texts.join('|')).toContain('Fund|40');
+    const bare = recorder();
+    renderEquityCurve(bare.ctx, 400, 300, { data, benchmark }, DARK_THEME, null);
+    expect(bare.texts).not.toContain('Fund');
+  });
+
+  it('fills to the value asked for, and to the plot’s bottom when none is', () => {
+    const fall = [{ time: 0, value: 0 }, { time: 1000, value: -8 }, { time: 2000, value: -3 }];
+    /** The y the area comes back along: its two last corners. */
+    const footOf = (fillBase?: number): number[] => {
+      const { ctx, calls } = recorder();
+      renderEquityCurve(ctx, 400, 300, { data: fall, fillArea: true, fillBase }, DARK_THEME, null);
+      const closed = calls.findIndex((c) => c.name === 'closePath');
+      return calls.slice(closed - 2, closed).map((c) => c.args[1] as number);
+    };
+    const { plot } = computeEquityLayout({ data: fall }, 400, 300, measure);
+    expect(footOf()).toEqual([plot.y + plot.height, plot.y + plot.height]);
+    expect(footOf(0)[0]).toBeCloseTo(plot.y, 0);
+    // One off the scale stops at the plot's edge, and one that is no number is as none.
+    expect(footOf(500)[0]).toBe(plot.y);
+    expect(footOf(NaN)[0]).toBe(plot.y + plot.height);
+  });
+
   it('reads the benchmark at the pointed time, not at the curve’s index', () => {
     const benchmark = [{ time: 0, value: 5 }, { time: 3000, value: 8 }];
     const { ctx, texts } = recorder();
     renderEquityCurve(ctx, 400, 300, { data, benchmark }, DARK_THEME, { x: xOf(2900, { data, benchmark }), y: 100 });
     expect(texts).toContain('40');
-    expect(texts).toContain('Benchmark: 8');
+    expect(texts.join('|')).toContain('Benchmark|8');
   });
 
   it('says nothing of a benchmark with no points', () => {

@@ -1,6 +1,7 @@
 import type { SparklineOptions, Theme } from '@tradecanvas/commons';
-import { withAlpha } from '@tradecanvas/commons';
-import { AREA_FILL_ALPHA } from './chartKit.js';
+import { fade } from './marks.js';
+
+const DOT = 3;
 
 export function renderSparkline(
   ctx: CanvasRenderingContext2D,
@@ -15,7 +16,8 @@ export function renderSparkline(
   const color = options.color ?? theme.lineColor;
   const fillColor = options.fillColor ?? color;
 
-  const padding = 2;
+  // Room for a dot at the very end, where there is one.
+  const padding = showLastPoint || showMinMax ? DOT + 1 : 2;
   const w = width - padding * 2;
   const h = height - padding * 2;
 
@@ -34,17 +36,13 @@ export function renderSparkline(
 
   // Area fill
   if (mode === 'area') {
-    const gradient = ctx.createLinearGradient(0, padding, 0, height - padding);
-    gradient.addColorStop(0, withAlpha(fillColor, AREA_FILL_ALPHA));
-    gradient.addColorStop(1, 'transparent');
-
     ctx.beginPath();
     ctx.moveTo(toX(0), toY(data[0]));
     for (let i = 1; i < data.length; i++) ctx.lineTo(toX(i), toY(data[i]));
     ctx.lineTo(toX(data.length - 1), height - padding);
     ctx.lineTo(toX(0), height - padding);
     ctx.closePath();
-    ctx.fillStyle = gradient;
+    ctx.fillStyle = fade(ctx, padding, height - padding, fillColor);
     ctx.fill();
   }
 
@@ -63,7 +61,7 @@ export function renderSparkline(
     const lx = toX(data.length - 1);
     const ly = toY(data[data.length - 1]);
     ctx.beginPath();
-    ctx.arc(lx, ly, 3, 0, Math.PI * 2);
+    ctx.arc(lx, ly, DOT, 0, Math.PI * 2);
     ctx.fillStyle = lastColor;
     ctx.fill();
   }

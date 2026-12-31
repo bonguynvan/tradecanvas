@@ -155,7 +155,7 @@ new ScatterChart(el, {
   onPointClick: (point, series) => openSymbol(point.label),
 })`}</code></pre>
 <p>
-  坐标轴会为最大的气泡留出空间（<code>maxRadius</code>，默认 24 px）；坐标轴跨过 x = 0 和 y = 0 时，
+  坐标轴会为最大的气泡留出空间（<code>maxRadius</code>，默认 16 px）；坐标轴跨过 x = 0 和 y = 0 时，
   会在那里画线标出（<code>zeroLines: false</code> 可隐藏）。
 </p>
 

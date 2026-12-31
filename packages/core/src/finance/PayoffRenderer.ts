@@ -1,6 +1,6 @@
 import type { OptionLeg, PayoffModel, PayoffOptions, Theme } from '@tradecanvas/commons';
-import { withAlpha } from '@tradecanvas/commons';
 import {
+  zeroInk,
   AXIS_GAP,
   BOTTOM_LABELS,
   CHART_PAD,
@@ -25,11 +25,12 @@ import {
   type NiceScale,
   type Rect,
 } from './chartKit.js';
+import { drawDot, drawReadLine, fade } from './marks.js';
 
 /** How far past the lowest and the highest strike the prices drawn go when no range is given, as a share of them. */
 const AUTO_MARGIN = 0.2;
-/** How strongly the profit and the loss tint the area between the line and zero. */
-const FILL_ALPHA = 0.16;
+/** How strongly the profit and the loss tint the area between the line and zero, where it is furthest from zero. */
+const FILL_ALPHA = 0.3;
 /** Sums this near zero are zero: a sum of premiums and payoffs has rounding in it. */
 const EPSILON = 1e-9;
 
@@ -340,11 +341,12 @@ export function renderPayoff(
   ctx.fillStyle = theme.background;
   ctx.fillRect(0, 0, width, height);
   drawValueAxis(ctx, plot, layout.yScale, 'vertical', theme, options.valueFormat ?? axisFormat(layout.yScale, options.locale));
-  drawValueAxis(ctx, plot, layout.xScale, 'horizontal', theme, options.priceFormat ?? axisFormat(layout.xScale, options.locale));
+  drawValueAxis(ctx, plot, layout.xScale, 'horizontal', theme, options.priceFormat ?? axisFormat(layout.xScale, options.locale), false);
   if (points.length < 2) return layout;
 
   // The area between the line and zero: the profit's colour above it, the loss's below.
-  for (const [color, clipY, clipHeight] of [[profit, plot.y, zeroY - plot.y], [loss, zeroY, plot.y + plot.height - zeroY]] as const) {
+  const bottom = plot.y + plot.height;
+  for (const [color, clipY, clipHeight, far] of [[profit, plot.y, zeroY - plot.y, plot.y], [loss, zeroY, bottom - zeroY, bottom]] as const) {
     if (clipHeight <= 0) continue;
     ctx.save();
     ctx.beginPath();
@@ -355,7 +357,7 @@ export function renderPayoff(
     for (const point of points) ctx.lineTo(point.x, point.y);
     ctx.lineTo(points[points.length - 1].x, zeroY);
     ctx.closePath();
-    ctx.fillStyle = withAlpha(color, FILL_ALPHA);
+    ctx.fillStyle = fade(ctx, far, zeroY, color, FILL_ALPHA);
     ctx.fill();
     // The line itself, in the side's colour.
     ctx.beginPath();
@@ -369,7 +371,7 @@ export function renderPayoff(
 
   // Zero profit: where the legs break even.
   ctx.save();
-  ctx.strokeStyle = theme.textSecondary;
+  ctx.strokeStyle = zeroInk(theme);
   ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.moveTo(plot.x, Math.round(zeroY) + 0.5);
@@ -401,19 +403,10 @@ export function renderPayoff(
   const price = pointer && options.crosshair !== false ? payoffPriceAt(layout, pointer.x, pointer.y) : null;
   if (price !== null && pointer) {
     const value = optionPayoff(options.legs, price, options.multiplier);
-    const x = Math.round(pointer.x) + 0.5;
     const y = scaleToPx(layout.yScale, value, plot.y, plot.height, true);
     ctx.save();
-    ctx.strokeStyle = theme.crosshair;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(x, plot.y);
-    ctx.lineTo(x, plot.y + plot.height);
-    ctx.stroke();
-    ctx.fillStyle = value >= 0 ? profit : loss;
-    ctx.beginPath();
-    ctx.arc(pointer.x, y, 3.5, 0, Math.PI * 2);
-    ctx.fill();
+    drawReadLine(ctx, pointer.x, plot, theme);
+    drawDot(ctx, pointer.x, y, 3.5, value >= 0 ? profit : loss, theme.background);
     ctx.restore();
     const signed = (amount: number): string => `${amount > 0 ? '+' : ''}${valueFormat(amount)}`;
     const names = model ? lineNames(options, model) : null;
@@ -421,8 +414,8 @@ export function renderPayoff(
     // With a second line each amount says whose it is; alone, the payoff needs no name.
     drawTooltip(ctx, [
       { text: priceFormat(price), bold: true },
-      { text: names ? `${names.expiry} ${signed(value)}` : signed(value), color: value >= 0 ? profit : loss },
-      ...(names && before !== null ? [{ text: `${names.today} ${signed(before)}`, color: before >= 0 ? profit : loss }] : []),
+      { ...(names ? { label: names.expiry } : {}), text: signed(value), color: value >= 0 ? profit : loss },
+      ...(names && before !== null ? [{ label: names.today, text: signed(before), color: before >= 0 ? profit : loss }] : []),
     ], pointer, { x: 0, y: 0, width, height }, theme);
   }
   return layout;

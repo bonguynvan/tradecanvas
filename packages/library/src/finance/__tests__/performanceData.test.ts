@@ -83,43 +83,50 @@ describe('selectKeyStats', () => {
   it('produces a card per headline metric with signed tone', () => {
     const stats = selectKeyStats(metrics);
     const byLabel = Object.fromEntries(stats.map((s) => [s.label, s]));
-    expect(byLabel['Total Return'].value).toBe('+23.50%');
-    expect(byLabel['Total Return'].tone).toBe('positive');
+    expect(byLabel['Total return'].value).toBe('+23.50%');
+    expect(byLabel['Total return'].tone).toBe('positive');
     expect(byLabel['CAGR'].value).toBe('+12.00%');
-    expect(byLabel['Win Rate'].value).toBe('55.0%');
+    expect(byLabel['Win rate'].value).toBe('55.0%');
     expect(byLabel['Trades'].value).toBe('42');
   });
 
   it('shows the max drawdown as a signed fall in percent', () => {
     const stats = selectKeyStats(metrics);
-    const drawdown = stats.find((s) => s.label === 'Max Drawdown');
+    const drawdown = stats.find((s) => s.label === 'Max drawdown');
     expect(drawdown?.value).toBe('-8.30%');
     expect(drawdown?.tone).toBe('negative');
   });
 
+  it('gives a ratio no direction’s colour, good or bad', () => {
+    for (const given of [metrics, { ...metrics, sharpe: -1, sortino: -2, profitFactor: 0.4 }]) {
+      const tones = selectKeyStats(given).filter((s) => ['Sharpe', 'Sortino', 'Profit factor'].includes(s.label)).map((s) => s.tone);
+      expect(tones).toEqual(['neutral', 'neutral', 'neutral']);
+    }
+  });
+
   it('shows a losing total return in percent with the negative tone', () => {
     const stats = selectKeyStats({ ...metrics, totalReturnPct: -0.5 });
-    const total = stats.find((s) => s.label === 'Total Return');
+    const total = stats.find((s) => s.label === 'Total return');
     expect(total?.value).toBe('-50.00%');
     expect(total?.tone).toBe('negative');
   });
 
   it('shows a drawdown given as a negative fraction as a fall too', () => {
     const stats = selectKeyStats({ ...metrics, maxDrawdownPct: -0.083 });
-    const drawdown = stats.find((s) => s.label === 'Max Drawdown');
+    const drawdown = stats.find((s) => s.label === 'Max drawdown');
     expect(drawdown?.value).toBe('-8.30%');
     expect(drawdown?.tone).toBe('negative');
   });
 
   it('shows no drawdown as 0.00% without a minus sign', () => {
     const stats = selectKeyStats({ ...metrics, maxDrawdownPct: 0 });
-    const drawdown = stats.find((s) => s.label === 'Max Drawdown');
+    const drawdown = stats.find((s) => s.label === 'Max drawdown');
     expect(drawdown?.value).toBe('0.00%');
   });
 
   it('renders infinite profit factor as ∞', () => {
     const stats = selectKeyStats({ ...metrics, profitFactor: Infinity });
-    const pf = stats.find((s) => s.label === 'Profit Factor');
+    const pf = stats.find((s) => s.label === 'Profit factor');
     expect(pf?.value).toBe('∞');
   });
 });

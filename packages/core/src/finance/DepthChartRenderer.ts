@@ -1,7 +1,5 @@
 import type { DepthChartOptions, DepthLevel, Theme } from '@tradecanvas/commons';
-import { withAlpha } from '@tradecanvas/commons';
 import {
-  AREA_FILL_ALPHA,
   AXIS_GAP,
   BOTTOM_LABELS,
   CHART_PAD,
@@ -22,6 +20,10 @@ import {
   type Rect,
   type TooltipLine,
 } from './chartKit.js';
+import { drawReadLine, fade } from './marks.js';
+
+/** How strongly a side's colour fills its steps at the plot's top, fading to its foot. */
+const FILL_ALPHA = 0.36;
 
 /** A price and the volume resting from the best price out to it. */
 interface CumulativeLevel {
@@ -140,7 +142,6 @@ export function renderDepthChart(
   ctx.save();
   ctx.font = fontOf(theme, LABEL_SIZE);
   ctx.fillStyle = theme.axisLabel;
-  ctx.strokeStyle = theme.grid;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'top';
   // As many price labels as fit side by side, each as wide as the book's prices are written.
@@ -150,12 +151,11 @@ export function renderDepthChart(
   ctx.font = fontOf(theme, LABEL_SIZE);
   for (const p of prices.ticks) {
     if (p < priceMin || p > priceMax) continue;
-    strokeHairline(ctx, toX(p), plot.y, toX(p), bottom);
     ctx.fillText(tickFormat(p), Math.round(toX(p)), bottom + LABEL_GAP);
   }
   ctx.restore();
 
-  const side = (levels: readonly CumulativeLevel[], line: string, fill: string): void => {
+  const side = (levels: readonly CumulativeLevel[], line: string, fill: string | CanvasGradient): void => {
     if (levels.length === 0) return;
     // Steps: each level's volume holds out to the next level's price.
     const steps = (): void => {
@@ -186,8 +186,8 @@ export function renderDepthChart(
   ctx.beginPath();
   ctx.rect(plot.x, plot.y, plot.width, plot.height);
   ctx.clip();
-  side(shelved(bids, priceMin), bidColor, options.bidFillColor ?? withAlpha(bidColor, AREA_FILL_ALPHA));
-  side(shelved(asks, priceMax), askColor, options.askFillColor ?? withAlpha(askColor, AREA_FILL_ALPHA));
+  side(shelved(bids, priceMin), bidColor, options.bidFillColor ?? fade(ctx, plot.y, bottom, bidColor, FILL_ALPHA));
+  side(shelved(asks, priceMax), askColor, options.askFillColor ?? fade(ctx, plot.y, bottom, askColor, FILL_ALPHA));
   ctx.restore();
 
   // A book with one side has no middle and no spread to mark.
@@ -209,11 +209,7 @@ export function renderDepthChart(
 
   if (!crosshairPos || crosshairPos.x < plot.x || crosshairPos.x > plot.x + plot.width) return;
   const price = priceMin + ((crosshairPos.x - plot.x) / plot.width) * (priceMax - priceMin);
-  ctx.save();
-  ctx.strokeStyle = theme.crosshair;
-  ctx.setLineDash([4, 4]);
-  strokeHairline(ctx, crosshairPos.x, plot.y, crosshairPos.x, bottom);
-  ctx.restore();
+  drawReadLine(ctx, crosshairPos.x, plot, theme);
   // The price of the level the volume is counted to: the book's own price, not a point between two.
   const bid = levelAt(bids, price, 'bid');
   const ask = levelAt(asks, price, 'ask');

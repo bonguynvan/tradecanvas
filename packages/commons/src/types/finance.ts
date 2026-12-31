@@ -93,6 +93,8 @@ export interface EquityBand {
 
 export interface EquityCurveOptions extends BaseFinanceChartOptions {
   data: EquityPoint[];
+  /** The curve's name, beside the benchmark's over the plot and in the readout; none when left out. */
+  label?: string;
   drawdown?: boolean;
   drawdownColor?: string;
   lineColor?: string;
@@ -104,6 +106,8 @@ export interface EquityCurveOptions extends BaseFinanceChartOptions {
   timeFormat?: (ts: number) => string;
   valueFormat?: (val: number) => string;
   fillArea?: boolean;
+  /** The value `fillArea` fills to: `0` for a drawdown, which hangs from it. Default: the bottom of the plot. */
+  fillBase?: number;
   /** Lines across the plot at fixed values (a break's level, a range's middle), with their values at the axis. */
   levels?: EquityLevel[];
   /** Tinted stretches of values under the curve (a range's upper and lower half). */
@@ -200,7 +204,7 @@ export interface GaugeOptions extends BaseFinanceChartOptions {
   max?: number;
   /** Coloured bands; the part below the value is drawn bright, the rest dimmed. */
   zones?: GaugeZone[];
-  /** Ring width as a share of the radius. Default `0.14`. */
+  /** Ring width as a share of the radius. Default `0.1`. */
   thickness?: number;
   /** Arc start in degrees, clockwise from 3 o'clock. Default `150` (a 240° sweep open at the bottom). */
   startAngle?: number;
@@ -269,7 +273,7 @@ export interface DonutSlice {
 export interface DonutChartOptions extends BaseFinanceChartOptions {
   /** Slices in order, clockwise from twelve o'clock; values of 0 or less are left out. */
   data: DonutSlice[];
-  /** The hole as a share of the radius: `0.6` (default), `0` for a pie. */
+  /** The hole as a share of the radius: `0.66` (default), `0` for a pie. */
   innerRadius?: number;
   /** Text in the hole: a caption and a figure (`'Total'`, `'1.2B'`). */
   centerLabel?: string;
@@ -306,7 +310,7 @@ export interface ScatterChartOptions extends BaseFinanceChartOptions {
   yLabel?: string;
   xFormat?: (value: number) => string;
   yFormat?: (value: number) => string;
-  /** The largest bubble's radius, px. Default `24`. */
+  /** The largest bubble's radius, px. Default `16`. */
   maxRadius?: number;
   /** Print each point's label beside it. */
   showLabels?: boolean;

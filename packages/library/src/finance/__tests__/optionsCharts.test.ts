@@ -19,6 +19,7 @@ function recordingContext(): CanvasRenderingContext2D {
   return new Proxy(state, {
     get: (target, prop) => {
       if (prop in target) return target[prop];
+      if (prop === 'createLinearGradient') return () => ({ addColorStop: () => {} });
       if (prop === 'measureText') return (t: string) => ({ width: String(t).length * 6 });
       if (prop === 'fillText') return (t: string) => { texts.push(String(t)); };
       return () => {};
@@ -104,12 +105,12 @@ describe('the charts for options and portfolios', () => {
     const chart = new CurveChart(host, { series, valueFormat: plain });
     frame();
     point(200, 150);
-    expect(frame().some((t) => t.startsWith('Smile: '))).toBe(true);
+    expect(frame().join('|')).toMatch(/\|Smile\|[\d.]+/);
     chart.setOptions({ crosshair: false });
-    expect(frame().some((t) => t.startsWith('Smile: '))).toBe(false);
+    expect(frame()).not.toContain('Smile');
     chart.setOptions({ crosshair: true });
     chart.update([{ name: 'Other', points: series[0].points }]);
-    expect(frame().some((t) => t.startsWith('Other: '))).toBe(true);
+    expect(frame().join('|')).toMatch(/\|Other\|[\d.]+/);
     chart.destroy();
   });
 
@@ -117,25 +118,25 @@ describe('the charts for options and portfolios', () => {
     const box = new BoxPlotChart(host, { data: [{ label: 'Mon', values: [1, 2, 3, 4, 5] }], valueFormat: plain });
     frame();
     point(200, 100);
-    expect(frame()).toContain('Median 3');
+    expect(frame().join('|')).toContain('Median|3');
     box.update([{ label: 'Tue', values: [10, 20, 30] }]);
-    expect(frame()).toContain('Median 20');
+    expect(frame().join('|')).toContain('Median|20');
     box.destroy();
 
     const radar = new RadarChart(host, { axes: [{ label: 'A' }, { label: 'B' }, { label: 'C' }], series: [{ name: 'Fund', values: [1, 2, 3] }], valueFormat: plain });
     frame();
     point(202, 100);
-    expect(frame()).toContain('Fund: 1');
+    expect(frame().join('|')).toContain('Fund|1');
     radar.update([{ name: 'Fund', values: [7, 2, 3] }]);
-    expect(frame()).toContain('Fund: 7');
+    expect(frame().join('|')).toContain('Fund|7');
     radar.destroy();
 
     const area = new StackedAreaChart(host, { categories: ['Jan', 'Feb'], series: [{ name: 'Cash', values: [1, 2] }], valueFormat: plain });
     frame();
     point(370, 150);
-    expect(frame()).toContain('Cash: 2');
+    expect(frame().join('|')).toContain('Cash|2');
     area.update([{ name: 'Cash', values: [1, 9] }], ['Jan', 'Mar']);
-    expect(frame()).toEqual(expect.arrayContaining(['Mar', 'Cash: 9']));
+    expect(frame().join('|')).toContain('Mar|Cash|9');
     area.destroy();
   });
 

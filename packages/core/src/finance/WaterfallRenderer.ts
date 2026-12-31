@@ -1,5 +1,8 @@
 import type { Theme, WaterfallBar, WaterfallOptions } from '@tradecanvas/commons';
 import {
+  NOTE_SIZE,
+  groundInk,
+  zeroInk,
   AXIS_GAP,
   BOTTOM_LABELS,
   CHART_PAD,
@@ -21,6 +24,7 @@ import {
   type TooltipLine,
 } from './chartKit.js';
 import { growWaterfall } from './growth.js';
+import { BAR_SHARE, STEP_BACK, fillBar } from './marks.js';
 
 type BarType = 'positive' | 'negative' | 'total' | 'subtotal';
 
@@ -45,7 +49,9 @@ export interface WaterfallLayout {
   labelRoom: number;
 }
 
-const DEFAULT_BAR_WIDTH_RATIO = 0.7;
+/** A total's and a subtotal's ink, from the ground towards the text: they are sums of the steps, not a rise or a fall. */
+const TOTAL_INK = 0.58;
+const SUBTOTAL_INK = 0.36;
 const MIN_BAR_HEIGHT = 1;
 /** Turned labels take at most this share of the chart's height: the smaller part of a golden cut. */
 const MAX_TURNED_SHARE = 0.382;
@@ -107,7 +113,7 @@ export function computeWaterfallLayout(options: WaterfallOptions, width: number,
     : BOTTOM_LABELS;
   const plot: Rect = { x: left, y: CHART_PAD, width: plotWidth, height: Math.max(1, height - CHART_PAD * 2 - labelRoom) };
 
-  const ratio = Math.min(1, Math.max(0.05, options.barWidth ?? DEFAULT_BAR_WIDTH_RATIO));
+  const ratio = Math.min(1, Math.max(0.05, options.barWidth ?? BAR_SHARE));
   const barWidth = slotWidth * ratio;
   const y = (v: number) => scaleToPx(scale, v, plot.y, plot.height, true);
   const bars = running.map((r, i): WaterfallBarRect => {
@@ -156,7 +162,7 @@ function drawConnectors(ctx: CanvasRenderingContext2D, layout: WaterfallLayout, 
 /** Each bar's value past its end: above a rise, under a fall. One that would run into the one before is left out. */
 function drawValues(ctx: CanvasRenderingContext2D, layout: WaterfallLayout, theme: Theme, format: (v: number) => string, showDelta: boolean): void {
   ctx.save();
-  ctx.font = fontOf(theme, LABEL_SIZE - 1);
+  ctx.font = fontOf(theme, NOTE_SIZE);
   ctx.fillStyle = theme.textSecondary;
   ctx.textAlign = 'center';
   const drawn: Rect[] = [];
@@ -236,39 +242,38 @@ export function renderWaterfall(
   const colors: Record<BarType, string> = {
     positive: options.positiveColor ?? theme.candleUp,
     negative: options.negativeColor ?? theme.candleDown,
-    total: options.totalColor ?? theme.lineColor,
-    subtotal: options.subtotalColor ?? theme.textSecondary,
+    total: options.totalColor ?? groundInk(theme, TOTAL_INK, theme.text),
+    subtotal: options.subtotalColor ?? groundInk(theme, SUBTOTAL_INK, theme.textSecondary),
   };
 
   drawValueAxis(ctx, plot, scale, 'vertical', theme, tickFormat);
-  if (grown >= 1) drawConnectors(ctx, layout, options.connectorColor ?? theme.textSecondary, options.connectorStyle ?? 'dashed');
+  if (grown >= 1) drawConnectors(ctx, layout, options.connectorColor ?? zeroInk(theme), options.connectorStyle ?? 'solid');
 
   // Bars on whole device pixels across, so neighbours have edges alike.
   const line = hairline(ctx);
-  for (const bar of bars) {
+  const hit = crosshairPos ? hitWaterfallBar(layout, crosshairPos.x) : -1;
+  ctx.save();
+  for (const [i, bar] of bars.entries()) {
     const x = line.x(bar.x) - line.width / 2;
     const right = line.x(bar.x + bar.width) - line.width / 2;
+    ctx.globalAlpha = hit >= 0 && i !== hit ? STEP_BACK : 1;
     ctx.fillStyle = colors[bar.type];
-    ctx.fillRect(x, bar.y, Math.max(line.width, right - x), bar.height);
+    // A sum stands on zero; a step hangs between two of them.
+    const sum = bar.type === 'total' || bar.type === 'subtotal';
+    fillBar(ctx, { x, y: bar.y, width: Math.max(line.width, right - x), height: bar.height }, !sum ? 'all' : bar.end < bar.start ? 'bottom' : 'top');
   }
+  ctx.restore();
 
   // The zero line over the bars' feet.
-  ctx.strokeStyle = theme.axisLine;
+  ctx.strokeStyle = zeroInk(theme);
   const zero = scaleToPx(scale, 0, plot.y, plot.height, true);
   strokeHairline(ctx, plot.x, zero, plot.x + plot.width, zero);
 
   if (options.showValues !== false && grown >= 1) drawValues(ctx, layout, theme, format, options.showDelta !== false);
   drawLabels(ctx, layout, theme, options.labelFormat ?? ((l: string) => l), measureText);
 
-  const hit = crosshairPos ? hitWaterfallBar(layout, crosshairPos.x) : -1;
   if (crosshairPos && hit >= 0) {
     const bar = bars[hit];
-    const cx = bar.slotX + bar.slotWidth / 2;
-    ctx.save();
-    ctx.strokeStyle = theme.crosshair;
-    ctx.setLineDash([4, 4]);
-    strokeHairline(ctx, cx, plot.y, cx, plot.y + plot.height);
-    ctx.restore();
     const step = bar.type === 'positive' || bar.type === 'negative';
     const lines: TooltipLine[] = [{ text: bar.label, bold: true }];
     // A step shows what it added and the total it leaves; a total is its own value.

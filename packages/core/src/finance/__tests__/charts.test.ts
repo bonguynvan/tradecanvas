@@ -117,7 +117,7 @@ describe('donut charts', () => {
     expect(layout.slices.map((s) => s.share)).toEqual([0.5, 0.3, 0.2]);
     expect(layout.slices[0].start).toBeCloseTo(-Math.PI / 2);
     expect(layout.slices[2].end).toBeCloseTo(-Math.PI / 2 + Math.PI * 2);
-    expect(layout.inner).toBeCloseTo(layout.radius * 0.6);
+    expect(layout.inner).toBeCloseTo(layout.radius * 0.66);
   });
 
   it('finds the slice under the pointer, and nothing in the hole', () => {
@@ -224,7 +224,7 @@ describe('drawing the charts', () => {
     renderBarChart(ctx, 400, 300, options, DARK_THEME, { x: bar.x + bar.width / 2, y: bar.y + 2 });
     expect(depth()).toBe(0);
     expect(texts).toContain('Tue');
-    expect(texts).toContain('Foreign: -80');
+    expect(texts.join('|')).toContain('Foreign|-80');
   });
 
   it('draws a donut with its centre and the hovered slice', () => {

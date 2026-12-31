@@ -1,5 +1,6 @@
 import type { MatrixCell, MatrixChartOptions, Theme } from '@tradecanvas/commons';
-import { LABEL_SIZE, canvasMeasure, drawTooltip, fitText, fontOf, type Measure, type Rect } from './chartKit.js';
+import { groundInk, LABEL_SIZE, NOTE_SIZE, canvasMeasure, drawTooltip, fitText, fontOf, type Measure, type Rect } from './chartKit.js';
+import { CORNER, PART_GAP, fillBar } from './marks.js';
 import { BAR_LABEL_SIZE, COLOR_BAR_ROOM, colorBarLabelWidth, drawColorBar, readableText, resolveColorScale, scaleColor, type ResolvedScale } from './colorScale.js';
 
 /** Rows and columns past this many are left out: their cells would be under a pixel. */
@@ -91,6 +92,8 @@ export interface MatrixLayout {
   pitch: number;
   scale: ResolvedScale;
   bar: Rect | null;
+  /** Whether the diagonal is each name with itself, 1 by definition: drawn quiet. */
+  itself: boolean;
   /** The cell at `[row][column]`, if one is drawn there. */
   at: (MatrixCellRect | undefined)[][];
 }
@@ -101,6 +104,13 @@ function keeps(triangle: MatrixChartOptions['triangle'], square: boolean, r: num
   if (!square || !triangle) return true;
   return triangle === 'lower' ? c <= r : c >= r;
 }
+
+/** Cells this far apart are parted by the whole gap, closer ones by a pixel. */
+const WIDE_PITCH = 20;
+/** The smallest a value is written in its cell, px. */
+const SMALLEST_VALUE = 10;
+/** The ground of a name's cell with itself, from the chart's ground towards the text. */
+const ITSELF_INK = 0.07;
 
 /** Square cells in rows and columns, named along the left and the top, for a chart `width` × `height`. */
 export function computeMatrixLayout(options: MatrixChartOptions, width: number, height: number, theme: Theme, measure: Measure): MatrixLayout {
@@ -115,11 +125,11 @@ export function computeMatrixLayout(options: MatrixChartOptions, width: number, 
     }
   }
   const scale = resolveColorScale(finite, theme, options.colorScale);
-  const layout: MatrixLayout = { cells: [], rowLabels: [], columnLabels: [], grid: { x: 0, y: 0, width: 0, height: 0 }, pitchX: 0, pitchY: 0, pitch: 0, scale, bar: null, at: [] };
+  const layout: MatrixLayout = { cells: [], rowLabels: [], columnLabels: [], grid: { x: 0, y: 0, width: 0, height: 0 }, pitchX: 0, pitchY: 0, pitch: 0, scale, bar: null, itself: false, at: [] };
   if (rows.length === 0 || columns.length === 0 || width <= 0 || height <= 0) return layout;
 
-  const rowRoom = Math.min(width * 0.3, Math.max(...rows.map((t) => measure(t, LABEL_SIZE))));
-  const colWidest = Math.max(...columns.map((t) => measure(t, LABEL_SIZE)));
+  const rowRoom = Math.min(width * 0.3, Math.max(...rows.map((t) => measure(t, NOTE_SIZE))));
+  const colWidest = Math.max(...columns.map((t) => measure(t, NOTE_SIZE)));
   const legendRoom = options.legend === false ? 0 : COLOR_BAR_ROOM;
   const left = PAD + rowRoom + LABEL_GAP;
   const across = width - left - PAD;
@@ -131,7 +141,7 @@ export function computeMatrixLayout(options: MatrixChartOptions, width: number, 
   /** A column's step for that row step: the same for square cells, else the room, or the width asked for within it. */
   const fitPitchX = (pitchY: number) => (!wide ? pitchY : fixedWidth !== null ? Math.min(fixedWidth, fillAcross) : fillAcross);
 
-  let top = PAD + LABEL_SIZE + LABEL_GAP;
+  let top = PAD + NOTE_SIZE + LABEL_GAP;
   let pitchY = fitPitchY(top);
   let pitchX = fitPitchX(pitchY);
   const rotated = colWidest > pitchX - 4;
@@ -139,16 +149,17 @@ export function computeMatrixLayout(options: MatrixChartOptions, width: number, 
   if (rotated) {
     // Turned names need height: up to a third of the chart's, cut to fit it.
     colRoom = Math.min(colWidest, (height * 0.33) / SIN_TURN);
-    top = PAD + colRoom * SIN_TURN + LABEL_SIZE;
+    top = PAD + colRoom * SIN_TURN + NOTE_SIZE;
     pitchY = fitPitchY(top);
     pitchX = fitPitchX(pitchY);
   }
   if (!(pitchX > 0) || !(pitchY > 0)) return layout;
-  const drawnWidth = pitchX - (pitchX >= 8 ? 1 : 0);
-  const drawnHeight = pitchY - (pitchY >= 8 ? 1 : 0);
+  const gap = Math.min(pitchX, pitchY) >= WIDE_PITCH ? PART_GAP : 1;
+  const drawnWidth = pitchX - (pitchX >= 8 ? gap : 0);
+  const drawnHeight = pitchY - (pitchY >= 8 ? gap : 0);
   const gridX = left + Math.max(0, (across - columns.length * pitchX) / 2);
   // Turned names lean left over the row names: no further than the chart's edge.
-  if (rotated) colRoom = Math.max(0, Math.min(colRoom, (gridX + drawnWidth / 2 - 2 - (LABEL_SIZE * SIN_TURN) / 2) / SIN_TURN));
+  if (rotated) colRoom = Math.max(0, Math.min(colRoom, (gridX + drawnWidth / 2 - 2 - (NOTE_SIZE * SIN_TURN) / 2) / SIN_TURN));
   layout.grid = { x: gridX, y: top, width: columns.length * pitchX, height: rows.length * pitchY };
   layout.pitchX = pitchX;
   layout.pitchY = pitchY;
@@ -156,13 +167,17 @@ export function computeMatrixLayout(options: MatrixChartOptions, width: number, 
 
   const format = options.valueFormat ?? twoDecimals;
   const showValues = options.showValues !== false;
-  const valueSize = Math.max(8, Math.min(LABEL_SIZE, pitchY / 3));
+  const valueSize = Math.max(SMALLEST_VALUE, Math.min(LABEL_SIZE, pitchY / 3));
+  // Each name with itself is 1 by definition: it is written, and says nothing by its colour.
+  layout.itself = square && rows.every((_, i) => Math.abs((options.values[i]?.[i] ?? NaN) - 1) < 1e-9);
+  const quiet = groundInk(theme, ITSELF_INK, theme.grid);
   for (let r = 0; r < rows.length; r++) {
     layout.at.push([]);
     for (let c = 0; c < columns.length; c++) {
       const value = options.values[r]?.[c];
       if (!Number.isFinite(value) || !keeps(options.triangle, square, r, c)) continue;
-      const color = scaleColor(value, scale);
+      const own = layout.itself && r === c;
+      const color = own ? quiet : scaleColor(value, scale);
       const text = showValues ? format(value) : '';
       const fits = showValues && pitchY >= 18 && measure(text, valueSize) <= pitchX - 4;
       const placed: MatrixCellRect = {
@@ -174,7 +189,7 @@ export function computeMatrixLayout(options: MatrixChartOptions, width: number, 
         cell: { row: rows[r], column: columns[c], value, rowIndex: r, columnIndex: c },
         color,
         text: fits ? text : null,
-        textColor: readableText(color),
+        textColor: own ? theme.textSecondary : readableText(color),
       };
       layout.cells.push(placed);
       layout.at[r][c] = placed;
@@ -182,13 +197,13 @@ export function computeMatrixLayout(options: MatrixChartOptions, width: number, 
   }
 
   // Names a line apart at least; turned ones sit closer across their slant.
-  const rowEvery = Math.max(1, Math.ceil(LABEL_SIZE / pitchY));
-  const colEvery = Math.max(1, Math.ceil(LABEL_SIZE / (rotated ? pitchX * SIN_TURN : pitchX)));
+  const rowEvery = Math.max(1, Math.ceil(NOTE_SIZE / pitchY));
+  const colEvery = Math.max(1, Math.ceil(NOTE_SIZE / (rotated ? pitchX * SIN_TURN : pitchX)));
   for (let r = 0; r < rows.length; r += rowEvery) {
-    layout.rowLabels.push({ text: fitText(rows[r], rowRoom, measure), index: r, x: gridX - LABEL_GAP, y: top + r * pitchY + drawnHeight / 2 });
+    layout.rowLabels.push({ text: fitText(rows[r], rowRoom, measure, NOTE_SIZE), index: r, x: gridX - LABEL_GAP, y: top + r * pitchY + drawnHeight / 2 });
   }
   for (let c = 0; c < columns.length; c += colEvery) {
-    layout.columnLabels.push({ text: fitText(columns[c], colRoom, measure), index: c, x: gridX + c * pitchX + drawnWidth / 2, y: top - LABEL_GAP, rotated });
+    layout.columnLabels.push({ text: fitText(columns[c], colRoom, measure, NOTE_SIZE), index: c, x: gridX + c * pitchX + drawnWidth / 2, y: top - LABEL_GAP, rotated });
   }
   if (legendRoom > 0) {
     // As wide as the matrix, or as its labels need where the matrix is narrower (a column or two).
@@ -220,13 +235,13 @@ export function renderMatrix(
   const hovered = pointer && options.crosshair !== false ? hitMatrixCell(layout, pointer.x, pointer.y) : null;
 
   ctx.save();
-  const valueSize = Math.max(8, Math.min(LABEL_SIZE, layout.pitchY / 3));
+  const valueSize = Math.max(SMALLEST_VALUE, Math.min(LABEL_SIZE, layout.pitchY / 3));
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.font = fontOf(theme, valueSize);
   for (const c of layout.cells) {
     ctx.fillStyle = c.color;
-    ctx.fillRect(c.x, c.y, c.width, c.height);
+    fillBar(ctx, c, 'all', CORNER);
     if (c.text) {
       ctx.fillStyle = c.textColor;
       ctx.fillText(c.text, c.x + c.width / 2, c.y + c.height / 2);
@@ -238,7 +253,7 @@ export function renderMatrix(
     ctx.strokeRect(hovered.x + 0.75, hovered.y + 0.75, hovered.width - 1.5, hovered.height - 1.5);
   }
 
-  ctx.font = fontOf(theme, LABEL_SIZE);
+  ctx.font = fontOf(theme, NOTE_SIZE);
   ctx.fillStyle = theme.textSecondary;
   ctx.textAlign = 'right';
   for (const l of layout.rowLabels) {
@@ -267,8 +282,9 @@ export function renderMatrix(
 
   if (hovered && pointer) {
     const { cell } = hovered;
+    const own = layout.itself && cell.rowIndex === cell.columnIndex;
     drawTooltip(ctx, [
-      { text: `${cell.row} × ${cell.column}`, bold: true, color: hovered.color },
+      { text: `${cell.row} × ${cell.column}`, bold: true, ...(own ? {} : { color: hovered.color }) },
       { text: format(cell.value) },
     ], pointer, { x: 0, y: 0, width, height }, theme);
   }

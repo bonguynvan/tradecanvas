@@ -8370,7 +8370,7 @@
         {
           "name": "innerRadius",
           "type": "number",
-          "doc": "The hole as a share of the radius: `0.6` (default), `0` for a pie.",
+          "doc": "The hole as a share of the radius: `0.66` (default), `0` for a pie.",
           "kind": "number"
         },
         {
@@ -8475,7 +8475,7 @@
         {
           "name": "maxRadius",
           "type": "number",
-          "doc": "The largest bubble's radius, px. Default `24`.",
+          "doc": "The largest bubble's radius, px. Default `16`.",
           "kind": "number"
         },
         {
@@ -9098,6 +9098,12 @@
           "required": true
         },
         {
+          "name": "label",
+          "type": "string",
+          "doc": "The curve's name, beside the benchmark's over the plot and in the readout; none when left out.",
+          "kind": "string"
+        },
+        {
           "name": "drawdown",
           "type": "boolean",
           "kind": "boolean"
@@ -9150,6 +9156,12 @@
           "name": "fillArea",
           "type": "boolean",
           "kind": "boolean"
+        },
+        {
+          "name": "fillBase",
+          "type": "number",
+          "doc": "The value `fillArea` fills to: `0` for a drawdown, which hangs from it. Default: the bottom of the plot.",
+          "kind": "number"
         },
         {
           "name": "levels",
@@ -9328,7 +9340,7 @@
         {
           "name": "thickness",
           "type": "number",
-          "doc": "Ring width as a share of the radius. Default `0.14`.",
+          "doc": "Ring width as a share of the radius. Default `0.1`.",
           "kind": "number"
         },
         {

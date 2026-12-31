@@ -214,7 +214,37 @@ describe('renderGauge', () => {
     const { ctx, texts } = fakeCtx();
     renderGauge(ctx, 120, 90, { value: 90, zones }, theme, 90);
     expect(texts).toContain('90');
-    expect(texts).not.toContain('EXTREME GREED');
+    expect(texts).not.toContain('Extreme greed');
+  });
+
+  it('writes a zone’s name as it was given', () => {
+    const { ctx, texts } = fakeCtx();
+    renderGauge(ctx, 400, 300, { value: 90, zones: [{ from: 0, to: 100, color: '#1fa874', label: 'Extreme greed' }] }, theme, 90);
+    expect(texts).toContain('Extreme greed');
+  });
+
+  it('keeps a long label under an end of a half dial inside the chart', () => {
+    const { ctx } = fakeCtx();
+    const drawn: { text: string; x: number }[] = [];
+    const spy = new Proxy(ctx, {
+      get: (target, prop) => {
+        if (prop === 'measureText') return (t: string) => ({ width: t.length * 7 });
+        if (prop === 'fillText') return (text: string, x: number) => void drawn.push({ text, x });
+        return Reflect.get(target, prop);
+      },
+      set: (target, prop, value) => Reflect.set(target, prop, value),
+    });
+    renderGauge(spy, 300, 300, { value: 5, min: 0, max: 1_000_000, startAngle: 180, endAngle: 360, valueFormat: (v) => `$${v.toFixed(0)}.00` }, theme, 5);
+    const end = drawn.find((d) => d.text === '$1000000.00')!;
+    expect(end.x + ('$1000000.00'.length * 7) / 2).toBeLessThanOrEqual(300);
+  });
+
+  it('keeps a needle’s figure under its hub, clear of it', () => {
+    for (const angles of [{}, { startAngle: 180, endAngle: 360 }]) {
+      const layout = computeGaugeLayout(310, 240, { value: 28, label: 'Index', pointer: 'needle', ...angles });
+      expect(layout.textBottom - layout.cy).toBeGreaterThan(layout.radius * 0.3);
+      expect(layout.textBottom).toBeLessThanOrEqual(240);
+    }
   });
 
   it('keeps the needle-mode label above the end labels', () => {

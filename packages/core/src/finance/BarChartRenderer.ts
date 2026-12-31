@@ -1,7 +1,7 @@
 import type { BarChartOptions, Theme } from '@tradecanvas/commons';
-import { withAlpha } from '@tradecanvas/commons';
 import {
   LABEL_SIZE,
+  NOTE_SIZE,
   axisFormat,
   canvasMeasure,
   numberFormat,
@@ -14,12 +14,14 @@ import {
   niceScale,
   scaleToPx,
   seriesColor,
+  zeroInk,
   type LegendLayout,
   type Measure,
   type NiceScale,
   type Rect,
   type TooltipLine,
 } from './chartKit.js';
+import { BAR_SHARE, PART_GAP, STEP_BACK, fillBar, type BarEnd } from './marks.js';
 
 export interface BarRect {
   x: number;
@@ -50,8 +52,8 @@ export interface BarLayout {
 }
 
 const PAD = 12;
-/** Share of a category's band the bars take. */
-const GROUP_SHARE = 0.72;
+/** Bars side by side are parted only where each keeps this much, px. */
+const MIN_PARTED = 4;
 const CATEGORY_LABEL_HEIGHT = 20;
 /** Horizontal bars: category labels take at most this share of the width. */
 const MAX_LABEL_SHARE = 0.35;
@@ -113,9 +115,11 @@ export function computeBarLayout(options: BarChartOptions, width: number, height
   const count = Math.max(1, options.categories.length);
   const bandStart = horizontal ? plot.y : plot.x;
   const band = (horizontal ? plot.height : plot.width) / count;
-  const group = band * GROUP_SHARE;
+  const group = band * BAR_SHARE;
   const stacked = options.mode === 'stacked';
-  const thickness = stacked ? group : group / Math.max(1, options.series.length);
+  const sideBySide = stacked ? 1 : Math.max(1, options.series.length);
+  const step = group / sideBySide;
+  const thickness = sideBySide > 1 && step >= MIN_PARTED + PART_GAP ? step - PART_GAP : step;
   const valuePx = (v: number) => (horizontal ? scaleToPx(scale, v, plot.x, plot.width) : scaleToPx(scale, v, plot.y, plot.height, true));
   const zero = valuePx(0);
   const signs = signColors(options, theme);
@@ -135,7 +139,7 @@ export function computeBarLayout(options: BarChartOptions, width: number, height
       }
       const a = valuePx(from);
       const b = valuePx(from + value);
-      const across = bandStart + i * band + (band - group) / 2 + (stacked ? 0 : si * thickness);
+      const across = bandStart + i * band + (band - group) / 2 + (stacked ? 0 : si * step + (step - thickness) / 2);
       const color = signs ? (value >= 0 ? signs.positive : signs.negative) : seriesColor(si, s.color);
       const lo2 = Math.min(a, b);
       const len = Math.abs(b - a);
@@ -186,20 +190,18 @@ export function renderBarChart(
   drawValueAxis(ctx, plot, layout.scale, horizontal ? 'horizontal' : 'vertical', theme, options.valueFormat ?? axisFormat(layout.scale, options.locale));
 
   const hovered = pointer && options.crosshair !== false ? hitCategory(layout, pointer.x, pointer.y, options.categories.length) : -1;
-  if (hovered >= 0) {
-    ctx.fillStyle = withAlpha(theme.crosshair, 0.08);
-    const start = layout.bandStart + hovered * layout.band;
-    if (horizontal) ctx.fillRect(plot.x, start, plot.width, layout.band);
-    else ctx.fillRect(start, plot.y, layout.band, plot.height);
-  }
-
+  // The category pointed at stays as it is, the others step back.
+  const outer = options.mode === 'stacked' ? outerBars(layout) : null;
+  ctx.save();
   for (const bar of layout.bars) {
+    ctx.globalAlpha = hovered >= 0 && bar.index !== hovered ? STEP_BACK : 1;
     ctx.fillStyle = bar.color;
-    ctx.fillRect(bar.x, bar.y, Math.max(bar.width, horizontal ? 1 : 0), Math.max(bar.height, horizontal ? 0 : 1));
+    fillBar(ctx, partOfStack(bar, horizontal, outer), barEnd(bar, horizontal), outer && !outer.has(bar) ? 0 : undefined);
   }
+  ctx.restore();
 
   // The zero line over the bars' feet.
-  ctx.strokeStyle = theme.axisLine;
+  ctx.strokeStyle = zeroInk(theme);
   ctx.lineWidth = 1;
   ctx.beginPath();
   const z = Math.round(layout.zero) + 0.5;
@@ -218,11 +220,34 @@ export function renderBarChart(
   if (hovered >= 0 && pointer) {
     const lines: TooltipLine[] = [{ text: options.categories[hovered], bold: true }];
     for (const bar of layout.bars) {
-      if (bar.index === hovered) lines.push({ text: `${bar.series}: ${format(bar.value)}`, color: bar.color });
+      if (bar.index === hovered) lines.push({ label: bar.series, text: format(bar.value), color: bar.color });
     }
     drawTooltip(ctx, lines, pointer, { x: 0, y: 0, width, height }, theme);
   }
   return layout;
+}
+
+/** The end a bar's value is at. */
+function barEnd(bar: BarRect, horizontal: boolean): BarEnd {
+  if (horizontal) return bar.value < 0 ? 'left' : 'right';
+  return bar.value < 0 ? 'bottom' : 'top';
+}
+
+/** The last bar of each stack, up and down: the only ones with an end of their own. */
+function outerBars(layout: BarLayout): Set<BarRect> {
+  const last = new Map<string, BarRect>();
+  for (const bar of layout.bars) if (bar.value !== 0) last.set(`${bar.index}${bar.value < 0 ? '-' : '+'}`, bar);
+  return new Set(last.values());
+}
+
+/** A bar as it is drawn: a hair of the ground under each part of a stack but its last, and never too short to be seen. */
+function partOfStack(bar: BarRect, horizontal: boolean, outer: Set<BarRect> | null): Rect {
+  const length = horizontal ? bar.width : bar.height;
+  const hair = outer && !outer.has(bar) && length > MIN_PARTED ? 1 : 0;
+  const drawn = Math.max(1, length - hair);
+  const back = bar.value < 0;
+  if (horizontal) return { x: back ? bar.x + length - drawn : bar.x, y: bar.y, width: drawn, height: bar.height };
+  return { x: bar.x, y: back ? bar.y : bar.y + length - drawn, width: bar.width, height: drawn };
 }
 
 function drawCategoryLabels(ctx: CanvasRenderingContext2D, categories: readonly string[], layout: BarLayout, theme: Theme, measure: Measure): void {
@@ -251,7 +276,7 @@ function drawCategoryLabels(ctx: CanvasRenderingContext2D, categories: readonly 
 
 function drawBarValues(ctx: CanvasRenderingContext2D, layout: BarLayout, theme: Theme, format: (v: number) => string, stacked: boolean): void {
   ctx.save();
-  ctx.font = fontOf(theme, LABEL_SIZE - 1);
+  ctx.font = fontOf(theme, NOTE_SIZE);
   ctx.fillStyle = theme.textSecondary;
   for (const bar of layout.bars) {
     const text = format(bar.value);

@@ -1,5 +1,5 @@
 import type { Theme } from '@tradecanvas/commons';
-import { TC_SERIES_COLORS, withAlpha } from '@tradecanvas/commons';
+import { TC_SERIES_COLORS, alphaOf, contrastRatio, lerpColor } from '@tradecanvas/commons';
 import { toPixel } from '../charts/pixelGrid.js';
 
 /** How wide `text` is at a font size, px (the canvas's measureText, or a stand-in in tests). */
@@ -19,8 +19,6 @@ export interface NiceScale {
   ticks: number[];
 }
 
-/** How strongly a line's colour fills the area under it. */
-export const AREA_FILL_ALPHA = 0.25;
 /**
  * The room the finance charts leave, px, on the even ladder the widget is
  * spaced by (4, 6, 8, 12): between the chart's edge and what it draws,
@@ -31,17 +29,30 @@ export const CHART_PAD = 12;
 export const AXIS_GAP = 8;
 export const LABEL_GAP = 6;
 export const BOTTOM_LABELS = 20;
-/** Room for a label's text around it, px. */
-export const LABEL_SIZE = 11;
-const LEGEND_SWATCH = 10;
-/** A legend entry's stretch of line: long enough for dashes to read as dashes. */
-const LEGEND_LINE = 22;
+/** The size of a chart's figures and names, px: an axis, the legend, the card. */
+export const LABEL_SIZE = 12;
+/** A step under it, for what is written by a mark. */
+export const NOTE_SIZE = 11;
+const LEGEND_SWATCH = 8;
+/** How round a swatch is, px. */
+const SWATCH_CORNER = 2;
+/** A legend entry's stretch of line, and one long enough for dashes, or two colours, to read as such. */
+const LEGEND_LINE = 14;
+const LEGEND_LONG_LINE = 22;
 const LEGEND_LINE_WIDTH = 2;
 const LEGEND_GAP = 6;
 const LEGEND_ITEM_GAP = 16;
-const LEGEND_ROW = 18;
-const TOOLTIP_PAD = 8;
-const TOOLTIP_LINE = 16;
+export const LEGEND_ROW = 20;
+/** Between a legend's last row and the plot's first label, over what a chart leaves between its parts, px. */
+const LEGEND_FOOT = 2;
+const CARD_PAD_X = 10;
+const CARD_PAD_Y = 8;
+const CARD_LINE = 18;
+/** Between a card's names and its figures, at the least, px. */
+const CARD_COLUMN_GAP = 16;
+/** How far from the pointer the card stands, px. */
+const CARD_AWAY = 14;
+const CARD_CORNER = 3;
 
 const MAX_DECIMALS = 15;
 const UNIT_SCALE: NiceScale = { min: 0, max: 1, step: 0.2, ticks: [0, 0.2, 0.4, 0.6, 0.8, 1] };
@@ -249,13 +260,21 @@ export interface LegendItem {
    * equal parts (the entry's own without any), and its dashes.
    */
   line?: { colors?: readonly string[]; dash?: readonly number[] };
+  /** What the entry comes to (a share), after its name and in the text's own ink. */
+  figure?: string;
 }
 
 /** How wide an entry's sample is, before its text. */
-const sampleWidth = (item: LegendItem) => (item.line ? LEGEND_LINE : LEGEND_SWATCH);
+const sampleWidth = (item: LegendItem) => {
+  if (!item.line) return LEGEND_SWATCH;
+  return item.line.dash?.length || (item.line.colors?.length ?? 0) > 1 ? LEGEND_LONG_LINE : LEGEND_LINE;
+};
 
 export interface LegendLayout {
-  items: (LegendItem & { x: number; y: number })[];
+  /** Each entry's place; `figureX` is where its figure ends in a column of them, or starts in a row. */
+  items: (LegendItem & { x: number; y: number; figureX?: number })[];
+  /** One entry a row: the figures end in line. */
+  column?: boolean;
   rows: number;
   height: number;
 }
@@ -265,17 +284,25 @@ export function layoutLegend(items: readonly LegendItem[], maxWidth: number, mea
   const placed: LegendLayout['items'] = [];
   let x = 0;
   let row = 0;
+  const nameEnd = (item: LegendItem): number => sampleWidth(item) + LEGEND_GAP + measure(item.label, LABEL_SIZE);
+  // In a column the figures end in line, clear of the longest name.
+  const figures = column ? Math.max(0, ...items.map((item) => (item.figure ? nameEnd(item) + LEGEND_ITEM_GAP + measure(item.figure, LABEL_SIZE) : 0))) : 0;
   for (const item of items) {
-    const width = sampleWidth(item) + LEGEND_GAP + measure(item.label, LABEL_SIZE);
+    const width = nameEnd(item) + (item.figure ? LEGEND_GAP + measure(item.figure, LABEL_SIZE) : 0);
     if (x > 0 && (column || x + width > maxWidth)) {
       row++;
       x = 0;
     }
-    placed.push({ ...item, x, y: row * LEGEND_ROW });
+    const figureX = column ? Math.min(maxWidth, figures) : x + nameEnd(item) + LEGEND_GAP;
+    // In a column too narrow for the longest name, a name is cut before its figure.
+    const label = column && item.figure
+      ? fitText(item.label, figureX - measure(item.figure, LABEL_SIZE) - LEGEND_GAP * 2 - sampleWidth(item), measure)
+      : item.label;
+    placed.push({ ...item, label, x, y: row * LEGEND_ROW, ...(item.figure ? { figureX } : {}) });
     x += width + LEGEND_ITEM_GAP;
   }
   const rows = items.length === 0 ? 0 : row + 1;
-  return { items: placed, rows, height: rows * LEGEND_ROW };
+  return { items: placed, rows, height: rows * LEGEND_ROW + (rows > 0 && !column ? LEGEND_FOOT : 0), ...(column ? { column } : {}) };
 }
 
 export function drawLegend(ctx: CanvasRenderingContext2D, layout: LegendLayout, ox: number, oy: number, theme: Theme): void {
@@ -287,19 +314,36 @@ export function drawLegend(ctx: CanvasRenderingContext2D, layout: LegendLayout, 
     const cy = oy + item.y + LEGEND_ROW / 2;
     if (item.line) drawLegendLine(ctx, item, ox + item.x, cy);
     else {
-      ctx.fillStyle = item.color;
-      ctx.fillRect(ox + item.x, cy - LEGEND_SWATCH / 2, LEGEND_SWATCH, LEGEND_SWATCH);
+      drawSwatch(ctx, ox + item.x, cy, item.color);
     }
+    ctx.textAlign = 'left';
     ctx.fillStyle = theme.textSecondary;
     ctx.fillText(item.label, ox + item.x + sampleWidth(item) + LEGEND_GAP, cy);
+    if (item.figure && item.figureX !== undefined) {
+      ctx.textAlign = layout.column ? 'right' : 'left';
+      ctx.fillStyle = theme.text;
+      ctx.fillText(item.figure, ox + item.figureX, cy);
+    }
   }
   ctx.restore();
+}
+
+/** A square of a colour, its middle at `cy`. */
+function drawSwatch(ctx: CanvasRenderingContext2D, x: number, cy: number, color: string): void {
+  ctx.fillStyle = color;
+  if (typeof ctx.roundRect !== 'function') {
+    ctx.fillRect(x, cy - LEGEND_SWATCH / 2, LEGEND_SWATCH, LEGEND_SWATCH);
+    return;
+  }
+  ctx.beginPath();
+  ctx.roundRect(x, cy - LEGEND_SWATCH / 2, LEGEND_SWATCH, LEGEND_SWATCH, SWATCH_CORNER);
+  ctx.fill();
 }
 
 /** An entry's sample as the line it stands for: its colours one after another, dashed where the line is. */
 function drawLegendLine(ctx: CanvasRenderingContext2D, item: LegendItem, x: number, y: number): void {
   const colors = item.line?.colors?.length ? item.line.colors : [item.color];
-  const part = LEGEND_LINE / colors.length;
+  const part = sampleWidth(item) / colors.length;
   ctx.save();
   ctx.lineWidth = LEGEND_LINE_WIDTH;
   ctx.setLineDash([...(item.line?.dash ?? [])]);
@@ -314,14 +358,59 @@ function drawLegendLine(ctx: CanvasRenderingContext2D, item: LegendItem, x: numb
   ctx.restore();
 }
 
+/** A row of the card: a figure and what it is, or a text alone. */
 export interface TooltipLine {
+  /** The figure, or the row's whole text when it has no `label`. */
   text: string;
-  /** A swatch before the text. */
+  /** What the figure is: at the card's left, the figure at its right. Empty: a figure in line with the others, with no name. */
+  label?: string;
+  /** A swatch before the row. */
   color?: string;
   bold?: boolean;
 }
 
-/** A box of lines by the pointer, kept inside `bounds`. */
+/** Whether a colour can be mixed with: read, and with nothing showing through it. */
+const mixes = (color: string): boolean => (alphaOf(color) ?? 0) >= 1;
+
+/**
+ * An ink `share` of the way from the chart's ground to its text. A ground or
+ * a text that can't be mixed (see-through, a name, `hsl()`) would give the
+ * ground itself, and a mark nobody sees: the theme's own `instead` is used.
+ */
+export function groundInk(theme: Theme, share: number, instead: string): string {
+  return mixes(theme.background) && mixes(theme.text) ? lerpColor(theme.background, theme.text, share) : instead;
+}
+
+/** The card's grounds where the chart's own can't be mixed. */
+const PLAIN_CARD = { dark: '#1b1d20', light: '#ffffff' };
+
+/** The card's ground, edge and shadow: a step off the chart's ground, as the widget's menus are. */
+function cardLook(theme: Theme): { ground: string; edge: string; shadow: string } {
+  // On a ground that can't be read the text says it: light text is for a dark one.
+  const plain = !mixes(theme.background);
+  const dark = plain ? !readsDark(theme.text) : readsDark(theme.background);
+  return {
+    ground: plain ? PLAIN_CARD[dark ? 'dark' : 'light'] : dark ? groundInk(theme, 0.055, theme.background) : theme.background,
+    edge: groundInk(theme, dark ? 0.2 : 0.18, theme.axisLine),
+    shadow: dark ? 'rgba(0, 0, 0, 0.45)' : 'rgba(15, 19, 26, 0.16)',
+  };
+}
+
+/** Whether a ground is a dark one: nearer black than white. */
+function readsDark(color: string): boolean {
+  return (contrastRatio(color, '#ffffff') ?? 0) > (contrastRatio(color, '#000000') ?? 0);
+}
+
+/** Where a card `w` × `h` goes: beside the pointer on the side with room, inside `bounds`. */
+function cardPlace(anchor: { x: number; y: number }, w: number, h: number, bounds: Rect): { x: number; y: number } {
+  let x = anchor.x + CARD_AWAY;
+  let y = anchor.y + CARD_AWAY;
+  if (x + w > bounds.x + bounds.width) x = anchor.x - CARD_AWAY - w;
+  if (y + h > bounds.y + bounds.height) y = anchor.y - CARD_AWAY - h;
+  return { x: Math.round(Math.max(bounds.x, x)), y: Math.round(Math.max(bounds.y, y)) };
+}
+
+/** A card of rows by the pointer, kept inside `bounds`: names at its left, figures at its right. */
 export function drawTooltip(
   ctx: CanvasRenderingContext2D,
   lines: readonly TooltipLine[],
@@ -331,39 +420,52 @@ export function drawTooltip(
 ): void {
   if (lines.length === 0) return;
   ctx.save();
-  const swatch = lines.some((l) => l.color) ? LEGEND_SWATCH + LEGEND_GAP : 0;
-  let width = 0;
-  for (const line of lines) {
+  // A row with no colour starts at the card's edge: the heading stands over the swatches, not in from them.
+  const inset = (line: TooltipLine): number => (line.color ? LEGEND_SWATCH + LEGEND_GAP : 0);
+  const widthOf = (line: TooltipLine): number => {
     ctx.font = fontOf(theme, LABEL_SIZE, line.bold ? '600' : '');
-    width = Math.max(width, ctx.measureText(line.text).width);
-  }
-  const w = width + swatch + TOOLTIP_PAD * 2;
-  const h = lines.length * TOOLTIP_LINE + TOOLTIP_PAD * 2 - 4;
-  let x = anchor.x + 14;
-  let y = anchor.y + 14;
-  if (x + w > bounds.x + bounds.width) x = anchor.x - 14 - w;
-  if (y + h > bounds.y + bounds.height) y = anchor.y - 14 - h;
-  x = Math.max(bounds.x, x);
-  y = Math.max(bounds.y, y);
-  ctx.fillStyle = withAlpha(theme.axisLabelBackground, 0.94);
-  ctx.strokeStyle = theme.grid;
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  if (typeof ctx.roundRect === 'function') ctx.roundRect(x, y, w, h, 6);
-  else ctx.rect(x, y, w, h);
+    const figure = ctx.measureText(line.text).width;
+    return inset(line) + (line.label === undefined ? figure : ctx.measureText(line.label).width + CARD_COLUMN_GAP + figure);
+  };
+  const w = Math.ceil(Math.max(...lines.map(widthOf)) + CARD_PAD_X * 2);
+  const h = lines.length * CARD_LINE + CARD_PAD_Y * 2 - 2;
+  const { x, y } = cardPlace(anchor, w, h, bounds);
+  const look = cardLook(theme);
+  const trace = (by: number): void => {
+    ctx.beginPath();
+    if (typeof ctx.roundRect === 'function') ctx.roundRect(x + by, y + by, w - by * 2, h - by * 2, CARD_CORNER);
+    else ctx.rect(x + by, y + by, w - by * 2, h - by * 2);
+  };
+  // The shadow is the ground's alone: under the edge and the text too it would be drawn again and again.
+  ctx.save();
+  ctx.shadowColor = look.shadow;
+  ctx.shadowBlur = 16;
+  ctx.shadowOffsetY = 4;
+  ctx.fillStyle = look.ground;
+  trace(0);
   ctx.fill();
+  ctx.restore();
+  ctx.strokeStyle = look.edge;
+  ctx.lineWidth = 1;
+  trace(0.5);
   ctx.stroke();
+
   ctx.textBaseline = 'middle';
-  ctx.textAlign = 'left';
   lines.forEach((line, i) => {
-    const cy = y + TOOLTIP_PAD + i * TOOLTIP_LINE + TOOLTIP_LINE / 2 - 2;
-    if (line.color) {
-      ctx.fillStyle = line.color;
-      ctx.fillRect(x + TOOLTIP_PAD, cy - 4, 8, 8);
-    }
+    const cy = y + CARD_PAD_Y - 1 + i * CARD_LINE + CARD_LINE / 2;
+    if (line.color) drawSwatch(ctx, x + CARD_PAD_X, cy, line.color);
+    ctx.textAlign = 'left';
     ctx.font = fontOf(theme, LABEL_SIZE, line.bold ? '600' : '');
-    ctx.fillStyle = line.bold ? theme.text : theme.textSecondary;
-    ctx.fillText(line.text, x + TOOLTIP_PAD + swatch, cy);
+    if (line.label !== undefined) {
+      ctx.fillStyle = theme.textSecondary;
+      ctx.fillText(line.label, x + CARD_PAD_X + inset(line), cy);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = theme.text;
+      ctx.fillText(line.text, x + w - CARD_PAD_X, cy);
+      return;
+    }
+    ctx.fillStyle = theme.text;
+    ctx.fillText(line.text, x + CARD_PAD_X + inset(line), cy);
   });
   ctx.restore();
 }
@@ -462,7 +564,15 @@ export function decimalsFor(values: Iterable<number>, cap = 8): number {
   return decimals;
 }
 
-/** Grid lines and labels of a value scale along one side of the plot. */
+/** How far from the ground towards the text zero's line is, so it is told from the grid. */
+const ZERO_INK = 0.3;
+export const zeroInk = (theme: Theme): string => groundInk(theme, ZERO_INK, theme.axisLine);
+
+/**
+ * The labels of a value scale along one side of the plot, and its grid
+ * lines, zero's stronger than the others. `grid` off: the labels alone, for
+ * the axis of a chart that is read against the other one.
+ */
 export function drawValueAxis(
   ctx: CanvasRenderingContext2D,
   plot: Rect,
@@ -470,21 +580,23 @@ export function drawValueAxis(
   orientation: 'vertical' | 'horizontal',
   theme: Theme,
   format: (value: number) => string,
+  grid = true,
 ): void {
   ctx.save();
   ctx.font = fontOf(theme, LABEL_SIZE);
   ctx.fillStyle = theme.axisLabel;
-  ctx.strokeStyle = theme.grid;
+  const zero = zeroInk(theme);
   for (const tick of scale.ticks) {
+    ctx.strokeStyle = tick === 0 ? zero : theme.grid;
     if (orientation === 'vertical') {
       const y = scaleToPx(scale, tick, plot.y, plot.height, true);
-      strokeHairline(ctx, plot.x, y, plot.x + plot.width, y);
+      if (grid) strokeHairline(ctx, plot.x, y, plot.x + plot.width, y);
       ctx.textAlign = 'right';
       ctx.textBaseline = 'middle';
       ctx.fillText(format(tick), plot.x - LABEL_GAP, Math.round(y));
     } else {
       const x = scaleToPx(scale, tick, plot.x, plot.width);
-      strokeHairline(ctx, x, plot.y, x, plot.y + plot.height);
+      if (grid) strokeHairline(ctx, x, plot.y, x, plot.y + plot.height);
       ctx.textAlign = 'center';
       ctx.textBaseline = 'top';
       ctx.fillText(format(tick), Math.round(x), plot.y + plot.height + LABEL_GAP);
@@ -534,7 +646,7 @@ export const TOP_MARK_ROOM = 16;
  */
 export function drawTopMarks(ctx: CanvasRenderingContext2D, plot: Rect, marks: readonly TopMark[], theme: Theme): void {
   ctx.save();
-  ctx.font = fontOf(theme, LABEL_SIZE - 1);
+  ctx.font = fontOf(theme, NOTE_SIZE);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'bottom';
   ctx.lineWidth = 1;

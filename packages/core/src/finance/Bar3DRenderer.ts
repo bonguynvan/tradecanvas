@@ -190,7 +190,7 @@ export function renderBar3D(
     const format = options.valueFormat ?? numberFormat(options.locale);
     drawTooltip(ctx, [
       { text: hovered.hit.category, bold: true },
-      { text: `${hovered.hit.series}: ${format(hovered.hit.value)}`, color: hovered.color },
+      { label: hovered.hit.series, text: format(hovered.hit.value), color: hovered.color },
     ], pointer, { x: 0, y: 0, width, height }, theme);
   }
   return layout;

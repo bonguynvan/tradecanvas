@@ -18,7 +18,6 @@ import {
   niceScale,
   numberFormat,
   readoutFormat,
-  strokeHairline,
   scaleToPx,
   seriesColor,
   type LegendLayout,
@@ -27,11 +26,14 @@ import {
   type Rect,
   type TooltipLine,
 } from './chartKit.js';
+import { drawDot, drawReadLine } from './marks.js';
 
+/** The dashes of a line drawn dashed, px. */
+const LINE_DASH = [5, 4];
 /** A point's dot, px. */
 const DOT_RADIUS = 2.5;
 /** Points closer together than this have no dots: the line says it. */
-const MIN_DOT_SPACING = 6;
+const MIN_DOT_SPACING = 20;
 
 const usable = (point: CurvePoint) => Number.isFinite(point.x) && Number.isFinite(point.y);
 const byX = (points: readonly CurvePoint[]) => points.filter(usable).sort((a, b) => a.x - b.x);
@@ -148,18 +150,16 @@ function xReadoutOf(options: CurveChartOptions, scale: NiceScale): (value: numbe
 /** Room between two labels along x, px. */
 const TICK_SPACING = 8;
 
-/** The x axis: a grid line at each tick, and its label under it unless it would run into the one before. */
+/** The x axis: each tick's label under the plot, unless it would run into the one before. */
 function drawXAxis(ctx: CanvasRenderingContext2D, plot: Rect, scale: NiceScale, theme: Theme, format: (value: number) => string): void {
   ctx.save();
   ctx.font = fontOf(theme, LABEL_SIZE);
   ctx.fillStyle = theme.axisLabel;
-  ctx.strokeStyle = theme.grid;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'top';
   let taken = -Infinity;
   for (const tick of scale.ticks) {
     const x = scaleToPx(scale, tick, plot.x, plot.width);
-    strokeHairline(ctx, x, plot.y, x, plot.y + plot.height);
     const text = format(tick);
     const half = ctx.measureText(text).width / 2;
     if (x - half < taken + TICK_SPACING) continue;
@@ -179,7 +179,7 @@ export function computeCurveLayout(options: CurveChartOptions, width: number, he
   const yFormat = options.valueFormat ?? axisFormat(yScale, options.locale);
   const xFormat = xFormatOf(options, xScale);
   const showLegend = options.legend ?? series.length > 1;
-  const legend = showLegend && series.length > 0 ? layoutLegend(series.map((s) => ({ label: s.name, color: s.color })), width - CHART_PAD * 2, measure) : null;
+  const legend = showLegend && series.length > 0 ? layoutLegend(series.map((s) => ({ label: s.name, color: s.color, line: s.dashed ? { dash: LINE_DASH } : {} })), width - CHART_PAD * 2, measure) : null;
   const marked = (options.markers ?? []).some((marker) => Number.isFinite(marker.x));
   const tickWidth = Math.max(0, ...yScale.ticks.map((tick) => measure(yFormat(tick), LABEL_SIZE)));
   const left = CHART_PAD + tickWidth + AXIS_GAP;
@@ -226,7 +226,7 @@ function strokeLine(ctx: CanvasRenderingContext2D, line: CurveLine, smooth: bool
   ctx.strokeStyle = line.color;
   ctx.lineWidth = 2;
   ctx.lineJoin = 'round';
-  ctx.setLineDash(line.dashed ? [5, 4] : []);
+  ctx.setLineDash(line.dashed ? LINE_DASH : []);
   ctx.stroke();
   ctx.setLineDash([]);
 }
@@ -236,13 +236,7 @@ function dots(ctx: CanvasRenderingContext2D, line: CurveLine, theme: Theme, at: 
   for (const point of line.points) {
     const hovered = at !== null && point.x === at;
     if (!sparse && !hovered) continue;
-    ctx.beginPath();
-    ctx.arc(point.px, point.py, hovered ? DOT_RADIUS + 1.5 : DOT_RADIUS, 0, Math.PI * 2);
-    ctx.fillStyle = line.color;
-    ctx.fill();
-    ctx.strokeStyle = theme.background;
-    ctx.lineWidth = 1;
-    ctx.stroke();
+    drawDot(ctx, point.px, point.py, hovered ? DOT_RADIUS + 1.5 : DOT_RADIUS, line.color, theme.background);
   }
 }
 
@@ -274,17 +268,7 @@ export function renderCurve(
   })), theme);
 
   const at = pointer && options.crosshair !== false ? nearestCurveX(layout, pointer.x, pointer.y) : null;
-  if (at !== null) {
-    const x = Math.round(scaleToPx(xScale, at, plot.x, plot.width)) + 0.5;
-    ctx.save();
-    ctx.strokeStyle = theme.crosshair;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(x, plot.y);
-    ctx.lineTo(x, plot.y + plot.height);
-    ctx.stroke();
-    ctx.restore();
-  }
+  if (at !== null) drawReadLine(ctx, scaleToPx(xScale, at, plot.x, plot.width), plot, theme);
 
   ctx.save();
   for (const line of lines) strokeLine(ctx, line, options.smooth !== false);
@@ -295,7 +279,7 @@ export function renderCurve(
     const rows: TooltipLine[] = [{ text: xReadout(at), bold: true }];
     for (const line of lines) {
       const value = valueAt(line.points, at, options.smooth !== false);
-      if (value !== null) rows.push({ text: `${line.name}: ${valueFormat(value)}`, color: line.color });
+      if (value !== null) rows.push({ label: line.name, text: valueFormat(value), color: line.color });
     }
     drawTooltip(ctx, rows, pointer, { x: 0, y: 0, width, height }, theme);
   }
