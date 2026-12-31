@@ -188,7 +188,7 @@ export interface PriceChartOptions
    */
   intervalSeries?: { interval: TimeFrame; symbol?: string; bars: DataSeries }[];
   /**
-   * The times (ms) of the first and the last bar on view, as
+   * The times of the first and the last bar on view, as
    * `chart.setVisibleRange()` takes them. With none, every bar is on view
    * when they fit and the newest ones when they do not, as
    * `chart.fitContent()` shows them.

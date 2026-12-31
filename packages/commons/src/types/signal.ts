@@ -2,6 +2,7 @@ export type SignalDirection = 'long' | 'short' | 'neutral';
 
 export interface SignalMarker {
   id: string;
+  /** Epoch milliseconds or seconds, whichever the bars are in. */
   time: number;
   price: number;
   direction: SignalDirection;
@@ -35,6 +36,7 @@ export type TradeZoneDirection = 'long' | 'short';
 
 export interface TradeZone {
   id: string;
+  /** Epoch milliseconds or seconds, whichever the bars are in; `exitTime` too. */
   entryTime: number;
   entryPrice: number;
   exitTime?: number;

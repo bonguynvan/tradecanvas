@@ -33,6 +33,7 @@ export type BuiltInDrawingToolType =
 export type DrawingToolType = BuiltInDrawingToolType | (string & {});
 
 export interface AnchorPoint {
+  /** Epoch milliseconds or seconds, whichever the bars are in; the chart keeps it in the bars' unit. */
   time: number;
   price: number;
 }

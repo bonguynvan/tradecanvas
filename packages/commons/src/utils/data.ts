@@ -20,6 +20,28 @@ export function barTimeUnit(data: ArrayLike<{ time: number }>): BarTimeUnit {
   return Math.abs(last) >= MS_TIME_THRESHOLD ? 1 : 1000;
 }
 
+/** Times nearer to 0 than this are counts (a bar's index), not dates: ten million seconds is April 1970. */
+const LEAST_SECONDS = 1e7;
+
+/**
+ * `time` in the unit of `series`' bar times, whichever it was given in: a
+ * marker in milliseconds on bars in seconds, or the other way round. On bars
+ * in seconds a time of `MS_TIME_THRESHOLD` or more can only be milliseconds.
+ * On bars in milliseconds a small one is seconds when that puts it nearer to
+ * the bars, so a date of the early seventies stays one on a series that old.
+ */
+export function timeInSeriesUnit(time: number, series: ArrayLike<{ time: number }>): number {
+  const n = series.length;
+  if (n === 0 || !Number.isFinite(time)) return time;
+  const size = Math.abs(time);
+  if (barTimeUnit(series) === 1000) return size >= MS_TIME_THRESHOLD ? time / 1000 : time;
+  if (size >= MS_TIME_THRESHOLD || size < LEAST_SECONDS) return time;
+  const first = series[0].time;
+  const last = series[n - 1].time;
+  const away = (at: number): number => Math.max(first - at, at - last, 0);
+  return away(time * 1000) < away(time) ? time * 1000 : time;
+}
+
 /**
  * Normalize bar timestamp to milliseconds. Pass the series' unit
  * (`barTimeUnit(data)`) when there is one; on its own a time is taken as

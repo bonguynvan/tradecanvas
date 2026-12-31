@@ -106,12 +106,12 @@ export class TradeZoneManager extends Emitter<TradeZoneEvents> {
 
   /** The zones drawn: all of them, or those a replay has reached. */
   shownZones(): TradeZone[] {
-    return [...revealZones(this.zones, this.revealUntil, this.revealFrom)];
+    return [...revealZones(this.zones, this.revealUntil, this.revealFrom, this.dataGetter?.())];
   }
 
   render(ctx: CanvasRenderingContext2D, viewport: ViewportState, theme: Theme): void {
     const data = this.dataGetter?.();
-    const zones = revealZones(this.zones, this.revealUntil, this.revealFrom);
+    const zones = revealZones(this.zones, this.revealUntil, this.revealFrom, data);
     if (!data || data.length === 0 || zones.length === 0) return;
 
     const { chartRect } = viewport;

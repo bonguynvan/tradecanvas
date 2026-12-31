@@ -8,7 +8,7 @@ export type ChartMarkKind = 'news' | 'earnings' | 'dividend' | 'split' | 'event'
  */
 export interface ChartMark {
   id: string;
-  /** When it happened, in ms since the epoch. It is drawn on the bar that holds this time. */
+  /** When it happened: epoch milliseconds or seconds, whichever the bars are in. It is drawn on the bar that holds this time. */
   time: number;
   /** What it is about; an `'event'` without one. */
   kind?: ChartMarkKind;

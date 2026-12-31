@@ -34,7 +34,7 @@ import { snapToBar, snapToValues, type MagnetMode } from './magnetSnap.js';
 import { cleanIntervals, shownOnInterval } from '../indicators/intervals.js';
 import { DrawingSelection } from './DrawingSelection.js';
 import { drawAnchorHandles, setHandleFocus, type HandleRef } from './handles.js';
-import { LINE_TINT_FILL, withAlpha } from '@tradecanvas/commons';
+import { LINE_TINT_FILL, barTimeUnit, timeInSeriesUnit, withAlpha, type BarTimeUnit } from '@tradecanvas/commons';
 import { DrawingDrag, shiftAnchors, shiftAnchorsBySteps, type DragEdit } from './DrawingDrag.js';
 import { constrainedAnchor, cornerAcross, handleCursor, keepsAngle, keepsSquare, squareAnchor, type DrawingCursor } from './drawingEditing.js';
 import { clampScreenPoints, isScreenAnchored, offsetScreenPoints, pixelToScreenPoint, screenPointToPixel, shiftScreenPoints } from './screenAnchors.js';
@@ -155,6 +155,8 @@ export class DrawingManager {
   /** The last arrow press: to merge a run of them into one undo step. */
   private lastNudge: { key: string; at: number; before: DrawingState[]; action: UndoableAction | null } | null = null;
   private dataGetter: (() => OHLCBar[]) | null = null;
+  /** The unit of the bars the drawings' times were last put in; null while there are none. */
+  private timesUnit: BarTimeUnit | null = null;
   /** Moves when a bar of the same array was replaced: see `setDataGetter`. */
   private dataRevision: () => number = () => 0;
   private amountMultiplier: number | undefined;
@@ -387,8 +389,10 @@ export class DrawingManager {
    * drawingCreate for drawings gone and back (their alerts follow them),
    * drawingUpdate for changed or reordered ones.
    */
-  private applyHistory(next: DrawingState[]): void {
+  private applyHistory(kept: DrawingState[]): void {
     const before = new Map(this.drawings.map((d, index) => [d.id, { d, index }]));
+    // A step kept from before the bars changed unit has its times in the old one.
+    const next = kept.map((d) => this.withBarTimes(d));
     this.drawings = next;
     this.settleAfterHistory();
     const now = new Set(next.map((d) => d.id));
@@ -715,7 +719,7 @@ export class DrawingManager {
           type: source.type,
           anchors: this.onScreen(source.type)
             ? offsetScreenPoints(source.anchors, SCREEN_PASTE_STEP * clipboard.pastes)
-            : source.anchors.map((a) => ({ ...a, time: a.time + shift })),
+            : this.onBarTimes(source.anchors).map((a) => ({ ...a, time: a.time + shift })),
           style: { ...source.style },
           options: source.options ? cloneOptions(source.options) : undefined,
           intervals: source.intervals,
@@ -1125,13 +1129,15 @@ export class DrawingManager {
   // --- Drawing CRUD ---
 
   getDrawings(): DrawingState[] {
+    this.followBarUnit();
     return this.drawings;
   }
 
   setDrawings(states: DrawingState[]): void {
     this.dropCopyGesture();
     reserveIds(states);
-    this.drawings = this.upgradeLegacyAnchors(states).map((given) => {
+    this.drawings = this.upgradeLegacyAnchors(states).map((state) => {
+      const given = this.withBarTimes(state);
       // A name is kept as `updateDrawing` keeps one: trimmed, cut to length, none when blank.
       const named = given.name === undefined || given.name === cleanDrawingName(given.name) ? given : withName(given, cleanDrawingName(given.name));
       const d = this.onScreen(named.type) ? { ...named, anchors: clampScreenPoints(named.anchors) } : named;
@@ -1258,6 +1264,7 @@ export class DrawingManager {
    * or null; as drawn on `viewport`'s scale when given.
    */
   priceAt(id: string, time: number, viewport?: ViewportState): number[] | null {
+    this.followBarUnit();
     const drawing = this.drawings.find((d) => d.id === id);
     if (!drawing) return null;
     const prices = this.registry.get(drawing.type)?.priceAt?.(drawing, time, viewport) ?? null;
@@ -1358,7 +1365,7 @@ export class DrawingManager {
     if (patch.anchors) {
       drawing.anchors = this.onScreen(drawing.type)
         ? clampScreenPoints(patch.anchors)
-        : patch.anchors.map((a) => ({ time: a.time, price: a.price }));
+        : this.onBarTimes(patch.anchors).map((a) => ({ time: a.time, price: a.price }));
     }
     if (patch.style) drawing.style = { ...drawing.style, ...patch.style };
     if (patch.options) {
@@ -1401,7 +1408,7 @@ export class DrawingManager {
     const index = this.drawings.findIndex((d) => d.id === id);
     if (index < 0) return;
     if (cancel) {
-      this.drawings[index] = before;
+      this.drawings[index] = this.withBarTimes(before);
       this.requestRender?.();
     } else if (JSON.stringify(before) !== JSON.stringify(this.drawings[index])) {
       this.record({ type: 'drawingModify', before, after: cloneDrawing(this.drawings[index]) });
@@ -1428,7 +1435,7 @@ export class DrawingManager {
       id,
       type: state.type,
       // A screen drawing's points are shares of the plot: a time and a price given for one land on its edges.
-      anchors: this.onScreen(state.type) ? clampScreenPoints(state.anchors) : state.anchors.map((a) => ({ ...a })),
+      anchors: this.onScreen(state.type) ? clampScreenPoints(state.anchors) : this.onBarTimes(state.anchors).map((a) => ({ ...a })),
       style: { ...this.activeStyle, ...state.style },
       visible: state.visible ?? true,
       locked: state.locked ?? false,
@@ -1470,6 +1477,40 @@ export class DrawingManager {
         return { ...a, time: data[idx].time };
       }),
     }));
+  }
+
+  /**
+   * Anchors with their times in the bars' unit, whichever they were given in:
+   * the tools and a drag reckon with them as they are. Without bars they wait
+   * for some (`followBarUnit`).
+   */
+  private onBarTimes(anchors: AnchorPoint[]): AnchorPoint[] {
+    const data = this.dataGetter?.();
+    if (!data || data.length === 0) {
+      this.timesUnit = null;
+      return anchors;
+    }
+    return anchors.map((a) => {
+      const time = timeInSeriesUnit(a.time, data);
+      return time === a.time ? a : { ...a, time };
+    });
+  }
+
+  /** A drawing with its times in the bars' unit; itself when they are. One kept to the screen has none. */
+  private withBarTimes(d: DrawingState): DrawingState {
+    if (this.onScreen(d.type)) return d;
+    const anchors = this.onBarTimes(d.anchors);
+    return anchors.every((a, i) => a === d.anchors[i]) ? d : { ...d, anchors };
+  }
+
+  /** Put the drawings' times in the bars' unit once bars came, or came in the other one. */
+  private followBarUnit(): void {
+    const data = this.dataGetter?.();
+    if (!data || data.length === 0) return;
+    const unit = barTimeUnit(data);
+    if (unit === this.timesUnit) return;
+    this.timesUnit = unit;
+    this.drawings = this.drawings.map((d) => this.withBarTimes(d));
   }
 
   removeDrawing(id: string): void {
@@ -1551,6 +1592,7 @@ export class DrawingManager {
   }
 
   duplicateDrawing(id: string): string | null {
+    this.followBarUnit();
     const drawing = this.drawings.find(d => d.id === id);
     if (!drawing) return null;
 
@@ -1596,6 +1638,7 @@ export class DrawingManager {
   // --- Render ---
 
   render(ctx: CanvasRenderingContext2D, viewport: ViewportState): void {
+    this.followBarUnit();
     // Each drawing is clipped to its own pane's plot (renderIsolated).
     ctx.save();
     // The context carries its text state over from the last frame, and the

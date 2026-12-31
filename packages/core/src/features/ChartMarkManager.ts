@@ -1,4 +1,4 @@
-import { readChartMarks, MAX_CHART_MARKS, type ChartMark, type ChartMarkKind, type DataSeries, type Theme, type ViewportState } from '@tradecanvas/commons';
+import { readChartMarks, timeInSeriesUnit, MAX_CHART_MARKS, type ChartMark, type ChartMarkKind, type DataSeries, type Theme, type ViewportState } from '@tradecanvas/commons';
 import { barIndexToX, timestampToBarIndex } from '../viewport/ScaleMapping.js';
 import { labelTextColor } from '../ui/axisValueLabels.js';
 
@@ -141,9 +141,10 @@ export class ChartMarkManager {
     const { chartRect } = viewport;
     const y = chartRect.y + chartRect.height - MARK_BADGE_SIZE / 2 - BADGE_MARGIN;
     const badges: MarkBadge[] = [];
-    for (const mark of this.marks) {
-      if (this.revealUntil !== null && (mark.time < this.revealFrom || mark.time >= this.revealUntil)) continue;
-      const index = timestampToBarIndex(mark.time, data);
+    for (const mark of this.inTimeOrder(data)) {
+      const time = timeInSeriesUnit(mark.time, data);
+      if (this.revealUntil !== null && (time < this.revealFrom || time >= this.revealUntil)) continue;
+      const index = timestampToBarIndex(time, data);
       // Before the first bar, or past the one forming now: no bar to put it on.
       if (index < 0 || index >= data.length) continue;
       const x = barIndexToX(Math.floor(index), viewport);
@@ -153,6 +154,16 @@ export class ChartMarkManager {
       else badges.push({ x, y, marks: [mark] });
     }
     return badges;
+  }
+
+  /** The marks oldest first. They are kept so by the times given; with some in seconds and some in milliseconds that is no order. */
+  private inTimeOrder(data: DataSeries): readonly ChartMark[] {
+    const { marks } = this;
+    const at = (mark: ChartMark): number => timeInSeriesUnit(mark.time, data);
+    for (let i = 1; i < marks.length; i++) {
+      if (at(marks[i]) < at(marks[i - 1])) return [...marks].sort((a, b) => at(a) - at(b));
+    }
+    return marks;
   }
 
   /** The badge under `point`, a few pixels around it too; null off the plot or over none. */

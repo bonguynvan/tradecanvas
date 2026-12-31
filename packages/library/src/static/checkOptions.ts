@@ -44,7 +44,7 @@ function checkDrawings(list: unknown): void {
 
 function checkMarkers(list: unknown): void {
   eachObject(list, 'markers', (marker, at) => {
-    if (typeof marker.time !== 'number' || typeof marker.price !== 'number') throw new TypeError(`renderPriceChart: ${at} needs a time (ms) and a price, both numbers.`);
+    if (typeof marker.time !== 'number' || typeof marker.price !== 'number') throw new TypeError(`renderPriceChart: ${at} needs a time and a price, both numbers.`);
   });
 }
 
@@ -65,7 +65,7 @@ function checkNumbers(options: Record<string, unknown>): void {
   }
   if (visibleRange === undefined) return;
   if (!isObject(visibleRange) || typeof visibleRange.from !== 'number' || typeof visibleRange.to !== 'number') {
-    throw new TypeError('renderPriceChart: options.visibleRange is { from, to }: the times (ms) of the first and the last bar on view.');
+    throw new TypeError('renderPriceChart: options.visibleRange is { from, to }: the times of the first and the last bar on view.');
   }
 }
 
