@@ -245,7 +245,8 @@ with `updateDrawing(id, { intervals })`, null for all) shows only there: `isDraw
 Trend lines, rays and extended lines take a middle point and stats (`showPriceRange`,
 `showBarsRange`, `showDateRange`, `showAngle`, `alwaysShowStats`, `statsPosition`).
 `riskReward` is a Long/Short position sized from `accountSize` and `risk`, which plays the trade out over
-the bars in its span (`showOutcome: false` turns that off); `positionLevels(drawing)`
+the bars in its span (`showOutcome: false` turns that off) and shows its quantity, target, stop and result
+while selected or under the pointer (`alwaysShowStats: true`: always); `positionLevels(drawing)`
 (from `@tradecanvas/chart`) reads it as a trade (`side`, `entry`, `stopLoss`, `takeProfit`, an
 unrounded `quantity` above zero with its `quantityDecimals`, `riskAmount`, `rewardAmount`,
 `riskReward`), or `null` (another drawing, no risk set, a stop on the entry): work an order out

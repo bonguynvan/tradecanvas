@@ -248,6 +248,13 @@ The chart is the page; everything above is its frame. On it:
   with the fill, never white by habit: dark ink on the candles' green and red in the dark theme.
   Where neither ink reads at 4.5:1 (the light theme's candles), the tag is a shade deeper than its
   candle. A coloured figure on a card is taken toward the text the same way.
+- **A drawing's tag is white on its colour, a shade deeper** where white would not read on it at
+  4.5:1 (`tagColors`), on the plot and on the axis; only a light colour (an amber, a yellow) stays
+  as it is under dark ink. A candle's tag has to match its candle, a drawing's does not, and dark
+  ink on a middle blue or red looks muddy.
+- **What is not being looked at is quiet.** A mark at the foot of the plot is a ring and a letter,
+  filled under the pointer. A Long/Short position says its side and R:R at rest, and its quantity,
+  target, stop and result once it is selected or under the pointer.
 - The chart has three sizes of type and no others: the small size (12), and one and two under it
   for a name beside a line and a marker's word. Nothing is under 10 px.
 - A market's own conventions are a switch, never the default: the last price takes a day's limit's

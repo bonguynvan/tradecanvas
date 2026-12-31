@@ -39,6 +39,7 @@ import { DrawingDrag, shiftAnchors, shiftAnchorsBySteps, type DragEdit } from '.
 import { constrainedAnchor, cornerAcross, handleCursor, keepsAngle, keepsSquare, squareAnchor, type DrawingCursor } from './drawingEditing.js';
 import { clampScreenPoints, isScreenAnchored, offsetScreenPoints, pixelToScreenPoint, screenPointToPixel, shiftScreenPoints } from './screenAnchors.js';
 import { textSize, beginExtent, endExtent, setDrawingPlot, type ExtentRect } from './drawingLook.js';
+import { forgetLabelBoxes } from './tools/labels.js';
 import { isOffPlot } from './drawnArea.js';
 import { drawingAxisSpan, isLevelLine, type AxisSpan } from './axisSpan.js';
 
@@ -1942,6 +1943,8 @@ export class DrawingManager {
     // Its handles too, before it is selected: where a press reshapes it. The eraser takes it whole.
     if (!plugin.renderHandles || this.eraser) return;
     setHandleFocus({ primary: drawing.id, hover: this.hoverHandle, drag: null });
+    // What a tool shows with its handles goes over its own labels, not around them.
+    forgetLabelBoxes();
     try {
       inPlot(ctx, on, () => plugin.renderHandles?.(ctx, drawing, on));
     } finally {

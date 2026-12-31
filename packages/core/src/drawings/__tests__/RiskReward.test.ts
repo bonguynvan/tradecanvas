@@ -12,7 +12,7 @@ const SHORT = [{ time: 0, price: 50 }, { time: 10, price: 60 }];
 const tool = new RiskRewardTool();
 const texts = (anchors = LONG, options?: DrawingOptions) => {
   const { ctx, texts: out } = recordingCtx();
-  tool.render(ctx, drawing('riskReward', anchors, { options }), unitViewport, false);
+  tool.render(ctx, drawing('riskReward', anchors, { options }), unitViewport, true);
   return out;
 };
 
@@ -24,6 +24,21 @@ describe('RiskRewardTool', () => {
       'Target 70.00 (+40.00%) · 20.00',
       'Stop 40.00 (−20.00%) · 10.00',
     ]);
+  });
+
+  it('says its side and R:R alone at rest, and the rest under the pointer or once it is told to', () => {
+    const shown = (draw: (ctx: CanvasRenderingContext2D) => void) => {
+      const { ctx, texts: out } = recordingCtx();
+      draw(ctx);
+      return out;
+    };
+    const state = drawing('riskReward', LONG);
+    const all = ['Long · Qty 1.00 · R:R 2', 'Target 70.00 (+40.00%) · 20.00', 'Stop 40.00 (−20.00%) · 10.00'];
+    expect(shown((ctx) => tool.render(ctx, state, unitViewport, false))).toEqual(['Long · R:R 2']);
+    expect(shown((ctx) => tool.renderHandles(ctx, state, unitViewport))).toEqual(all);
+    const always = drawing('riskReward', LONG, { options: { alwaysShowStats: true } });
+    expect(shown((ctx) => tool.render(ctx, always, unitViewport, false))).toEqual(all);
+    expect(shown((ctx) => tool.renderHandles(ctx, always, unitViewport))).toEqual([]);
   });
 
   it('puts the target below the entry for a short', () => {
@@ -41,7 +56,7 @@ describe('RiskRewardTool', () => {
   it('writes its prices in the market’s decimals, grouped as the axis does', () => {
     const near100k = { ...unitViewport, priceRange: { min: 99_000, max: 101_000 }, pricePrecision: 1 };
     const { ctx, texts: out } = recordingCtx();
-    tool.render(ctx, drawing('riskReward', [{ time: 0, price: 100_000 }, { time: 10, price: 99_914.7 }]), near100k, false);
+    tool.render(ctx, drawing('riskReward', [{ time: 0, price: 100_000 }, { time: 10, price: 99_914.7 }]), near100k, true);
     expect(out[1]).toMatch(/^Target 100,170\.6 \(\+0\.17%\)/);
     expect(out[2]).toMatch(/^Stop 99,914\.7 \(−0\.09%\)/);
   });
@@ -50,7 +65,7 @@ describe('RiskRewardTool', () => {
     // The axis would show 3 decimals over 1.05 to 1.15; the zone needs 4.
     const fx = { ...unitViewport, priceRange: { min: 1.05, max: 1.15 } };
     const { ctx, texts: out } = recordingCtx();
-    tool.render(ctx, drawing('riskReward', [{ time: 0, price: 1.0862 }, { time: 10, price: 1.0847 }]), fx, false);
+    tool.render(ctx, drawing('riskReward', [{ time: 0, price: 1.0862 }, { time: 10, price: 1.0847 }]), fx, true);
     expect(out[1]).toMatch(/^Target 1\.0892 \(/);
     expect(out[2]).toMatch(/^Stop 1\.0847 \(/);
   });
@@ -63,13 +78,13 @@ describe('RiskRewardTool', () => {
       'Stop 40.00 (−20.00%) · 10,000.00',
     ]);
     const { ctx, texts: out } = recordingCtx();
-    tool.render(ctx, drawing('riskReward', LONG, { options: big }), { ...unitViewport, numberLocale: 'de-DE' }, false);
+    tool.render(ctx, drawing('riskReward', LONG, { options: big }), { ...unitViewport, numberLocale: 'de-DE' }, true);
     expect(out[2]).toBe('Stop 40,00 (−20,00%) · 10.000,00');
   });
 
   it('writes the R:R in the number locale too', () => {
     const { ctx, texts: out } = recordingCtx();
-    tool.render(ctx, drawing('riskReward', LONG, { options: { rewardRatio: 1.5 } }), { ...unitViewport, numberLocale: 'de-DE' }, false);
+    tool.render(ctx, drawing('riskReward', LONG, { options: { rewardRatio: 1.5 } }), { ...unitViewport, numberLocale: 'de-DE' }, true);
     expect(out[0]).toBe('Long · Qty 1,00 · R:R 1,5');
     expect(texts(LONG, { rewardRatio: 1.5 })[0]).toBe('Long · Qty 1.00 · R:R 1.5');
   });
@@ -96,7 +111,7 @@ describe('RiskRewardTool', () => {
   it('keeps the target tag on the plot when the target is near its top', () => {
     const { ctx, calls } = recordingCtx();
     // Entry 80, stop 70: the target (100) sits on the top edge of the 0..100 plot.
-    tool.render(ctx, drawing('riskReward', [{ time: 0, price: 80 }, { time: 10, price: 70 }]), unitViewport, false);
+    tool.render(ctx, drawing('riskReward', [{ time: 0, price: 80 }, { time: 10, price: 70 }]), unitViewport, true);
     const tops = calls.filter((c) => c.name === 'roundRect' || c.name === 'rect').map((c) => c.args[1] as number);
     expect(Math.min(...tops)).toBeGreaterThanOrEqual(0);
   });
@@ -146,7 +161,7 @@ describe('the trade over the bars', () => {
     const withBars = new RiskRewardTool();
     withBars.setDataGetter(() => series);
     const { ctx, texts: out, calls } = recordingCtx();
-    withBars.render(ctx, drawing('riskReward', LONG, { options }), viewport, false);
+    withBars.render(ctx, drawing('riskReward', LONG, { options }), viewport, true);
     return { texts: out, calls };
   };
 

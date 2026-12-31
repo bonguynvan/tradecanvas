@@ -1,5 +1,7 @@
 import type { DrawingStyle } from '@tradecanvas/commons';
-import { drawingFill, drawingLook, extendExtent, hasOwnFill, labelInk, readableText, textSize } from '../drawingLook.js';
+import { withAlpha } from '@tradecanvas/commons';
+import { drawingFill, drawingLook, extendExtent, hasOwnFill, readableText, textSize } from '../drawingLook.js';
+import { tagColors } from '../../ui/tagColors.js';
 import { fillTextWithHalo } from './labels.js';
 
 /** A box of wrapped text on the chart (a note, a callout), and its size. */
@@ -49,14 +51,16 @@ export function textLook(
   const border = style.textBorder ?? defaults.border;
   // A bubble (`solid`) is filled with its colour itself: tinted, the bars under it show through its words.
   const bubble = defaults.solid === true && box && !hasOwnFill(style);
-  // A fill set by hand as kept, its alpha included; else the line's colour, tinted, where the tool fills.
-  const fill = !defaults.fill && !style.fillColor ? undefined : drawingFill(style, bubble ? BUBBLE_ALPHA : undefined);
+  const tag = tagColors(style.color);
+  // A fill set by hand as kept, its alpha included; else a bubble's colour, or the line's, tinted, where the tool fills.
+  const fill = bubble ? withAlpha(tag.fill, BUBBLE_ALPHA) : !defaults.fill && !style.fillColor ? undefined : drawingFill(style);
   return {
     fontSize: textSize(style),
     // On a bubble, the ink that reads on its colour. Else the line's colour, deepened where it would not read on the chart (a light background).
-    color: style.textColor ?? (bubble ? labelInk(style.color) : readableText(style.color)),
+    color: style.textColor ?? (bubble ? tag.ink : readableText(style.color)),
     fill: box && fill ? fill : undefined,
-    stroke: border ? style.borderColor ?? style.color : undefined,
+    // A bubble's border is of its fill: a lighter line round it reads as a second shape.
+    stroke: border ? style.borderColor ?? (bubble ? tag.fill : style.color) : undefined,
     maxWidth: style.textWrap === undefined ? defaults.width : style.textWrap > 0 ? style.textWrap : Infinity,
     bold: style.bold,
     italic: style.italic,
@@ -66,7 +70,7 @@ export function textLook(
 
 
 /** How solid a bubble's fill is: its words read over candles, a hint of the chart still shows. */
-const BUBBLE_ALPHA = 0.9;
+const BUBBLE_ALPHA = 0.94;
 /** A bubble's corners, px: rounder than a plain box's, so it reads as a speech bubble. */
 export const BUBBLE_RADIUS = 6;
 /** Half a bubble's tail where it leaves the bubble, px. */
@@ -266,12 +270,14 @@ export function drawTextBox(ctx: CanvasRenderingContext2D, text: string, x: numb
   }
   ctx.fillStyle = look.color;
   ctx.textAlign = 'left';
-  ctx.textBaseline = 'top';
+  // In a box, in the middle of its row: from the row's top, the words sat high in the box. A bare text keeps the place it was saved at.
+  const boxed = look.fill !== undefined || look.stroke !== undefined;
+  ctx.textBaseline = boxed ? 'middle' : 'top';
   const inner = rect.width - PAD_X * 2;
   lines.forEach((line, i) => {
     const room = inner - measure(line);
     const shift = look.align === 'center' ? room / 2 : look.align === 'right' ? room : 0;
-    const ty = y + PAD_Y + i * look.fontSize * LINE_GAP;
+    const ty = y + PAD_Y + (i + (boxed ? 0.5 : 0)) * look.fontSize * LINE_GAP;
     // Without a box, a halo of the chart's background keeps the text off the bars.
     if (look.fill) ctx.fillText(line, x + PAD_X + shift, ty);
     else fillTextWithHalo(ctx, line, x + PAD_X + shift, ty);

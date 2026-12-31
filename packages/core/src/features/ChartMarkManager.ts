@@ -1,6 +1,6 @@
-import { readChartMarks, timeInSeriesUnit, MAX_CHART_MARKS, type ChartMark, type ChartMarkKind, type DataSeries, type Theme, type ViewportState } from '@tradecanvas/commons';
+import { readChartMarks, readableOn, timeInSeriesUnit, withAlpha, MAX_CHART_MARKS, type ChartMark, type ChartMarkKind, type DataSeries, type Theme, type ViewportState } from '@tradecanvas/commons';
 import { barIndexToX, timestampToBarIndex } from '../viewport/ScaleMapping.js';
-import { labelTextColor } from '../ui/axisValueLabels.js';
+import { tagColors } from '../ui/tagColors.js';
 
 /** A badge's diameter (px). */
 export const MARK_BADGE_SIZE = 18;
@@ -11,6 +11,12 @@ const BADGE_GAP = 2;
 const BADGE_SLOP = 6;
 /** The height of the row the badges take at the plot's foot: what else sits there (a widget's buttons) stands above it. */
 export const MARK_ROW_HEIGHT = MARK_BADGE_SIZE + 2 * BADGE_MARGIN;
+
+/** A badge's ring, px, and how strongly its colour tints the ground inside. */
+const RING_WIDTH = 1.5;
+const RING_TINT = 0.14;
+/** The contrast a badge's letter has on the chart's background, at the least. */
+const LETTER_CONTRAST = 4.5;
 
 /** How many marks a hovered badge names before it says how many more there are. */
 const TOOLTIP_ROWS = 3;
@@ -184,23 +190,25 @@ export class ChartMarkManager {
     return found;
   }
 
+  /** The badges, with the chart's objects. */
   render(ctx: CanvasRenderingContext2D, viewport: ViewportState, theme: Theme): void {
-    this.tooltip = null;
     const badges = this.badges(viewport);
     if (badges.length === 0) return;
-    const { chartRect } = viewport;
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(chartRect.x, chartRect.y, chartRect.width, chartRect.height);
-    ctx.clip();
-    let hovered: MarkBadge | null = null;
-    for (const badge of badges) {
-      const on = this.hoveredId !== null && badge.marks.some((m) => m.id === this.hoveredId);
-      if (on) hovered = badge;
-      this.renderBadge(ctx, badge, theme, on);
-    }
-    if (hovered) this.renderTooltip(ctx, hovered, viewport, theme);
-    ctx.restore();
+    inPlot(ctx, viewport, () => {
+      for (const badge of badges) this.renderBadge(ctx, badge, theme, false);
+    });
+  }
+
+  /** The badge under the pointer, filled, and what it marks: over the crosshair, whose line would run through the words. */
+  renderHover(ctx: CanvasRenderingContext2D, viewport: ViewportState, theme: Theme): void {
+    this.tooltip = null;
+    if (this.hoveredId === null) return;
+    const badge = this.badges(viewport).find((b) => b.marks.some((m) => m.id === this.hoveredId));
+    if (!badge) return;
+    inPlot(ctx, viewport, () => {
+      this.renderBadge(ctx, badge, theme, true);
+      this.renderTooltip(ctx, badge, viewport, theme);
+    });
   }
 
   private colorOf(mark: ChartMark, theme: Theme): string {
@@ -209,6 +217,7 @@ export class ChartMarkManager {
     return kind === 'event' ? theme.textSecondary : KIND_COLOR[kind];
   }
 
+  /** A badge: at rest a ring and a letter in its colour, quiet beside the bars; filled under the pointer. */
   private renderBadge(ctx: CanvasRenderingContext2D, badge: MarkBadge, theme: Theme, hovered: boolean): void {
     const first = badge.marks[0];
     const color = this.colorOf(first, theme);
@@ -226,13 +235,21 @@ export class ChartMarkManager {
       ctx.fill();
       ctx.globalAlpha = 1;
     }
-    ctx.fillStyle = color;
+    const tag = tagColors(color);
+    ctx.fillStyle = hovered ? tag.fill : withAlpha(color, RING_TINT);
     ctx.beginPath();
     ctx.arc(badge.x, badge.y, radius, 0, Math.PI * 2);
     ctx.fill();
+    if (!hovered) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = RING_WIDTH;
+      ctx.beginPath();
+      ctx.arc(badge.x, badge.y, radius - RING_WIDTH / 2, 0, Math.PI * 2);
+      ctx.stroke();
+    }
     // One mark shows its letter; several, how many.
     const text = badge.marks.length > 1 ? String(badge.marks.length) : first.label ?? KIND_LETTER[first.kind ?? 'event'];
-    ctx.fillStyle = labelTextColor(color);
+    ctx.fillStyle = hovered ? tag.ink : readableOn(color, theme.background, theme.text, LETTER_CONTRAST);
     ctx.font = `600 ${text.length > 1 ? 10 : 11}px ${theme.font.family}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -246,8 +263,7 @@ export class ChartMarkManager {
     const textSize = theme.font.sizeSmall;
     const titleFont = `600 ${titleSize}px ${theme.font.family}`;
     const textFont = `${textSize}px ${theme.font.family}`;
-    const width = Math.min(TOOLTIP_WIDTH, chartRect.width - 2 * BADGE_MARGIN);
-    const inner = width - 2 * TOOLTIP_PAD;
+    const inner = Math.min(TOOLTIP_WIDTH, chartRect.width - 2 * BADGE_MARGIN) - 2 * TOOLTIP_PAD;
     if (inner <= 0) return;
 
     // The newest first: what just happened is what is looked for.
@@ -259,6 +275,12 @@ export class ChartMarkManager {
       if (mark.text) rows.push({ text: fitText(ctx, mark.text, textFont, inner), font: textFont, color: theme.textSecondary, height: textSize * TOOLTIP_LINE, gap: 0 });
     });
     if (more > 0) rows.push({ text: `+${more}`, font: textFont, color: theme.textSecondary, height: textSize * TOOLTIP_LINE, gap: TOOLTIP_ROW_GAP });
+    // As wide as its longest line: a short headline in a wide box covers bars for nothing.
+    const longest = rows.reduce((most, row) => {
+      ctx.font = row.font;
+      return Math.max(most, ctx.measureText(row.text).width);
+    }, 0);
+    const width = Math.ceil(Math.min(longest, inner)) + 2 * TOOLTIP_PAD;
     const height = rows.reduce((sum, row) => sum + row.gap + row.height, 0) + 2 * TOOLTIP_PAD;
 
     // Over the badge, centred on it, kept on the plot by either edge.
@@ -286,6 +308,16 @@ export class ChartMarkManager {
       top += row.height;
     }
   }
+}
+
+/** `draw` clipped to the plot. */
+function inPlot(ctx: CanvasRenderingContext2D, { chartRect }: ViewportState, draw: () => void): void {
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(chartRect.x, chartRect.y, chartRect.width, chartRect.height);
+  ctx.clip();
+  draw();
+  ctx.restore();
 }
 
 /** `text` cut to `width` in `font`, an ellipsis where it was cut. */

@@ -1,7 +1,8 @@
 import type { DrawingState, Theme, ViewportState } from '@tradecanvas/commons';
 import { MAX_PRICE_DECIMALS, formatPrice, priceTagText, withAlpha } from '@tradecanvas/commons';
 import { resolveBarIndex } from '../../viewport/ScaleMapping.js';
-import { drawingLook, extendExtent, keepOnPlot, labelInk, roleFont, setDrawingLook } from '../drawingLook.js';
+import { drawingLook, extendExtent, keepOnPlot, roleFont, setDrawingLook } from '../drawingLook.js';
+import { tagColors } from '../../ui/tagColors.js';
 
 /** Shared label helpers for the measuring / pattern drawing tools. */
 
@@ -89,6 +90,11 @@ export function setDrawingKeepOut(boxes: readonly LabelKeepOut[] | null): void {
   keepOut = boxes ?? [];
   taken = [];
   passOpen = boxes !== null;
+}
+
+/** Forget the labels drawn, the boxes to keep clear of kept: a drawing drawn again over itself is not in its own way. */
+export function forgetLabelBoxes(): void {
+  taken = [];
 }
 
 /** Note a label drawn from (`left`, `top`) to (`right`, `bottom`), for the labels after it in the pass. */
@@ -212,7 +218,7 @@ export function pillHeight(): number {
 }
 const PILL_HEIGHT_RATIO = 1.5;
 /** A pill's corners and inner padding, px. */
-const PILL_RADIUS = 4;
+const PILL_RADIUS = 3;
 const PILL_PAD_X = 6;
 
 /** Width of a pill for `text` in the current font. */
@@ -221,8 +227,10 @@ export function pillWidth(ctx: CanvasRenderingContext2D, text: string): number {
 }
 
 /**
- * Text on a small rounded tag of `background`, left edge at `x`, centred on
- * `centerY`, in the current font. Returns its width.
+ * Text on a small rounded tag of `background` (a shade deeper where white
+ * would not read on it), left edge at `x`, centred on `centerY`, in the
+ * current font. `color`: an ink of its own, the tag then of `background` as
+ * it is. Returns its width.
  */
 export function drawPill(
   ctx: CanvasRenderingContext2D,
@@ -230,18 +238,19 @@ export function drawPill(
   x: number,
   centerY: number,
   background: string,
-  color = labelInk(background),
+  color?: string,
 ): number {
   const width = pillWidth(ctx, text);
   const height = pillHeight();
   const top = Math.round(centerY - height / 2);
   extendExtent(Math.round(x), top, width, height);
-  ctx.fillStyle = background;
+  const tag = color === undefined ? tagColors(background) : { fill: background, ink: color };
+  ctx.fillStyle = tag.fill;
   ctx.beginPath();
   if (typeof ctx.roundRect === 'function') ctx.roundRect(Math.round(x), top, width, height, PILL_RADIUS);
   else ctx.rect(Math.round(x), top, width, height);
   ctx.fill();
-  ctx.fillStyle = color;
+  ctx.fillStyle = tag.ink;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
   ctx.fillText(text, Math.round(x) + PILL_PAD_X, top + height / 2 + 0.5);
@@ -251,7 +260,7 @@ export function drawPill(
 const LABEL_LINE_RATIO = 1.35;
 const LABEL_PAD_X = 8;
 const LABEL_PAD_Y = 5;
-const LABEL_RADIUS = 4;
+const LABEL_RADIUS = 3;
 /** A label box's surface: the chart's background, nearly opaque, on a faint line of its text colour. */
 const LABEL_SURFACE_ALPHA = 0.94;
 const LABEL_EDGE_ALPHA = 0.16;

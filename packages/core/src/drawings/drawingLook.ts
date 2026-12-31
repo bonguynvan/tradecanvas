@@ -5,7 +5,7 @@
  * one look instead of each keeping numbers of its own.
  */
 import type { DrawingStyle, Theme } from '@tradecanvas/commons';
-import { FIGURES_FONT_FAMILY, SANS_FONT_FAMILY, inkOn, ownFillColor, readableOn, withAlpha } from '@tradecanvas/commons';
+import { FIGURES_FONT_FAMILY, SANS_FONT_FAMILY, ownFillColor, readableOn, withAlpha } from '@tradecanvas/commons';
 
 /** The type drawings set their words and figures in, px. */
 export interface DrawingTypeSizes {
@@ -221,9 +221,4 @@ export function drawingFill(style: Pick<DrawingStyle, 'color' | 'fillColor'>, al
 /** Whether a drawing has a fill of its own, set by hand (the old default doesn't count). */
 export function hasOwnFill(style: Pick<DrawingStyle, 'fillColor'>): boolean {
   return ownFillColor(style) !== undefined;
-}
-
-/** The ink for text on a tag of `fill`: black or white, whichever reads. */
-export function labelInk(fill: string): string {
-  return inkOn(fill, '#0b0d10', '#ffffff');
 }

@@ -8,7 +8,7 @@ import { axisFigureFont } from '../ui/chartType.js';
 import { axisTimes } from '../charts/transforms/axisTimes.js';
 import { xToBarIndex, yToPrice, barIndexToX, barIndexToTime, barTimeStepMs, priceToY, timeToX } from '../viewport/ScaleMapping.js';
 import { onGrid, type PriceRounding } from '../viewport/priceGrid.js';
-import { readableText } from '../finance/colorScale.js';
+import { tagColors } from '../ui/tagColors.js';
 import type { AxisSpan } from '../drawings/axisSpan.js';
 import { writtenDate } from '../axis/writtenDate.js';
 
@@ -26,6 +26,14 @@ interface SpanTint {
 export type CrosshairCallback = (barIndex: number | null, point: Point | null) => void;
 
 export type CrosshairMode = 'normal' | 'magnet' | 'hidden';
+
+/** How a drawing's span is drawn on an axis: its tags' font, fill and ink, and the tint between them. */
+interface SpanLook {
+  font: string;
+  tint: string;
+  bg: string;
+  fg: string;
+}
 
 export class CrosshairHandler {
   private position: Point | null = null;
@@ -378,15 +386,18 @@ export class CrosshairHandler {
     data: DataSeries,
     timeAxisY?: number,
     timeColumns: readonly TimeColumn[] = [],
+    priceRows: readonly number[] = [],
   ): void {
     const font = axisFigureFont(theme.font.sizeSmall, theme.font.family);
     const tint = withAlpha(span.color, SPAN_TINT_ALPHA);
-    const fg = readableText(span.color);
-    if (span.prices.length > 0) this.renderPriceSpan(ctx, span, theme, font, tint, fg, main);
-    if (span.times.length > 0) this.renderTimeSpan(ctx, span, main, theme, data, { font, tint, fg }, timeAxisY, timeColumns);
+    // As the drawing's own tags are on the plot.
+    const { fill: bg, ink: fg } = tagColors(span.color);
+    if (span.prices.length > 0) this.renderPriceSpan(ctx, span, theme, { font, tint, bg, fg }, main, priceRows);
+    if (span.times.length > 0) this.renderTimeSpan(ctx, span, main, theme, data, { font, tint, bg, fg }, timeAxisY, timeColumns);
   }
 
-  private renderPriceSpan(ctx: CanvasRenderingContext2D, span: AxisSpan, theme: Theme, font: string, tint: string, fg: string, main: ViewportState): void {
+  private renderPriceSpan(ctx: CanvasRenderingContext2D, span: AxisSpan, theme: Theme, look: SpanLook, main: ViewportState, priceRows: readonly number[]): void {
+    const { font, tint, bg, fg } = look;
     const vp = span.viewport;
     const plot = vp.chartRect;
     const axisX = plot.x + plot.width;
@@ -408,16 +419,18 @@ export class CrosshairHandler {
     span.prices.forEach((price, i) => {
       const y = ys[i];
       if (y < plot.y || y > plot.y + plot.height) return;
-      drawAxisPill(ctx, { text: priceScaleText(price, vp, precision, this.locale), anchorX: axisX, anchorY: y, orientation: 'right', axisWidth, bg: span.color, fg, theme, font });
+      // A figure of the scale half under the tag goes, as under the crosshair's.
+      if (vp === main) clearCoveredRows(ctx, priceRows, y, axisX, axisWidth, theme, this.spanTints);
+      drawAxisPill(ctx, { text: priceScaleText(price, vp, precision, this.locale), anchorX: axisX, anchorY: y, orientation: 'right', axisWidth, bg, fg, theme, font });
     });
     ctx.restore();
   }
 
   private renderTimeSpan(
     ctx: CanvasRenderingContext2D, span: AxisSpan, main: ViewportState, theme: Theme, data: DataSeries,
-    look: { font: string; tint: string; fg: string }, timeAxisY?: number, timeColumns: readonly TimeColumn[] = [],
+    look: SpanLook, timeAxisY?: number, timeColumns: readonly TimeColumn[] = [],
   ): void {
-    const { font, tint, fg } = look;
+    const { font, tint, bg, fg } = look;
     const plot = main.chartRect;
     const axisY = timeAxisY ?? plot.y + plot.height;
     const xs = span.times.map((time) => timeToX(time, main));
@@ -438,7 +451,7 @@ export class CrosshairHandler {
       // The labels the tag would half cover go, as under the crosshair's: part of a "15" showed beside it.
       const half = Math.ceil(ctx.measureText(text).width) / 2 + PILL_PAD_X;
       clearCoveredColumns(ctx, timeColumns, x - half, x + half, axisY, theme, this.spanTints);
-      drawAxisPill(ctx, { text, anchorX: x, anchorY: axisY, orientation: 'bottom', bg: span.color, fg, theme, font });
+      drawAxisPill(ctx, { text, anchorX: x, anchorY: axisY, orientation: 'bottom', bg, fg, theme, font });
     });
     ctx.restore();
   }

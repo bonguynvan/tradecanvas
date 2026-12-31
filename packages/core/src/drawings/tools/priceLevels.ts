@@ -8,7 +8,7 @@ import { drawingFill, drawingLook, readableText, roleFont } from '../drawingLook
 /** Decimals a level's percentage shows (61.8%); none for a whole one (50%). */
 const LEVEL_PERCENT_DECIMALS = 1;
 /** How strongly a band between two levels is shaded. */
-const BAND_ALPHA = 0.06;
+const BAND_ALPHA = 0.1;
 /** How far above its line a level's label sits, px. */
 const LABEL_LIFT = 3;
 /** Between a line's end and a label beside it. */

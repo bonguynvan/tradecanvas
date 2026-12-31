@@ -5609,6 +5609,11 @@
           "kind": "boolean",
           "label": "Show labels",
           "default": true
+        },
+        "alwaysShowStats": {
+          "kind": "boolean",
+          "label": "Always show stats",
+          "default": false
         }
       }
     },

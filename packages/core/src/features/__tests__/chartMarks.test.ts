@@ -156,14 +156,39 @@ describe('ChartMarkManager', () => {
     const [badge] = manager.badges(viewport);
     manager.setHovered(badge);
     const { ctx, texts } = recordingCtx();
-    manager.render(ctx, viewport, DARK_THEME);
+    manager.renderHover(ctx, viewport, DARK_THEME);
     // The badge's count, then the newest three, each with its second line, then the rest as a number.
     expect(texts).toEqual(['5', 'Headline e', 'Source e', 'Headline d', 'Source d', 'Headline c', 'Source c', '+2']);
     // Nothing hovered, nothing said.
     manager.setHovered(null);
     const quiet = recordingCtx();
-    manager.render(quiet.ctx, viewport, DARK_THEME);
-    expect(quiet.texts).toEqual(['5']);
+    manager.renderHover(quiet.ctx, viewport, DARK_THEME);
+    expect(quiet.texts).toEqual([]);
+    expect(manager.tooltipBox()).toBeNull();
+  });
+
+  it('gives what a badge marks a box as wide as its words', () => {
+    const widthOf = (title: string): number => {
+      manager.setMarks([mark('a', 50 * MINUTE, { title })]);
+      manager.setHovered(manager.badges(viewport)[0]);
+      manager.renderHover(recordingCtx().ctx, viewport, DARK_THEME);
+      return manager.tooltipBox()!.width;
+    };
+    expect(widthOf('Split')).toBeLessThan(widthOf('Quarterly earnings'));
+    expect(widthOf('A headline that goes on and on '.repeat(6))).toBeLessThanOrEqual(300);
+  });
+
+  it('is a ring and a letter at rest, and filled under the pointer', () => {
+    manager.setMarks([mark('n', 20 * MINUTE, { kind: 'news' })]);
+    const rings = (draw: (ctx: CanvasRenderingContext2D) => void) => {
+      const { ctx, calls } = recordingCtx();
+      draw(ctx);
+      return calls.filter((c) => c.name === 'stroke').length;
+    };
+    expect(rings((ctx) => manager.render(ctx, viewport, DARK_THEME))).toBe(1);
+    manager.setHovered(manager.badges(viewport)[0]);
+    // The box of its words alone is outlined.
+    expect(rings((ctx) => manager.renderHover(ctx, viewport, DARK_THEME))).toBe(1);
   });
 
   it('keeps the hovered badge\u2019s words on the plot, by either edge', () => {
@@ -172,7 +197,7 @@ describe('ChartMarkManager', () => {
       const [badge] = manager.badges(viewport);
       manager.setHovered(badge);
       const { ctx, calls } = recordingCtx();
-      manager.render(ctx, viewport, DARK_THEME);
+      manager.renderHover(ctx, viewport, DARK_THEME);
       const box = manager.tooltipBox();
       expect(box, `bar ${bar}`).not.toBeNull();
       expect(box!.x).toBeGreaterThanOrEqual(0);

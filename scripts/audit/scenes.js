@@ -865,6 +865,28 @@ const SCENES = {
     return s;
   },
 
+  /** Tags, bubbles and marks: a Long/Short at rest and one selected, a note, a callout, a level under a scale figure, a mark under the pointer. */
+  async drawingTags() {
+    const s = await widget();
+    const data = s.chart.getData();
+    const { from } = s.chart.getVisibleTimeRange();
+    const first = data.findIndex((bar) => bar.time >= from);
+    const step = Math.max(2, Math.floor((data.length - first) / 12));
+    const at = (k, off = 0) => ({ time: data[Math.min(data.length - 1, first + k * step)].time, price: data[Math.min(data.length - 1, first + k * step)].close * (1 + off) });
+    s.chart.addDrawing({ type: 'riskReward', anchors: [at(1), { ...at(3), price: at(1).price * 0.995 }] });
+    const picked = s.chart.addDrawing({ type: 'riskReward', anchors: [at(5), { ...at(7), price: at(5).price * 1.005 }] });
+    s.chart.addDrawing({ type: 'callout', anchors: [at(8), at(8, 0.012)], style: { text: 'Breakout' } });
+    s.chart.addDrawing({ type: 'note', anchors: [at(9, -0.012)], style: { text: 'Note', color: '#f2a93b' } });
+    s.chart.addDrawing({ type: 'horizontalLine', anchors: [at(10, -0.006)] });
+    s.chart.setMarks([
+      { id: 'e', time: at(2).time, kind: 'earnings', title: 'Q3 earnings', text: 'EPS 1.42 vs 1.31 expected' },
+      { id: 'n', time: at(6).time, kind: 'news', title: 'A headline about this market' },
+      { id: 'd', time: at(9).time, kind: 'dividend', title: 'Dividend 0.24 a share' },
+    ]);
+    s.chart.selectDrawing(picked);
+    return s;
+  },
+
   /** Ranges and measures scrolled off the plot, their labels gone with them; a line still on it. */
   async drawingsLeftBehind() {
     const s = await widget();

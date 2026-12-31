@@ -370,7 +370,7 @@ export class FrameRenderer {
     ctx.crosshairHandler?.beginSpans?.();
     if (ctx.drawingAxisSpans === false || !ctx.drawingRenderer || !ctx.crosshairHandler) return;
     for (const span of ctx.drawingRenderer.axisSpans(ctx.viewport)) {
-      ctx.crosshairHandler.renderSpan(c, span, ctx.viewport, ctx.theme, ctx.data, ctx.timeAxisY, ctx.timeAxis?.labelColumns());
+      ctx.crosshairHandler.renderSpan(c, span, ctx.viewport, ctx.theme, ctx.data, ctx.timeAxisY, ctx.timeAxis?.labelColumns(), ctx.priceAxis?.labelRows());
     }
   }
 
@@ -434,6 +434,7 @@ export class FrameRenderer {
     ctx.crosshairHandler?.renderAxisLabels(c, viewport, theme, data, ctx.timeAxisY, ctx.priceAxis?.labelRows(), ctx.timeAxis?.labelColumns());
     ctx.priceAxisAddButton?.render(c, viewport, theme, ctx.crosshairHandler?.getPosition() ?? null);
     this.renderLegend(c, ctx);
+    ctx.chartMarkManager?.renderHover(c, viewport, theme);
     ctx.renderOverlayPlugins?.(c, 'ui');
     this.renderPanelHoverValues(c, ctx);
   }

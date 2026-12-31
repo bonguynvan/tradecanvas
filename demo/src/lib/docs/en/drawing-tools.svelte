@@ -200,6 +200,11 @@ chart.on('drawingSelect', ({ payload }) => {
   the other edge how long the trade runs.
 </p>
 <p>
+  At rest its tag says the side and the R:R. The quantity, the target, the stop and how the trade
+  closed show while it is selected or under the pointer; <code>alwaysShowStats: true</code> keeps
+  them on the chart, and <code>showLabels: false</code> leaves every tag out.
+</p>
+<p>
   Over the bars in that span it plays the trade out. The trade is entered on the
   first bar at or after the entry. Each bar after it is checked for the stop and
   the target; one that reaches both is taken as the stop, since which came first
@@ -214,7 +219,8 @@ chart.on('drawingSelect', ({ payload }) => {
   turns it off.
 </p>
 <pre><code>{`chart.setDrawingOptions(id, { accountSize: 25_000, riskMode: 'percent', risk: 1, rewardRatio: 3 })
-chart.setDrawingOptions(id, { showOutcome: false })   // the zones and their tags only`}</code></pre>
+chart.setDrawingOptions(id, { showOutcome: false })   // the zones and their tags only
+chart.setDrawingOptions(id, { alwaysShowStats: true }) // every tag at rest too`}</code></pre>
 <p>
   <code>positionLevels(drawing)</code> reads one as a trade, for an app that
   places an order from it: its side (<code>'buy'</code> for a long), entry,
