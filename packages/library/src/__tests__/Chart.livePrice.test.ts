@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { DARK_THEME, MARKET_HOSE, type OHLCBar } from '@tradecanvas/commons';
+import { DARK_THEME, MARKET_HOSE, readableOn, type OHLCBar } from '@tradecanvas/commons';
 import { BinanceAdapter, WebSocketAdapter, type CurrentPriceLine, type WebSocketLike, type WsParseResult } from '@tradecanvas/core';
 import { Chart } from '../Chart.js';
 import { fakeContext, installChartStubs, sizedHost } from './chartTestEnv.js';
+
+/** The tag's fill for a rise and a fall: the bar's colour, deepened until white reads on it. */
+const [UP_TAG, DOWN_TAG] = [DARK_THEME.candleUp, DARK_THEME.candleDown].map((c) => readableOn(c, '#ffffff', '#000000', 4.5));
 
 const HOUR = 3_600_000;
 const T0 = Date.UTC(2025, 0, 1);
@@ -195,46 +198,46 @@ describe('a price fed by hand, what goes with it', () => {
     // Opened on a gap over the close of 100 before it and sold off, still over it.
     chart.appendBar({ time: T0 + 60 * HOUR, open: 110, high: 111, low: 103, close: 104, volume: 10 });
     // Candles: a red candle, from its open.
-    expect(tagAsDrawn()).toBe(DARK_THEME.candleDown);
+    expect(tagAsDrawn()).toBe(DOWN_TAG);
     // Hollow candles are coloured from the close before: green.
     chart.setChartType('hollowCandle');
-    expect(tagAsDrawn()).toBe(DARK_THEME.candleUp);
+    expect(tagAsDrawn()).toBe(UP_TAG);
     // A line has no bars in two colours: from the close before, as it was.
     chart.setChartType('line');
     expect(tagAsDrawn()).toBe(tagColour());
-    expect(tagAsDrawn()).toBe(DARK_THEME.candleUp);
+    expect(tagAsDrawn()).toBe(UP_TAG);
     chart.setChartType('candlestick');
-    expect(tagAsDrawn()).toBe(DARK_THEME.candleDown);
+    expect(tagAsDrawn()).toBe(DOWN_TAG);
   });
 
   it('measures a price of the host’s own that no bar closed at from the price before, not by the newest bar', () => {
     // The newest candle fell from 110 to 104.
     chart.appendBar({ time: T0 + 60 * HOUR, open: 110, high: 111, low: 103, close: 104, volume: 10 });
-    expect(tagAsDrawn()).toBe(DARK_THEME.candleDown);
+    expect(tagAsDrawn()).toBe(DOWN_TAG);
     // The host's price moves on with no bar: up from 104.
     chart.setCurrentPrice(106);
-    expect(tagAsDrawn()).toBe(DARK_THEME.candleUp);
+    expect(tagAsDrawn()).toBe(UP_TAG);
     chart.setCurrentPrice(105);
-    expect(tagAsDrawn()).toBe(DARK_THEME.candleDown);
+    expect(tagAsDrawn()).toBe(DOWN_TAG);
     // The bar's own close given again as the price (a host that sends both) is the bar's.
     chart.updateLastBar({ time: T0 + 60 * HOUR, open: 100, high: 111, low: 99, close: 105, volume: 10 });
     chart.setCurrentPrice(105);
-    expect(tagAsDrawn()).toBe(DARK_THEME.candleUp);
+    expect(tagAsDrawn()).toBe(UP_TAG);
   });
 
   it('measures a new bar’s tag from the close before it, as a stream does', () => {
     chart.updateLastBar(bar(59, 98));
-    expect(tagColour()).toBe(DARK_THEME.candleDown); // 98 against the 100 before it
+    expect(tagColour()).toBe(DOWN_TAG); // 98 against the 100 before it
     // The next bar opens where this one closed: level.
     chart.appendBar(bar(60, 98));
-    expect(tagColour()).toBe(DARK_THEME.candleUp);
+    expect(tagColour()).toBe(UP_TAG);
     chart.updateLastBar(bar(60, 97));
-    expect(tagColour()).toBe(DARK_THEME.candleDown);
+    expect(tagColour()).toBe(DOWN_TAG);
     chart.appendBars([bar(61, 99), bar(62, 97)]);
-    expect(tagColour()).toBe(DARK_THEME.candleDown); // 97 against 99
+    expect(tagColour()).toBe(DOWN_TAG); // 97 against 99
     chart.updateLastBar(bar(62, 98));
     chart.appendBars([bar(63, 98)]);
-    expect(tagColour()).toBe(DARK_THEME.candleUp);
+    expect(tagColour()).toBe(UP_TAG);
   });
 
   it('leaves out a bar the chart turns down: no alert, no price, no dataUpdate', () => {
@@ -299,13 +302,13 @@ describe('a stream', () => {
   it('keeps the tag a fall when a frame comes again at the same price', async () => {
     const send = await connected();
     send(bar(60, 96), false);
-    expect(tagColour()).toBe(DARK_THEME.candleDown);
+    expect(tagColour()).toBe(DOWN_TAG);
     send(bar(60, 96), false);
-    expect(tagColour()).toBe(DARK_THEME.candleDown);
+    expect(tagColour()).toBe(DOWN_TAG);
     // The next bar opens where this one closed: level, measured from its close.
     send(bar(60, 96), true);
     send(bar(61, 96), false);
-    expect(tagColour()).toBe(DARK_THEME.candleUp);
+    expect(tagColour()).toBe(UP_TAG);
   });
 
   it('fires alerts on the close of a bar, as on its forming prices', async () => {
@@ -564,14 +567,14 @@ describe('aggregateTicks, a reconnect whose history ends before the forming bar'
     const fired = alertsFired();
     chart.addAlert(98, 'crossingUp', 'over 98');
     // 96 against the close of 100 before it: a fall.
-    expect(tagColour()).toBe(DARK_THEME.candleDown);
+    expect(tagColour()).toBe(DOWN_TAG);
 
     stream().streamManager.wake('online');
     await new Promise((r) => setTimeout(r, 0));
     sockets.at(-1)!.onopen?.({});
     expect(chart.getData().at(-1)).toMatchObject({ time: t60, open: 101, high: 110, low: 96, close: 96, volume: 15 });
     expect(stream().currentPriceLine.getPrice()).toBe(96);
-    expect(tagColour()).toBe(DARK_THEME.candleDown);
+    expect(tagColour()).toBe(DOWN_TAG);
     expect(ordersPrice()).toBe(96);
     expect(fired).toEqual([]);
 
