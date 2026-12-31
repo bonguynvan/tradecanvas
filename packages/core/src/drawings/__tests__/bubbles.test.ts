@@ -1,6 +1,8 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { CalloutTool } from '../tools/annotations.js';
-import { labelInk, setDrawingLook, setDrawingPlot } from '../drawingLook.js';
+import { setDrawingLook, setDrawingPlot } from '../drawingLook.js';
+import { contrastRatio } from '@tradecanvas/commons';
+import { tagColors } from '../../ui/tagColors.js';
 import { tailedBox, textLook } from '../tools/textBox.js';
 import { drawing, recordingCtx, unitViewport } from './fixtures.js';
 
@@ -19,8 +21,10 @@ describe('a bubble of text (a note, a callout, a signpost, a balloon)', () => {
   it('is filled with its colour, strong enough that the bars under it do not show through its words', () => {
     const look = textLook(style, bubble);
     expect(alphaOf(look.fill)).toBeGreaterThanOrEqual(0.85);
-    // Its words in the ink that reads on that colour, not in the colour itself.
-    expect(look.color).toBe(labelInk(style.color));
+    // Its words in white, its blue a shade deeper for them; no lighter line round it.
+    expect(look.color).toBe('#ffffff');
+    expect(look.stroke).toBe(tagColors(style.color).fill);
+    expect(contrastRatio('#ffffff', look.stroke!)).toBeGreaterThanOrEqual(4.5);
   });
 
   it('keeps a text colour and a fill set by hand', () => {
@@ -28,13 +32,13 @@ describe('a bubble of text (a note, a callout, a signpost, a balloon)', () => {
     const own = textLook({ ...style, fillColor: 'rgba(10, 200, 30, 0.3)' }, bubble);
     expect(own.fill).toBe('rgba(10, 200, 30, 0.3)');
     // On a fill of its own the words stay in the drawing's colour, as they were.
-    expect(own.color).not.toBe(labelInk(style.color));
+    expect(own.color).not.toBe('#ffffff');
   });
 
   it('writes in its colour once its background is turned off', () => {
     const look = textLook({ ...style, textBackground: false }, bubble);
     expect(look.fill).toBeUndefined();
-    expect(look.color).not.toBe(labelInk(style.color));
+    expect(look.color).not.toBe('#ffffff');
   });
 
   it('leaves a plain text as it was: no fill, its own colour', () => {

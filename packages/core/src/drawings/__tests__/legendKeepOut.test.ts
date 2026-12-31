@@ -75,7 +75,7 @@ describe('drawing labels keep clear of the legend', () => {
     setDrawingKeepOut(LEGEND);
     // Entry 50, stop 40: the target at 70 (y = 30) has its tag above it, by the rows.
     const { ctx, calls } = recordingCtx();
-    new RiskRewardTool().render(ctx, drawing('riskReward', [{ time: 1, price: 50 }, { time: 10, price: 40 }]), unitViewport, false);
+    new RiskRewardTool().render(ctx, drawing('riskReward', [{ time: 1, price: 50 }, { time: 10, price: 40 }]), unitViewport, true);
     // drawPill: a roundRect (x, top, width, 18) per tag, in the order entry, target, stop.
     const pills = calls.filter((c) => c.name === 'roundRect').map((c) => c.args as number[]);
     expect(pills).toHaveLength(3);
@@ -109,7 +109,7 @@ describe('drawing labels keep clear of the legend', () => {
   const STACK = [{ x: 4, y: 0, width: 250, height: 148 }];
   /** The pills drawn, as (left, top, width, height), in the order entry, target, stop. */
   function positionPills(viewport: ViewportState, entry: number, stop: number, ctx = recordingCtx()): number[][] {
-    new RiskRewardTool().render(ctx.ctx, drawing('riskReward', [{ time: 1, price: entry }, { time: 10, price: stop }]), viewport, false);
+    new RiskRewardTool().render(ctx.ctx, drawing('riskReward', [{ time: 1, price: entry }, { time: 10, price: stop }]), viewport, true);
     return ctx.calls.filter((c) => c.name === 'roundRect').map((c) => c.args as number[]);
   }
   const centre = ([, top, , h]: number[]) => top + h / 2;

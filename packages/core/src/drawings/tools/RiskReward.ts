@@ -108,6 +108,7 @@ export class RiskRewardTool extends DrawingBase {
       qtyDecimals: { kind: 'number' as const, label: 'Quantity decimals', default: 2, min: 0, max: 8, step: 1 },
       showOutcome: { kind: 'boolean' as const, label: 'Show the trade over the bars', default: true },
       showLabels: { kind: 'boolean' as const, label: 'Show labels', default: true },
+      alwaysShowStats: { kind: 'boolean' as const, label: 'Always show stats', default: false },
     },
   };
 
@@ -234,7 +235,6 @@ export class RiskRewardTool extends DrawingBase {
 
   render(ctx: CanvasRenderingContext2D, state: DrawingState, viewport: ViewportState, selected: boolean): void {
     if (state.anchors.length < 2) return;
-    const g = this.geometry(state);
     const { x, width } = this.span(state, viewport);
     const [entryPt, stopPt, targetPt] = this.handles(state, viewport);
 
@@ -263,6 +263,21 @@ export class RiskRewardTool extends DrawingBase {
     this.strokeHorizontal(ctx, x, x + width, entryPt.y);
     this.resetLineStyle(ctx);
 
+    this.renderTags(ctx, state, viewport, closedAt, selected || this.option<boolean>(state, 'alwaysShowStats'));
+    if (selected) drawAnchorHandles(ctx, state, this.handles(state, viewport));
+  }
+
+  /**
+   * Its tags: the side and the R:R on the entry at rest, so a chart with
+   * several positions keeps its bars in view; with `all` (selected, or under
+   * the pointer) the quantity, the target, the stop and how it closed too.
+   */
+  private renderTags(ctx: CanvasRenderingContext2D, state: DrawingState, viewport: ViewportState, closedAt: Point | null, all: boolean): void {
+    const g = this.geometry(state);
+    const { x, width } = this.span(state, viewport);
+    const [entryPt, stopPt, targetPt] = this.handles(state, viewport);
+    const played = closedAt ? this.outcome(state, this.levels(state), viewport) : null;
+    const look = drawingLook();
     const { chartRect } = viewport;
     const plotLeft = chartRect.x;
     const plotRight = chartRect.x + chartRect.width;
@@ -309,19 +324,19 @@ export class RiskRewardTool extends DrawingBase {
         return { left, top };
       };
       const tags: PositionTag[] = [
-        { text: `${g.isLong ? 'Long' : 'Short'} · Qty ${formatPrice(g.qty, qtyDecimals, locale)} · R:R ${ratio}`, y: entryPt.y, color: state.style.color,
+        { text: `${g.isLong ? 'Long' : 'Short'}${all ? ` · Qty ${formatPrice(g.qty, qtyDecimals, locale)}` : ''} · R:R ${ratio}`, y: entryPt.y, color: state.style.color,
           // Past the entry's handle on its row, selected or not, so the tag doesn't jump when it's picked.
           start: entryPt.x + handleRadius(state.style.lineWidth) + HANDLE_TAG_GAP },
       ];
       // A stop on the entry (while it's being placed) has no zones to label yet.
-      if (Math.abs(stopPt.y - entryPt.y) >= 1) {
+      if (all && Math.abs(stopPt.y - entryPt.y) >= 1) {
         tags.push(
           { text: `Target ${price(g.target)} (${signed(g.target)}) · ${money(g.rewardAmount)}`, y: outside(targetPt.y), color: look.rise },
           { text: `Stop ${price(g.stop)} (${signed(g.stop)}) · ${money(g.riskAmount)}`, y: outside(stopPt.y), color: look.fall },
         );
       }
       // Where the trade closed: how, and what it made, past the close.
-      if (played && closedAt) {
+      if (all && played && closedAt) {
         const pnl = `${played.pnl >= 0 ? '+' : '−'}${money(Math.abs(played.pnl))}`;
         tags.push({
           text: `${OUTCOME_LABEL[played.kind]} · ${pnl}`,
@@ -337,8 +352,6 @@ export class RiskRewardTool extends DrawingBase {
         drawPill(ctx, t.text, spot.left, spot.top + half, t.color);
       }
     }
-
-    if (selected) this.renderHandles(ctx, state, viewport);
   }
 
   /**
@@ -350,7 +363,8 @@ export class RiskRewardTool extends DrawingBase {
     const data = this.dataGetter?.();
     if (!data) return null;
     const from = this.anchorToPixel({ time: data[played.entryIndex].time, price: levels.entry }, viewport);
-    const to = this.anchorToPixel({ time: data[played.exitIndex].time, price: played.exitPrice }, viewport);
+    const to = this.closePoint(viewport, played);
+    if (!to) return null;
     const look = drawingLook();
     const color = played.pnl >= 0 ? look.rise : look.fall;
     ctx.fillStyle = withAlpha(color, OUTCOME_ALPHA);
@@ -367,8 +381,20 @@ export class RiskRewardTool extends DrawingBase {
     return to;
   }
 
+  /** Where a trade closed, on screen. */
+  private closePoint(viewport: ViewportState, played: PositionOutcome): Point | null {
+    const bar = this.dataGetter?.()?.[played.exitIndex];
+    return bar ? this.anchorToPixel({ time: bar.time, price: played.exitPrice }, viewport) : null;
+  }
+
+  /** Under the pointer: every tag, and its handles. */
   override renderHandles(ctx: CanvasRenderingContext2D, state: DrawingState, viewport: ViewportState): void {
-    if (state.anchors.length >= 2) drawAnchorHandles(ctx, state, this.handles(state, viewport));
+    if (state.anchors.length < 2) return;
+    if (!this.option<boolean>(state, 'alwaysShowStats')) {
+      const played = this.outcome(state, this.levels(state), viewport);
+      this.renderTags(ctx, state, viewport, played ? this.closePoint(viewport, played) : null, true);
+    }
+    drawAnchorHandles(ctx, state, this.handles(state, viewport));
   }
 
   override hitTestAnchor(point: Point, state: DrawingState, viewport: ViewportState, tolerance: number): number {

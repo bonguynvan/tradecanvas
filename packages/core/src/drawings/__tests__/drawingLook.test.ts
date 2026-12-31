@@ -5,7 +5,6 @@ import {
   drawingFill,
   drawingLook,
   handleRadius,
-  labelInk,
   setDrawingLook,
   textSize,
 } from '../drawingLook.js';
@@ -86,13 +85,6 @@ describe('the drawings’ fills and label ink', () => {
     expect(drawingFill({ color: '#e8505b', fillColor: undefined })).toContain('232');
     expect(drawingFill({ color: '#e8505b', fillColor: 'rgba(76, 141, 255, 0.1)' })).toContain('232');
     expect(drawingFill({ color: '#e8505b', fillColor: 'rgba(0, 0, 0, 0.3)' })).toBe('rgba(0, 0, 0, 0.3)');
-  });
-
-  it('writes on a coloured tag in black or white, whichever reads', () => {
-    for (const fill of ['#4c8dff', '#f2a93b', '#ffffff', '#1fa874', '#131416']) {
-      const ink = labelInk(fill);
-      expect(contrastRatio(ink, fill)!, fill).toBeGreaterThanOrEqual(4.5);
-    }
   });
 });
 

@@ -990,7 +990,8 @@ chart.on('signalMarkerClick', (e) => openSignal(e.payload.marker))`}</code></pre
 <h2>Marks</h2>
 <p>
   What happened at a time (a headline, an earnings date, a dividend, a split) as a small badge at
-  the foot of the price pane, on the bar that holds its time. The pointer over a badge reads its
+  the foot of the price pane, on the bar that holds its time: a ring and a letter in its colour,
+  filled under the pointer. The pointer over a badge reads its
   title and text; badges that would overlap gather into one with a count. A replay shows each
   mark as it reaches it. Renko, Kagi, line break, point &amp; figure and range bars draw none: their
   bars are not times.

@@ -27,9 +27,12 @@ export class DrawingRenderer {
   /** The pointer's layer: the drawing under the pointer, glowing (see `DrawingManager.renderHover`). */
   renderHover(ctx: CanvasRenderingContext2D, viewport: ViewportState, theme?: Theme): void {
     setDrawingTheme(theme ?? null);
+    // Clear of the legend, as in its own pass: its labels stay where they are when the pointer comes over it.
+    setDrawingKeepOut(this.getKeepOut());
     try {
       this.manager.renderHover(ctx, viewport);
     } finally {
+      setDrawingKeepOut(null);
       setDrawingTheme(null);
     }
   }

@@ -4,7 +4,7 @@ import { TextAnnotationTool } from '../tools/TextAnnotation.js';
 import { AnchoredTextTool, BalloonTool } from '../tools/markers.js';
 import { ArrowMarkTool, CalloutTool, FlagTool, IconTool } from '../tools/annotations.js';
 import { PriceLabelTool } from '../tools/PriceLabel.js';
-import { drawingLook, labelInk, setDrawingLook, setDrawingPlot } from '../drawingLook.js';
+import { drawingLook, setDrawingLook, setDrawingPlot } from '../drawingLook.js';
 import { drawing, recordingCtx, unitViewport } from './fixtures.js';
 
 /** `unitViewport`: bar i at x = i·10 + 5, price p at y = 100 − p; the plot is 1000 × 100. */
@@ -164,7 +164,7 @@ describe('a price label', () => {
     const look = drawingLook();
     expect(inked[0].font).toContain(look.prose);
     expect(inked[0].font).toContain(`${look.sizes.label}px`);
-    expect(inked[0].color).toBe(labelInk('#f5d90a'));
+    expect(inked[0].color).toBe('#0b0d10');
   });
 });
 
