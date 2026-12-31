@@ -53,7 +53,7 @@ import { restingPriceDecimals, isValidTimeZone, sessionMinute, symbolTimeZone, t
 import { CHART_SPACING } from '@tradecanvas/commons';
 import type { BarLayout, ChartDensity, ChartImageOptions, ChartPdfOptions, ChartPrintOptions, ChartSpacing, ChartTypeOptions, DataUpdatePayload, FontConfig, IndicatorId, IndicatorParamsFor, PriceFormatter, PriceFraction, ShapeConfig, TimeFormatter } from '@tradecanvas/commons';
 import type { ResolvedLayout, DividerRect, ChartStyleKey, ChartStyleOverrides, ChartStyleOverridesPatch, IndicatorIntervals, IndicatorStyleConfig, PaneStyle, ResolvedChartStyle, StyleLayer } from '@tradecanvas/commons';
-import { readChartTypeOptions, tickBarCount, barTimeUnit, readChartStyleOverrides, readIndicatorPlotStyles, readPaneStyle } from '@tradecanvas/commons';
+import { readChartTypeOptions, tickBarCount, barTimeUnit, timeInSeriesUnit, readChartStyleOverrides, readIndicatorPlotStyles, readPaneStyle } from '@tradecanvas/commons';
 import { ImageStore, PriceLines, type BidAsk, SymbolSeriesStore, CompareSymbolIndicator, CompareSymbolPaneIndicator, SpreadIndicator, CorrelationCoefficientIndicator, CorrelationLogIndicator, axisTimes, HiLoRenderer, PointAndFigureRenderer, isPriceLevelAlert, loadWebGL, gpuContextsLeft, whenGpuContextFree, idleCssCursor, isCrosshairCursor } from '@tradecanvas/core';
 import { prefersReducedMotion } from '@tradecanvas/core';
 import type { BoundedOrder, GpuRenderer, IndicatorReplaced, PriceBounds, RendererMode } from '@tradecanvas/core';
@@ -5100,11 +5100,12 @@ export class Chart {
 
   // --- Viewport ---
 
-  /** Scroll so the first bar at or after `timestamp` is in view. */
+  /** Scroll so the first bar at or after `timestamp` (seconds or milliseconds) is in view. */
   scrollTo(timestamp: number): void {
     const data = this.series.bars();
+    const time = timeInSeriesUnit(timestamp, data);
     for (let i = 0; i < data.length; i++) {
-      if (data[i].time >= timestamp) {
+      if (data[i].time >= time) {
         const barUnit = this.viewport.getState().barWidth + this.viewport.getState().barSpacing;
         this.viewport.scrollBy(i * barUnit - this.viewport.getState().offset);
         this.updateViewportAndRender();
@@ -5114,7 +5115,7 @@ export class Chart {
   }
 
   /**
-   * Centre the bar that contains `time` — in the bars' own unit, ms or s —
+   * Centre the bar that contains `time` — in seconds or milliseconds —
    * (the first or last bar when `time` lies outside the data), keeping the zoom. Returns that bar's index, or -1
    * without data.
    */
@@ -5180,7 +5181,8 @@ export class Chart {
 
   /**
    * Show the bars between two timestamps edge to edge. Times past either end
-   * of the data are allowed (they map into the empty future / past).
+   * of the data are allowed (they map into the empty future / past). In
+   * seconds or milliseconds, whichever the bars are in.
    */
   setVisibleRange(fromTimestamp: number, toTimestamp: number): void {
     // The series on screen: bricks, not the bars under them, on Renko and the like.
@@ -7641,12 +7643,13 @@ export class Chart {
     this.tradeZoneManager.setRevealUntil(until, from);
   }
 
-  /** Jump the replay to show the bars (or finer steps) that closed by `time`. */
+  /** Jump the replay to show the bars (or finer steps) that closed by `time` (seconds or milliseconds). */
   replaySeekToTime(time: number): void {
     if (!this.replaySession || !this.replayCoarse) return;
     // The last bar (or step) that closed by then: a coarser chart following a
     // finer one never shows a bar whole before it closes.
-    this.replaySeek(Math.max(0, positionAt(this.replayStepsSeries ?? this.replayCoarse, time)));
+    const steps = this.replayStepsSeries ?? this.replayCoarse;
+    this.replaySeek(Math.max(0, positionAt(steps, timeInSeriesUnit(time, steps))));
   }
 
   /** A mark's time as the paper account takes it: one that is no number is none, and the account runs on the clock. */

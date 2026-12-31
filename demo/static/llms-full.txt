@@ -85,7 +85,8 @@ also works on a widget.
    in time order, one per time (of two at a time, the last given is kept).
    `time` may be milliseconds or seconds: the unit is decided once per series
    from its newest bar (from 1e11 up it is milliseconds, below it seconds), so
-   keep one unit per series.
+   keep one unit per series. Times you give the chart (drawing anchors, signal
+   markers, marks, trades, `setVisibleRange`) may be in either unit.
    The time and the prices are numbers: a bar with a price as text (`"101.5"`,
    as an exchange's JSON gives it) is left out, so convert first (`Number(text)`).
    `setData` says in the console how many bars it left out; `chart.getData().length`

@@ -258,8 +258,8 @@ The chart: `new Chart(host, options)`.
 | `getConnectionState()` | The stream's connection state: `'connected'`, `'connecting'`, `'reconnecting'`, `'disconnected'` or `'error'`. |
 | `getConnectionInfo()` | The stream's connection: its state, its latency, its retries, when it last heard from the feed, and its error. |
 | `setAutoScroll(enabled)` | Follow new bars to the right edge while the view is there (on by default); off keeps the view still. |
-| `scrollTo(timestamp)` | Scroll so the first bar at or after `timestamp` is in view. |
-| `goToTime(time)` | Centre the bar that contains `time` — in the bars' own unit, ms or s — (the first or last bar when `time` lies outside the data), keeping the zoom. |
+| `scrollTo(timestamp)` | Scroll so the first bar at or after `timestamp` (seconds or milliseconds) is in view. |
+| `goToTime(time)` | Centre the bar that contains `time` — in seconds or milliseconds — (the first or last bar when `time` lies outside the data), keeping the zoom. |
 | `setVisibleRangePreset(preset)` | Show a span that ends at the last bar: 1D, 5D, 1M, 3M, 6M, YTD, 1Y, 5Y or All. |
 | `scrollToEnd()` | Scroll to the newest bar. |
 | `scrollBars(bars)` | Scroll by `bars` bars: later for a positive count, earlier for a negative one. |
@@ -394,7 +394,7 @@ The chart: `new Chart(host, options)`.
 | `clearTradeZones()` | Take every trade zone off. |
 | `setTradeZoneStyle(style)` | The trade zones' colours. |
 | `replayStart(config?)` | Replay the series bar by bar. |
-| `replaySeekToTime(time)` | Jump the replay to show the bars (or finer steps) that closed by `time`. |
+| `replaySeekToTime(time)` | Jump the replay to show the bars (or finer steps) that closed by `time` (seconds or milliseconds). |
 | `getReplayBarIndex()` | The bar of the chart's series the replay is on (the forming one), or -1 without a replay. |
 | `replaySeekToBar(barIndex)` | Jump the replay to the end of bar `barIndex` of the chart's series (a click on it). |
 | `replayPause()` | Pause the replay. |

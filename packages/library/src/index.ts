@@ -202,7 +202,7 @@ export {
 } from '@tradecanvas/commons';
 
 // Re-export data utilities
-export { normalizeBarTime, normalizeBar, barsAreDaily, barTimeUnit, MS_TIME_THRESHOLD, barDelta, buyVolumeOf } from '@tradecanvas/commons';
+export { normalizeBarTime, normalizeBar, barsAreDaily, barTimeUnit, timeInSeriesUnit, MS_TIME_THRESHOLD, barDelta, buyVolumeOf } from '@tradecanvas/commons';
 export { tradingDayStart } from '@tradecanvas/commons';
 export type { BarTimeUnit } from '@tradecanvas/commons';
 

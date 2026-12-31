@@ -1,5 +1,5 @@
 import type { ViewportState } from '@tradecanvas/commons';
-import { barTimeUnit } from '@tradecanvas/commons';
+import { barTimeUnit, timeInSeriesUnit } from '@tradecanvas/commons';
 
 export function barIndexToX(index: number, viewport: ViewportState): number {
   const barUnit = viewport.barWidth + viewport.barSpacing;
@@ -155,10 +155,12 @@ export function barIndexToTime(index: number, data: TimedSeries): number {
  * Falls back to fractional interpolation when the timestamp falls between bars,
  * and extrapolates (as `barIndexToTime` does) for times beyond either end — so a drawing
  * anchored in the future keeps its place instead of collapsing onto the last bar.
+ * The time may be in seconds or milliseconds whichever the bars are in (`timeInSeriesUnit`).
  * Returns -1 if data is empty.
  */
-export function timestampToBarIndex(timestamp: number, data: TimedSeries): number {
+export function timestampToBarIndex(time: number, data: TimedSeries): number {
   if (data.length === 0) return -1;
+  const timestamp = timeInSeriesUnit(time, data);
   const first = data[0].time;
   const lastIdx = data.length - 1;
   const lastTime = data[lastIdx].time;

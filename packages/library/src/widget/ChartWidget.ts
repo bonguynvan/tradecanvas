@@ -1,5 +1,5 @@
 import type { ChartType, CrosshairCursor, DataUpdatePayload, DrawingToolType, FeaturesConfig, HistoryLoadPayload, OHLCBar, Quote, SymbolInfo, Theme, TimeFrame, TimeZoneSetting } from '@tradecanvas/commons';
-import { TIME_AXIS_HEIGHT, barTimeUnit, marketStatus, offsetAt, stepDecimals, timeframeFollowsDays, tzLabel } from '@tradecanvas/commons';
+import { TIME_AXIS_HEIGHT, barTimeUnit, marketStatus, offsetAt, stepDecimals, timeInSeriesUnit, timeframeFollowsDays, tzLabel } from '@tradecanvas/commons';
 import { settingToTimezone, timezoneOptions, timezoneToSetting } from './widgetTimezones.js';
 import { installFormControls } from './formControls.js';
 import { Chart } from '../Chart.js';
@@ -3122,7 +3122,9 @@ export class ChartWidget {
     const line = document.createElement('div');
     line.textContent = `${side} · ${this.formatAlertPrice(marker.price)} · ${fill(this.t('markers.confidence'), { pct: Math.round(marker.confidence * 100) })}`;
     const when = document.createElement('div');
-    const { date, time } = utcToWallTime(marker.time, this.displayTimezone());
+    // The marker's time as given, in seconds or milliseconds: read as the bars are.
+    const bars = this.chart.getData();
+    const { date, time } = utcToWallTime(timeInSeriesUnit(marker.time, bars) * barTimeUnit(bars), this.displayTimezone());
     when.textContent = `${date} ${time}`;
     this.markerTip.replaceChildren(title, line, when);
     this.markerTip.hidden = false;

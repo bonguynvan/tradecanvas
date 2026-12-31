@@ -85,7 +85,7 @@ export class SignalMarkerManager extends Emitter<SignalMarkerEvents> {
 
   /** The markers drawn: all of them, or those a replay has reached. */
   shownMarkers(): SignalMarker[] {
-    return [...revealMarkers(this.markers, this.revealUntil, this.revealFrom)];
+    return [...revealMarkers(this.markers, this.revealUntil, this.revealFrom, this.dataGetter?.())];
   }
 
   /**
@@ -98,7 +98,7 @@ export class SignalMarkerManager extends Emitter<SignalMarkerEvents> {
     const { chartRect } = viewport;
     if (point.x < chartRect.x || point.x > chartRect.x + chartRect.width || point.y < chartRect.y || point.y > chartRect.y + chartRect.height) return null;
     const arrowSize = this.style.arrowSize ?? 12;
-    const markers = revealMarkers(this.markers, this.revealUntil, this.revealFrom);
+    const markers = revealMarkers(this.markers, this.revealUntil, this.revealFrom, data);
     for (let i = markers.length - 1; i >= 0; i--) {
       const marker = markers[i];
       const x = barIndexToX(timestampToBarIndex(marker.time, data), viewport);
@@ -114,7 +114,7 @@ export class SignalMarkerManager extends Emitter<SignalMarkerEvents> {
 
   render(ctx: CanvasRenderingContext2D, viewport: ViewportState, theme: Theme): void {
     const data = this.dataGetter?.();
-    const markers = revealMarkers(this.markers, this.revealUntil, this.revealFrom);
+    const markers = revealMarkers(this.markers, this.revealUntil, this.revealFrom, data);
     if (!data || data.length === 0 || markers.length === 0) return;
 
     const { chartRect } = viewport;

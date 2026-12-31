@@ -70,6 +70,9 @@ chart.getData().length // 5, in time order, one per time`}</code></pre>
 <p id="bar-times">
   Bar times are epoch milliseconds or seconds, one unit for the whole series. The chart reads it once, from the newest bar: <code>barTimeUnit(data)</code> gives 1 (milliseconds, from 1e11 up) or 1000 (seconds). So a series in milliseconds keeps its dates before 2001 too, though they are below 1e12. Keep a series in one unit; the times the chart hands back (events, <code>getData()</code>) are in it.
 </p>
+<p>
+  The times you give the chart may be in either unit, whichever the bars are in: a drawing's anchors, signal markers, marks, trades, <code>goToTime</code>, <code>scrollTo</code>, <code>setVisibleRange</code>, <code>setCrosshairTime</code> and <code>replaySeekToTime</code>. A drawing's are kept in the bars' unit, so <code>getDrawings()</code> gives them in it. <code>timeInSeriesUnit(time, bars)</code> does the same for times of your own.
+</p>
 
 <h3>Chart type &amp; theme</h3>
 <table>
