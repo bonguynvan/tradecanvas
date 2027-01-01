@@ -18,7 +18,11 @@ export abstract class InteractiveChart<O extends HoverOptions, L> extends BaseFi
     if (this.layout) this.clickAt(this.layout, e.clientX - rect.left, e.clientY - rect.top);
   };
   private readonly onMove = (e: PointerEvent) => {
-    if (!this.layout || !this.clickable()) return;
+    if (!this.layout || !this.clickable()) {
+      // The hand is left from when there was something to click.
+      if (this.canvas.style.cursor === 'pointer') this.canvas.style.cursor = '';
+      return;
+    }
     const rect = this.canvas.getBoundingClientRect();
     this.canvas.style.cursor = this.hits(this.layout, e.clientX - rect.left, e.clientY - rect.top) ? 'pointer' : '';
   };
@@ -26,7 +30,10 @@ export abstract class InteractiveChart<O extends HoverOptions, L> extends BaseFi
   constructor(container: HTMLElement, options: O) {
     super(container, options.theme, options.font, options.entrance);
     this.options = options;
-    this.crosshair = new FinanceCrosshair(this.canvas, () => this.requestRender());
+    this.crosshair = new FinanceCrosshair(this.canvas, () => {
+      // With the readout off a move changes nothing drawn: no frame for it.
+      if (this.options.crosshair !== false) this.requestRender();
+    });
     this.canvas.addEventListener('click', this.onClick);
     this.canvas.addEventListener('pointermove', this.onMove);
     // describe() reads only `options`, set above: subclasses keep no state of their own.

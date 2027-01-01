@@ -94,6 +94,59 @@ export function computeDrawdownCurve(curve: ReadonlyArray<EquitySample>): Equity
   });
 }
 
+/** One fall of a curve from a peak, until it is back at that peak. */
+export interface Drawdown {
+  /** When it began: the last time the curve stood at the peak. */
+  from: number;
+  /** The value it fell from. */
+  peak: number;
+  /** When it was deepest. */
+  lowTime: number;
+  /** The value at its deepest. */
+  low: number;
+  /** When the curve was back at the peak or over it; `null` while it is not. */
+  to: number | null;
+  /** How far it fell, in percent of the peak: -25 is a quarter, as `computeDrawdownCurve` gives it. */
+  depthPct: number;
+}
+
+export interface FindDrawdownsOptions {
+  /** Leave out falls shallower than this, in percent: `5` or `-5` keeps those of five percent and more. Default: every fall. */
+  minDepthPct?: number;
+}
+
+/** What a fall of exactly `minDepthPct` may come out short by, in percent. */
+const DEPTH_ROUNDING = 1e-9;
+
+/**
+ * The falls of a curve from its peaks, in order of time: what a drawdown
+ * panel shows, one by one, to list them, tint one (an `EquityCurveChart`'s
+ * `spans`) or find the one a click is in. Takes a chart's points or a
+ * backtest's equity samples.
+ */
+export function findDrawdowns(curve: ReadonlyArray<EquitySample | EquityPoint>, { minDepthPct = 0 }: FindDrawdownsOptions = {}): Drawdown[] {
+  const points = curve
+    .map((p) => ({ time: p.time, value: 'equity' in p ? p.equity : p.value }))
+    .filter((p) => Number.isFinite(p.time) && Number.isFinite(p.value))
+    .sort((a, b) => a.time - b.time);
+  const falls: Drawdown[] = [];
+  let top: { time: number; value: number } | null = null;
+  let fall: Drawdown | null = null;
+  for (const { time, value } of points) {
+    if (top === null || value >= top.value) {
+      if (fall) falls.push({ ...fall, to: time });
+      fall = null;
+      top = { time, value };
+      continue;
+    }
+    // A share of a peak at or under zero says nothing.
+    if (top.value <= 0 || (fall && value >= fall.low)) continue;
+    fall = { from: top.time, peak: top.value, lowTime: time, low: value, to: null, depthPct: ((value - top.value) / top.value) * PERCENT };
+  }
+  if (fall) falls.push(fall);
+  return falls.filter((f) => -f.depthPct >= Math.abs(minDepthPct) - DEPTH_ROUNDING);
+}
+
 /**
  * Calendar-month returns as heatmap cells. Each month's return is chained off
  * the prior month's closing equity (the first month chains off its own opening

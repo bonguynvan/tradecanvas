@@ -1,4 +1,4 @@
-import type { EquityBand, EquityCurveOptions, EquityLevel, EquityPoint, Theme } from '@tradecanvas/commons';
+import type { EquityBand, EquityCurveOptions, EquityLevel, EquityMark, EquityPoint, EquitySpan, Theme } from '@tradecanvas/commons';
 import { withAlpha } from '@tradecanvas/commons';
 import {
   AXIS_GAP,
@@ -71,6 +71,12 @@ const TAG_GAP = 1;
 const NAME_GAP = 3;
 /** The rim of background around a name, so it reads where the curve crosses it, px. */
 const NAME_HALO = 3;
+/** A mark's dash, px: finer than a level's, so the two are told apart where they cross. */
+const MARK_DASH = [2, 3];
+/** How many rows at the plot's top a mark's name may go in: past them it is left to the readout. */
+const MARK_NAME_ROWS = 2;
+/** How near the pointer, or the point read out, a mark is named in the readout, px. */
+const MARK_REACH = 4;
 /** The most of the chart's width a level's tag may take, so a long value cannot squeeze the plot away. */
 const MAX_TAG_SHARE = 0.25;
 
@@ -130,6 +136,28 @@ function finiteBands(options: EquityCurveOptions): EquityBand[] {
   return (options.bands ?? []).filter((band) => Number.isFinite(band.from) && Number.isFinite(band.to));
 }
 
+/** The marks within the curve's stretch of time. */
+function marksInView(options: EquityCurveOptions, { timeMin, timeMax }: EquityLayout): EquityMark[] {
+  return (options.marks ?? []).filter((mark) => mark.time >= timeMin && mark.time <= timeMax);
+}
+
+/** A span as it shows: its edges in order and cut at the curve's ends. */
+interface ShownSpan {
+  span: EquitySpan;
+  from: number;
+  to: number;
+}
+
+/** The spans that overlap the curve's stretch of time. */
+function spansInView(options: EquityCurveOptions, { timeMin, timeMax }: EquityLayout): ShownSpan[] {
+  return (options.spans ?? []).flatMap((span) => {
+    const end = span.to ?? Math.max(span.from, timeMax);
+    const from = Math.max(timeMin, Math.min(span.from, end));
+    const to = Math.min(timeMax, Math.max(span.from, end));
+    return from <= to ? [{ span, from, to }] : [];
+  });
+}
+
 /** The levels the scale shows: all of them when it was widened for them, else those within it. */
 function levelsInView(options: EquityCurveOptions, scale: NiceScale): EquityLevel[] {
   return finiteLevels(options).filter((level) => level.value >= scale.min && level.value <= scale.max);
@@ -147,6 +175,14 @@ function nearestIndex(points: readonly EquityPoint[], time: number): number {
     }
   }
   return nearest;
+}
+
+/** The point of `points` the readout gives at `x`, px across the chart: the nearest in time, or none beside the plot. */
+export function equityPointAt(points: readonly EquityPoint[], { plot, timeMin, timeMax }: EquityLayout, x: number): EquityPoint | null {
+  if (x < plot.x || x > plot.x + plot.width) return null;
+  const time = timeMin + ((x - plot.x) / plot.width) * (timeMax - timeMin || 1);
+  // No point is nearest when the times are no numbers.
+  return points[nearestIndex(points, time)] ?? null;
 }
 
 /**
@@ -349,6 +385,47 @@ function placeBandNames(bands: readonly EquityBand[], plot: Rect, toY: (v: numbe
   return placed;
 }
 
+/** Where the spans' names go: each in its top left corner, or lower where a name is in the way; left out of a span too narrow for it. */
+function placeSpanNames(spans: readonly ShownSpan[], plot: Rect, toX: (t: number) => number, theme: Theme, measure: Measure, taken: NameBox[]): PlacedName[] {
+  const placed: PlacedName[] = [];
+  for (const { span, from, to } of spans) {
+    if (!span.label) continue;
+    const left = Math.round(toX(from)) + LABEL_GAP;
+    const right = left + measure(span.label, LABEL_SIZE);
+    if (right > toX(to)) continue;
+    const boxAt = (top: number): NameBox => ({ left, top, right, bottom: top + LABEL_SIZE });
+    const top = topRows(plot, MARK_NAME_ROWS).find((t) => !overlapping(boxAt(t), taken));
+    if (top === undefined) continue;
+    taken.push(boxAt(top));
+    placed.push({ text: span.label, x: left, top, align: 'left', color: theme.axisLabel });
+  }
+  return placed;
+}
+
+/** The tops of the first `count` rows of names under the plot's top, as many as it has room for. */
+function topRows(plot: Rect, count: number): number[] {
+  return Array.from({ length: count }, (_, row) => plot.y + NAME_GAP + row * (LABEL_SIZE + NAME_GAP))
+    .filter((top) => top + LABEL_SIZE <= plot.y + plot.height);
+}
+
+/** Where the marks' names go: at the plot's top, right of the line or left of it, where no other name is. */
+function placeMarkNames(marks: readonly EquityMark[], plot: Rect, toX: (t: number) => number, theme: Theme, measure: Measure, taken: NameBox[]): PlacedName[] {
+  const placed: PlacedName[] = [];
+  const tops = topRows(plot, MARK_NAME_ROWS);
+  for (const mark of marks) {
+    if (!mark.label) continue;
+    const text = mark.label;
+    const width = measure(text, LABEL_SIZE);
+    const line = Math.round(toX(mark.time));
+    const spots = tops.flatMap((top) => [line + LABEL_GAP, line - LABEL_GAP - width].map((left): NameBox => ({ left, top, right: left + width, bottom: top + LABEL_SIZE })));
+    const spot = spots.find((box) => box.left >= plot.x && box.right <= plot.x + plot.width && !overlapping(box, taken));
+    if (!spot) continue;
+    taken.push(spot);
+    placed.push({ text, x: spot.left, top: spot.top, align: 'left', color: mark.color ?? theme.textSecondary });
+  }
+  return placed;
+}
+
 /** The names placed in the plot, each on a rim of the background. */
 function drawNames(ctx: CanvasRenderingContext2D, names: readonly PlacedName[], theme: Theme): void {
   ctx.save();
@@ -373,6 +450,22 @@ function drawLevelLines(ctx: CanvasRenderingContext2D, levels: readonly EquityLe
     ctx.beginPath();
     ctx.moveTo(plot.x, y);
     ctx.lineTo(plot.x + plot.width, y);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/** The marks' lines up the plot: one on its left or right edge is drawn just inside it. */
+function drawMarkLines(ctx: CanvasRenderingContext2D, marks: readonly EquityMark[], plot: Rect, toX: (t: number) => number, theme: Theme): void {
+  ctx.save();
+  ctx.lineWidth = 1;
+  ctx.setLineDash(MARK_DASH);
+  for (const mark of marks) {
+    const x = Math.min(plot.x + plot.width - 0.5, Math.max(plot.x + 0.5, Math.round(toX(mark.time)) + 0.5));
+    ctx.strokeStyle = mark.color ?? theme.textSecondary;
+    ctx.beginPath();
+    ctx.moveTo(x, plot.y);
+    ctx.lineTo(x, plot.y + plot.height);
     ctx.stroke();
   }
   ctx.restore();
@@ -426,6 +519,7 @@ export function renderEquityCurve(
   theme: Theme,
   crosshairPos: { x: number; y: number } | null,
   measure?: Measure,
+  given?: EquityLayout | null,
 ): void {
   if (width <= 0 || height <= 0) return;
   ctx.fillStyle = theme.background;
@@ -443,7 +537,7 @@ export function renderEquityCurve(
   });
   const lineColor = options.lineColor ?? theme.lineColor;
   const benchmarkColor = options.benchmarkColor ?? theme.textSecondary;
-  const layout = computeEquityLayout(options, width, height, measureText, benchmarkColor, lineColor);
+  const layout = given ?? computeEquityLayout(options, width, height, measureText, benchmarkColor, lineColor);
   const { plot, scale, timeMin, timeMax, legend } = layout;
   if (!(timeMax >= timeMin)) return;
   const timeRange = timeMax - timeMin || 1;
@@ -469,6 +563,12 @@ export function renderEquityCurve(
 
   const bands = finiteBands(options);
   const levels = layout.tags.map((tag) => tag.level);
+  const spans = spansInView(options, layout);
+  const marks = marksInView(options, layout);
+  for (const { span, from, to } of spans) {
+    ctx.fillStyle = span.color ?? withAlpha(theme.textSecondary, BAND_ALPHA);
+    ctx.fillRect(toX(from), plot.y, toX(to) - toX(from), plot.height);
+  }
   drawBands(ctx, bands, plot, toY, theme);
 
   if (options.drawdown === true) {
@@ -501,6 +601,7 @@ export function renderEquityCurve(
 
   // Under the curves, so the curve reads where it crosses one.
   drawLevelLines(ctx, levels, plot, toY, theme);
+  drawMarkLines(ctx, marks, plot, toX, theme);
 
   ctx.lineJoin = 'round';
   if (benchmark && benchmark.length >= 2) {
@@ -517,16 +618,19 @@ export function renderEquityCurve(
   ctx.stroke();
   ctx.restore();
 
-  // The levels' names first, at their lines; the bands' keep clear of them.
+  // The levels' names first, at their lines; the bands', the spans' and the marks' keep clear of those before them.
   const taken: NameBox[] = [];
   const levelNames = placeLevelNames(layout.tags, plot, toY, theme, measureText, taken);
-  drawNames(ctx, [...placeBandNames(bands, plot, toY, theme, measureText, taken), ...levelNames], theme);
+  const names = [
+    ...placeBandNames(bands, plot, toY, theme, measureText, taken),
+    ...placeSpanNames(spans, plot, toX, theme, measureText, taken),
+    ...placeMarkNames(marks, plot, toX, theme, measureText, taken),
+  ];
+  drawNames(ctx, [...names, ...levelNames], theme);
   drawLevelTags(ctx, layout.tags, plot, toY, theme);
 
-  if (!crosshairPos || crosshairPos.x < plot.x || crosshairPos.x > plot.x + plot.width) return;
-  // No point is nearest when the times are no numbers: nothing to read out.
-  const pt = data[nearestIndex(data, timeMin + ((crosshairPos.x - plot.x) / plot.width) * timeRange)];
-  if (!pt) return;
+  const pt = crosshairPos && equityPointAt(data, layout, crosshairPos.x);
+  if (!crosshairPos || !pt) return;
   drawReadLine(ctx, toX(pt.time), plot, theme);
   ctx.save();
   drawDot(ctx, toX(pt.time), toY(pt.value), HOVER_DOT, lineColor, theme.background);
@@ -538,6 +642,11 @@ export function renderEquityCurve(
   const at = benchmark ? nearestIndex(benchmark, pt.time) : -1;
   if (benchmark && at >= 0) {
     lines.push({ label: options.benchmarkLabel ?? DEFAULT_BENCHMARK_LABEL, text: format(benchmark[at].value), color: benchmarkColor });
+  }
+  for (const mark of marks) {
+    // By the pointer too: a mark may fall between two points far apart.
+    const near = Math.min(Math.abs(toX(mark.time) - toX(pt.time)), Math.abs(toX(mark.time) - crosshairPos.x));
+    if (mark.label && near <= MARK_REACH) lines.push({ text: mark.label, color: mark.color ?? theme.textSecondary });
   }
   drawTooltip(ctx, lines, crosshairPos, { x: 0, y: 0, width, height }, theme);
 }

@@ -24,8 +24,9 @@ export type { PerformanceDashboardOptions, PerformanceResult } from './Performan
 export {
   toEquityPoints,
   computeDrawdownCurve,
+  findDrawdowns,
   computeMonthlyReturns,
   selectKeyStats,
   DEFAULT_DASHBOARD_LABELS,
 } from './performanceData.js';
-export type { EquitySample, RiskMetricsLike, DashboardStat, DashboardLabels } from './performanceData.js';
+export type { EquitySample, RiskMetricsLike, DashboardStat, DashboardLabels, Drawdown, FindDrawdownsOptions } from './performanceData.js';

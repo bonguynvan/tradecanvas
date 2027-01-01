@@ -98,6 +98,28 @@ export interface EquityBand {
   label?: string;
 }
 
+/** A moment on an equity curve, a line up the plot at its time: a rebalance, a deposit, a change of rules. */
+export interface EquityMark {
+  /** When it was, as the curve's points give their times. One outside the curve's own stretch is not drawn. */
+  time: number;
+  /** Its name, written at the top of the plot beside the line, and in the readout as the pointer comes to it. Left out of the plot where another name is in the way. */
+  label?: string;
+  /** The line's and the name's colour; the theme's secondary text colour when left out. */
+  color?: string;
+}
+
+/** A tinted stretch of an equity curve's time, the plot's whole height, drawn under the curve: a drawdown, a regime, an out-of-sample year. */
+export interface EquitySpan {
+  /** One edge's time; `from` and `to` may come either way round. */
+  from: number;
+  /** The other edge's time; the curve's end when left out or `null`, as a drawdown not yet made good has it. */
+  to?: number | null;
+  /** The tint, used as given, so give one with transparency; the theme's secondary text colour, faint, when left out. */
+  color?: string;
+  /** Its name, written at its top left corner when the stretch is wide enough for it. */
+  label?: string;
+}
+
 export interface EquityCurveOptions extends BaseFinanceChartOptions {
   data: EquityPoint[];
   /** The curve's name, beside the benchmark's over the plot and in the readout; none when left out. */
@@ -121,6 +143,12 @@ export interface EquityCurveOptions extends BaseFinanceChartOptions {
   bands?: EquityBand[];
   /** Whether the value scale widens to show every level and band: on unless `false`. Off, the scale is the curve's: a level outside it is left out, and a band is drawn only where it overlaps it. */
   fitLevels?: boolean;
+  /** Lines up the plot at moments (rebalances, deposits), with their names at the top. */
+  marks?: EquityMark[];
+  /** Tinted stretches of time under the curve (a drawdown picked out, an out-of-sample year). */
+  spans?: EquitySpan[];
+  /** Called with the point nearest a click: anywhere up and down its place across the plot, as the pointer's readout picks it. */
+  onPointClick?: (point: EquityPoint) => void;
 }
 
 export interface HeatmapCell {

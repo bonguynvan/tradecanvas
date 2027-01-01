@@ -3,7 +3,7 @@ export { FinanceCrosshair } from './FinanceCrosshair.js';
 export { renderSparkline } from './SparklineRenderer.js';
 export { renderDepthChart, computeDepthLayout } from './DepthChartRenderer.js';
 export type { DepthLayout } from './DepthChartRenderer.js';
-export { renderEquityCurve, computeEquityLayout } from './EquityCurveRenderer.js';
+export { renderEquityCurve, computeEquityLayout, equityPointAt } from './EquityCurveRenderer.js';
 export type { EquityLayout } from './EquityCurveRenderer.js';
 export { layoutUniformGrid, layoutSquarifiedTreemap, layoutGroupedTreemap, computeHeatmapLayout, GROUP_HEADER } from './HeatmapLayout.js';
 export type { LayoutRect, GroupRect } from './HeatmapLayout.js';
