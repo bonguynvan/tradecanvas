@@ -639,6 +639,11 @@
 .tcw-ticket-docked > :is(.tcw-modal-body, .tcw-ticket-summary, .tcw-ticket-problems, .tcw-modal-footer) {
   padding-inline: var(--tcw-space-5);
 }
+/* The rule over the order's value runs as wide as the footer's fields: in line with them, not set in twice. */
+.tcw-root .tcw-ticket-docked > .tcw-ticket-summary:not(:empty) {
+  margin-inline: var(--tcw-space-5);
+  padding-inline: 0;
+}
 /*
  * A stop-loss or a take-profit in the dock's narrow column: its switch, its name and how far it is on one
  * line, its field the column's width under them, as the other fields are. Beside the field, the name's

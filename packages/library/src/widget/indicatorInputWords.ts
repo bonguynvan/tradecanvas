@@ -66,3 +66,13 @@ export function widgetIndicatorLabel(ind: NamedIndicator, t: Translator, mainSym
   });
   return [indicatorChipLabel(ind.id, ind.params, defaultConfig, shortName, inputs, switchWordsIn(t)), ...words].join(' ');
 }
+
+/**
+ * Where an indicator's own name ends in its label, the inputs after it: 3 in "EMA 21". The whole
+ * label for one on another symbol, whose ticker is as much its name.
+ */
+export function indicatorNameLength(ind: NamedIndicator, label: string): number {
+  const name = ind.descriptor.shortName ?? ind.id.toUpperCase();
+  const readsSymbol = typeof ind.params.symbol === 'string' && ind.params.symbol !== '';
+  return !readsSymbol && label.startsWith(`${name} `) ? name.length : label.length;
+}

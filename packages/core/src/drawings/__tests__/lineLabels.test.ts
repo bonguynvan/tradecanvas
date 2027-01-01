@@ -13,7 +13,7 @@ import { VerticalLineTool } from '../tools/VerticalLine.js';
 import { RectangleTool } from '../tools/Rectangle.js';
 import { FibRetracementTool } from '../tools/FibRetracement.js';
 import { FibExtensionTool } from '../tools/FibExtension.js';
-import { setDrawingKeepOut } from '../tools/labels.js';
+import { setDrawingKeepOut, setLevelPricesOnAxis } from '../tools/labels.js';
 
 /** `unitViewport`: bar i at x = i·10 + 5, price p at y = 100 − p. */
 const x = (bar: number) => bar * 10 + 5;
@@ -233,5 +233,20 @@ describe('text kept where it reads', () => {
     const small = drawing('rectangle', [{ time: 10, price: 52 }, { time: 11, price: 48 }]);
     // 10 px wide, 4 px tall: the right side's middle is nearer than any corner.
     expect(new RectangleTool().hitTestAnchor({ x: x(11), y: y(50) }, small, unitViewport, 8)).toBe(7);
+  });
+});
+
+describe('a level line whose price the axis tags', () => {
+  it('leaves the price off the plot, a text of its own staying', () => {
+    const line = drawing('horizontalLine', [{ time: 10, price: 40 }], { style: { color: '#fff', lineWidth: 1, lineStyle: 'solid', text: 'Support' } });
+    const ray = drawing('horizontalRay', [{ time: 10, price: 40 }]);
+    setLevelPricesOnAxis(true);
+    try {
+      expect(draw(new HorizontalLineTool(), line).texts).toEqual(['Support']);
+      expect(draw(new HorizontalRayTool(), ray).texts).toEqual([]);
+    } finally {
+      setLevelPricesOnAxis(false);
+    }
+    expect(draw(new HorizontalRayTool(), ray).texts.length).toBe(1);
   });
 });

@@ -2,6 +2,7 @@ import type { Point, Rect, ViewportState } from '@tradecanvas/commons';
 import type { PanHandler } from './PanHandler.js';
 import type { ZoomHandler } from './ZoomHandler.js';
 import type { CrosshairHandler } from './CrosshairHandler.js';
+import { CrosshairTracking, TRACKING_HOLD_MS } from './CrosshairTracking.js';
 import type { AxisDragHandler } from './AxisDragHandler.js';
 import { WheelGesture } from './WheelGesture.js';
 import type { AlertDragHandler } from './AlertDragHandler.js';
@@ -42,8 +43,10 @@ export interface AxisStrips {
 const MOUSE_CLICK_SLOP_PX = 4;
 /** How far, px, a finger may drift and still tap (or long-press). */
 const TOUCH_SLOP_PX = 8;
-/** How long, ms, a finger held still pins the tooltip. */
+/** How long, ms, a press held still is a long press: a drawing's menu, the tooltip. */
 const LONG_PRESS_MS = 500;
+/** How far, px, above or below a finger's crosshair a press on the "+" beside it still means it. */
+const TRACKED_ADD_REACH_PX = 20;
 /** How long, ms, after a touch the browser's own menu (a long press) stays shut. */
 const TOUCH_MENU_GUARD_MS = 800;
 
@@ -139,6 +142,10 @@ export class InteractionManager {
   private touchStartPos: Point = { x: 0, y: 0 };
   private longPressTimer: ReturnType<typeof setTimeout> | null = null;
   private longPressed = false;
+  /** The crosshair a finger took by holding still: it stays when the finger lifts. */
+  private tracking = new CrosshairTracking();
+  /** The finger down now moved that crosshair, or has just taken it: lifting it is no tap. */
+  private trackingMoved = false;
   /** A mouse press held still on the plot is told to the chart (`setHoldHandler`): the gesture that asks for the price popup. */
   private onHold: ((held: boolean, pos: Point) => void) | null = null;
   /** The mouse's press is being held: it pans nothing until the button is let go. */
@@ -212,6 +219,14 @@ export class InteractionManager {
     this.onHold = handler;
     // No one to tell any more: a press being held is held no longer.
     if (!handler) this.holding = false;
+  }
+
+  /** Let the crosshair a finger took go: a tap does, a mouse on the chart, and a press that is for something else. */
+  private stopTracking(): void {
+    if (!this.tracking.position()) return;
+    this.tracking.stop();
+    this.crosshairHandler?.onPointerLeave();
+    this.onOverlayDirty?.(true);
   }
 
   /** Wire an `Escape` keydown to the host — used to unpin tooltips, etc. */
@@ -690,6 +705,8 @@ export class InteractionManager {
         this.paneResizeHandler?.hover(null);
         return;
       }
+      // A mouse on the chart has the crosshair to itself.
+      this.stopTracking();
       handleMove(e);
     };
 
@@ -1014,7 +1031,23 @@ export class InteractionManager {
         this.longPressed = false;
         this.touchYielded = false;
         this.touchDecided = false;
-        const result = press(pos, NO_MODS, 'touch');
+        let pressed = pos;
+        const at = this.tracking.position();
+        if (at) {
+          if (keepsTracking(pos)) {
+            this.tracking.grab(pos);
+            this.trackingMoved = false;
+            this.touchActive = true;
+            this.touchFallthrough = false;
+            this.touchStartPrevented = true;
+            e.preventDefault();
+            return;
+          }
+          // The "+" stands at the crosshair's price: that is the one it is pressed for, not the finger's.
+          if (onTrackedAdd(pos, at)) pressed = { x: pos.x, y: at.y };
+          this.stopTracking();
+        }
+        const result = press(pressed, NO_MODS, 'touch');
         this.touchActive = true;
         // A press nothing took pans: where the page pans too (`pageScroll`,
         // or a chart that doesn't pan), the first move decides whose it is.
@@ -1028,9 +1061,17 @@ export class InteractionManager {
         }
         if (result !== 'pan') return;
 
-        // Long-press to pin the OHLC tooltip — mobile equivalent of Alt+click.
+        // Held still, the finger takes the crosshair, which then stays to read bars by. With no
+        // crosshair to take, a long press pins the OHLC tooltip, as Alt+click does.
         // Cancelled by movement > threshold or by a second finger landing.
-        if (this.onAltClick) {
+        if (this.canTrack()) {
+          this.clearLongPress();
+          this.longPressTimer = setTimeout(() => {
+            this.longPressTimer = null;
+            this.longPressed = true;
+            startTracking(pos);
+          }, TRACKING_HOLD_MS);
+        } else if (this.onAltClick) {
           this.clearLongPress();
           this.longPressTimer = setTimeout(() => {
             this.longPressTimer = null;
@@ -1061,6 +1102,46 @@ export class InteractionManager {
         this.touchActive = true;
         this.touchYielded = false;
       }
+    };
+
+    /** The finger held still at `pos` takes the crosshair: the pan it began is let go, and it is no click. */
+    const startTracking = (pos: Point) => {
+      this.pressForClick = false;
+      this.panHandler?.onPointerUp();
+      this.panHandler?.cancelMomentum();
+      this.tracking.start(pos);
+      // Lifted where it is, the finger leaves the crosshair there: only a tap after it lets go.
+      this.trackingMoved = true;
+      this.crosshairHandler?.onPointerMove(pos);
+      this.onOverlayDirty?.(true);
+    };
+
+    /**
+     * Whether a finger put down at `pos` goes on moving the crosshair in hand: anywhere but on an
+     * axis, on the "+" at the crosshair's price, or while something is being placed; and not a
+     * crosshair hidden or taken away since.
+     */
+    const keepsTracking = (pos: Point): boolean => {
+      if (hitAxis(pos) || this.drawingManager?.getActiveTool() || this.drawingManager?.isEraser()) return false;
+      if (this.tradingManager?.isBracketActive() || this.tradingManager?.isOrderDraftActive() || this.zoomArea) return false;
+      const at = this.tracking.position();
+      return at !== null && this.canTrack() && !!this.crosshairHandler?.getPosition() && !onTrackedAdd(pos, at);
+    };
+
+    /** Whether `pos` is on the "+" beside the crosshair in hand at `at`. */
+    const onTrackedAdd = (pos: Point, at: Point): boolean => {
+      const vp = getVP();
+      return !!vp && !!this.priceAxisAdd?.button.hit(pos, vp) && Math.abs(pos.y - at.y) <= TRACKED_ADD_REACH_PX;
+    };
+
+    /** The finger moved to `pos` with the crosshair in hand. */
+    const moveTracked = (pos: Point) => {
+      if (!this.trackingMoved && Math.hypot(pos.x - this.touchStartPos.x, pos.y - this.touchStartPos.y) <= TOUCH_SLOP_PX) return;
+      this.trackingMoved = true;
+      const plot = this.trackingPlot();
+      const at = plot && this.tracking.move(pos, plot);
+      if (at) this.crosshairHandler?.onPointerMove(at);
+      this.onOverlayDirty?.(true);
     };
 
     /**
@@ -1114,6 +1195,11 @@ export class InteractionManager {
         if (this.longPressTimer && Math.hypot(pos.x - this.touchStartPos.x, pos.y - this.touchStartPos.y) > TOUCH_SLOP_PX) {
           this.clearLongPress();
         }
+        if (this.tracking.position()) {
+          if (e.cancelable) e.preventDefault();
+          moveTracked(pos);
+          return;
+        }
         if (this.touchFallthrough && this.pageTakes().any) {
           if (!this.touchDecided && Math.hypot(pos.x - this.touchStartPos.x, pos.y - this.touchStartPos.y) <= TOUCH_SLOP_PX) return;
           if (yieldsToPage(pos)) {
@@ -1163,10 +1249,11 @@ export class InteractionManager {
         const pos = lifted ? this.getTouchPos(lifted) : null;
         const pinched = this.lastTouchDist > 0;
         const tapped = !pinched && !this.longPressed && !this.touchYielded && this.downPos !== null && !this.downMoved;
+        const tracked = this.tracking.position() !== null;
         if (!this.touchYielded) {
           if (pinched) {
             this.panHandler?.onPointerUp();
-          } else {
+          } else if (!tracked || this.longPressed) {
             release(pos, 'touch');
           }
           // Ours: no mouse events made up from the touch after it (a start
@@ -1175,7 +1262,10 @@ export class InteractionManager {
         }
         if (tapped && pos && this.taps.tap(pos)) doubleAt(pos, true);
         else if (!tapped) this.taps.reset();
-        this.crosshairHandler?.onPointerLeave();
+        if (!tracked) this.crosshairHandler?.onPointerLeave();
+        // Where a swipe is the page's, the crosshair goes with the finger: kept, it would hold the page still.
+        else if (this.pageTakes().any || (!pinched && !this.trackingMoved)) this.stopTracking();
+        this.longPressed = false;
         this.touchActive = false;
         this.touchYielded = false;
         this.lastTouchDist = 0;
@@ -1206,7 +1296,7 @@ export class InteractionManager {
         }
       }
       this.taps.reset();
-      this.crosshairHandler?.onPointerLeave();
+      if (!this.tracking.position()) this.crosshairHandler?.onPointerLeave();
       this.touchActive = false;
       this.touchYielded = false;
       this.lastTouchDist = 0;
@@ -1285,6 +1375,20 @@ export class InteractionManager {
     this.cachedRect = null;
     this.clearLongPress();
     this.holding = false;
+    this.tracking.stop();
+  }
+
+  /** Whether a finger can take the crosshair: there is one, and it is drawn. */
+  private canTrack(): boolean {
+    return this.crosshairHandler !== null && this.crosshairHandler.getMode() !== 'hidden' && this.trackingPlot() !== null;
+  }
+
+  /** The plot a tracked crosshair stays on, the panes under the prices with it. */
+  private trackingPlot(): Rect | null {
+    const plot = (this.viewportGetter?.() ?? this.axisViewportGetter?.())?.chartRect;
+    if (!plot) return null;
+    const foot = this.axisStrips?.().timeAxisTop ?? plot.y + plot.height;
+    return { ...plot, height: Math.max(plot.height, foot - plot.y) };
   }
 
   private clearLongPress(): void {

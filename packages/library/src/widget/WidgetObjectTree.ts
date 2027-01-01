@@ -529,6 +529,8 @@ export class WidgetObjectTree {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = `tcw-tree-btn ${extraClass}`.trim();
+    // It says a hidden object is hidden: it stays where the row's others wait for the pointer.
+    if (icon === 'eyeOff') btn.classList.add('tcw-tree-eye-off');
     btn.setAttribute('aria-label', label);
     btn.title = label;
     btn.innerHTML = createIcon(icon, 14);
