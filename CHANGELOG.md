@@ -6,6 +6,10 @@
 
 - **A script's mark at a price of its own** (`@tradecanvas/script`): `shape(title, { position: 'value' })` stands each mark at the price its bar gives, the last argument of `.set(true, color, textColor, price)`, with its shape, size, character and words as any other mark: a pivot, a stop, the middle of a gap. It could be over or under its bar or at an edge of the pane only. A bar given no price has no mark; the price scale makes room for the marks, and in a pane of its own the price is one on the pane's scale.
 
+### Fixed
+
+- **A script's higher interval on a chart that starts with one bar** (`@tradecanvas/script`): a script loaded with a single bar and then fed one at a time never learned how far apart the bars are. `request.security(…, { atClose: true })` then took every bar for the one that closes the higher interval's, and a week or a month read on an exchange's clock could start a dated day late. The spacing is now read from the chart's interval where it is known, and from the bars as they come; a weekend between the first two no longer stands for the spacing of the rest. Each bar reads what it does with all of them loaded.
+
 ## 3.19.0 (2027-01-01)
 
 ### Added
