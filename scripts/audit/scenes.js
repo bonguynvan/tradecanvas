@@ -1896,7 +1896,8 @@ const SCENES = {
 
   /**
    * The symbol search open on symbols with their last price and day's change, two venues listing the
-   * same ticker and exchanges of ten letters: on a phone the exchange was cut ("SIMULA…").
+   * same ticker and exchanges of ten letters: on a phone the exchange was cut ("SIMULA…"), and a
+   * row stood at the top of its highlight.
    */
   async symbolSearch() {
     const s = await widget({
@@ -1907,11 +1908,22 @@ const SCENES = {
         { symbol: 'SOLUSDT', description: 'Solana / Tether', exchange: 'Binance', type: 'crypto', last: 142.318, changePercent: 0 },
         { symbol: 'VCB', description: 'Ngân hàng TMCP Ngoại thương Việt Nam', exchange: 'HOSE', type: 'stock', last: 61.2, pricePrecision: 2, changePercent: -0.65 },
         { symbol: 'XAUUSD', description: 'Gold spot', exchange: 'OANDA', type: 'forex' },
+        'PLAIN',
       ],
     });
     document.querySelector('.tcw-toolbar-symbol')?.click();
     await new Promise((resolve) => setTimeout(resolve, 400));
-    return s;
+    const checks = () => {
+      const rows = [...document.querySelectorAll('.tcw-ss-row')];
+      if (rows.length === 0) return ['no rows to check'];
+      return rows.flatMap((row) => {
+        const box = row.getBoundingClientRect();
+        const badge = row.querySelector('.tcw-ss-badge').getBoundingClientRect();
+        const off = (badge.top - box.top) - (box.bottom - badge.bottom);
+        return Math.abs(off) > 2 ? [`the row of ${row.dataset.symbol} is ${off.toFixed(1)} px off its middle`] : [];
+      });
+    };
+    return { ...s, checks };
   },
 
   /**

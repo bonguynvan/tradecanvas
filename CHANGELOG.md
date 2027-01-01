@@ -109,7 +109,7 @@
   - A bar out of room lets its dividers go and keeps room for a ticker (a short one is held no wider than it is), then puts Compare, the symbol's info and Indicators under "More", one at a time. Only when that is not enough does the symbol's button go as narrow as a button. With room again, everything is back. A phone's toolbar is as before: it has room for them beside a ticker cut short.
   - Under a finger, a menu's button that shows its icon alone (Indicators, Compare) is a finger's press wide: they were 30 px.
   - The status bar keeps "More" whole there: when it has no room beside the clock, the clock shows its time alone. Its zone is in the zones' menu, which the clock opens, and is still read by a screen reader. The clock's button now holds two parts, `.tcw-status-clock-time` and `.tcw-status-clock-zone`.
-- **Small faults in the widget's panels** (`@tradecanvas/chart`): the symbol info wrote a day's change in the decimals of its own size (`+948.391` beside `73,111.17`), and writes it in its price's; on a phone, a row of the interval menu showed under the field for an interval of your own, and a ticker with no exchange stood over the middle of its row in the symbol search.
+- **Small faults in the widget's panels** (`@tradecanvas/chart`): the symbol info wrote a day's change in the decimals of its own size (`+948.391` beside `73,111.17`), and writes it in its price's; on a phone, a row of the interval menu showed under the field for an interval of your own, and the rows of the symbol search stood at the top of their highlight, which was deeper under them than over them. A shortcut and its keys are in the middle of their row.
 
 ## 3.18.0 (2026-12-27)
 

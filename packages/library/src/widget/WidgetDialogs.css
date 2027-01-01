@@ -1238,7 +1238,6 @@ img.tcw-ss-badge {
     --tcw-ss-name-gap: 0px;
   }
 
-  .tcw-ss-way,
   .tcw-ss-filters {
     margin-inline: var(--tcw-space-4);
   }
@@ -1303,8 +1302,10 @@ img.tcw-ss-badge {
   /* Two lines a row: the ticker over its exchange, the price over its change, the rest across both.
      Two venues may list the same ticker, so the exchange is what tells their rows apart: it has the
      ticker's column to itself, not a narrow one of its own. */
+  /* Each line half the row's height, against the middle. Said as tracks: with its columns from its
+     parent, Chrome sizes the lines without the row's `min-height` and leaves them at its top. */
   .tcw-ss-row {
-    align-content: center;
+    grid-template-rows: repeat(2, minmax(22px, auto));
   }
 
   .tcw-ss-badge,
@@ -1313,19 +1314,30 @@ img.tcw-ss-badge {
     grid-row: 1 / span 2;
   }
 
-  .tcw-ss-symbol,
+  .tcw-ss-row .tcw-ss-symbol,
   .tcw-ss-last {
     grid-row: 1;
+    align-self: end;
   }
 
   /* Nothing under it: the ticker is in the middle of its row, beside its badge. */
-  .tcw-ss-row--one-line .tcw-ss-symbol {
+  .tcw-ss-row.tcw-ss-row--one-line .tcw-ss-symbol {
     grid-row: 1 / span 2;
+    align-self: center;
+  }
+
+  /* The badges start where the sheet's title does, the checks end where its close does. */
+  .tcw-ss-columns,
+  .tcw-ss-heading,
+  .tcw-ss-row,
+  .tcw-ss-added-row {
+    padding-inline: calc(var(--tcw-space-6) - var(--tcw-space-4));
   }
 
   .tcw-ss-exchange {
     grid-column: 2;
     grid-row: 2;
+    align-self: start;
     justify-self: start;
   }
 
@@ -1336,6 +1348,7 @@ img.tcw-ss-badge {
 
   .tcw-ss-chg {
     grid-row: 2;
+    align-self: start;
     font-size: var(--tcw-font-size-xs);
   }
 
@@ -1395,7 +1408,7 @@ img.tcw-ss-badge {
 /* What it does on the left, its keys on the right, the keys in a column of their own. */
 .tcw-hotkey-row {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: var(--tcw-space-4);
   min-height: calc(var(--tcw-space-6) + var(--tcw-space-3));
@@ -1682,7 +1695,7 @@ img.tcw-ss-badge {
   }
 
   .tcw-hotkey-body {
-    padding-inline: var(--tcw-space-4);
+    padding-inline: var(--tcw-space-6);
   }
 
   .tcw-hotkey-columns {
