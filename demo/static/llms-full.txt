@@ -3428,6 +3428,14 @@ The versions differ by package. `chart`, `core`, `commons`, `analytics` and `mcp
 
 Every pull request and commit on `main` is on [pkg.pr.new](https://pkg.pr.new/~/bonguynvan/tradecanvas), installable before a release. Browsers: Chrome 80+, Edge 80+, Firefox 80+, Safari 14+.
 
+## Contributors
+
+TradeCanvas is maintained by [Bo Nguyen](https://github.com/bonguynvan), with code, tests and docs from:
+
+[@akawahuynh](https://github.com/bonguynvan/tradecanvas/pulls?q=author%3Aakawahuynh), [@Lereste](https://github.com/bonguynvan/tradecanvas/pulls?q=author%3ALereste), [@pranaykhodade1922-dot](https://github.com/bonguynvan/tradecanvas/pulls?q=author%3Apranaykhodade1922-dot), [@blazze-dev](https://github.com/bonguynvan/tradecanvas/pulls?q=author%3Ablazze-dev), [@555241213](https://github.com/bonguynvan/tradecanvas/pulls?q=author%3A555241213), [@sapeya-dev](https://github.com/bonguynvan/tradecanvas/pulls?q=author%3Asapeya-dev), [@Buzzed-Monkey](https://github.com/bonguynvan/tradecanvas/pulls?q=author%3ABuzzed-Monkey), [@shreyanshverma7](https://github.com/bonguynvan/tradecanvas/pulls?q=author%3Ashreyanshverma7), [@MikeFTV](https://github.com/bonguynvan/tradecanvas/pulls?q=author%3AMikeFTV), [@davidcelekli](https://github.com/bonguynvan/tradecanvas/pulls?q=author%3Adavidcelekli), [@0Oqg](https://github.com/bonguynvan/tradecanvas/pulls?q=author%3A0Oqg) and [@Luoqiu1](https://github.com/bonguynvan/tradecanvas/pulls?q=author%3ALuoqiu1).
+
+Want to join them? Start with a [good first issue](https://github.com/bonguynvan/tradecanvas/labels/good%20first%20issue).
+
 ## Community
 
 - **Questions** in [Discussions](https://github.com/bonguynvan/tradecanvas/discussions), bugs in the issues, and [CONTRIBUTING.md](https://github.com/bonguynvan/tradecanvas/blob/main/CONTRIBUTING.md) for pull requests. Security issues: [SECURITY.md](https://github.com/bonguynvan/tradecanvas/blob/main/SECURITY.md).

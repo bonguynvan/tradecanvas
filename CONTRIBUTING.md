@@ -10,6 +10,14 @@ Thanks for helping. Bug reports, ideas, docs fixes and pull requests are all wel
 - **Security issues**: don't open an issue; see [SECURITY.md](./SECURITY.md).
 - **With a coding agent**: [AGENTS.md](./AGENTS.md) holds this page's rules and the ones only a failing check would tell you, for the agent to read first. Claude Code, Cursor, Codex and Copilot pick it up by themselves.
 
+## Your first contribution
+
+1. Pick a [good first issue](https://github.com/bonguynvan/tradecanvas/labels/good%20first%20issue) and comment that you are taking it.
+2. Open the pull request when it does what the issue asks. We usually answer within a day.
+3. If you cannot finish, say so, and someone else can take it.
+
+You may use a coding agent. Run what it wrote and check it against the issue before you send it. Please do not add general files nobody asked for, such as an FAQ or a support guide: open a discussion first.
+
 ## Setup
 
 You need Node 20.19 or later (CI uses 22) and pnpm 9.
@@ -56,7 +64,7 @@ While you work on a package, `pnpm --filter @tradecanvas/core dev` (or `chart`, 
    If `docs:check` fails, run `pnpm docs:gen` and commit what it writes.
    For a change to how the chart draws, `pnpm build && pnpm bench:render` measures frames in Chrome on your GPU, and `pnpm size` what a page downloads; put the numbers before and after in the pull request (`benchmarks/` has a full set to compare with).
 4. **Add a changeset** for anything users of the packages will notice: `pnpm changeset`, pick the packages, and describe the change from the user's side. Docs-only and site-only changes don't need one.
-   The root `CHANGELOG.md` follows the same rule: it records changes to the packages and their docs. Changes to the website, funding or the project's own news stay out of it.
+   The root `CHANGELOG.md` follows the same rule: it records changes to the packages and their docs. Changes to the website, funding or the project's own news stay out of it. An entry for a pull request from outside the project ends with who sent it and its number: `(by @name, #123)`.
 5. **Docs**: a new option or method belongs in the README and the docs pages. Write the English; translations into the other languages can follow in a later pull request.
 
 ### What you can leave to us
