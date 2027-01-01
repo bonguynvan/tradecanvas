@@ -2,7 +2,7 @@
 import type { NumberParam } from './indicator.js';
 
 /**
- * The 138 built-in indicators, by id: the inputs
+ * The 141 built-in indicators, by id: the inputs
  * `chart.addIndicator(id, params)` takes, each optional (its default in its
  * note), and the keys of the lines it draws, as
  * `chart.getIndicatorOutput(instanceId)` and `indicatorSource(instanceId, key)`
@@ -1379,5 +1379,39 @@ export interface BuiltInIndicators {
       count?: NumberParam;
     };
     lines: 'bull' | 'bullLow' | 'bear' | 'bearLow';
+  };
+  /** Squeeze Momentum, in a pane of its own. Lines: `value` (Momentum), `on` (Squeeze on), `off` (Squeeze off). */
+  squeeze: {
+    params: {
+      /** A whole number, at least 2. Default 20. */
+      period?: NumberParam;
+      /** At least 0.1, in steps of 0.1. Default 2. */
+      stdDev?: NumberParam;
+      /** At least 0.1, in steps of 0.1. Default 1.5. */
+      mult?: NumberParam;
+    };
+    lines: 'value' | 'on' | 'off';
+  };
+  /** WaveTrend, in a pane of its own. Lines: `histogram` (Histogram), `wave` (Wave), `signal` (Signal). Levels at 60, 53, -53, -60. */
+  wavetrend: {
+    params: {
+      /** A whole number, at least 2. Default 10. */
+      channel?: NumberParam;
+      /** A whole number, at least 1. Default 21. */
+      average?: NumberParam;
+      /** A whole number, at least 1. Default 4. */
+      signal?: NumberParam;
+    };
+    lines: 'histogram' | 'wave' | 'signal';
+  };
+  /** Relative Volume by Time of Day, in a pane of its own. Lines: `value` (RVOL). Levels at 1. */
+  rvol: {
+    params: {
+      /** A whole number, at least 1. Default 10. */
+      days?: NumberParam;
+      /** Cumulative. A whole number, at least 0, at most 1. Default 1. */
+      mode?: NumberParam;
+    };
+    lines: 'value';
   };
 }

@@ -2,7 +2,7 @@
 
 # Built-in indicators
 
-138 indicators. Add one with `chart.addIndicator(id, params)`; params you leave out take the defaults below.
+141 indicators. Add one with `chart.addIndicator(id, params)`; params you leave out take the defaults below.
 An indicator's values at bar `i` are `chart.getIndicatorOutput(instanceId).series[i]`, an object keyed by the line keys listed here. Read them after `await chart.whenIndicatorsReady()`: at once in 3.x, it waits from 4.0 for the code a built-in loads when first added.
 "Source ✓" means it has a `source` input: a price (`close`, `open`, `high`, `low`, `hl2`, `hlc3`, `ohlc4`, `hlcc4`) or another indicator's line (`indicatorSource(instanceId, key)`).
 
@@ -64,7 +64,7 @@ Drawn over the candles, on the price scale.
 | `svp` | Session Volume Profile | rows: 24, valueArea: 70 | poc: POC, vah: VAH, val: VAL | — | |
 | `orderblocks` | Order Blocks | length: 5, showBroken: 0, count: 5 | bull: Bullish top, bullLow: Bullish bottom, bear: Bearish top, bearLow: Bearish bottom | — | |
 
-## In a pane of their own (87)
+## In a pane of their own (90)
 
 Drawn in a pane under the chart (`addIndicator(id, params, 'bottom' | 'top')`), with their own scale and levels.
 
@@ -157,3 +157,6 @@ Drawn in a pane under the chart (`addIndicator(id, params, 'bottom' | 'top')`), 
 | `binarywave` | Binary Wave | ma: 20, fast: 12, slow: 26, signal: 9, roc: 12, stoch: 14 | value: Wave | 0 | |
 | `sroc` | Smoothed Rate of Change | ema: 13, roc: 21 | value: S-ROC | 0 | |
 | `rsidiv` | RSI Divergence | period: 14, left: 5, right: 5, minBars: 5, maxBars: 60, hidden: 0 | value: RSI, bull: Bullish, bear: Bearish | 30, 70 | |
+| `squeeze` | Squeeze Momentum | period: 20, stdDev: 2, mult: 1.5 | value: Momentum, on: Squeeze on, off: Squeeze off | — | |
+| `wavetrend` | WaveTrend | channel: 10, average: 21, signal: 4 | histogram: Histogram, wave: Wave, signal: Signal | 60, 53, -53, -60 | |
+| `rvol` | Relative Volume by Time of Day | days: 10, mode: 1 | value: RVOL | 1 | |

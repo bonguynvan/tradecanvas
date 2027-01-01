@@ -47,6 +47,7 @@ const CASES: [string, Params][] = [
   ['rainbow', {}], ['rainbow', { first: 5, step: 7, count: 14 }],
   ['machannel', {}], ['machannel', { upperLength: 30, lowerLength: 50, upperOffset: 5, lowerOffset: 3 }],
   ['pivots', { lookback: 24 }], ['pivots', { lookback: 60, type: 'camarilla' }],
+  ['squeeze', {}], ['squeeze', { period: 2 }], ['squeeze', { period: 45, stdDev: 1.5, mult: 2 }],
   ['lrc', { period: 100 }], ['lrc', { period: 40, stdDev: 1 }],
 ];
 

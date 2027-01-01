@@ -30,6 +30,8 @@ const SAME_AT_LIMIT: Record<string, Record<string, readonly ('min' | 'max')[]>> 
   machannel: { upperOffset: ['min', 'max'], lowerOffset: ['min', 'max'] },
   // Hourly moves are wider than 0.1% and 0.2% alike: the same swings at both.
   zigzag: { deviation: ['min'] },
+  // Bands or a channel next to nothing wide: the squeeze is on at every bar, or at none, a step up too.
+  squeeze: { stdDev: ['min'], mult: ['min'] },
 };
 
 /** Parameters that give these a value within 400 hourly bars. */

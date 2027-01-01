@@ -2211,6 +2211,19 @@ const SCENES = {
     return { ...s, checks };
   },
 
+  /** Squeeze Momentum with its four shades and its dots on and off, WaveTrend at its levels, and the day's volume against other days' by the same time. */
+  async momentumPanes() {
+    const s = await widget({ timeframe: '15m' });
+    const ids = ['squeeze', 'wavetrend', 'rvol'].map((id) => s.chart.addIndicator(id, {}, 'bottom'));
+    const checks = () => {
+      const [squeeze, , volume] = ids.map((id) => s.chart.getIndicatorOutput(id)?.series ?? []);
+      const dots = ['on', 'off'].filter((key) => squeeze.some((p) => p?.[key] !== undefined));
+      const found = dots.length === 2 ? [] : ['the scene has no squeeze that comes and goes'];
+      return volume.some((p) => p) ? found : [...found, 'the scene has too few days for a relative volume'];
+    };
+    return { ...s, checks };
+  },
+
   /** The RSI with its divergences, the hidden ones too: a line between the two turns of each, a mark at the second. */
   async divergences() {
     const s = await widget();

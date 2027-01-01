@@ -5,6 +5,10 @@
 ### Added
 
 - **A script's mark at a price of its own** (`@tradecanvas/script`): `shape(title, { position: 'value' })` stands each mark at the price its bar gives, the last argument of `.set(true, color, textColor, price)`, with its shape, size, character and words as any other mark: a pivot, a stop, the middle of a gap. It could be over or under its bar or at an edge of the pane only. A bar given no price has no mark; the price scale makes room for the marks, and in a pane of its own the price is one on the pane's scale.
+- **Squeeze Momentum, WaveTrend and Relative Volume by Time of Day** (`@tradecanvas/chart`, `@tradecanvas/core`): three more built-in indicators, 141 in all.
+  - `squeeze` marks the bars whose Bollinger Bands lie inside the Keltner Channel, and draws the momentum as a histogram shaded by its side of zero and whether it grows.
+  - `wavetrend` is the typical price's distance from its average, in average distances, with a signal line and levels at 53 and 60 either way.
+  - `rvol` weighs the day's volume so far against the average by the same time over the last `days` days, on the exchange's clock; `mode: 0` weighs each bar against those of its own time.
 
 ### Fixed
 
