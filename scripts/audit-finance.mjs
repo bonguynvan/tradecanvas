@@ -33,7 +33,7 @@ const SIZES = {
 /** Time for the charts to draw after a change. */
 const SETTLE_MS = 300;
 /** The charts with a readout, and where across them to point (a share of the width). */
-const READOUTS = { equity: 0.7, depth: 0.3, waterfall: 0.6, bar: 0.5, 'heatmap-sectors': 0.3, payoff: 0.6, curve: 0.5, 'box-plot': 0.3, radar: 0.5, sunburst: 0.7, 'stacked-area': 0.5, surface: 0.5, 'surface-slices': 0.3, bar3d: 0.45 };
+const READOUTS = { equity: 0.7, 'equity-drawdowns': 0.5, depth: 0.3, waterfall: 0.6, bar: 0.5, 'heatmap-sectors': 0.3, payoff: 0.6, curve: 0.5, 'box-plot': 0.3, radar: 0.5, sunburst: 0.7, 'stacked-area': 0.5, surface: 0.5, 'surface-slices': 0.3, bar3d: 0.45 };
 /** The charts that draw nothing but their background, by design. */
 const EMPTY = ['empty-waterfall', 'empty-equity', 'empty-depth', 'empty-sunburst', 'empty-radar', 'empty-surface', 'empty-bar3d'];
 

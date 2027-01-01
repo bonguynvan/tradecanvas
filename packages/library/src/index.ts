@@ -354,6 +354,7 @@ export type { PayoffStats, OptionTerms } from '@tradecanvas/core';
 export {
   toEquityPoints,
   computeDrawdownCurve,
+  findDrawdowns,
   computeMonthlyReturns,
   selectKeyStats,
   DEFAULT_DASHBOARD_LABELS,
@@ -365,6 +366,8 @@ export type {
   RiskMetricsLike,
   DashboardStat,
   DashboardLabels,
+  Drawdown,
+  FindDrawdownsOptions,
 } from './finance/index.js';
 export type {
   BaseFinanceChartOptions,
@@ -408,6 +411,8 @@ export type {
   EquityCurveOptions,
   EquityLevel,
   EquityBand,
+  EquityMark,
+  EquitySpan,
   HeatmapCell,
   HeatmapOptions,
   WaterfallBar,

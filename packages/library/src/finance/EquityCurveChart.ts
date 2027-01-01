@@ -1,67 +1,42 @@
 import type { EquityCurveOptions, EquityPoint, Theme } from '@tradecanvas/commons';
-import { BaseFinanceChart, FinanceCrosshair, renderEquityCurve, canvasMeasure, computeEquityLayout, type ChartOpening } from '@tradecanvas/core';
+import { computeEquityLayout, equityPointAt, renderEquityCurve, type ChartOpening, type EquityLayout, type Measure } from '@tradecanvas/core';
+import { InteractiveChart } from './InteractiveChart.js';
 
-export class EquityCurveChart extends BaseFinanceChart {
-  private options: EquityCurveOptions;
-  /** Always listening: `crosshair` in the options says whether its place is drawn, so it can be switched later. */
-  private readonly crosshair: FinanceCrosshair;
-
-  constructor(container: HTMLElement, options: EquityCurveOptions) {
-    super(container, options.theme, options.font, options.entrance);
-    this.options = options;
-
-    this.crosshair = new FinanceCrosshair(this.canvas, () => {
-      // With the readout off a move changes nothing drawn: no frame for it.
-      if (this.options.crosshair !== false) this.requestRender();
-    });
-    this.applyLabel();
-
-    this.requestRender();
+/** An account's value over time: its falls shaded, a benchmark beside it, levels, marks and stretches of time picked out. */
+export class EquityCurveChart extends InteractiveChart<EquityCurveOptions, EquityLayout | null> {
+  /** None for fewer than two points: there is no curve to lay out. */
+  protected compute(width: number, height: number, theme: Theme, measure: Measure): EquityLayout | null {
+    const { data, benchmarkColor, lineColor } = this.options;
+    if (data.length < 2) return null;
+    return computeEquityLayout(this.options, width, height, measure, benchmarkColor ?? theme.textSecondary, lineColor ?? theme.lineColor);
   }
 
-  /** What screen readers hear: `ariaLabel`, else what the chart holds. */
-  private applyLabel(): void {
-    this.setLabel(this.options.ariaLabel ?? `Equity curve of ${this.options.data.length} points`);
-  }
-
-  protected renderChart(
-    ctx: CanvasRenderingContext2D,
-    width: number,
-    height: number,
-    theme: Theme,
-  ): void {
-    const pos = this.options.crosshair === false ? null : this.crosshair.getPosition();
-    renderEquityCurve(ctx, width, height, this.options, theme, pos);
+  protected draw(ctx: CanvasRenderingContext2D, width: number, height: number, theme: Theme, pointer: { x: number; y: number } | null, layout: EquityLayout | null): void {
+    renderEquityCurve(ctx, width, height, this.options, theme, pointer, undefined, layout);
   }
 
   protected opening(): ChartOpening | null {
-    if (this.options.data.length < 2) return null;
-    return { kind: 'wipe', area: computeEquityLayout(this.options, this.width, this.height, canvasMeasure(this.ctx, this.theme)).plot };
+    return this.layout ? { kind: 'wipe', area: this.layout.plot } : null;
   }
 
-  /** A picture of the chart: nothing under a pointer. */
-  protected renderStill(ctx: CanvasRenderingContext2D, width: number, height: number, theme: Theme): void {
-    renderEquityCurve(ctx, width, height, this.options, theme, null);
+  protected describe(): string {
+    return `Equity curve of ${this.options.data.length} points`;
+  }
+
+  protected clickable(): boolean {
+    return this.options.onPointClick !== undefined;
+  }
+
+  protected hits(layout: EquityLayout | null, x: number): boolean {
+    return layout !== null && equityPointAt(this.options.data, layout, x) !== null;
+  }
+
+  protected clickAt(layout: EquityLayout | null, x: number): void {
+    const point = layout && equityPointAt(this.options.data, layout, x);
+    if (point) this.options.onPointClick?.(point);
   }
 
   update(data: EquityPoint[], benchmark?: EquityPoint[]): void {
-    this.options = { ...this.options, data };
-    if (benchmark !== undefined) {
-      this.options = { ...this.options, benchmark };
-    }
-    this.applyLabel();
-    this.requestRender();
-  }
-
-  setOptions(opts: Partial<EquityCurveOptions>): void {
-    this.options = { ...this.options, ...opts };
-    this.applyBaseOptions({ ...opts, ariaLabel: undefined });
-    this.applyLabel();
-    this.requestRender();
-  }
-
-  destroy(): void {
-    this.crosshair.destroy();
-    super.destroy();
+    this.setOptions(benchmark === undefined ? { data } : { data, benchmark });
   }
 }

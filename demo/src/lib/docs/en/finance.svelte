@@ -360,6 +360,40 @@ chart.setOptions({ levels: [{ value: 42_000, label: 'CHoCH' }] })`}</code></pre>
 </p>
 <pre><code>{`new EquityCurveChart(el, { data: equity, benchmark, label: 'Portfolio', benchmarkLabel: 'Index' })
 new EquityCurveChart(el, { data: drawdown, fillArea: true, fillBase: 0 })`}</code></pre>
+<h3>A drawdown, clicked</h3>
+<p>
+  <strong>Marks</strong> are lines up the plot at moments (a rebalance, a deposit), each with a <code>label</code> at
+  the top and a <code>color</code>. A name with no room there is left out, and is read in the readout as the pointer
+  comes to its mark. <strong>Spans</strong> are tinted stretches of time under the curve; one with no
+  <code>to</code> runs to the curve's end. <code>onPointClick</code> is called with the curve's point nearest a click,
+  the one the readout gives.
+</p>
+<p>
+  <code>findDrawdowns(curve)</code> lists a curve's falls in order of time, each with where it began
+  (<code>from</code>, <code>peak</code>), where it was deepest (<code>lowTime</code>, <code>low</code>), its
+  <code>depthPct</code> (<code>-25</code> is a quarter) and when it was made good (<code>to</code>,
+  <code>null</code> while it is not). It takes the chart's points or a backtest's <code>equityCurve</code>, and
+  <code>minDepthPct</code> leaves the shallow ones out. Together they make a report in which a click on a drawdown shows
+  what was behind it:
+</p>
+<pre><code>{`import { EquityCurveChart, WaterfallChart, findDrawdowns } from '@tradecanvas/chart'
+
+const falls = findDrawdowns(equity, { minDepthPct: 5 })
+const steps = new WaterfallChart(stepsEl, { data: [], emptyText: 'Click a drawdown' })
+
+const chart = new EquityCurveChart(el, {
+  data: equity,
+  drawdown: true,
+  marks: rebalances.map((r) => ({ time: r.time, label: 'Rebalance' })),
+  onPointClick: ({ time }) => {
+    const fall = falls.find((f) => time >= f.from && time <= (f.to ?? Infinity))
+    chart.setOptions({ spans: fall ? [{ from: fall.from, to: fall.to, label: \`\${fall.depthPct.toFixed(1)}%\` }] : [] })
+    if (!fall) return steps.update([])
+    // Yours to work out: what each position made or lost from the peak to the low.
+    steps.update(contributions(fall.from, fall.lowTime).map((c) => ({ label: c.symbol, value: c.pnl })))
+    showRebalance(rebalances.filter((r) => r.time <= fall.lowTime).at(-1))
+  },
+})`}</code></pre>
 
 <h2>Option payoff</h2>
 <p>
@@ -623,6 +657,6 @@ const dash = new PerformanceDashboard(document.getElementById('report')!, {
 </p>
 <p>
   The calculations are exported for a layout of your own: <code>computeMonthlyReturns</code>,
-  <code>computeDrawdownCurve</code>, <code>toEquityPoints</code>, <code>selectKeyStats</code>, and
+  <code>computeDrawdownCurve</code>, <code>findDrawdowns</code>, <code>toEquityPoints</code>, <code>selectKeyStats</code>, and
   for axes of your own <code>niceScale(min, max)</code> (ticks in steps of 1, 2, 2.5 or 5).
 </p>

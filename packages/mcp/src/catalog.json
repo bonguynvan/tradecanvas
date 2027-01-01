@@ -9251,6 +9251,22 @@
           "kind": "boolean"
         },
         {
+          "name": "marks",
+          "type": "EquityMark[]",
+          "doc": "Lines up the plot at moments (rebalances, deposits), with their names at the top."
+        },
+        {
+          "name": "spans",
+          "type": "EquitySpan[]",
+          "doc": "Tinted stretches of time under the curve (a drawdown picked out, an out-of-sample year)."
+        },
+        {
+          "name": "onPointClick",
+          "type": "(point: EquityPoint) => void",
+          "doc": "Called with the point nearest a click: anywhere up and down its place across the plot, as the pointer's readout picks it.",
+          "kind": "function"
+        },
+        {
           "name": "theme",
           "type": "ThemeName | Theme",
           "doc": "The chart's colours: `'dark'` (the default), `'light'`, or a theme of your own."
