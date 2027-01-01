@@ -124,6 +124,8 @@ export interface PlotOutput extends PlotDeclaration {
 export interface ShapeOutput extends ShapeDeclaration {
   /** 1 on the bars it marks. */
   readonly on: Uint8Array;
+  /** The price each bar's mark stands at: only for marks at their value (`position: 'value'`). */
+  readonly values?: Float64Array;
   /** Each bar's colour: 0 for the mark's own. */
   readonly colors: BarColors;
   /** The colour of each bar's words: 0 for the mark's text colour. */
@@ -248,6 +250,8 @@ interface PlotSlot {
 interface ShapeSlot {
   declaration: ShapeDeclaration;
   on: Column<Uint8Array>;
+  /** For marks at their value: the price of each. */
+  values?: Column<Float64Array>;
   colors: Column<Uint16Array>;
   textColors: Column<Uint16Array>;
 }
@@ -317,6 +321,7 @@ export class Outputs {
       }
       for (const shape of this.shapes) {
         shape.on.set(bar, 0);
+        shape.values?.set(bar, Number.NaN);
         shape.colors.set(bar, 0);
         shape.textColors.set(bar, 0);
       }
@@ -409,17 +414,21 @@ export class Outputs {
         ...shiftOf('shape', options),
       },
       on: flagColumn(),
+      ...(options.position === 'value' ? { values: floatColumn() } : {}),
       colors: colorColumn(),
       textColors: colorColumn(),
     };
     this.shapes.push(slot);
     return {
-      set: (on, color, textColor) => {
-        slot.on.set(this.scope.bar, on ? 1 : 0);
-        slot.colors.set(this.scope.bar, on && color !== undefined ? this.colorIndex(color) : 0);
+      set: (on, color, textColor, price) => {
+        // A mark at its value with no value has nowhere to stand.
+        const marked = on && (!slot.values || Number.isFinite(price));
+        slot.on.set(this.scope.bar, marked ? 1 : 0);
+        slot.values?.set(this.scope.bar, price ?? Number.NaN);
+        slot.colors.set(this.scope.bar, marked && color !== undefined ? this.colorIndex(color) : 0);
         // A shape with no words has none to colour: its bars keep no colour for them.
-        slot.textColors.set(this.scope.bar, on && textColor !== undefined && options.text ? this.colorIndex(textColor) : 0);
-        return on;
+        slot.textColors.set(this.scope.bar, marked && textColor !== undefined && options.text ? this.colorIndex(textColor) : 0);
+        return marked;
       },
     };
   }
@@ -583,7 +592,7 @@ export class Outputs {
     return {
       length,
       plots: this.plots.map((p) => ({ ...p.declaration, values: p.values.view(length), colors: p.colors.view(length) })),
-      shapes: this.shapes.map((s) => ({ ...s.declaration, on: s.on.view(length), colors: s.colors.view(length), textColors: s.textColors.view(length) })),
+      shapes: this.shapes.map((s) => ({ ...s.declaration, on: s.on.view(length), ...(s.values ? { values: s.values.view(length) } : {}), colors: s.colors.view(length), textColors: s.textColors.view(length) })),
       arrows: this.arrowSlots.map((a) => ({ ...a.declaration, values: a.values.view(length), colors: a.colors.view(length) })),
       candles: this.candleSlots.map(({ declaration, prices: [open, high, low, close], colors, wickColors, borderColors }) => ({
         ...declaration, open: open.view(length), high: high.view(length), low: low.view(length), close: close.view(length), colors: colors.view(length),

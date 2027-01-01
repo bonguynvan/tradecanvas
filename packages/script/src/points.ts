@@ -3,7 +3,7 @@ import type { BarColors, FillGradientOutput, ScriptDeclarations, ScriptOutput, S
 
 // How a script's output reads as the chart's values: one point a bar, under keys.
 
-/** What a mark, a background, is stored as on its bars: any number marks it. */
+/** What a mark placed by its bar or its pane, a background, is stored as on its bars: any number marks it. */
 const MARKED = 1;
 
 export const plotKey = (i: number) => `p${i}`;
@@ -68,7 +68,7 @@ export function pointAt(output: ScriptOutput, i: number): IndicatorValue | null 
   output.shapes.forEach((shape, k) => {
     const from = sourceAt(shape, i, length);
     if (from < 0 || shape.on[from] !== 1) return;
-    point[shapeKey(k)] = MARKED;
+    point[shapeKey(k)] = shape.values ? shape.values[from] : MARKED;
     withColor(point, colorKey(shapeKey(k)), shape.colors, from);
     withColor(point, textColorKey(shapeKey(k)), shape.textColors, from);
   });
