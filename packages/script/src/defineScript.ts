@@ -131,16 +131,17 @@ export interface CandleHandle {
 }
 
 /**
- * Where a mark goes: over or under its bar, or at the top or the bottom of
- * the pane. In a pane of its own, over the bar is the top and under it the
- * bottom.
+ * Where a mark goes: over or under its bar, at the top or the bottom of the
+ * pane, or at a price the script gives it on each bar (`'value'`, the last
+ * argument of its `.set()`). In a pane of its own, over the bar is the top
+ * and under it the bottom, and the price is one on the pane's scale.
  */
-export type ShapePosition = 'aboveBar' | 'belowBar' | 'top' | 'bottom';
+export type ShapePosition = 'aboveBar' | 'belowBar' | 'top' | 'bottom' | 'value';
 
 export interface ShapeOptions extends ShiftOptions {
   /** `'labelUp'` and `'labelDown'` are bubbles that hold its `text`. */
   shape?: IndicatorMarkerShape;
-  /** Default under the bar. */
+  /** Default under the bar. With `'value'`, each bar's `.set()` gives the price its mark stands at. */
   position?: ShapePosition;
   color?: string;
   /**
@@ -169,8 +170,12 @@ export interface ShapeHandle {
    * a `text`: one without has no words); returns whether. Words with a
    * colour of their own are written by a mark that is not seen too: a
    * `'transparent'` mark leaves its words alone on the bar.
+   *
+   * `price` is where this bar's mark stands, for a shape at its value
+   * (`position: 'value'`); a bar given none, or `NaN`, has no mark. A shape
+   * placed by its bar or its pane takes no notice of it.
    */
-  set(on: boolean, color?: string, textColor?: string): boolean;
+  set(on: boolean, color?: string, textColor?: string, price?: number): boolean;
 }
 
 export interface ArrowOptions extends ShiftOptions {
@@ -311,7 +316,7 @@ export interface ScriptSetup<V> {
   readonly prices: ScriptPrices;
   /** A value a bar drawn as a line, histogram, dots or steps. */
   plot(title: string, options?: PlotOptions): PlotHandle;
-  /** A mark over or under the bars it is set on, or at the top or the bottom of the pane. */
+  /** A mark over or under the bars it is set on, at the top or the bottom of the pane, or at a price of its own. */
   shape(title: string, options?: ShapeOptions): ShapeHandle;
   /**
    * An arrow a bar as long as a value of the script's: up under the bar

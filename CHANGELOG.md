@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **A script's mark at a price of its own** (`@tradecanvas/script`): `shape(title, { position: 'value' })` stands each mark at the price its bar gives, the last argument of `.set(true, color, textColor, price)`, with its shape, size, character and words as any other mark: a pivot, a stop, the middle of a gap. It could be over or under its bar or at an edge of the pane only. A bar given no price has no mark; the price scale makes room for the marks, and in a pane of its own the price is one on the pane's scale.
+
 ## 3.19.0 (2027-01-01)
 
 ### Added
