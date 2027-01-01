@@ -1,8 +1,9 @@
 import sdk from '@stackblitz/sdk';
 
-// Caret ranges from the release the sandboxes' code needs: each installs the latest published 2.x.
-const CHART_VERSION = '^2.0.0';
-const WRAPPER_VERSION = '^2.0.0';
+// The releases the sandboxes were last run on, as caret ranges: each installs the latest of that major.
+// The wrappers have a major of their own: their 2.0.54 is the one made for the chart's 3.19.
+const CHART_VERSION = '^3.19.0';
+const WRAPPER_VERSION = '^2.0.54';
 const VITE_VERSION = '^6.0.0';
 const TS_VERSION = '~5.7.0';
 

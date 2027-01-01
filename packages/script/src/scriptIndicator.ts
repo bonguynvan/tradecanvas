@@ -35,11 +35,13 @@ const FILL_STRENGTH = 0.15;
 /**
  * Where a script's mark goes on the chart: over and under a bar on the
  * prices; in a pane of its own, where a bar has no high or low on the
- * scale, the top and the bottom of the pane.
+ * scale, the top and the bottom of the pane. A price of its own, or an edge
+ * of the pane, is the same on either.
  */
 function markPosition(position: ShapePosition, overlay: boolean): IndicatorMarkerPosition {
-  if (overlay || position === 'top' || position === 'bottom') return position;
-  return position === 'aboveBar' ? 'top' : 'bottom';
+  if (overlay) return position;
+  if (position === 'aboveBar') return 'top';
+  return position === 'belowBar' ? 'bottom' : position;
 }
 
 /** Bars a run reads besides the chart's, by name: other symbols' by symbol, lower intervals' by their read's key. */
