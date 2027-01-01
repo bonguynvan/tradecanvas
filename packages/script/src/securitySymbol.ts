@@ -2,7 +2,7 @@ import type { OHLCBar, TimeFrame } from '@tradecanvas/commons';
 import { timeframeToMs } from '@tradecanvas/commons';
 import { periodKeyer } from '@tradecanvas/core';
 import type { ScriptBar } from './defineScript.js';
-import { higherRunOf, inSeconds, merged, SECONDS_BELOW, spacingOf, type Bucket, type SecurityContext, type SecurityOptions, type SecuritySetup } from './security.js';
+import { chartSpacingOf, higherRunOf, merged, SECONDS_BELOW, smaller, spacingOf, type Bucket, type SecurityContext, type SecurityOptions, type SecuritySetup } from './security.js';
 
 const msOf = (time: number): number => (time < SECONDS_BELOW ? time * 1000 : time);
 
@@ -78,12 +78,14 @@ export function symbolSecurityOf<T = number>(
   const other = otherBarsOf(bars);
   const higher = higherRunOf(context, interval === null ? symbol : `${symbol}:${interval}`, label, setup);
   let keyOf: ((ms: number) => number) | null = null;
-  /** The chart's bar spacing, ms: NaN till two of its bars have been seen. */
+  /** The chart's bar spacing, ms: NaN till its interval or two of its bars say, smaller as bars closer together come. */
   let chartSpacing = Number.NaN;
   /** How long a bar of the other's lasts, ms: its spacing, else the chart's. */
   let spacing = Number.NaN;
   let lastIndex = -1;
   let lastStart = Number.NaN;
+  /** Whether the interval was held against the chart's spacing. */
+  let compared = false;
   /** The other's next bar not taken in yet. */
   let next = 0;
   let formed: Formed | null = null;
@@ -92,15 +94,18 @@ export function symbolSecurityOf<T = number>(
   /** Whether the forming bar was last run for the live chart bar: it runs again, closed, as that bar closes. */
   let ranLive = false;
 
-  /** The spacings, from the chart's bars loaded, else from the first two seen. */
+  /** The spacings, from the chart's interval and its bars loaded, else from the first two seen. */
   const spaceOut = (start: number) => {
-    if (Number.isFinite(chartSpacing)) return;
-    const timeline = context.timeline();
-    const loaded = timeline.length > 1 ? (inSeconds(timeline) ? spacingOf(timeline) * 1000 : spacingOf(timeline)) : Number.NaN;
-    chartSpacing = Number.isFinite(loaded) ? loaded : start > lastStart ? start - lastStart : Number.NaN;
-    if (!Number.isFinite(chartSpacing)) return;
-    if (interval !== null) {
-      if (span < chartSpacing) throw new Error(`${label} reads a higher interval than the chart's bars: they are ${chartSpacing / 60_000} minutes apart`);
+    const gap = start > lastStart ? start - lastStart : Number.NaN;
+    const known = smaller(Number.isFinite(chartSpacing) ? chartSpacing : chartSpacingOf(context), gap);
+    // Two bars say the interval is no higher one; the chart's interval alone does not.
+    if (!compared && (context.timeline().length > 1 || Number.isFinite(gap))) {
+      if (span < known) throw new Error(`${label} reads a higher interval than the chart's bars: they are ${known / 60_000} minutes apart`);
+      compared = true;
+    }
+    if (!Number.isFinite(known) || known === chartSpacing) return;
+    chartSpacing = known;
+    if (interval !== null && !keyOf) {
       keyOf = periodKeyer(other.starts.map((time) => ({ time })), interval, context.exchangeTimeZone, context.sessionStart);
     }
     spacing = Number.isFinite(other.spacing) ? other.spacing : chartSpacing;

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **A script's higher interval on a chart that starts with one bar** (`@tradecanvas/script`): a script loaded with a single bar and then fed one at a time never learned how far apart the bars are. `request.security(…, { atClose: true })` then took every bar for the one that closes the higher interval's, and a week or a month read on an exchange's clock could start a dated day late. The spacing is now read from the chart's interval where it is known, and from the bars as they come; a weekend between the first two no longer stands for the spacing of the rest. Each bar reads what it does with all of them loaded.
+
 ## 3.19.0 (2027-01-01)
 
 ### Added
