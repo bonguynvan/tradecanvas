@@ -104,4 +104,15 @@ describe('computeRiskMetrics', () => {
     const m = computeRiskMetrics(10_000, curve([10_000, 10_150]), trades);
     expect(m.profitFactor).toBe(Infinity);
   });
+
+  // A trade that closed at 0 is neither a win nor a loss: +10, -10 and 0
+  // average 0 per trade, not -3.33.
+  it('counts a break-even trade in neither side of expectancy', () => {
+    const trades = [trade(10), trade(-10), trade(0)];
+    const m = computeRiskMetrics(10_000, curve([10_000, 10_000]), trades);
+    expect(m.expectancy).toBeCloseTo(0);
+    expect(m.winRate).toBeCloseTo(1 / 3);
+    expect(m.averageWin).toBeCloseTo(10);
+    expect(m.averageLoss).toBeCloseTo(10);
+  });
 });

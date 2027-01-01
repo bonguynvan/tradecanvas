@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **A break-even trade is not a loss in `expectancy`** (`@tradecanvas/analytics`): a trade that closed at 0 was weighed like a losing one, since `expectancy` took `1 - winRate` as the share of losses. Closed trades of +10, -10 and 0 read an `expectancy` of -3.33 where they make 0 per trade. `expectancy` weighs `averageWin` and `averageLoss` by the share of trades that won and the share that lost, so a trade of 0 is neither; `winRate`, `averageWin` and `averageLoss` are unchanged.
+
 ## 3.19.0 (2027-01-01)
 
 ### Added

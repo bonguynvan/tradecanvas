@@ -195,10 +195,13 @@ function summarizeTrades(trades: ReadonlyArray<ClosedTrade>): {
   }
 
   const winRate = wins / trades.length;
+  const lossRate = losses / trades.length;
   const averageWin = wins > 0 ? totalWin / wins : 0;
   const averageLoss = losses > 0 ? totalLoss / losses : 0;
   const profitFactor = totalLoss > 0 ? totalWin / totalLoss : totalWin > 0 ? Infinity : 0;
-  const expectancy = winRate * averageWin - (1 - winRate) * averageLoss;
+  // A trade that closed at 0 is neither a win nor a loss: weigh each side by
+  // the share of trades that won and the share that lost, not by 1 - winRate.
+  const expectancy = winRate * averageWin - lossRate * averageLoss;
 
   return {
     winRate,
