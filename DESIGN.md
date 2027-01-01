@@ -398,6 +398,8 @@ just changes.
   figures right, the row's actions straight after its last figure. A count beside a tab is a
   plain number, not a pill.
 - **Menu, dialog, tooltip**: the `elevated` ground, the one corner, the one shadow.
+- **Form in a panel**: each name over its control, every control the column's width; choices on one line, by
+  their codes where the words do not fit. **Rows of a dialog** are one height, whatever control they hold.
 - **Keyboard focus** on anything but a field is a 2 px ring in the text's colour (`--tcw-ring`),
   shown for the keyboard only (`:focus-visible`). In forced colours every focus is a system
   outline.

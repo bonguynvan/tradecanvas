@@ -624,6 +624,7 @@ export const EL_MESSAGES: WidgetMessages = {
   'ticket.targets': 'Στόχοι',
   'ticket.timeInForce': 'Διάρκεια ισχύος',
   'ticket.tif.gtc': 'Έως την ακύρωση',
+  'ticket.tif.gtcShort': 'GTC',
   'ticket.tif.day': 'Ημερήσια',
   'ticket.tif.gtd': 'GTD',
   'ticket.tif.ioc': 'IOC',

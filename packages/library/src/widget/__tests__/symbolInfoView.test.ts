@@ -51,6 +51,15 @@ describe('the symbol info view', () => {
     expect(view(null).text.startsWith('Market open')).toBe(true);
   });
 
+  it('writes the change in the decimals of its price, not of its own size', () => {
+    const view = buildSymbolInfoView({
+      symbol: 'BTC', info: null, quote: { symbol: 'BTC', last: 73_111.17, prevClose: 72_162.779 }, bars,
+      formatPrice: (p, scale = p) => p.toFixed(scale >= 1000 ? 2 : 4),
+      t: EN_TRANSLATOR, textLocale: 'en', numberLocale: 'en-US', now: T0 + 8_000_000,
+    });
+    expect(view.change?.text).toBe('+948.39 (+1.31%)');
+  });
+
   it('writes the change’s percentage in the number locale, as its price', () => {
     const german = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const view = (quote: { last: number; prevClose: number }) => buildSymbolInfoView({

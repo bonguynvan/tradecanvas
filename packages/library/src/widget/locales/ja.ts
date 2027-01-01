@@ -624,6 +624,7 @@ export const JA_MESSAGES: WidgetMessages = {
   'ticket.targets': '利確の分割数',
   'ticket.timeInForce': '有効期限',
   'ticket.tif.gtc': '取消まで有効',
+  'ticket.tif.gtcShort': 'GTC',
   'ticket.tif.day': '当日限り',
   'ticket.tif.gtd': 'GTD',
   'ticket.tif.ioc': 'IOC',

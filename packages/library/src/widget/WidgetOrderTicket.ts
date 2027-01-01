@@ -837,8 +837,13 @@ export class WidgetOrderTicket {
   /** A row of choices (the type, the time in force), each named so focus finds it after a rebuild. */
   private choices<T extends string>(name: string, values: readonly T[], value: T, key: MessageKey, onChange: (value: T) => void): HTMLElement {
     const prefix = name === 'type' ? 'ticket.type' : 'ticket.tif';
-    const group = field(name, segmentedControl(values.map((v) => ({ value: v, label: this.t(`${prefix}.${v}` as MessageKey) })), value, onChange, this.t(key)));
-    for (const radio of group.querySelectorAll<HTMLElement>('[role=radio]')) radio.dataset.ticketField = `${name}-${radio.dataset.value}`;
+    // Good till cancelled by its code, as the others beside it: in words it took a line of its own. The words are its tooltip.
+    const label = (v: T) => this.t(v === 'gtc' ? 'ticket.tif.gtcShort' : (`${prefix}.${v}` as MessageKey));
+    const group = field(name, segmentedControl(values.map((v) => ({ value: v, label: label(v) })), value, onChange, this.t(key)));
+    for (const radio of group.querySelectorAll<HTMLElement>('[role=radio]')) {
+      radio.dataset.ticketField = `${name}-${radio.dataset.value}`;
+      if (radio.dataset.value === 'gtc') radio.title = this.t('ticket.tif.gtc');
+    }
     return group;
   }
 

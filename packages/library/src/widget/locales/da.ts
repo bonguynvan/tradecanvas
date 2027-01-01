@@ -630,6 +630,7 @@ export const DA_MESSAGES: WidgetMessages = {
   'ticket.targets': 'Mål',
   'ticket.timeInForce': 'Gyldighed',
   'ticket.tif.gtc': 'Gyldig indtil annulleret',
+  'ticket.tif.gtcShort': 'GTC',
   'ticket.tif.day': 'Kun i dag',
   'ticket.tif.gtd': 'GTD',
   'ticket.tif.ioc': 'IOC',

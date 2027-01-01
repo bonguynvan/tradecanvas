@@ -44,6 +44,8 @@
   flex: none;
   width: calc(var(--tcw-font-size-lg) * 1.272);
   height: calc(var(--tcw-font-size-lg) * 1.272);
+  /* The glass starts 0.18 of the icon in from its box: it is the glass that lines up with the title. */
+  margin-inline-start: calc(var(--tcw-font-size-lg) * 1.272 * -0.18);
 }
 
 .tcw-ip-search input,
@@ -528,6 +530,12 @@
   box-shadow: var(--tcw-ring);
 }
 
+/* The chart settings' rows are one height, a switch's as tall as a list's: the rules between them fall evenly. */
+.tcw-set .tcw-settings-row {
+  box-sizing: border-box;
+  min-height: calc(var(--tcw-control-h) + 2 * var(--tcw-space-4));
+}
+
 /* A drawing's switches: the box, then its name, a list without rules between. */
 .tcw-check-row {
   justify-content: flex-start;
@@ -834,7 +842,7 @@
   z-index: 2;
   height: var(--tcw-ss-head-h);
   margin-bottom: var(--tcw-space-2);
-  padding: 0 var(--tcw-space-4);
+  padding: 0 calc(var(--tcw-space-6) - var(--tcw-space-4));
   background: var(--tcw-bg-elevated);
   box-shadow: 0 1px 0 var(--tcw-divider);
   color: var(--tcw-text-muted);
@@ -859,9 +867,11 @@
 .tcw-ss-head:nth-child(6) { grid-column: 6; justify-self: end; }
 .tcw-ss-head:nth-child(7) { grid-column: 7; justify-self: end; }
 
+/* A row is a menu's and 6 more (34 at 28): at a menu's height the badges, 24 tall, all but touched. The
+   list's own padding and the row's put the badges under the dialog's title. */
 .tcw-ss-row {
-  min-height: var(--tcw-menu-item-h);
-  padding: 0 var(--tcw-space-4);
+  min-height: calc(var(--tcw-menu-item-h) + var(--tcw-space-3));
+  padding: 0 calc(var(--tcw-space-6) - var(--tcw-space-4));
   border-radius: var(--tcw-menu-item-radius);
   cursor: pointer;
   transition: background var(--tcw-dur-fast) var(--tcw-ease);
@@ -1030,7 +1040,7 @@ img.tcw-ss-badge {
   position: sticky;
   top: var(--tcw-ss-head-h);
   z-index: 1;
-  padding: var(--tcw-space-5) var(--tcw-space-4) var(--tcw-space-2);
+  padding: var(--tcw-space-5) calc(var(--tcw-space-6) - var(--tcw-space-4)) var(--tcw-space-2);
   background: var(--tcw-bg-elevated);
   color: var(--tcw-text-muted);
   font-size: var(--tcw-font-size-xs);
@@ -1040,8 +1050,8 @@ img.tcw-ss-badge {
 }
 
 .tcw-ss-added-row {
-  min-height: var(--tcw-menu-item-h);
-  padding: 0 var(--tcw-space-4);
+  min-height: calc(var(--tcw-menu-item-h) + var(--tcw-space-3));
+  padding: 0 calc(var(--tcw-space-6) - var(--tcw-space-4));
   border-radius: var(--tcw-menu-item-radius);
 }
 
@@ -1232,7 +1242,6 @@ img.tcw-ss-badge {
     --tcw-ss-name-gap: 0px;
   }
 
-  .tcw-ss-way,
   .tcw-ss-filters {
     margin-inline: var(--tcw-space-4);
   }
@@ -1297,8 +1306,10 @@ img.tcw-ss-badge {
   /* Two lines a row: the ticker over its exchange, the price over its change, the rest across both.
      Two venues may list the same ticker, so the exchange is what tells their rows apart: it has the
      ticker's column to itself, not a narrow one of its own. */
+  /* Each line half the row's height, against the middle. Said as tracks: with its columns from its
+     parent, Chrome sizes the lines without the row's `min-height` and leaves them at its top. */
   .tcw-ss-row {
-    align-content: center;
+    grid-template-rows: repeat(2, minmax(22px, auto));
   }
 
   .tcw-ss-badge,
@@ -1307,14 +1318,22 @@ img.tcw-ss-badge {
     grid-row: 1 / span 2;
   }
 
-  .tcw-ss-symbol,
+  .tcw-ss-row .tcw-ss-symbol,
   .tcw-ss-last {
     grid-row: 1;
+    align-self: end;
+  }
+
+  /* Nothing under it: the ticker is in the middle of its row, beside its badge. */
+  .tcw-ss-row.tcw-ss-row--one-line .tcw-ss-symbol {
+    grid-row: 1 / span 2;
+    align-self: center;
   }
 
   .tcw-ss-exchange {
     grid-column: 2;
     grid-row: 2;
+    align-self: start;
     justify-self: start;
   }
 
@@ -1325,6 +1344,7 @@ img.tcw-ss-badge {
 
   .tcw-ss-chg {
     grid-row: 2;
+    align-self: start;
     font-size: var(--tcw-font-size-xs);
   }
 
@@ -1384,7 +1404,7 @@ img.tcw-ss-badge {
 /* What it does on the left, its keys on the right, the keys in a column of their own. */
 .tcw-hotkey-row {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: var(--tcw-space-4);
   min-height: calc(var(--tcw-space-6) + var(--tcw-space-3));
@@ -1481,7 +1501,7 @@ img.tcw-ss-badge {
   position: sticky;
   top: 0;
   z-index: 1;
-  padding: var(--tcw-space-5) var(--tcw-space-4) var(--tcw-space-2);
+  padding: var(--tcw-space-5) calc(var(--tcw-space-6) - var(--tcw-space-4)) var(--tcw-space-2);
   background: var(--tcw-bg-elevated);
   color: var(--tcw-text-muted);
   font-size: var(--tcw-font-size-xs);
@@ -1495,7 +1515,7 @@ img.tcw-ss-badge {
   align-items: center;
   gap: var(--tcw-space-4);
   min-height: var(--tcw-menu-item-h);
-  padding: 0 var(--tcw-space-4);
+  padding: 0 calc(var(--tcw-space-6) - var(--tcw-space-4));
   border-radius: var(--tcw-menu-item-radius);
   color: var(--tcw-text);
   font-size: var(--tcw-font-size);
@@ -1671,7 +1691,7 @@ img.tcw-ss-badge {
   }
 
   .tcw-hotkey-body {
-    padding-inline: var(--tcw-space-4);
+    padding-inline: var(--tcw-space-6);
   }
 
   .tcw-hotkey-columns {
@@ -2095,7 +2115,11 @@ img.tcw-ss-badge {
 }
 .tcw-root[data-tcw-ui='graphite'] .tcw-footer-cancel:hover { background: var(--tcw-border-strong); }
 .tcw-root[data-tcw-ui='graphite'] .tcw-footer-cancel:active { background: color-mix(in srgb, var(--tcw-border-strong) 78%, var(--tcw-text)); }
-.tcw-root[data-tcw-ui='graphite'] .tcw-footer-menu { border-color: transparent; }
+/* Drawn with no box, its words start where the dialog's title and fields do. */
+.tcw-root[data-tcw-ui='graphite'] .tcw-footer-menu {
+  margin-inline-start: calc(-1 * (var(--tcw-space-5) + var(--tcw-border-w)));
+  border-color: transparent;
+}
 .tcw-root[data-tcw-ui='graphite'] .tcw-footer-menu[aria-expanded='true'] { background: var(--tcw-active-bg); }
 /* On a phone the tabs run in a row: quiet buttons there too, the picked one on its ground, none outlined. */
 .tcw-root[data-tcw-ui='graphite'] :is(.tcw-ip-tab, .tcw-set-tab) { border-color: transparent; }

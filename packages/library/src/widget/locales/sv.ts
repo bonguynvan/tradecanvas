@@ -624,6 +624,7 @@ export const SV_MESSAGES: WidgetMessages = {
   'ticket.targets': 'Mål',
   'ticket.timeInForce': 'Giltighet',
   'ticket.tif.gtc': 'Gäller tills vidare',
+  'ticket.tif.gtcShort': 'GTC',
   'ticket.tif.day': 'Dagsorder',
   'ticket.tif.gtd': 'GTD',
   'ticket.tif.ioc': 'IOC',

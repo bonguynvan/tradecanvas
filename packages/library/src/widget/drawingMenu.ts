@@ -50,7 +50,7 @@ export function drawingMenuEntries(target: DrawingMenuTarget, t: Translator): Co
       : { id: 'lock', label: t('common.lock'), icon: 'lock' },
     { id: 'hide', label: t('common.hide'), icon: 'eyeOff' },
   );
-  if (single) entries.push({ id: 'duplicate', label: t('drawingMenu.duplicate'), icon: 'plus' });
+  if (single) entries.push({ id: 'duplicate', label: t('drawingMenu.duplicate'), icon: 'copy' });
   if (!locked) entries.push('separator', { id: 'delete', label: t('drawingMenu.delete'), icon: 'trash', danger: true });
   return entries;
 }

@@ -624,6 +624,7 @@ export const HU_MESSAGES: WidgetMessages = {
   'ticket.targets': 'Célok',
   'ticket.timeInForce': 'Érvényesség',
   'ticket.tif.gtc': 'Visszavonásig érvényes',
+  'ticket.tif.gtcShort': 'GTC',
   'ticket.tif.day': 'Napi',
   'ticket.tif.gtd': 'GTD',
   'ticket.tif.ioc': 'IOC',

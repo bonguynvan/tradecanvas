@@ -630,6 +630,7 @@ export const MS_MESSAGES: WidgetMessages = {
   'ticket.targets': 'Sasaran',
   'ticket.timeInForce': 'Tempoh sah',
   'ticket.tif.gtc': 'Sah sehingga dibatalkan',
+  'ticket.tif.gtcShort': 'GTC',
   'ticket.tif.day': 'Harian',
   'ticket.tif.gtd': 'GTD',
   'ticket.tif.ioc': 'IOC',

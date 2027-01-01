@@ -624,6 +624,7 @@ export const CS_MESSAGES: WidgetMessages = {
   'ticket.targets': 'Cíle',
   'ticket.timeInForce': 'Platnost',
   'ticket.tif.gtc': 'Do zrušení',
+  'ticket.tif.gtcShort': 'GTC',
   'ticket.tif.day': 'Do konce dne',
   'ticket.tif.gtd': 'GTD',
   'ticket.tif.ioc': 'IOC',

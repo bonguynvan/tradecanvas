@@ -630,6 +630,7 @@ export const FA_MESSAGES: WidgetMessages = {
   'ticket.targets': 'هدف‌ها',
   'ticket.timeInForce': 'اعتبار سفارش',
   'ticket.tif.gtc': 'معتبر تا لغو',
+  'ticket.tif.gtcShort': 'GTC',
   'ticket.tif.day': 'روزانه',
   'ticket.tif.gtd': 'GTD',
   'ticket.tif.ioc': 'IOC',

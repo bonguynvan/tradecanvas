@@ -624,6 +624,7 @@ export const RO_MESSAGES: WidgetMessages = {
   'ticket.targets': 'Ținte',
   'ticket.timeInForce': 'Valabilitate',
   'ticket.tif.gtc': 'Valabil până la anulare',
+  'ticket.tif.gtcShort': 'GTC',
   'ticket.tif.day': 'Ziua curentă',
   'ticket.tif.gtd': 'GTD',
   'ticket.tif.ioc': 'IOC',

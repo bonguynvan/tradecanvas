@@ -769,7 +769,8 @@
   min-height: var(--tcw-menu-item-h);
   padding: var(--tcw-space-1) var(--tcw-menu-row-pad);
   font-size: var(--tcw-font-size);
-  color: var(--tcw-text-dim);
+  /* As dark as the rows of a right-click menu: a choice to make is not secondary text. */
+  color: var(--tcw-text);
   cursor: pointer;
   transition: background var(--tcw-dur-fast) var(--tcw-ease), color var(--tcw-dur-fast) var(--tcw-ease);
   width: 100%;
@@ -6255,6 +6256,14 @@
   .tcw-dropdown-item,
   .tcw-context-item {
     min-height: 44px;
+  }
+  /* The field for an interval of your own closes the sheet to its very edge: over the sheet's own
+     padding, or the row under it showed below the field. */
+  .tcw-tf-custom {
+    --tcw-sheet-foot: calc(8px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(-1 * var(--tcw-sheet-foot));
+    margin: 4px -8px calc(-1 * var(--tcw-sheet-foot));
+    padding: 8px 12px var(--tcw-sheet-foot);
   }
 }
 

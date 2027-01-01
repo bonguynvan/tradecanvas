@@ -624,6 +624,7 @@ export const NL_MESSAGES: WidgetMessages = {
   'ticket.targets': 'Doelen',
   'ticket.timeInForce': 'Geldigheid',
   'ticket.tif.gtc': 'Geldig tot annulering',
+  'ticket.tif.gtcShort': 'GTC',
   'ticket.tif.day': 'Dagorder',
   'ticket.tif.gtd': 'GTD',
   'ticket.tif.ioc': 'IOC',

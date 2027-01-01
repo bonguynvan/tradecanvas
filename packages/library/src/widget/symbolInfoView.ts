@@ -27,7 +27,8 @@ export interface SymbolInfoInput {
   /** The chart's bars: the day's numbers come from them when there's no quote. */
   bars: readonly DayBar[];
   /** A price as the chart writes it. */
-  formatPrice: (price: number) => string;
+  /** Writes a price; with `scale`, in the decimals of a price of that size (a change, in its price's). */
+  formatPrice: (price: number, scale?: number) => string;
   t: Translator;
   /** The language words are written in ("in 3 hours"), and the one numbers are. */
   textLocale: string;
@@ -80,7 +81,7 @@ export function buildSymbolInfoView(input: SymbolInfoInput): SymbolInfoView {
     meta: [named?.exchange, named?.type].filter(Boolean).join(' · ') || undefined,
     price: last !== undefined ? fp(last) : undefined,
     change: change !== undefined
-      ? { text: `${sign}${fp(Math.abs(change))}${percent !== undefined ? ` (${sign}${fixedNumber(Math.abs(percent), PERCENT_DECIMALS, input.numberLocale)}%)` : ''}`, up: change >= 0 }
+      ? { text: `${sign}${fp(Math.abs(change), last)}${percent !== undefined ? ` (${sign}${fixedNumber(Math.abs(percent), PERCENT_DECIMALS, input.numberLocale)}%)` : ''}`, up: change >= 0 }
       : undefined,
     status,
     stats,

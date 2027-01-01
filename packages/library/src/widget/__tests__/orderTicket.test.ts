@@ -299,6 +299,12 @@ describe('WidgetOrderTicket', () => {
     expect(numbers()[1].value).toBe('75997.28');
   });
 
+  it('names good till cancelled by its code, as the times beside it, its words the tooltip', () => {
+    ticket.open({ price: 95, lastPrice: 100 });
+    expect(radios('timeInForce').map((r) => r.textContent)).toEqual(['GTC', 'Day', 'GTD', 'IOC', 'FOK']);
+    expect(radios('timeInForce')[0].title).toBe('Good till cancelled');
+  });
+
   it('takes the type and the time in force as choices in a row, moved through with the arrows', () => {
     ticket.open({ lastPrice: 100 });
     expect(host.querySelector('[data-ticket-field="type"]')!.getAttribute('role')).toBe('radiogroup');

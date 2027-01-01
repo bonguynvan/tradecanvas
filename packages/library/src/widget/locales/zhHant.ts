@@ -624,6 +624,7 @@ export const ZH_HANT_MESSAGES: WidgetMessages = {
   'ticket.targets': '止盈檔數',
   'ticket.timeInForce': '有效期限',
   'ticket.tif.gtc': '取消前有效',
+  'ticket.tif.gtcShort': 'GTC',
   'ticket.tif.day': '當日有效',
   'ticket.tif.gtd': 'GTD',
   'ticket.tif.ioc': 'IOC',
