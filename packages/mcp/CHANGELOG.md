@@ -1,5 +1,25 @@
 # @tradecanvas/mcp
 
+## 3.19.0
+
+### Patch Changes
+
+- Updated dependencies [8066256]
+- Updated dependencies [c232e11]
+- Updated dependencies [7137261]
+- Updated dependencies [d28c90a]
+- Updated dependencies [fcb5361]
+- Updated dependencies [e9b6aa2]
+- Updated dependencies [2e25b2b]
+- Updated dependencies [e5355c9]
+- Updated dependencies [ab250ab]
+- Updated dependencies [e64dcb7]
+- Updated dependencies [7a10488]
+- Updated dependencies [1dc8a46]
+- Updated dependencies [195343f]
+- Updated dependencies [4bc00ca]
+  - @tradecanvas/commons@3.19.0
+
 ## 3.18.0
 
 ### Patch Changes

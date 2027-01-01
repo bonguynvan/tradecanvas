@@ -1,5 +1,44 @@
 # @tradecanvas/svelte
 
+## 2.0.54
+
+### Patch Changes
+
+- Updated dependencies [8066256]
+- Updated dependencies [c232e11]
+- Updated dependencies [4cc54e0]
+- Updated dependencies [3008d52]
+- Updated dependencies [3f87075]
+- Updated dependencies [a9dd138]
+- Updated dependencies [7137261]
+- Updated dependencies [d28c90a]
+- Updated dependencies [fcb5361]
+- Updated dependencies [102c2af]
+- Updated dependencies [e9b6aa2]
+- Updated dependencies [2e25b2b]
+- Updated dependencies [e5355c9]
+- Updated dependencies [ab250ab]
+- Updated dependencies [e64dcb7]
+- Updated dependencies [fc1f76f]
+- Updated dependencies [a3c6d55]
+- Updated dependencies [7a10488]
+- Updated dependencies [1dc8a46]
+- Updated dependencies [7dc5f5b]
+- Updated dependencies [62847fe]
+- Updated dependencies [4cc54e0]
+- Updated dependencies [617371c]
+- Updated dependencies [7329af0]
+- Updated dependencies [c232e11]
+- Updated dependencies [b417f9b]
+- Updated dependencies [4303b61]
+- Updated dependencies [652daa8]
+- Updated dependencies [4cc54e0]
+- Updated dependencies [195343f]
+- Updated dependencies [4bc00ca]
+- Updated dependencies [8ac1900]
+- Updated dependencies [f805443]
+  - @tradecanvas/chart@3.19.0
+
 ## 2.0.53
 
 ### Patch Changes

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.19.0 (2027-01-01)
 
 ### Added
 

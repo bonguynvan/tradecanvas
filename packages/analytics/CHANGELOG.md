@@ -1,5 +1,26 @@
 # @tradecanvas/analytics
 
+## 3.19.0
+
+### Patch Changes
+
+- aea9cbf: A closed trade's `pnl` is after commission: its share of what opening the position cost, and what closing it cost. Before, a trade that lost money to its commission counted as a win, so `winRate`, `profitFactor`, `expectancy` and `runMonteCarlo` read too well beside `totalReturn`. `pnlPct` and the portfolio's realised P&L follow `pnl`, and `commission` holds both sides, where it held the closing fill's alone. Without a commission nothing changes. If you took `commission` off `pnl` yourself, stop: it is off already.
+- Updated dependencies [8066256]
+- Updated dependencies [c232e11]
+- Updated dependencies [7137261]
+- Updated dependencies [d28c90a]
+- Updated dependencies [fcb5361]
+- Updated dependencies [e9b6aa2]
+- Updated dependencies [2e25b2b]
+- Updated dependencies [e5355c9]
+- Updated dependencies [ab250ab]
+- Updated dependencies [e64dcb7]
+- Updated dependencies [7a10488]
+- Updated dependencies [1dc8a46]
+- Updated dependencies [195343f]
+- Updated dependencies [4bc00ca]
+  - @tradecanvas/commons@3.19.0
+
 ## 3.18.0
 
 ### Patch Changes
