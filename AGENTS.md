@@ -73,7 +73,8 @@ Run all of these before you open a pull request; CI runs the same.
    *Unreleased* in the root `CHANGELOG.md` (add the `## Unreleased` heading at the top when the
    last release took it: the release puts its version and date there). Docs-only and site-only changes
    need neither. The changelog records the packages and their docs, nothing
-   about the website or the project's news.
+   about the website or the project's news. An entry for a pull request from
+   outside the project ends with who sent it and its number: `(by @name, #123)`.
 4. **Docs** for a new option, method, event or style key: the page under
    `demo/src/lib/docs/en/`, and the README when it is a headline feature.
    The other five languages (`vi`, `zh`, `ja`, `ko`, `es`) may follow in a
