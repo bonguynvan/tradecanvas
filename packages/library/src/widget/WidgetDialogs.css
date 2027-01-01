@@ -44,6 +44,8 @@
   flex: none;
   width: calc(var(--tcw-font-size-lg) * 1.272);
   height: calc(var(--tcw-font-size-lg) * 1.272);
+  /* The glass starts 0.18 of the icon in from its box: it is the glass that lines up with the title. */
+  margin-inline-start: calc(var(--tcw-font-size-lg) * 1.272 * -0.18);
 }
 
 .tcw-ip-search input,
@@ -840,7 +842,7 @@
   z-index: 2;
   height: var(--tcw-ss-head-h);
   margin-bottom: var(--tcw-space-2);
-  padding: 0 var(--tcw-space-4);
+  padding: 0 calc(var(--tcw-space-6) - var(--tcw-space-4));
   background: var(--tcw-bg-elevated);
   box-shadow: 0 1px 0 var(--tcw-divider);
   color: var(--tcw-text-muted);
@@ -865,9 +867,11 @@
 .tcw-ss-head:nth-child(6) { grid-column: 6; justify-self: end; }
 .tcw-ss-head:nth-child(7) { grid-column: 7; justify-self: end; }
 
+/* A row is a menu's and 6 more (34 at 28): at a menu's height the badges, 24 tall, all but touched. The
+   list's own padding and the row's put the badges under the dialog's title. */
 .tcw-ss-row {
-  min-height: var(--tcw-menu-item-h);
-  padding: 0 var(--tcw-space-4);
+  min-height: calc(var(--tcw-menu-item-h) + var(--tcw-space-3));
+  padding: 0 calc(var(--tcw-space-6) - var(--tcw-space-4));
   border-radius: var(--tcw-menu-item-radius);
   cursor: pointer;
   transition: background var(--tcw-dur-fast) var(--tcw-ease);
@@ -1036,7 +1040,7 @@ img.tcw-ss-badge {
   position: sticky;
   top: var(--tcw-ss-head-h);
   z-index: 1;
-  padding: var(--tcw-space-5) var(--tcw-space-4) var(--tcw-space-2);
+  padding: var(--tcw-space-5) calc(var(--tcw-space-6) - var(--tcw-space-4)) var(--tcw-space-2);
   background: var(--tcw-bg-elevated);
   color: var(--tcw-text-muted);
   font-size: var(--tcw-font-size-xs);
@@ -1046,8 +1050,8 @@ img.tcw-ss-badge {
 }
 
 .tcw-ss-added-row {
-  min-height: var(--tcw-menu-item-h);
-  padding: 0 var(--tcw-space-4);
+  min-height: calc(var(--tcw-menu-item-h) + var(--tcw-space-3));
+  padding: 0 calc(var(--tcw-space-6) - var(--tcw-space-4));
   border-radius: var(--tcw-menu-item-radius);
 }
 
@@ -1326,14 +1330,6 @@ img.tcw-ss-badge {
     align-self: center;
   }
 
-  /* The badges start where the sheet's title does, the checks end where its close does. */
-  .tcw-ss-columns,
-  .tcw-ss-heading,
-  .tcw-ss-row,
-  .tcw-ss-added-row {
-    padding-inline: calc(var(--tcw-space-6) - var(--tcw-space-4));
-  }
-
   .tcw-ss-exchange {
     grid-column: 2;
     grid-row: 2;
@@ -1505,7 +1501,7 @@ img.tcw-ss-badge {
   position: sticky;
   top: 0;
   z-index: 1;
-  padding: var(--tcw-space-5) var(--tcw-space-4) var(--tcw-space-2);
+  padding: var(--tcw-space-5) calc(var(--tcw-space-6) - var(--tcw-space-4)) var(--tcw-space-2);
   background: var(--tcw-bg-elevated);
   color: var(--tcw-text-muted);
   font-size: var(--tcw-font-size-xs);
@@ -1519,7 +1515,7 @@ img.tcw-ss-badge {
   align-items: center;
   gap: var(--tcw-space-4);
   min-height: var(--tcw-menu-item-h);
-  padding: 0 var(--tcw-space-4);
+  padding: 0 calc(var(--tcw-space-6) - var(--tcw-space-4));
   border-radius: var(--tcw-menu-item-radius);
   color: var(--tcw-text);
   font-size: var(--tcw-font-size);
@@ -2119,7 +2115,11 @@ img.tcw-ss-badge {
 }
 .tcw-root[data-tcw-ui='graphite'] .tcw-footer-cancel:hover { background: var(--tcw-border-strong); }
 .tcw-root[data-tcw-ui='graphite'] .tcw-footer-cancel:active { background: color-mix(in srgb, var(--tcw-border-strong) 78%, var(--tcw-text)); }
-.tcw-root[data-tcw-ui='graphite'] .tcw-footer-menu { border-color: transparent; }
+/* Drawn with no box, its words start where the dialog's title and fields do. */
+.tcw-root[data-tcw-ui='graphite'] .tcw-footer-menu {
+  margin-inline-start: calc(-1 * (var(--tcw-space-5) + var(--tcw-border-w)));
+  border-color: transparent;
+}
 .tcw-root[data-tcw-ui='graphite'] .tcw-footer-menu[aria-expanded='true'] { background: var(--tcw-active-bg); }
 /* On a phone the tabs run in a row: quiet buttons there too, the picked one on its ground, none outlined. */
 .tcw-root[data-tcw-ui='graphite'] :is(.tcw-ip-tab, .tcw-set-tab) { border-color: transparent; }

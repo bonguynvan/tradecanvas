@@ -198,6 +198,15 @@
   flex: 1;
 }
 
+/* The rows' names under the page's title, their buttons under its close. */
+.tcw-dock-page :is(.tcw-alerts-list, .tcw-tree-section) {
+  padding-inline: calc(var(--tcw-space-5) - var(--tcw-space-4));
+}
+
+.tcw-dock-page :is(.tcw-alerts-row, .tcw-tree-row, .tcw-tree-section-head) {
+  padding-inline: var(--tcw-space-4) var(--tcw-space-2);
+}
+
 /* A page of the host's: its element under the header, in the panel's text, scrolling with the page. */
 .tcw-dock-host-body {
   flex: 1;
