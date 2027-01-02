@@ -24,7 +24,7 @@ have shipped. What the library has today:
   languages, seven looks, a touch layout for phones, and grids of charts.
 - **Around the chart**: twenty-two finance charts, and the price chart drawn
   with no page, in Node or a worker.
-- **Scripts**: `@tradecanvas/script`, indicators written bar by bar, at 0.13.
+- **Scripts**: `@tradecanvas/script`, indicators written bar by bar, still before 1.0.
 - **Wrappers** for React, Vue and Svelte.
 - **For coding agents**: a skill, an MCP server, the docs in one file, and
   evals that measure what an agent needs to get a task right

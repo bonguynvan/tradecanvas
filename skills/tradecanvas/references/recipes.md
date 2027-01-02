@@ -265,6 +265,41 @@ chart.on('indicatorUpdate', () => {
 });
 ```
 
+## A squeeze that lets go on busy volume
+
+`squeeze` has a dot on each bar, `on` while the Bollinger Bands lie inside the
+Keltner Channel and `off` once they don't; its `value` says which way the price
+leans. `rvol` is the day's volume so far against the average by the same time
+on other days: 1.5 is half as much again as usual. Read on the last *closed*
+bar, once per bar:
+
+```ts
+import { Chart, BinanceAdapter } from '@tradecanvas/chart';
+
+const chart = new Chart(document.getElementById('chart')!, { theme: 'dark' });
+await chart.connect({ adapter: new BinanceAdapter(), symbol: 'BTCUSDT', timeframe: '15m' });
+
+const squeeze = chart.addIndicator('squeeze', {}, 'bottom')!;
+const volume = chart.addIndicator('rvol', { days: 3 }, 'bottom')!; // needs a day more than that loaded, and today
+
+const BUSY = 1.5;
+let lastChecked = -1;
+chart.on('indicatorUpdate', () => {
+  const s = chart.getIndicatorOutput(squeeze)?.series ?? [];
+  const v = chart.getIndicatorOutput(volume)?.series ?? [];
+  const i = s.length - 2; // the bar that closed last
+  if (i <= lastChecked || v.length !== s.length) return;
+  lastChecked = i;
+  const letGo = s[i - 1]?.on !== undefined && s[i]?.off !== undefined;
+  const busy = (v[i]?.value ?? 0) >= BUSY;
+  if (letGo && busy) console.log(`The squeeze let go ${(s[i]?.value ?? 0) > 0 ? 'upward' : 'downward'}`);
+});
+```
+
+With fewer days loaded `rvol` compares with those there are; it has no value
+until the third day. `{ mode: 0 }` weighs each bar against the bars of its own
+time alone, in place of the day so far.
+
 ## A backtest replayed on the chart
 
 ```ts
