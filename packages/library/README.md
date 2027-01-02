@@ -74,7 +74,7 @@ Coming from TradingView's charting library or Lightweight Charts? Keep your data
 
 | Area | What you get |
 |---|---|
-| **Chart** | 25 chart types, from candles and Heikin-Ashi to Renko, Kagi, Point & Figure, range bars and footprint. 141 indicators, which stack on each other. 76 drawing tools, with alerts on lines. Undo and redo. |
+| **Chart** | 25 chart types, from candles and Heikin-Ashi to Renko, Kagi, Point & Figure, range bars and footprint. 141 indicators, from moving averages, RSI and VWAP to Squeeze Momentum, WaveTrend, order blocks and volume against the same time on other days, which stack on each other. 76 drawing tools, with alerts on lines. Undo and redo. |
 | **Trade** | Positions with live P&L. Orders, stops and brackets you drag. An order ticket, a depth ladder and an account panel. A paper broker, or your own. |
 | **Order flow** | Footprint bars of buy and sell volume, a tape of trades, volume delta and volume profile. |
 | **Live data** | Binance, Bybit, Coinbase, Kraken and Upbit built in, or your own feed in about twenty lines. |
