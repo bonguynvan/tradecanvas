@@ -108,6 +108,12 @@ m.maxDrawdownPct   // the deepest fall from a running peak, as a fraction (0.5 i
 m.winRate
 m.profitFactor
 m.expectancy`}</code></pre>
+<p>
+  Without <code>periodsPerYear</code>, Sharpe and Sortino are annualized by what the curve's times show. Intraday bars
+  with no nights or weekends between them count a whole year around the clock (105,120 for 5m), and bars with them
+  count the market's usual day 252 times (78 × 252 for a US stock's 5m). Daily bars count 252, weekly 52 and monthly
+  12. A curve within a single session looks like a market that never closes, so give <code>periodsPerYear</code> there.
+</p>
 
 <p>
   Every percentage here is a fraction: 0.12 is 12%. The two drawdowns are measured

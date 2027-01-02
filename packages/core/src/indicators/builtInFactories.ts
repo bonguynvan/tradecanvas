@@ -126,6 +126,9 @@ import { AdvanceDeclineIndicator } from './panel/AdvanceDecline.js';
 import { MajorityRuleIndicator } from './panel/MajorityRule.js';
 import { ChopZoneIndicator } from './panel/ChopZone.js';
 import { SMIErgodicIndicator } from './panel/SMIErgodic.js';
+import { SqueezeMomentumIndicator } from './panel/SqueezeMomentum.js';
+import { WaveTrendIndicator } from './panel/WaveTrend.js';
+import { RelativeVolumeAtTimeIndicator } from './panel/RelativeVolumeAtTime.js';
 import { PriceOscillatorIndicator } from './panel/PriceOscillator.js';
 import { VolatilityOHLCIndicator, VolatilityZeroTrendIndicator } from './panel/VolatilityEstimators.js';
 
@@ -273,4 +276,7 @@ export const BUILT_IN_FACTORIES: readonly (() => IndicatorPlugin)[] = [
   () => new RSIDivergenceIndicator(),
   () => new SessionVolumeProfileIndicator(),
   () => new OrderBlocksIndicator(),
+  () => new SqueezeMomentumIndicator(),
+  () => new WaveTrendIndicator(),
+  () => new RelativeVolumeAtTimeIndicator(),
 ];

@@ -40,7 +40,7 @@
   <tr>
     <td width="25%" valign="top"><b>Yours</b><br>MIT for everyone, a side project or a broker's app. No logo on the chart, nothing to apply for, no platform between you and your users.</td>
     <td width="25%" valign="top"><b>Fast</b><br>A million bars panned at 60 fps with WebGL. A live tick in about a microsecond. Ten minutes of a busy feed with flat memory.</td>
-    <td width="25%" valign="top"><b>Complete</b><br>25 chart types, 138 indicators, 76 drawing tools, trading, order flow and a workspace, in one package.</td>
+    <td width="25%" valign="top"><b>Complete</b><br>25 chart types, 141 indicators, 76 drawing tools, trading, order flow and a workspace, in one package.</td>
     <td width="25%" valign="top"><b>Agent-ready</b><br>A skill, an MCP server and the docs in one file, so a coding agent writes against the real API, not a guess.</td>
   </tr>
 </table>
@@ -74,7 +74,7 @@ Coming from TradingView's charting library or Lightweight Charts? Keep your data
 
 | Area | What you get |
 |---|---|
-| **Chart** | 25 chart types, from candles and Heikin-Ashi to Renko, Kagi, Point & Figure, range bars and footprint. 138 indicators, which stack on each other. 76 drawing tools, with alerts on lines. Undo and redo. |
+| **Chart** | 25 chart types, from candles and Heikin-Ashi to Renko, Kagi, Point & Figure, range bars and footprint. 141 indicators, from moving averages, RSI and VWAP to Squeeze Momentum, WaveTrend, order blocks and volume against the same time on other days, which stack on each other. 76 drawing tools, with alerts on lines. Undo and redo. |
 | **Trade** | Positions with live P&L. Orders, stops and brackets you drag. An order ticket, a depth ladder and an account panel. A paper broker, or your own. |
 | **Order flow** | Footprint bars of buy and sell volume, a tape of trades, volume delta and volume profile. |
 | **Live data** | Binance, Bybit, Coinbase, Kraken and Upbit built in, or your own feed in about twenty lines. |
@@ -216,6 +216,14 @@ The docs are written in English; most pages are also in Tiếng Việt, 简体�
 The versions differ by package. `chart`, `core`, `commons`, `analytics` and `mcp` are released together on one version line (3.x). `script` has a line of its own (0.x), and each of its releases depends on the `core` and `commons` of the same release. `react`, `vue` and `svelte` are on 2.0.x, and each of their releases depends on the `chart` of the same release. These dependencies are exact versions, so install the latest of each.
 
 Every pull request and commit on `main` is on [pkg.pr.new](https://pkg.pr.new/~/bonguynvan/tradecanvas), installable before a release. Browsers: Chrome 80+, Edge 80+, Firefox 80+, Safari 14+.
+
+## Contributors
+
+TradeCanvas is maintained by [Bo Nguyen](https://github.com/bonguynvan), with code, tests and docs from:
+
+[@akawahuynh](https://github.com/bonguynvan/tradecanvas/pulls?q=author%3Aakawahuynh), [@Lereste](https://github.com/bonguynvan/tradecanvas/pulls?q=author%3ALereste), [@pranaykhodade1922-dot](https://github.com/bonguynvan/tradecanvas/pulls?q=author%3Apranaykhodade1922-dot), [@blazze-dev](https://github.com/bonguynvan/tradecanvas/pulls?q=author%3Ablazze-dev), [@555241213](https://github.com/bonguynvan/tradecanvas/pulls?q=author%3A555241213), [@sapeya-dev](https://github.com/bonguynvan/tradecanvas/pulls?q=author%3Asapeya-dev), [@Buzzed-Monkey](https://github.com/bonguynvan/tradecanvas/pulls?q=author%3ABuzzed-Monkey), [@shreyanshverma7](https://github.com/bonguynvan/tradecanvas/pulls?q=author%3Ashreyanshverma7), [@MikeFTV](https://github.com/bonguynvan/tradecanvas/pulls?q=author%3AMikeFTV), [@davidcelekli](https://github.com/bonguynvan/tradecanvas/pulls?q=author%3Adavidcelekli), [@0Oqg](https://github.com/bonguynvan/tradecanvas/pulls?q=author%3A0Oqg) and [@Luoqiu1](https://github.com/bonguynvan/tradecanvas/pulls?q=author%3ALuoqiu1).
+
+Want to join them? Start with a [good first issue](https://github.com/bonguynvan/tradecanvas/labels/good%20first%20issue).
 
 ## Community
 

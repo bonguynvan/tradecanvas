@@ -133,6 +133,24 @@ function shiftedKeyer(data: ArrayLike<{ time: number }>, frame: TimeFrame, zone:
   };
 }
 
+/**
+ * From a bar's time to its time of day, ms since the trading day began: on
+ * the exchange's clock (`zone`; UTC without one), from `dayStart`, the
+ * minute its day starts at (midnight without one), as `periodKeyer` starts
+ * its days. Read on the wall clock, so 10:00 is 10:00 either side of a
+ * change of the clocks.
+ */
+export function timeOfDay(data: ArrayLike<{ time: number }>, zone?: string | null, dayStart?: number | null): (time: number) => number {
+  const unit = barTimeUnit(data);
+  const shift = dayShift('session', dayStart);
+  const clock = zone && !isUtcTimeZone(zone) && isValidTimeZone(zone) ? zone : null;
+  return (time) => {
+    const ms = time * unit;
+    const wall = ms + (clock === null ? 0 : zoneOffsetMinutes(clock, ms) * MINUTE_MS) + shift;
+    return ((wall % DAY_MS) + DAY_MS) % DAY_MS;
+  };
+}
+
 type PeriodSeries = ArrayLike<IndicatorValue | null | undefined>;
 
 /** Whether bar `i` holds its period alone: neither bar beside it is in the same one. */

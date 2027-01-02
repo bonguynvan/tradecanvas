@@ -50,6 +50,8 @@ export interface SecurityContext {
   timeline(): readonly { time: number }[];
   /** The chart's bar `index` as it now is (the bar before, closed, when a new one comes). */
   barAt(index: number): ScriptBar;
+  /** The chart's interval, where the run knows it: how far apart its bars are before two of them say. */
+  interval?: TimeFrame;
   /** The exchange's zone and the trading day's start, for days and longer. */
   exchangeTimeZone?: string;
   sessionStart?: number;
@@ -150,6 +152,25 @@ export function spacingOf(timeline: readonly { time: number }[]): number {
 
 export const inSeconds = (timeline: readonly { time: number }[]): boolean => timeline[timeline.length - 1].time < SECONDS_BELOW;
 
+/** Bars that say how far apart they are on their own: two may be parted by a weekend. */
+const BARS_THAT_TELL = 3;
+
+/**
+ * How far apart the chart's bars are, ms: the smallest between those loaded.
+ * While there are too few to tell, no more than the chart's interval, where
+ * it is known. NaN while neither is.
+ */
+export function chartSpacingOf(context: Pick<SecurityContext, 'timeline' | 'interval'>): number {
+  const timeline = context.timeline();
+  const measured = timeline.length > 1 ? spacingOf(timeline) * (inSeconds(timeline) ? 1000 : 1) : Number.NaN;
+  if (timeline.length >= BARS_THAT_TELL) return measured;
+  const stated = context.interval ? timeframeToMs(context.interval) : Number.NaN;
+  return smaller(measured, stated);
+}
+
+/** The smaller of two spacings; the one there is when the other is not known. */
+export const smaller = (a: number, b: number): number => (Number.isFinite(a) && !(b < a) ? a : b);
+
 /**
  * A value of a higher interval of the same symbol, a chart bar at a time:
  * the higher interval's bars are made of the chart's own (as a resample
@@ -172,6 +193,7 @@ export function securityOf<T = number>(
   }
   const higher = higherRunOf(context, interval, `request.security('${interval}')`, setup);
   let keyOf: ((time: number) => number) | null = null;
+  /** The chart's bar spacing, in its bars' unit: smaller as bars closer together come, NaN till it is known. */
   let spacing = Number.NaN;
   let lastIndex = -1;
   let key = Number.NaN;
@@ -181,19 +203,32 @@ export function securityOf<T = number>(
   let before: Bucket | null = null;
   let now: Bucket | null = null;
 
-  /** The keyer, made at the first bar, once the chart's spacing says the interval is higher. */
-  const keyer = () => {
-    if (keyOf) return keyOf;
+  /**
+   * The keyer, made at the first bar, and again when the spacing is first
+   * known or a bar comes closer to the one before: whether bars are dated
+   * days is read from it. Only the bars loaded may say the interval is no
+   * higher one: the first two of a feed may have a night between them.
+   */
+  const keyer = (bar: ScriptBar) => {
+    const gap = bar.index === lastIndex + 1 && lastIndex >= 0 ? bar.time - context.barAt(lastIndex).time : Number.NaN;
+    const closer = gap > 0 && gap < spacing;
+    if (keyOf && Number.isFinite(spacing) && !closer) return keyOf;
+    const unit = bar.time < SECONDS_BELOW ? 1000 : 1;
+    const known = closer ? gap : chartSpacingOf(context) / unit;
+    if (keyOf && !Number.isFinite(known)) return keyOf;
     const timeline = context.timeline();
-    spacing = spacingOf(timeline);
-    const apart = inSeconds(timeline) ? spacing * 1000 : spacing;
-    if (span < apart) throw new Error(`request.security('${interval}') reads a higher interval than the chart's bars: they are ${apart / 60_000} minutes apart`);
-    keyOf = periodKeyer(timeline, interval, context.exchangeTimeZone, context.sessionStart);
+    const apart = known * unit;
+    if (!keyOf && timeline.length > 1 && span < apart) throw new Error(`request.security('${interval}') reads a higher interval than the chart's bars: they are ${apart / 60_000} minutes apart`);
+    spacing = known;
+    const asRead = Number.isFinite(known) && (closer || timeline.length < BARS_THAT_TELL) ? [{ time: bar.time - known }, { time: bar.time }] : timeline;
+    keyOf = periodKeyer(asRead, interval, context.exchangeTimeZone, context.sessionStart);
+    // The forming bar's period as it is read now.
+    if (Number.isFinite(time)) key = keyOf(time);
     return keyOf;
   };
 
   return (bar) => {
-    const keyOfTime = keyer();
+    const keyOfTime = keyer(bar);
     higher.chartLive = bar.live;
     if (bar.index === lastIndex) {
       // The live bar again (a tick): the forming bar rebuilt from what came before it.
@@ -228,7 +263,8 @@ export function securityOf<T = number>(
     }
     const forming = higher.length - 1;
     // Closed, with no bar of its period to come: what it formed is closed with it.
-    const closes = options.atClose === true && !bar.live && keyOfTime(bar.time + spacing) !== key;
+    // Not said of a bar whose next is not known to be near.
+    const closes = options.atClose === true && !bar.live && Number.isFinite(spacing) && keyOfTime(bar.time + spacing) !== key;
     const value = options.live || closes ? higher.results[forming] : higher.results[forming - 1];
     return value === undefined ? Number.NaN : value;
   };

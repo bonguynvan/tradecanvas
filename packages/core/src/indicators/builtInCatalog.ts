@@ -5191,4 +5191,169 @@ export const BUILT_IN_CATALOG: readonly BuiltInEntry[] = [
     },
     load: () => import('./overlay/OrderBlocks.js').then((m) => new m.OrderBlocksIndicator()),
   },
+  {
+    descriptor: {
+      "id": "squeeze",
+      "name": "Squeeze Momentum",
+      "placement": "panel",
+      "defaultConfig": {
+        "period": 20,
+        "stdDev": 2,
+        "mult": 1.5
+      },
+      "inputs": {
+        "period": {
+          "kind": "int",
+          "min": 2
+        },
+        "stdDev": {
+          "kind": "number",
+          "min": 0.1,
+          "step": 0.1
+        },
+        "mult": {
+          "kind": "number",
+          "min": 0.1,
+          "step": 0.1
+        }
+      },
+      "shortName": "SQZ",
+      "plots": [
+        {
+          "key": "value",
+          "title": "Momentum",
+          "color": 0,
+          "kind": "histogram",
+          "colorBy": "shade"
+        },
+        {
+          "key": "on",
+          "title": "Squeeze on",
+          "color": 4,
+          "kind": "markers"
+        },
+        {
+          "key": "off",
+          "title": "Squeeze off",
+          "color": 5,
+          "kind": "markers"
+        }
+      ],
+      "scale": {
+        "zero": true
+      },
+      "defaultStyle": {
+        "colors": [
+          "#1c9e6d",
+          "#1c9e6d99",
+          "#e8505b",
+          "#e8505b99",
+          "#c07c12",
+          "#7d8696"
+        ]
+      }
+    },
+    load: () => import('./panel/SqueezeMomentum.js').then((m) => new m.SqueezeMomentumIndicator()),
+  },
+  {
+    descriptor: {
+      "id": "wavetrend",
+      "name": "WaveTrend",
+      "placement": "panel",
+      "defaultConfig": {
+        "channel": 10,
+        "average": 21,
+        "signal": 4
+      },
+      "inputs": {
+        "channel": {
+          "kind": "int",
+          "min": 2
+        },
+        "average": {
+          "kind": "int",
+          "min": 1
+        },
+        "signal": {
+          "kind": "int",
+          "min": 1
+        }
+      },
+      "shortName": "WT",
+      "plots": [
+        {
+          "key": "histogram",
+          "title": "Histogram",
+          "color": 2,
+          "kind": "histogram",
+          "tone": "sign",
+          "downColor": 3
+        },
+        {
+          "key": "wave",
+          "title": "Wave",
+          "color": 0
+        },
+        {
+          "key": "signal",
+          "title": "Signal",
+          "color": 1
+        }
+      ],
+      "levels": [
+        60,
+        53,
+        -53,
+        -60
+      ],
+      "scale": {
+        "zero": true
+      }
+    },
+    load: () => import('./panel/WaveTrend.js').then((m) => new m.WaveTrendIndicator()),
+  },
+  {
+    descriptor: {
+      "readsExchangeTimeZone": true,
+      "id": "rvol",
+      "name": "Relative Volume by Time of Day",
+      "placement": "panel",
+      "defaultConfig": {
+        "days": 10,
+        "mode": 1
+      },
+      "inputs": {
+        "days": {
+          "kind": "int",
+          "min": 1
+        },
+        "mode": {
+          "kind": "int",
+          "min": 0,
+          "max": 1,
+          "label": "Cumulative"
+        }
+      },
+      "shortName": "RVOL",
+      "plots": [
+        {
+          "key": "value",
+          "title": "RVOL",
+          "color": 0,
+          "kind": "histogram",
+          "tone": {
+            "field": "busy"
+          },
+          "downColor": 1
+        }
+      ],
+      "scale": {
+        "zero": true
+      },
+      "levels": [
+        1
+      ]
+    },
+    load: () => import('./panel/RelativeVolumeAtTime.js').then((m) => new m.RelativeVolumeAtTimeIndicator()),
+  },
 ];
