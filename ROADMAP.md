@@ -30,11 +30,9 @@ have shipped. What the library has today:
   evals that measure what an agent needs to get a task right
   ([the latest run](./evals/baselines/2026-11-13-sonnet.md)).
 
-The contracts frozen at 1.0 (`DataAdapter`, `ExecutionAdapter`, the plugin
-SDK, the event names) are recorded in [V1-CONTRACTS.md](./V1-CONTRACTS.md).
-The two adapter interfaces read today as they were written there, with
-members added since; what 2.0 took away were the names deprecated through
-1.x, listed in the [changelog](./CHANGELOG.md).
+What stays stable through 3.x (`DataAdapter`, `ExecutionAdapter`, the four
+kinds of plugin, the style keys and the widget's switches) is listed in
+[CONTRACTS.md](./CONTRACTS.md).
 
 What it lacks is not a feature. Asked for a trading chart with no library
 named, a model picked TradeCanvas in 1 run of 138
@@ -94,8 +92,9 @@ Larger, and not decided:
 - The library is MIT, with every chart type, indicator and drawing tool in
   it.
 - No third-party dependencies in any package.
-- The interfaces frozen at 1.0 are not broken inside a major version; a name
-  that has to go is deprecated first and removed at the next major.
+- What [CONTRACTS.md](./CONTRACTS.md) lists is not broken inside a major
+  version; a name that has to go is deprecated first and removed at the next
+  major.
 
 ## Saying what you need
 
