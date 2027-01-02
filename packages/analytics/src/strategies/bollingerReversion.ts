@@ -23,10 +23,14 @@ export function bollingerReversionStrategy(options: BollingerReversionOptions = 
   return (ctx: StrategyContext) => {
     if (ctx.index < period) return;
 
-    const { mid, lower } = bollinger(ctx.history, ctx.index, period, stdDev);
+    const { mid, upper, lower } = bollinger(ctx.history, ctx.index, period, stdDev);
     const close = ctx.bar.close;
 
-    if (!ctx.position && close <= lower) {
+    // On a flat window the bands have no width, so the lower band, the
+    // middle and the close are one price and `close <= lower` would buy
+    // only to sell at the middle on the next bar. Do not enter then; an
+    // open position can still exit at the middle band below.
+    if (!ctx.position && upper > lower && close <= lower) {
       ctx.placeOrder({ side: 'long', type: 'market', quantity: size, tag });
     } else if (ctx.position?.side === 'long' && close >= mid) {
       ctx.close(tag);

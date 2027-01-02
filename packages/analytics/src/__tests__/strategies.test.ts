@@ -28,6 +28,17 @@ function oscillating(n: number, base = 100, amp = 5): OHLCBar[] {
   });
 }
 
+function barsFromCloses(closes: number[]): OHLCBar[] {
+  return closes.map((c, i) => ({
+    time: i * 60_000,
+    open: c,
+    high: c + 0.5,
+    low: c - 0.5,
+    close: c,
+    volume: 100,
+  }));
+}
+
 describe('strategies', () => {
   describe('smaCrossStrategy', () => {
     it('rejects fast >= slow', () => {
@@ -75,6 +86,26 @@ describe('strategies', () => {
       // Hard to assert direction without committing to a noise seed; just verify
       // the strategy doesn't crash and ends with a valid equity figure.
       expect(Number.isFinite(result.finalEquity)).toBe(true);
+    });
+
+    it('makes no fills on a flat series', () => {
+      const bt = new Backtester({ initialCash: 10_000, allowShort: false });
+      const result = bt.run(
+        barsFromCloses(Array.from({ length: 60 }, () => 100)),
+        bollingerReversionStrategy({ period: 20, stdDev: 2, size: 1 }),
+      );
+      expect(result.fills).toHaveLength(0);
+      expect(result.trades).toHaveLength(0);
+    });
+
+    it('buys below the lower band and closes back at the middle band', () => {
+      const bt = new Backtester({ initialCash: 10_000, allowShort: false });
+      const result = bt.run(
+        barsFromCloses([100, 102, 98, 101, 99, 100, 102, 98, 101, 99, 80, 100, 101, 99, 100]),
+        bollingerReversionStrategy({ period: 10, stdDev: 2, size: 1 }),
+      );
+      expect(result.fills.filter(f => f.side === 'long')).toHaveLength(1);
+      expect(result.trades).toHaveLength(1);
     });
   });
 });
