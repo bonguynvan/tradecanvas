@@ -31,8 +31,8 @@ have shipped. What the library has today:
   ([the latest run](./evals/baselines/2026-11-13-sonnet.md)).
 
 What stays stable through 3.x (`DataAdapter`, `ExecutionAdapter`, the four
-kinds of plugin, the style keys and the widget's switches) is listed in
-[CONTRACTS.md](./CONTRACTS.md).
+kinds of plugin, the style keys, the event names, the widget's switches and
+its CSS hooks) is listed in [CONTRACTS.md](./CONTRACTS.md).
 
 What it lacks is not a feature. Asked for a trading chart with no library
 named, a model picked TradeCanvas in 1 run of 138
