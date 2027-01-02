@@ -19,7 +19,7 @@ const BUILT_IN: Record<Exclude<IndicatorCategory, 'other'>, readonly string[]> =
     'rsi', 'rsidiv', 'macd', 'stochastic', 'williamsR', 'cci', 'roc', 'tsi', 'ao', 'uo', 'crsi', 'coppock', 'kst',
     'elderray', 'stc', 'fisher', 'dpo', 'bop', 'cmo', 'trix', 'rvi', 'stochrsi', 'ppo', 'ac', 'rmi',
     'disparity', 'qstick', 'pgo', 'bbpb', 'mom', 'smi', 'smiergodic', 'po', 'psy', 'newpsy', 'sonar',
-    'binarywave', 'sroc', 'abratio', 'advdecline',
+    'binarywave', 'sroc', 'abratio', 'advdecline', 'squeeze', 'wavetrend',
   ],
   volatility: [
     'atr', 'stddev', 'chaikinvol', 'bbw', 'hv', 'ulcer', 'rvix', 'stderror', 'adr', 'volohlc', 'volzt',
@@ -28,7 +28,7 @@ const BUILT_IN: Record<Exclude<IndicatorCategory, 'other'>, readonly string[]> =
   volume: [
     'vwap', 'avwap', 'svwap', 'volumeProfile', 'svp', 'obv', 'mfi', 'cmf', 'ad', 'vroc', 'chaikinOsc', 'voldelta',
     'fi', 'kvo', 'emv', 'pvt', 'wad', 'vo', 'netvolume', 'vr', 'nvi', 'pvi', 'iii', 'volpct', 'volchange',
-    'tradevalue',
+    'tradevalue', 'rvol',
   ],
   bands: ['bb', 'keltner', 'donchian', 'envelope', 'lrc', 'seb', 'machannel'],
   patterns: ['pivots', 'zigzag', 'fractals', 'candlepatterns', 'fvg', 'orderblocks', 'demark', 'avgprice', 'medprice', 'typprice', 'wclose'],

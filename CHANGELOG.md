@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **A script's mark at a price of its own** (`@tradecanvas/script`): `shape(title, { position: 'value' })` stands each mark at the price its bar gives, the last argument of `.set(true, color, textColor, price)`, with its shape, size, character and words as any other mark: a pivot, a stop, the middle of a gap. It could be over or under its bar or at an edge of the pane only. A bar given no price has no mark; the price scale makes room for the marks, and in a pane of its own the price is one on the pane's scale.
+- **Squeeze Momentum, WaveTrend and Relative Volume by Time of Day** (`@tradecanvas/chart`, `@tradecanvas/core`): three more built-in indicators, 141 in all.
+  - `squeeze` marks the bars whose Bollinger Bands lie inside the Keltner Channel, and draws the momentum as a histogram shaded by its side of zero and whether it grows.
+  - `wavetrend` is the typical price's distance from its average, in average distances, with a signal line and levels at 53 and 60 either way.
+  - `rvol` weighs the day's volume so far against the average by the same time over the last `days` days, on the exchange's clock; `mode: 0` weighs each bar against those of its own time.
+
+### Fixed
+
+- **A script's higher interval on a chart that starts with one bar** (`@tradecanvas/script`): a script loaded with a single bar and then fed one at a time never learned how far apart the bars are. `request.security(…, { atClose: true })` then took every bar for the one that closes the higher interval's, and a week or a month read on an exchange's clock could start a dated day late. The spacing is now read from the chart's interval where it is known, and from the bars as they come; a weekend between the first two no longer stands for the spacing of the rest. Each bar reads what it does with all of them loaded.
+- **Sharpe and Sortino of intraday bars** (`@tradecanvas/analytics`): with `periodsPerYear` left out, 5m, 15m and 4h bars of a market open around the clock were annualized as 15m, hourly and daily ones, so both ratios came out at 0.58, 0.50 and 0.34 of what they should be. The bars' length is now read from the curve's times, whatever it is, and a market that closes counts its usual day's bars on 252 days: 78 × 252 for a US stock's 5m. Daily, weekly and monthly bars are as they were. A curve within a single session has no night to tell it by: give `periodsPerYear` there (by @DonFazen, #701)
+- **The Bollinger strategy on a flat market** (`@tradecanvas/analytics`): over bars that all close at one price, `bollingerReversionStrategy` bought and sold on alternate bars, since the lower band, the middle and the close were the same, and lost the commission on every round trip. It no longer enters while the bands have no width; a position already open still closes at the middle band (by @neotips, #697)
+
 ## 3.19.0 (2027-01-01)
 
 ### Added

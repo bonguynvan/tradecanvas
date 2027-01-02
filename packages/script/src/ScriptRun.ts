@@ -23,7 +23,7 @@ export interface ScriptRunOptions {
   exchangeTimeZone?: string;
   /** Minutes after midnight the trading day starts at (a 17:00 open: 1020); unset: midnight. */
   sessionStart?: number;
-  /** The chart's interval (`'5m'`), which the script may read; unset: not known. */
+  /** The chart's interval (`'5m'`), which the script may read, and which tells how far apart the bars are before two have come; unset: not known. */
   interval?: TimeFrame;
   /** What is known of the symbol, which the script may read; unset: nothing. */
   symbol?: IndicatorSymbol;
@@ -96,7 +96,7 @@ export class ScriptRun {
     return this.declared;
   }
 
-  /** The bars loaded last: what a higher interval reads the bars' clock from. */
+  /** The bars loaded last, two at least once a second has come: what a higher interval reads the bars' clock and spacing from. */
   private loaded: readonly OHLCBar[] = [];
   private readonly limits: Readonly<Required<ScriptLimits>>;
   /** When the `load`, `tick` or `next` running began, by `performance.now()`. */
@@ -214,6 +214,8 @@ export class ScriptRun {
     this.fresh = false;
     this.clockIn();
     this.sent.begin(true);
+    // Loaded with one bar, which says nothing of how far apart they are: the second does, as the first closes.
+    if (this.loaded.length < 2) this.loaded = [this.barAt(0), bar];
     this.closeLive();
     this.goLive();
     const i = this.count;

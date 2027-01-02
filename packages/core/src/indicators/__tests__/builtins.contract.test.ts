@@ -30,6 +30,8 @@ const NOT_DRAWN: Record<string, readonly string[]> = {
   chaikinOsc: ['adl'],
   adx: ['dx'],
   lrc: ['slope'],
+  squeeze: ['shade'],
+  rvol: ['busy'],
 };
 
 /** Parameters that give these a value within 400 hourly bars. */
@@ -68,7 +70,7 @@ function walk(n: number): OHLCBar[] {
 }
 
 const BARS = walk(400);
-const COLORS = ['#110000', '#220000', '#330000', '#440000', '#550000'];
+const COLORS = ['#110000', '#220000', '#330000', '#440000', '#550000', '#660000'];
 
 /** Records the y of every point drawn, and the colours used. */
 function recorder() {

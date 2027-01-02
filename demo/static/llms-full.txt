@@ -1,6 +1,6 @@
 # TradeCanvas
 
-> Trading chart library for the web, drawn with Canvas 2D or WebGL (TypeScript, no runtime dependencies): candlestick, Heikin-Ashi, Renko and other chart types, 138 indicators, drawing tools, live exchange feeds, orders and positions on the chart, alerts, replay and backtesting. npm: @tradecanvas/chart (Chart and the ChartWidget UI), @tradecanvas/react, @tradecanvas/vue, @tradecanvas/svelte, @tradecanvas/analytics, @tradecanvas/script (indicators written bar by bar).
+> Trading chart library for the web, drawn with Canvas 2D or WebGL (TypeScript, no runtime dependencies): candlestick, Heikin-Ashi, Renko and other chart types, 141 indicators, drawing tools, live exchange feeds, orders and positions on the chart, alerts, replay and backtesting. npm: @tradecanvas/chart (Chart and the ChartWidget UI), @tradecanvas/react, @tradecanvas/vue, @tradecanvas/svelte, @tradecanvas/analytics, @tradecanvas/script (indicators written bar by bar).
 
 Use `ChartWidget` (`@tradecanvas/chart/widget`) for a complete trading UI, or `Chart` (`@tradecanvas/chart`) to build your own around it. Both need a sized DOM element and run in the browser only.
 
@@ -49,7 +49,7 @@ skills/tradecanvas/SKILL.md
 
 ---
 name: tradecanvas
-description: Build trading and financial charts with TradeCanvas (@tradecanvas/chart) — candlesticks and 24 other chart types, 138 indicators, drawing tools, live exchange data, orders and positions on the chart, signals and trade zones, alerts, replay, a full trading widget, a real broker behind it; order flow (footprint, tape, the book), finance charts, pictures and PDF, a chart drawn with no page, and indicators written bar by bar (@tradecanvas/script). Use when a project imports @tradecanvas/*, or when asked to add a price, candlestick or trading chart to a web app (vanilla TS/JS, React, Vue, Svelte).
+description: Build trading and financial charts with TradeCanvas (@tradecanvas/chart) — candlesticks and 24 other chart types, 141 indicators, drawing tools, live exchange data, orders and positions on the chart, signals and trade zones, alerts, replay, a full trading widget, a real broker behind it; order flow (footprint, tape, the book), finance charts, pictures and PDF, a chart drawn with no page, and indicators written bar by bar (@tradecanvas/script). Use when a project imports @tradecanvas/*, or when asked to add a price, candlestick or trading chart to a web app (vanilla TS/JS, React, Vue, Svelte).
 ---
 
 # TradeCanvas
@@ -812,6 +812,41 @@ chart.on('indicatorUpdate', () => {
   }
 });
 ```
+
+## A squeeze that lets go on busy volume
+
+`squeeze` has a dot on each bar, `on` while the Bollinger Bands lie inside the
+Keltner Channel and `off` once they don't; its `value` says which way the price
+leans. `rvol` is the day's volume so far against the average by the same time
+on other days: 1.5 is half as much again as usual. Read on the last *closed*
+bar, once per bar:
+
+```ts
+import { Chart, BinanceAdapter } from '@tradecanvas/chart';
+
+const chart = new Chart(document.getElementById('chart')!, { theme: 'dark' });
+await chart.connect({ adapter: new BinanceAdapter(), symbol: 'BTCUSDT', timeframe: '15m' });
+
+const squeeze = chart.addIndicator('squeeze', {}, 'bottom')!;
+const volume = chart.addIndicator('rvol', { days: 3 }, 'bottom')!; // needs a day more than that loaded, and today
+
+const BUSY = 1.5;
+let lastChecked = -1;
+chart.on('indicatorUpdate', () => {
+  const s = chart.getIndicatorOutput(squeeze)?.series ?? [];
+  const v = chart.getIndicatorOutput(volume)?.series ?? [];
+  const i = s.length - 2; // the bar that closed last
+  if (i <= lastChecked || v.length !== s.length) return;
+  lastChecked = i;
+  const letGo = s[i - 1]?.on !== undefined && s[i]?.off !== undefined;
+  const busy = (v[i]?.value ?? 0) >= BUSY;
+  if (letGo && busy) console.log(`The squeeze let go ${(s[i]?.value ?? 0) > 0 ? 'upward' : 'downward'}`);
+});
+```
+
+With fewer days loaded `rvol` compares with those there are; it has no value
+until the third day. `{ mode: 0 }` weighs each bar against the bars of its own
+time alone, in place of the day so far.
 
 ## A backtest replayed on the chart
 
@@ -1869,7 +1904,8 @@ To mark some bars (where a line turns, a signal), give them a field and a
 plot of `kind: 'markers'`; leave the field unset on the bars without a mark. `text: 'Buy'` writes
 by each mark, or in it with `shape: 'labelUp'` or `'labelDown'`, and
 `char: 'B'` draws that character as each mark in place of the shape (a
-script's `shape(title, { char: 'B' })` too). `length: { by: 'move', min: 5, max: 60 }` on a plot of arrows (`'arrowUp'`,
+script's `shape(title, { char: 'B' })` too). In a script, `shape(title, { position: 'value' })` stands a mark at a
+price of its own: `mark.set(true, undefined, undefined, price)`. `length: { by: 'move', min: 5, max: 60 }` on a plot of arrows (`'arrowUp'`,
 `'arrowDown'`) draws each as long as its bar's `move`, read without its
 sign: the largest among the bars in view is `max` px and the others in
 proportion (a script's `arrows(title).set(value)` does both ways at once).
@@ -2951,7 +2987,7 @@ skills/tradecanvas/references/indicators.md
 
 # Built-in indicators
 
-138 indicators. Add one with `chart.addIndicator(id, params)`; params you leave out take the defaults below.
+141 indicators. Add one with `chart.addIndicator(id, params)`; params you leave out take the defaults below.
 An indicator's values at bar `i` are `chart.getIndicatorOutput(instanceId).series[i]`, an object keyed by the line keys listed here. Read them after `await chart.whenIndicatorsReady()`: at once in 3.x, it waits from 4.0 for the code a built-in loads when first added.
 "Source ✓" means it has a `source` input: a price (`close`, `open`, `high`, `low`, `hl2`, `hlc3`, `ohlc4`, `hlcc4`) or another indicator's line (`indicatorSource(instanceId, key)`).
 
@@ -3013,7 +3049,7 @@ Drawn over the candles, on the price scale.
 | `svp` | Session Volume Profile | rows: 24, valueArea: 70 | poc: POC, vah: VAH, val: VAL | — | |
 | `orderblocks` | Order Blocks | length: 5, showBroken: 0, count: 5 | bull: Bullish top, bullLow: Bullish bottom, bear: Bearish top, bearLow: Bearish bottom | — | |
 
-## In a pane of their own (87)
+## In a pane of their own (90)
 
 Drawn in a pane under the chart (`addIndicator(id, params, 'bottom' | 'top')`), with their own scale and levels.
 
@@ -3106,6 +3142,9 @@ Drawn in a pane under the chart (`addIndicator(id, params, 'bottom' | 'top')`), 
 | `binarywave` | Binary Wave | ma: 20, fast: 12, slow: 26, signal: 9, roc: 12, stoch: 14 | value: Wave | 0 | |
 | `sroc` | Smoothed Rate of Change | ema: 13, roc: 21 | value: S-ROC | 0 | |
 | `rsidiv` | RSI Divergence | period: 14, left: 5, right: 5, minBars: 5, maxBars: 60, hidden: 0 | value: RSI, bull: Bullish, bear: Bearish | 30, 70 | |
+| `squeeze` | Squeeze Momentum | period: 20, stdDev: 2, mult: 1.5 | value: Momentum, on: Squeeze on, off: Squeeze off | — | |
+| `wavetrend` | WaveTrend | channel: 10, average: 21, signal: 4 | histogram: Histogram, wave: Wave, signal: Signal | 60, 53, -53, -60 | |
+| `rvol` | Relative Volume by Time of Day | days: 10, mode: 1 | value: RVOL | 1 | |
 
 ==============================================================================
 skills/tradecanvas/references/events.md
@@ -3251,7 +3290,7 @@ packages/library/README.md
   <tr>
     <td width="25%" valign="top"><b>Yours</b><br>MIT for everyone, a side project or a broker's app. No logo on the chart, nothing to apply for, no platform between you and your users.</td>
     <td width="25%" valign="top"><b>Fast</b><br>A million bars panned at 60 fps with WebGL. A live tick in about a microsecond. Ten minutes of a busy feed with flat memory.</td>
-    <td width="25%" valign="top"><b>Complete</b><br>25 chart types, 138 indicators, 76 drawing tools, trading, order flow and a workspace, in one package.</td>
+    <td width="25%" valign="top"><b>Complete</b><br>25 chart types, 141 indicators, 76 drawing tools, trading, order flow and a workspace, in one package.</td>
     <td width="25%" valign="top"><b>Agent-ready</b><br>A skill, an MCP server and the docs in one file, so a coding agent writes against the real API, not a guess.</td>
   </tr>
 </table>
@@ -3285,7 +3324,7 @@ Coming from TradingView's charting library or Lightweight Charts? Keep your data
 
 | Area | What you get |
 |---|---|
-| **Chart** | 25 chart types, from candles and Heikin-Ashi to Renko, Kagi, Point & Figure, range bars and footprint. 138 indicators, which stack on each other. 76 drawing tools, with alerts on lines. Undo and redo. |
+| **Chart** | 25 chart types, from candles and Heikin-Ashi to Renko, Kagi, Point & Figure, range bars and footprint. 141 indicators, from moving averages, RSI and VWAP to Squeeze Momentum, WaveTrend, order blocks and volume against the same time on other days, which stack on each other. 76 drawing tools, with alerts on lines. Undo and redo. |
 | **Trade** | Positions with live P&L. Orders, stops and brackets you drag. An order ticket, a depth ladder and an account panel. A paper broker, or your own. |
 | **Order flow** | Footprint bars of buy and sell volume, a tape of trades, volume delta and volume profile. |
 | **Live data** | Binance, Bybit, Coinbase, Kraken and Upbit built in, or your own feed in about twenty lines. |

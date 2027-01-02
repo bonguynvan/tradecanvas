@@ -102,6 +102,13 @@ m.profitFactor
 m.expectancy
 ```
 
+Without `periodsPerYear`, Sharpe and Sortino are annualized by what the
+curve's times show. Intraday bars with no nights or weekends between them
+count a whole year around the clock (105,120 for 5m), and bars with them
+count the market's usual day 252 times (78 × 252 for a US stock's 5m). Daily
+bars count 252, weekly 52 and monthly 12. A curve within a single session
+looks like a market that never closes, so give `periodsPerYear` there.
+
 Every percentage here is a fraction: 0.12 is 12%. The two drawdowns are
 measured separately, so on a growing account they can come from different
 falls. An equity curve of 100, 50, 100, 400, 1000, 800, 1200 has a deepest

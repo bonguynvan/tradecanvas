@@ -4,10 +4,18 @@ import type {
   RiskMetrics,
 } from './types.js';
 
-const MS_PER_YEAR = 365 * 24 * 60 * 60 * 1000;
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+const MS_PER_YEAR = 365 * MS_PER_DAY;
+const TRADING_DAYS_PER_YEAR = 252;
+/** Intraday bars that fill this share of the curve's time have no nights or weekends between them. */
+const ROUND_THE_CLOCK_FILL = 0.9;
 
 export interface RiskMetricsOptions {
-  /** Periods per year for Sharpe/Sortino annualization. Auto-detected from equity timestamps if omitted. */
+  /**
+   * Periods per year for Sharpe/Sortino annualization. Auto-detected from equity timestamps if omitted:
+   * intraday bars with nights or weekends between them count 252 days a year, without them a year around the clock.
+   * Set it for a curve within a single session, which has no night to tell it by.
+   */
   periodsPerYear?: number;
   /** Annual risk-free rate, default 0. */
   riskFreeRate?: number;
@@ -210,20 +218,57 @@ function summarizeTrades(trades: ReadonlyArray<ClosedTrade>): {
   };
 }
 
+/**
+ * How many of the curve's periods a year has. Intraday bars are counted as they
+ * come: a market open around the clock has a year full of them, one with a
+ * session has those of its usual day on 252 days, as its daily bars do.
+ */
 function inferPeriodsPerYear(curve: ReadonlyArray<EquityPoint>): number {
-  if (curve.length < 2) return 252;
-  const deltas: number[] = [];
-  for (let i = 1; i < curve.length && i < 50; i++) {
-    deltas.push(curve[i].time - curve[i - 1].time);
+  const gaps = gapsBetween(curve);
+  if (gaps.length === 0) return TRADING_DAYS_PER_YEAR;
+  // The lower quartile is the bar's own length: nights, weekends and missing
+  // bars are the longer gaps. Not the median, as a stock's 4h bars come two a
+  // day and nearly half of their gaps are nights.
+  const interval = gaps[Math.floor((gaps.length - 1) / 4)];
+  const perYear = MS_PER_YEAR / interval;
+
+  if (interval > MS_PER_DAY / 2) {
+    if (perYear > 200) return TRADING_DAYS_PER_YEAR;
+    if (perYear > 40) return 52; // weekly
+    return 12; // monthly fallback
   }
-  const avgMs = mean(deltas);
-  if (avgMs <= 0) return 252;
-  const perYear = MS_PER_YEAR / avgMs;
-  // Snap to common cadences for stability
-  if (perYear > 200_000) return 365 * 24 * 60; // 1m
-  if (perYear > 50_000) return 365 * 24 * 4; // 15m
-  if (perYear > 5_000) return 365 * 24; // hourly
-  if (perYear > 200) return 252; // daily trading
-  if (perYear > 40) return 52; // weekly
-  return 12; // monthly fallback
+
+  const elapsed = curve[curve.length - 1].time - curve[0].time;
+  const filled = (interval * gaps.length) / elapsed;
+  return filled >= ROUND_THE_CLOCK_FILL
+    ? perYear
+    : usualBarsPerDay(curve) * TRADING_DAYS_PER_YEAR;
+}
+
+/** The times between the curve's points, shortest first. */
+function gapsBetween(curve: ReadonlyArray<EquityPoint>): number[] {
+  const gaps: number[] = [];
+  for (let i = 1; i < curve.length; i++) {
+    const gap = curve[i].time - curve[i - 1].time;
+    if (gap > 0) gaps.push(gap);
+  }
+  return gaps.sort((a, b) => a - b);
+}
+
+/** The median number of points on a (UTC) day that has any. */
+function usualBarsPerDay(curve: ReadonlyArray<EquityPoint>): number {
+  const counts: number[] = [];
+  let current = NaN;
+  for (const { time } of curve) {
+    const day = Math.floor(time / MS_PER_DAY);
+    if (day !== current) {
+      counts.push(0);
+      current = day;
+    }
+    counts[counts.length - 1]++;
+  }
+  // The curve may start or end in the middle of a day.
+  const whole = counts.length > 2 ? counts.slice(1, -1) : counts;
+  whole.sort((a, b) => a - b);
+  return whole[Math.floor(whole.length / 2)];
 }
