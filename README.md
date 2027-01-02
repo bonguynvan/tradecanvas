@@ -40,7 +40,7 @@
   <tr>
     <td width="25%" valign="top"><b>Yours</b><br>MIT for everyone, a side project or a broker's app. No logo on the chart, nothing to apply for, no platform between you and your users.</td>
     <td width="25%" valign="top"><b>Fast</b><br>A million bars panned at 60 fps with WebGL. A live tick in about a microsecond. Ten minutes of a busy feed with flat memory.</td>
-    <td width="25%" valign="top"><b>Complete</b><br>25 chart types, 138 indicators, 76 drawing tools, trading, order flow and a workspace, in one package.</td>
+    <td width="25%" valign="top"><b>Complete</b><br>25 chart types, 141 indicators, 76 drawing tools, trading, order flow and a workspace, in one package.</td>
     <td width="25%" valign="top"><b>Agent-ready</b><br>A skill, an MCP server and the docs in one file, so a coding agent writes against the real API, not a guess.</td>
   </tr>
 </table>
@@ -74,7 +74,7 @@ Coming from TradingView's charting library or Lightweight Charts? Keep your data
 
 | Area | What you get |
 |---|---|
-| **Chart** | 25 chart types, from candles and Heikin-Ashi to Renko, Kagi, Point & Figure, range bars and footprint. 138 indicators, which stack on each other. 76 drawing tools, with alerts on lines. Undo and redo. |
+| **Chart** | 25 chart types, from candles and Heikin-Ashi to Renko, Kagi, Point & Figure, range bars and footprint. 141 indicators, which stack on each other. 76 drawing tools, with alerts on lines. Undo and redo. |
 | **Trade** | Positions with live P&L. Orders, stops and brackets you drag. An order ticket, a depth ladder and an account panel. A paper broker, or your own. |
 | **Order flow** | Footprint bars of buy and sell volume, a tape of trades, volume delta and volume profile. |
 | **Live data** | Binance, Bybit, Coinbase, Kraken and Upbit built in, or your own feed in about twenty lines. |

@@ -4940,6 +4940,148 @@
           "kind": "line"
         }
       ]
+    },
+    {
+      "id": "squeeze",
+      "name": "Squeeze Momentum",
+      "shortName": "SQZ",
+      "placement": "panel",
+      "category": "oscillators",
+      "params": {
+        "period": 20,
+        "stdDev": 2,
+        "mult": 1.5
+      },
+      "inputs": {
+        "period": {
+          "kind": "int",
+          "min": 2,
+          "step": 1
+        },
+        "stdDev": {
+          "kind": "number",
+          "min": 0.1,
+          "step": 0.1
+        },
+        "mult": {
+          "kind": "number",
+          "min": 0.1,
+          "step": 0.1
+        }
+      },
+      "plots": [
+        {
+          "key": "value",
+          "title": "Momentum",
+          "kind": "histogram"
+        },
+        {
+          "key": "on",
+          "title": "Squeeze on",
+          "kind": "markers"
+        },
+        {
+          "key": "off",
+          "title": "Squeeze off",
+          "kind": "markers"
+        }
+      ],
+      "scale": {
+        "zero": true
+      }
+    },
+    {
+      "id": "wavetrend",
+      "name": "WaveTrend",
+      "shortName": "WT",
+      "placement": "panel",
+      "category": "oscillators",
+      "params": {
+        "channel": 10,
+        "average": 21,
+        "signal": 4
+      },
+      "inputs": {
+        "channel": {
+          "kind": "int",
+          "min": 2,
+          "step": 1
+        },
+        "average": {
+          "kind": "int",
+          "min": 1,
+          "step": 1
+        },
+        "signal": {
+          "kind": "int",
+          "min": 1,
+          "step": 1
+        }
+      },
+      "plots": [
+        {
+          "key": "histogram",
+          "title": "Histogram",
+          "kind": "histogram"
+        },
+        {
+          "key": "wave",
+          "title": "Wave",
+          "kind": "line"
+        },
+        {
+          "key": "signal",
+          "title": "Signal",
+          "kind": "line"
+        }
+      ],
+      "levels": [
+        60,
+        53,
+        -53,
+        -60
+      ],
+      "scale": {
+        "zero": true
+      }
+    },
+    {
+      "id": "rvol",
+      "name": "Relative Volume by Time of Day",
+      "shortName": "RVOL",
+      "placement": "panel",
+      "category": "volume",
+      "params": {
+        "days": 10,
+        "mode": 1
+      },
+      "inputs": {
+        "days": {
+          "kind": "int",
+          "min": 1,
+          "step": 1
+        },
+        "mode": {
+          "kind": "int",
+          "label": "Cumulative",
+          "min": 0,
+          "max": 1,
+          "step": 1
+        }
+      },
+      "plots": [
+        {
+          "key": "value",
+          "title": "RVOL",
+          "kind": "histogram"
+        }
+      ],
+      "levels": [
+        1
+      ],
+      "scale": {
+        "zero": true
+      }
     }
   ],
   "drawingTools": [

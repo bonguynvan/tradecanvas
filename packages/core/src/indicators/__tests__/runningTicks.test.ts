@@ -56,6 +56,7 @@ const CASES: [string, Params][] = [
   ['stc', {}], ['stc', { fast: 5, slow: 12, cycle: 1 }], ['stc', { fast: 50, slow: 23, cycle: 25 }],
   ['sonar', {}], ['sonar', { period: 1, lookback: 1, signal: 1 }], ['sonar', { period: 30, lookback: 25, signal: 4 }],
   ['chopzone', {}],
+  ['wavetrend', {}], ['wavetrend', { channel: 2, average: 1, signal: 1 }], ['wavetrend', { channel: 30, average: 8, signal: 12 }],
   ['alligator', {}], ['alligator', { jaw: 1, teeth: 1, lips: 1, jawShift: 0, teethShift: 0, lipsShift: 0 }], ['alligator', { jaw: 30, teeth: 4, lips: 9, jawShift: 2, teethShift: 20, lipsShift: 0 }],
   ['gmma', {}],
   ['binarywave', {}], ['binarywave', { ma: 1, fast: 1, slow: 1, signal: 1, roc: 1, stoch: 1 }], ['binarywave', { ma: 40, fast: 30, slow: 8, signal: 5, roc: 25, stoch: 30 }],

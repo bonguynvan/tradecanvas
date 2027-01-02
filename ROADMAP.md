@@ -11,7 +11,7 @@ Last reviewed for 3.14 (December 2026).
 The road to 1.0 that this file used to hold is finished, and 2.0 and 3.0
 have shipped. What the library has today:
 
-- **The chart**: 25 chart types, 138 indicators, 76 drawing tools, on Canvas
+- **The chart**: 25 chart types, 141 indicators, 76 drawing tools, on Canvas
   2D or WebGL, with no third-party dependencies.
 - **Trading on the chart**: positions, orders and stops that are dragged, a
   paper account or a broker of your own through `ExecutionAdapter`, bracket

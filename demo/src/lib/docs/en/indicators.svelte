@@ -181,6 +181,41 @@ chart.addIndicator('vwap', { anchor: 'all' })   // every bar loaded, as it was b
   never with <code>'all'</code>, the default).
 </p>
 
+<h2 id="squeeze-wavetrend">Squeeze Momentum and WaveTrend</h2>
+<p>
+  <code>squeeze</code> watches for a market gone quiet. The squeeze is on while the Bollinger Bands
+  (<code>stdDev</code> deviations) lie inside a Keltner Channel (<code>mult</code> average true ranges), both about
+  the same <code>period</code>-bar average: an ochre dot on the zero line while it is on, a grey one while it is off.
+  The histogram is which way the price leans, green over zero and red under it, strong while it grows and faint as it
+  comes back. Each bar's point has <code>on</code> or <code>off</code>, whichever it is, beside its <code>value</code>.
+  Its six colours are, in order: over zero growing, over zero waning, under zero growing, under zero waning, on, off.
+</p>
+<p>
+  <code>wavetrend</code> is how far the typical price is from its average, in average distances, smoothed
+  (<code>wave</code>), with a <code>signal</code> line and the gap between the two as a histogram. Past 60 either way
+  is stretched, and a cross of the two lines out there is what it is read for.
+</p>
+<pre><code>{`const sqz = chart.addIndicator('squeeze', {}, 'bottom')
+chart.addIndicator('wavetrend', { channel: 10, average: 21, signal: 4 }, 'bottom')
+
+const points = chart.getIndicatorOutput(sqz)?.series ?? []
+const last = points.length - 1
+const fired = points[last]?.off !== undefined && points[last - 1]?.on !== undefined // the squeeze let go on this bar`}</code></pre>
+
+<h2 id="relative-volume">Relative volume by time of day</h2>
+<p>
+  <code>rvol</code> is what has traded so far today against what had traded by the same time, on average, over the last
+  <code>days</code> days (10): 2 is twice as busy as usual for the hour. An average of the last bars can't say that,
+  as every open is busy and every lunch quiet. <code>mode: 0</code> compares each bar with the bars of the
+  same time alone. A bar still forming is weighed against whole ones, so it reads low until it closes: most of all with
+  <code>mode: 0</code>, at the day's open and on daily bars. Days are the exchange's, on its clock and
+  from its session start. The first day loaded may begin part way, so it is not compared with: load a day more than
+  you ask for. With fewer days loaded, it compares with those there are. On daily bars it is each day's volume against
+  the average of the days before.
+</p>
+<pre><code>{`chart.addIndicator('rvol', {}, 'bottom')                      // the day so far against ten days by this time
+chart.addIndicator('rvol', { days: 5, mode: 0 }, 'bottom')       // each bar against its own time of day`}</code></pre>
+
 <h2>Indicators from Asian price boards</h2>
 <p>
   Indicators that traders in Korea, Japan and Vietnam expect on their price boards: the Psychological Line (<code>psy</code>) and the New Psychological Line (<code>newpsy</code>), Volume Ratio (<code>vr</code>), AB Ratio (<code>abratio</code>), <code>sonar</code>, <code>sigma</code>, Binary Wave (<code>binarywave</code>), Trade Value (<code>tradevalue</code>) with Volume Change (<code>volchange</code>), the DeMark projected range (<code>demark</code>) and a moving-average <code>rainbow</code> of up to 20 lines. Trade Value is an estimate, close × volume per bar; the exchange's own figure comes from its feed.
