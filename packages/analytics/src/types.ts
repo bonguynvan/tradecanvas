@@ -143,7 +143,11 @@ export interface RiskMetrics {
   maxDrawdownPct: number;
   winRate: number;
   profitFactor: number;
-  /** What a trade makes on average, in money: winning and losing trades weighed by `winRate`. */
+  /**
+   * What a trade makes on average, in money: winning and losing trades
+   * weighed by the share of trades that won and the share that lost. A
+   * break-even trade is neither.
+   */
   expectancy: number;
   /** The average profit of a winning trade, in money, or 0 with no wins. */
   averageWin: number;
